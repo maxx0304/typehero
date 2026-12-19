@@ -7,7 +7,7 @@ const LEAN = { '偏閃避': '躲的招式比較多', '偏防禦': '要擋的招�
 /** @returns {Record<string, { icon: string, title: string, text: string }[]>} key 是 'mon_<魔物>'，看過記在 nw.intro */
 export function monIntros() {
   const o = /** @type {Record<string, any>} */ ({});
-  Object.entries(MONSTERS).forEach(([mk, m]) => {
+  Object.entries(MONSTERS).filter(([, m]) => !m.wip).forEach(([mk, m]) => {   // wip 暫代魔物還沒開放，不先建登場頁
     o['mon_' + mk] = [{ icon: MON_ICON[mk] || '👾', title: `${m.name} 登場！`, text: `${m.sp}<br><br>牠${LEAN[m.lean] || '會躲也會擋'}。魔物出招的時候，左右 Ctrl 換線躲開，Alt 舉盾擋住。` }];
   });
   return o;

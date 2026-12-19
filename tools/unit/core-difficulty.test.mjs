@@ -4,7 +4,7 @@ import { DIFFICULTY_ON } from '../../config/flags.js';
 import { difficultyOn } from '../../core/util/flags.js';
 import { rollBlueprints } from '../../core/gear/forge.js';
 import { MONSTERS } from '../../data/monsters.js';
-test('困難模式旗標預設關（一鍵開：config/flags.js DIFFICULTY_ON）', () => { assert.equal(DIFFICULTY_ON, false); assert.equal(difficultyOn(), false); });
+test('困難模式旗標已開（夜黎 2026-12-20「全部一起開」）', () => { assert.equal(DIFFICULTY_ON, true); assert.equal(difficultyOn(), true); });
 test('一般模式倍率全 1，未知難度退回一般', () => {
   const n = DIFFICULTIES.normal;
   assert.deepEqual([n.hpMul, n.dmgMul, n.rewardMul, n.matMul, n.bpMul], [1, 1, 1, 1, 1]);

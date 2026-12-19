@@ -2,6 +2,18 @@
 
 > **在別的雲端（只讀得到 GitHub）接手的 Claude，先讀 [HANDOFF-CLOUD.md](HANDOFF-CLOUD.md)，提示詞在 [PROMPT-CLOUD.md](PROMPT-CLOUD.md)。**
 
+## 2026-12-20 v3.18.27：batch-4（分支 `muse/batch-4`，基底 muse/difficulty，待 Claude大小姐檢查合併）
+
+- batch-3 已整合進困難模式那條線（兩批同寫 v3.18.26 的衝突解掉，版號 v3.18.27）；這批含 PR #8 全部內容，合這批就不用再合 #8。
+- 星圖台骨架（GDD §19）：六區各 4 顆鏈、沿鏈點亮、免費重置、效果接戰鬥與結算字元；段 `'5'` 沒開效果全 0。皇冠星等老師定代價。開啟方式：`OPEN_STAGES` 加 `'5'`（學生還要 HR12＋主線 3-0u）。
+- 還沒做的規劃（逐漸補）：皇冠星、防具店附魔（第 5 段）、海岸／火山區域與第 4 章（wip 魔物／裝備等老師定稿）、強化 +10（SPEC-ENHANCE-10）、背包滿掉裝備寄郵筒、下課時間設定（hist.classEnd 沒人寫）。
+
+## 2026-12-19 v3.18.26：batch-3 wip 洩漏收尾（分支 `muse/batch-3`，基底 main，已整合進 batch-4）
+
+- PR #6／#7 已合。wip 暫代魔物／裝備／圖紙全面不上學生畫面：背包圖鑑、鐵匠鋪圖紙分頁與材料／圖紙來源、魔物登場頁、圖鑑資料頁、商店材料、百科「怎麼拿」、支線進度都過濾；百科剪影（？？？）照舊。菁英挑選（`eliteBase`）、地圖選取框（`regionBox`）、教師送禮清單（材料改資料推導）也擋。新增 `tools/unit/screens-wip.test.mjs` 守住。
+- `npm run check` 納入 sim-parity、ctx-check、docs-sync；模組索引缺檔頭 9 支補齊；`package.json` 加 `type: module`（`tools/browser-test/` 保留 CommonJS）。
+- 沒動：數值、`OPEN_STAGES`、Firestore、旗標預設。pcclass 入口頁等合併上線後再改。
+
 ## 2026-12-17 v3.18.23：世界頻道徵召（分支 `muse/recruit`，待檢查、老師決定合併）
 
 - 照 `producer/roadmap-recruit` 的 `docs/SPEC-RECRUIT.md`：房主等待室「📢 徵召」＋固定短語（房間文件 `rc`／`msg`，merge 寫入），獵人村徵召條最多 2 條、點加入走現有 `joinRoom`，離開村莊取消監聽。沒有自由打字／聊天／私訊，不改規則與數值。

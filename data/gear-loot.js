@@ -73,3 +73,12 @@ export const LOOT_WEAPONS = {
   frog_staff: wp('staff', 'water', 'frog_staff'), frog_crossbow: wp('crossbow', 'water', 'frog_crossbow'),
   wolf_bow: wp('bow', 'fire', 'wolf_bow'), wolf_staff: wp('staff', 'fire', 'wolf_staff'), wolf_crossbow: wp('crossbow', 'fire', 'wolf_crossbow')
 };
+
+/* 已上線 7 件的掉落資料（鍵不能改）：[魔物, 套裝, 部位, 最低色, 最高色]。
+   放 data 層讓物品索引（data/items.js）與 core/gear/loot-table.js 共用同一份，不各抄一份。 */
+export const LIVE_LOOT = {
+  coo_hat: ['coo', 'coo_g', 'helm', 'gray', 'blue'], coo_gloves: ['coo', 'coo_g', 'gloves', 'gray', 'blue'],
+  shroom_cap: ['shroom', 'shroom_g', 'helm', 'gray', 'blue'], frog_vest: ['frog', 'frog_g', 'armor', 'gray', 'purple'],
+  frog_boots: ['frog', 'frog_g', 'boots', 'gray', 'purple'], wolf_mail: ['wolf', 'wolf_f', 'armor', 'green', 'orange'],
+  flame_dagger: ['wolf', null, 'weapon', 'blue', 'orange']
+};

@@ -3,6 +3,7 @@ import { normalizeBoard, normalizeBoards } from './boards.js';
 import { MAT_INFO } from '../../data/mats.js';
 import { cleanGear } from '../gear/legacy.js';
 import { lvBuildings } from '../progress/unlocks.js';
+import { cleanStarLit } from '../progress/starchart.js';
 export { normalizeBoard };   // 搬到 boards.js（每區一塊板要加整理函式，這檔行數不能增加）；舊的 import 路徑照用
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -14,7 +15,7 @@ export { normalizeBoard };   // 搬到 boards.js（每區一塊板要加整理�
  */
 export const defaultNw = () => ({
   v: 1, savedAt: 0, look: null, starter: null, swaps: 0, hunts: 0,
-  hr: 1, hrExp: 0, stars: 0, coins: 0, mats: {}, items: {}, bp: [],
+  hr: 1, hrExp: 0, stars: 0, starLit: [], coins: 0, mats: {}, items: {}, bp: [],
   zone: { grass: 0, forest: 0 }, dex: {}, fastest: {},
   quest: { done: [] }, title: '', titleParts: [], words: [], used: {}, wwin: {},
   stat: { dodgeOk: 0, dodgeAll: 0, defOk: 0, defAll: 0, accN: 0, accSum: 0, wins: 0, fails: 0, flowWin: 0 },
@@ -81,6 +82,7 @@ export function normalizeNw(d) {
   o.shop = normalizeShop(d.shop);
   /* 舊的詞庫暱稱不再使用，丟掉；nameLog＝用改名卡改過的名字（老師在學生卡看得到） */
   delete o.nick; delete o.nickAt;
+  o.starLit = cleanStarLit(d.starLit);   // 星圖台（段 '5' 未開）：只留連續點亮的那段，規則見 core/progress/starchart.js
   o.side = normalizeSide(d.side); o.elite = normalizeElite(d.elite); o.questV = d.questV ? 1 : 0;
   o.flow = FLOWS[d.flow] ? d.flow : '';
   o.esc = (d.esc && typeof d.esc === 'object' && !Array.isArray(d.esc)) ? d.esc : {};

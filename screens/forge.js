@@ -308,13 +308,14 @@ export function sortGear(nw, how) {
 export function matSources(id) {
   const from = [];
   Object.entries(MONSTERS).forEach(([mk, m]) => {
-    if (!(m.drops || []).some(x => x[0] === id)) return;
+    if (m.wip || !(m.drops || []).some(x => x[0] === id)) return;   // wip 暫代魔物還沒開放，名字不能出現在材料來源
     const rg = Object.values(REGIONS).filter(r => !r.wip && (r.mons || []).includes(mk)).map(r => r.name);
     from.push(`${rg.join('、') || '？'}的${m.name.replace(/（.*?）/g, '')}`);
   });
   const uses = [];
   const info = MAT_INFO[id] || [id, 'gray'];
   Object.values(GEAR_DEFS).forEach(d => {
+    if (d.wip) return;   // wip 暫代裝備不列在「可以做」
     Object.entries(d.ver).forEach(([c, rec]) => {
       if ((rec.mats || []).some(([m]) => m === id) || (rec.any && rec.any[0] === info[1] && !uses.includes(d.name + '(' + c + ')'))) uses.push(d.name);
     });
@@ -323,7 +324,7 @@ export function matSources(id) {
 }
 export function bpSources(id) {
   const from = [];
-  Object.entries(MONSTERS).forEach(([mk, m]) => { if ((m.rare || []).some(x => x[0] === id)) from.push(`${m.name.replace(/（.*?）/g, '')}有機會掉`); });
+  Object.entries(MONSTERS).forEach(([mk, m]) => { if (!m.wip && (m.rare || []).some(x => x[0] === id)) from.push(`${m.name.replace(/（.*?）/g, '')}有機會掉`); });
   if (!from.length) {
     if (['bp_cloth_hat', 'bp_cloth_vest', 'bp_cloth_gloves', 'bp_cloth_shoes'].includes(id)) from.push('第一次進鐵匠鋪，鐵匠會送你');
     else if (Object.keys(MAT_INFO).includes(id)) from.push('主線任務「討伐草原任何 ★3 的魔物」的獎勵');
@@ -360,7 +361,8 @@ export function bpTab(ctx) {
     const rows0 = nw.bp.map(id => { const [nm, c] = MAT_INFO[id] || [id, 'gray']; return `<div class="px-panel in"><span style="color:${COLOR_HEX[c]}">📜</span> ${esc(nm)}</div>`; });
     return `<h3 class="text-lg mb-2">圖紙</h3>${rows0.length ? `<div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${rows0.join('')}</div>` : '<p class="px-text">還沒有圖紙。打倒魔物有機會掉。</p>'}`;
   }
-  const ids = Object.keys(MAT_INFO).filter(id => id.startsWith('bp_'));
+  const wipBps = new Set(Object.values(GEAR_DEFS).filter(d => d.wip).map(d => d.bp));   // wip 暫代裝備的圖紙不列（沒學會的灰格也會洩漏名字）
+  const ids = Object.keys(MAT_INFO).filter(id => id.startsWith('bp_') && !wipBps.has(id));
   const learned = ids.filter(id => nw.bp.includes(id)), unknown = ids.filter(id => !nw.bp.includes(id));
   const row = (id, ok) => { const [nm, c] = MAT_INFO[id]; return `<div class="px-panel in" style="${ok ? '' : 'opacity:.5;filter:grayscale(1)'}"><span style="color:${COLOR_HEX[c]}">📜</span> <b>${esc(nm)}</b>${ok ? '' : `<div class="text-xs" style="color:#aab0d8">${esc(bpSources(id))}</div>`}</div>`; };
   return `<h3 class="text-lg mb-2">圖紙</h3>${learned.length ? `<div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${learned.map(id => row(id, true)).join('')}</div>` : '<p class="px-text">還沒有圖紙。打倒魔物有機會掉。</p>'}

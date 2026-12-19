@@ -63,3 +63,17 @@ test('檢查真的會擋：壞掉的資料要被抓到', () => {
   const errs = run(copy).join('\n');
   for (const want of ['uid 重複', 'rarity=pink', '魔物 nope', '裝備 nope', '圖紙 bp_nope', 'quest 9-9']) assert.ok(errs.includes(want), `沒抓到：${want}`);
 });
+
+test('只掉落的裝備與武器也在索引，來源是魔物掉落（batch-4）', async () => {
+  const { LOOT_GEAR, LOOT_WEAPONS, LIVE_LOOT } = await import('../../data/gear-loot.js');
+  for (const [k, d] of Object.entries(LOOT_GEAR)) {
+    const it = itemByUid(index, uidOf(d.slot === 'weapon' ? 'weapon' : 'gear', k));
+    assert.ok(it, `${k} 不在索引`);
+    assert.ok(it.sources.some(s => s.type === 'drop' && s.mk === d.loot.mk), `${k} 沒有 drop:${d.loot.mk}`);
+  }
+  for (const k of Object.keys(LOOT_WEAPONS)) assert.ok(itemByUid(index, uidOf('weapon', k)), `${k} 不在索引`);
+  for (const [k, v] of Object.entries(LIVE_LOOT)) {
+    const it = index.find(x => x.key === k && x.sources.some(s => s.type === 'drop' && s.mk === v[0]));
+    assert.ok(it, `已上線掉落 ${k} 沒有 drop 來源`);
+  }
+});

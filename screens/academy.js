@@ -1,4 +1,4 @@
-import { laneStep, laneRelease } from '../core/combat/lane-keys.js';
+/* 教學大樓：新手導覽 tour 與練習場 openAcademy。換線判定跟戰鬥共用 core/combat/lane-keys，避免教學教的跟實戰不一樣。 */ import { laneStep, laneRelease } from '../core/combat/lane-keys.js';
 const LANE_C = [27, 80, 133];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wait = ms => new Promise(r => setTimeout(r, ms));

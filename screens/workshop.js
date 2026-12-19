@@ -6,6 +6,7 @@ import { openShop } from './shop.js';
 import { giveClothBps, craftList } from '../core/gear/forge.js';
 import { openForge } from './forge.js';
 import { tour } from './academy.js';
+import { openStarChart } from './starchart.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installWorkshop(X) {
@@ -67,5 +68,6 @@ export function installWorkshop(X) {
     X.openBackpack('mats');
   }
 
-  Object.assign(X, { matName, forgeCtx, syncGear, afterGear, openShopUI, openForgeUI, openStorageUI });
+  function openStarUI() { openStarChart({ NW: () => X.nw, save: X.saveNw, toast, esc: escHtml }, { onClose: () => { if (X.view === 'hub') X.viewHub(); } }); }
+  Object.assign(X, { matName, forgeCtx, syncGear, afterGear, openShopUI, openForgeUI, openStorageUI, openStarUI });
 }

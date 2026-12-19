@@ -869,6 +869,62 @@
    "成就",
    true,
    "function"
+  ],
+  [
+   "peak",
+   "巔峰",
+   "等級",
+   false,
+   "function"
+  ],
+  [
+   "wins300",
+   "三百戰",
+   "成就",
+   false,
+   "function"
+  ],
+  [
+   "dodge300",
+   "幻影",
+   "成就",
+   false,
+   "function"
+  ],
+  [
+   "def300",
+   "不動",
+   "成就",
+   false,
+   "function"
+  ],
+  [
+   "perfect50",
+   "零失誤",
+   "成就",
+   false,
+   "function"
+  ],
+  [
+   "elite30",
+   "菁英獵手",
+   "成就",
+   true,
+   "function"
+  ],
+  [
+   "forgeup50",
+   "鍛造大師",
+   "成就",
+   true,
+   "function"
+  ],
+  [
+   "spend5000",
+   "大收藏家",
+   "成就",
+   true,
+   "function"
   ]
  ],
  "checkWords": [

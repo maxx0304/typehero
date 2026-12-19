@@ -188,7 +188,7 @@ export default async function mount(el, ctx, params) {
     const edit = view.editing, started = edit && Date.now() >= view.startedAt, locked = k => started && LOCKED.includes(k);
     const dis = k => locked(k) ? 'disabled' : '';
     const has = k => FIELDS[f.type].includes(k);
-    const monOpts = (allowNone) => `${allowNone ? `<option value="" ${!f.mk ? 'selected' : ''}>不指定魔物</option>` : ''}${Object.keys(MONSTERS).map(k => `<option value="${k}" ${f.mk === k ? 'selected' : ''}>${esc(mkName(k))}</option>`).join('')}`;
+    const monOpts = (allowNone) => `${allowNone ? `<option value="" ${!f.mk ? 'selected' : ''}>不指定魔物</option>` : ''}${Object.keys(MONSTERS).filter(k => !MONSTERS[k].wip || k === f.mk).map(k => `<option value="${k}" ${f.mk === k ? 'selected' : ''}>${esc(mkName(k))}</option>`).join('')}`;
     const tpls = EVENT_TEMPLATES.filter(t => t.fields.type === f.type);
     const num = (k, lbl, min, max, unit = '') => `<label>${lbl} <input class="inp" type="number" min="${min}" max="${max}" step="1" data-f="${k}" value="${esc(f[k])}" style="width:80px" ${dis(k)}> ${unit}</label>`;
     el.innerHTML = `<h2>🎪 ${edit ? '修改活動' : '新增活動'}</h2>

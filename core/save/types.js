@@ -39,7 +39,8 @@
  * @property {number} hunts
  * @property {number} hr            獵人等級
  * @property {number} hrExp
- * @property {number} stars
+ * @property {number} stars       沒花的星星（星圖台點亮會扣、重置退回）
+ * @property {string[]} starLit   星圖台已點亮的星星 id
  * @property {number} coins         字元
  * @property {Record<string, number>} mats
  * @property {Record<string, number>} items

@@ -1,4 +1,4 @@
-import { PX } from '../art/px.js'; import { lootOn } from '../core/gear/formula.js';
+/* 新世界預告頁 initNwPreview：還沒開放的建築與區域預覽、許願池投票。只讀資料表顯示，不寫存檔。 */ import { PX } from '../art/px.js'; import { lootOn } from '../core/gear/formula.js';
 import { VILLAGE } from '../data/village.js';
 import * as P from '../svc/paths.js';
 

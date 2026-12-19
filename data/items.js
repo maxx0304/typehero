@@ -11,9 +11,10 @@ import { MAIN_QUEST_ROWS } from './quests.js';
 import { SIDE_QUEST_ROWS } from './side.js';
 import { WORD_ROWS } from './words.js';
 import { VILLAGE } from './village.js';
+import { LOOT_GEAR, LOOT_WEAPONS, LIVE_LOOT } from './gear-loot.js';
 
 export const ITEM_KINDS = ['weapon', 'gear', 'mat', 'bp', 'item', 'title'];
-export const RARITIES = ['gray', 'green', 'blue', 'purple'];
+export const RARITIES = ['gray', 'green', 'blue', 'purple', 'orange', 'gold'];
 const UID_PREFIX = { weapon: 'w', gear: 'g', mat: 'm', bp: 'bp', item: 'i', title: 't' };
 export const uidOf = (kind, key) => `${UID_PREFIX[kind]}:${key}`;
 
@@ -24,7 +25,7 @@ const topColor = d => { const l = (d && d.fixed) ? [d.fixed.c] : GEAR_COLORS.fil
 export const DEFAULT_TABLES = {
   STARTERS, GIFT_WEAPONS, EXTRA_WEAPONS, GEAR_DEFS, MONSTERS, MAT_INFO, ITEM_DEFS, SHOP,
   QUESTS: [...MAIN_QUEST_ROWS.map(r => ({ ...r, main: true })), ...SIDE_QUEST_ROWS],
-  WORDS: WORD_ROWS, CLOTH_BPS
+  WORDS: WORD_ROWS, CLOTH_BPS, LOOT_GEAR, LOOT_WEAPONS, LIVE_LOOT
 };
 
 export function buildItemIndex(T = DEFAULT_TABLES) {
@@ -40,16 +41,30 @@ export function buildItemIndex(T = DEFAULT_TABLES) {
     const defs = Object.entries(T.GEAR_DEFS).filter(([, d]) => d.slot === 'weapon' && d.wk === k);
     /** @type {any[]} */ const sources = defs.map(([gk, d]) => ({ type: 'craft', gear: gk, bp: d.bp }));
     if (from === 'gift') sources.push({ type: 'mail' });
+    for (const [gk] of defs) if ((T.LIVE_LOOT || {})[gk]) sources.push({ type: 'drop', mk: T.LIVE_LOOT[gk][0] });
     add({
       uid: uidOf('weapon', k), kind: 'weapon', key: k, name: w.name, slot: 'weapon',
       rarity: from === 'gift' ? 'green' : defs.length ? topColor(defs[defs.length - 1][1]) : 'gray',
       sources, art: `weapon:${k}`, stage: from === 'extra' ? forgeStage : '1', info: w.kind
     });
   }
+  /* 只掉落的武器（LOOT_WEAPONS）：沒有圖紙，來源是魔物掉落 */
+  for (const [k, w] of Object.entries(T.LOOT_WEAPONS || {})) {
+    const d = (T.LOOT_GEAR || {})[k];
+    add({ uid: uidOf('weapon', k), kind: 'weapon', key: k, name: w.name, slot: 'weapon',
+      rarity: d && d.loot ? d.loot.q[1] : 'gray', sources: d && d.loot ? [{ type: 'drop', mk: d.loot.mk }] : [],
+      art: `weapon:${k}`, stage: '1', info: w.kind });
+  }
   /* 其他部位的裝備 */
   for (const [k, d] of Object.entries(T.GEAR_DEFS)) {
     if (d.slot === 'weapon') continue;
-    add({ uid: uidOf('gear', k), kind: 'gear', key: k, name: d.name, slot: d.slot, rarity: topColor(d), sources: [{ type: 'craft', gear: k, bp: d.bp }], art: `gear:${k}`, stage: forgeStage });
+    add({ uid: uidOf('gear', k), kind: 'gear', key: k, name: d.name, slot: d.slot, rarity: topColor(d), sources: [{ type: 'craft', gear: k, bp: d.bp }, ...((T.LIVE_LOOT || {})[k] ? [{ type: 'drop', mk: T.LIVE_LOOT[k][0] }] : [])], art: `gear:${k}`, stage: forgeStage });
+  }
+  /* 只掉落的裝備（LOOT_GEAR 非武器）：圖鑑與教師頁以前看不到它們，來源寫魔物掉落 */
+  for (const [k, d] of Object.entries(T.LOOT_GEAR || {})) {
+    if (d.slot === 'weapon') continue;
+    add({ uid: uidOf('gear', k), kind: 'gear', key: k, name: d.name, slot: d.slot, rarity: d.loot ? d.loot.q[1] : 'gray',
+      sources: d.loot ? [{ type: 'drop', mk: d.loot.mk }] : [], art: `gear:${k}`, stage: '1' });
   }
   /* 材料與圖紙：MAT_INFO 一次列完，id 以 bp_ 開頭的是圖紙（跟遊戲同一個規則） */
   const dropsOf = id => Object.entries(T.MONSTERS).flatMap(([mk, m]) => [

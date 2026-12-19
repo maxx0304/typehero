@@ -15,7 +15,8 @@ import { RANK_MIN_ACC, SUS } from '../data/rank.js';
 import { qBand } from '../core/ranking/sus.js';
 import { strikeDamage } from '../core/combat/damage.js';
 import { laneStep, laneRelease } from '../core/combat/lane-keys.js';
-import { NW_V2, v2On } from '../core/util/flags.js';
+import { NW_V2, v2On, stageOpen } from '../core/util/flags.js';
+import { starFx } from '../core/progress/starchart.js';
 import { difficultyOf } from '../data/difficulty.js'; import { partyHooks } from './battle-party.js'; import { submitFeedback, soundOn, setSoundOn, playFeedback } from './battle-fx.js';
 import { BATTLE_CSS, battleHtml } from './battle-css.js'; import { createQuestionPicker } from './battle-questions.js';
 import { createBattleDraw, LANE_C } from './battle-draw.js'; import { createBattleUi } from './battle-ui.js';
@@ -41,6 +42,7 @@ export function startBattle(env, cfg, done) {
   const wkey = curWeapon(NW) || 'staff', weapon = weaponBase(wkey), wmod = GIFT_WEAPONS[wkey] || null, CE = (wmod && wmod.chantEvery) || BAL.chantEvery;
   /* 裝備（2b）：攻擊力、屬性、生命、減傷、舉盾秒數、紅線預警。測試在 localhost 可以用 window.__NW_GEAR__ 直接指定（gearStats 的格式） */
   const GS = (location.hostname === 'localhost' && window.__NW_GEAR__) || gearStats(NW);
+  const SFX = starFx(NW, stageOpen('5'));   // 星圖台效果（段 '5' 未開＝全 0，行為不變）
   const mode = 'hanzi';
   const nowS = () => performance.now() / 1000;
 
@@ -277,7 +279,8 @@ export function startBattle(env, cfg, done) {
       mul = BAL.arrowMul; S.mag = Math.min(BAL.magMax, S.mag + Math.round(res.correct * uw)); addFx('arrow', { dur: .25 });
     }
     const comboMul = 1 + Math.min(20, S.combo) * .02;
-    const dmg = Math.round(BAL.perChar * res.correct * uw * mul * comboMul * angryMul() * (FD ? FD.typeMul : 1));
+    const starMul = 1 + SFX.dmg + (res.perfect ? SFX.perfect : 0) + (S.starDodge ? SFX.dodgeNext : 0); S.starDodge = false;
+    const dmg = Math.round(BAL.perChar * res.correct * uw * mul * comboMul * angryMul() * (FD ? FD.typeMul : 1) * starMul);
     S.me.atkAt = T; if (P) P.act('atk');
     hitMonster(dmg, note || (S.combo >= 3 ? `${S.combo} 連擊` : ''));
     /* 藤蔓：全對才種（打錯一個字就不算），整場都在，最多 FD.n 根 */
@@ -413,7 +416,9 @@ export function startBattle(env, cfg, done) {
     if (S.me.down) return;
     S.react.push(c.firstKey ? Math.round((c.firstKey - c.w0) * 1000) : -1);   // -1＝這招沒按過任何換線／舉盾鍵
     if (c.kind === 'slam') { S.defAll++; if (!c.hurt) S.defOk++; } else { S.dodgeAll++; if (!c.hurt) { S.dodgeOk++; if (c.real) S.dodgeReal++; } }
-    if (!c.hurt) { banner(c.kind === 'slam' ? '🛡 擋下來了！' : '✨ 躲開了！', '#8ec96b'); floatText('成功！', 80, 56, '#8ec96b', true); }
+    if (!c.hurt) { banner(c.kind === 'slam' ? '🛡 擋下來了！' : '✨ 躲開了！', '#8ec96b'); floatText('成功！', 80, 56, '#8ec96b', true);
+      if (c.kind === 'slam' && SFX.defHeal) S.me.hp = Math.min(S.me.max, S.me.hp + SFX.defHeal);   // 星圖防禦區
+      if (c.kind !== 'slam' && SFX.dodgeNext) S.starDodge = true; }   // 星圖閃避區：下一題吃加成
     /* 守護成功＝擋下重壓、或線上攻擊時舉著盾（擋一半）；換線躲開（c.real）不反擊——閃避之後會是獨立的一套，不併進守護流（老師 2026-11-27 決定，§3.1）。
        沒在打字（§3.4）就不反擊：只按 Alt 不打字，反擊永遠是 0 */
     if (flow === 'guard' && c.blocked) {

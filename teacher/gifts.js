@@ -20,14 +20,14 @@ const lessonName = id => (TUT_LESSONS.find(([k]) => k === id) || ['', id])[1];
 /* 材料屬於哪隻魔物（下拉分組用）；沒有魔物會掉的（之後的礦石之類）歸「其他」 */
 const dropOwner = () => {
   const m = {};
-  Object.values(MONSTERS).forEach(mo => {
+  Object.values(MONSTERS).filter(mo => !mo.wip).forEach(mo => {   // wip 暫代魔物還沒開放，牠的材料／圖紙不進送禮清單
     (mo.drops || []).forEach(([id]) => { m[id] = mo.name; });
     (mo.rare || []).forEach(([id]) => { m[id] = mo.name; });
   });
   return m;
 };
-const pickMats = () => { const o = dropOwner(); return Object.keys(MAT_INFO).filter(id => !isBpId(id)).map(id => ({ value: id, label: `${matName(id)}（${COLOR_NAME[MAT_INFO[id][1]] || ''}）`, group: o[id] || '其他' })); };
-const pickBps = () => { const o = dropOwner(); return Object.keys(MAT_INFO).filter(isBpId).map(id => ({ value: id, label: matName(id), group: o[id] ? `${o[id]}掉的` : id.startsWith('bp_cloth') ? '鐵匠送的布裝' : '初心武器' })); };
+const pickMats = () => { const o = dropOwner(), wip = new Set(), open = new Set(); Object.values(MONSTERS).forEach(mo => (mo.drops || []).forEach(([id]) => (mo.wip ? wip : open).add(id))); Object.values(GEAR_DEFS).forEach(d => Object.values(d.ver || {}).forEach(rec => (rec.mats || []).forEach(([id]) => (d.wip ? wip : open).add(id)))); const hide = new Set([...wip].filter(id => !open.has(id))); return Object.keys(MAT_INFO).filter(id => !isBpId(id) && !hide.has(id)).map(id => ({ value: id, label: `${matName(id)}（${COLOR_NAME[MAT_INFO[id][1]] || ''}）`, group: o[id] || '其他' })); };   /* 只出現在 wip 暫代魔物掉落／暫代裝備配方的材料不進送禮清單（跟已開放內容共用的照常列）；用資料推導，不靠名字裡有沒有「暫代」兩個字，老師定稿改名後不用跟著改 */
+const pickBps = () => { const o = dropOwner(); const wipBps = new Set(Object.values(GEAR_DEFS).filter(d => d.wip).map(d => d.bp)); return Object.keys(MAT_INFO).filter(id => isBpId(id) && !wipBps.has(id)).map(id => ({ value: id, label: matName(id), group: o[id] ? `${o[id]}掉的` : id.startsWith('bp_cloth') ? '鐵匠送的布裝' : '初心武器' })); };
 const regionsOpen = () => Object.entries(REGIONS).filter(([, r]) => !r.wip);
 
 /* 一種禮物一列：文字與數量範圍在 data/rewards.js 的 GIFT_KINDS（單一來源）；這裡只補要查資料表的函式：
@@ -42,7 +42,7 @@ const GIFT_FN = {
   item: { pick: () => Object.entries(ITEM_DEFS).filter(([k]) => k !== 'potion').map(([k, d]) => ({ value: k, label: d.name, hint: d.desc })), big: it => it.key === 'renameCard' && it.n > 5 },
   mat: { pick: pickMats, big: it => it.n > 50 },
   bp: { pick: pickBps },
-  gear: { pick: () => Object.entries({ ...GEAR_DEFS, ...LOOT_GEAR }).map(([k, d]) => ({ value: k, label: d.name, group: (GEAR_SLOTS.find(s => s[0] === d.slot) || ['', '其他'])[1] })) },
+  gear: { pick: () => Object.entries({ ...GEAR_DEFS, ...LOOT_GEAR }).filter(([, d]) => !d.wip).map(([k, d]) => ({ value: k, label: d.name, group: (GEAR_SLOTS.find(s => s[0] === d.slot) || ['', '其他'])[1] })) },
   word: { pick: () => WORDS.map(w => ({ value: w.id, label: w.w, group: w.g, hint: w.how })) },
   hr: { big: it => it.n > 15 },
   zone: { pick: () => regionsOpen().map(([k, r]) => ({ value: k, label: `${r.icon} ${r.name}` })), big: it => it.n >= 5 },
