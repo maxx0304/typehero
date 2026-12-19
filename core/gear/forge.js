@@ -187,11 +187,11 @@ export function forgeHint(nw) { if (lootOn()) return { can: 0, text: '材料夠�
  * @param {() => number} [rnd]
  * @returns {{ id: string, name: string, color: string }[]}
  */
-export function rollBlueprints(nw, mk, rnd = Math.random) {
+export function rollBlueprints /* rateMul：困難圖紙機率倍率（bpMul），保底場數同步除以倍率 */(nw, mk, rnd = Math.random, rateMul = 1) {
   const m = MONSTERS[mk], left = ((m && m.rare) || []).filter(([id]) => !nw.bp.includes(id));
   if (!left.length) return [];
-  const got = left.filter(() => rnd() < BP_RATE);
-  if (!got.length && (nw.bpDry[mk] || 0) >= BP_PITY) got.push(left[Math.floor(rnd() * left.length)]);
+  const got = left.filter(() => rnd() < Math.min(1, BP_RATE * rateMul));
+  if (!got.length && (nw.bpDry[mk] || 0) >= Math.ceil(BP_PITY / rateMul)) got.push(left[Math.floor(rnd() * left.length)]);
   nw.bpDry[mk] = got.length ? 0 : (nw.bpDry[mk] || 0) + 1;
   got.forEach(([id]) => nw.bp.push(id));
   return got.map(([id, name, color]) => ({ id, name, color }));

@@ -31,6 +31,11 @@ test('條件門檻：差一點不給、到了就給', () => {
   assert.equal(has({ elite: { ...base.elite, won: 10 } }, 'elite10'), true);
   assert.equal(has({ shop: { day: 0, buy: {}, spent: 999, n: 0 } }, 'spend1000'), false);
   assert.equal(has({ shop: { day: 0, buy: {}, spent: 1000, n: 0 } }, 'spend1000'), true);
+  assert.equal(has({ stat: { ...base.stat, hardWins: 0 } }, 'hard1'), false);
+  assert.equal(has({ stat: { ...base.stat, hardWins: 1 } }, 'hard1'), true);
+  assert.equal(has({ stat: { ...base.stat, hardWins: 10 } }, 'hard10'), true);
+  assert.equal(has({ stat: { ...base.stat, hardWins: 29 } }, 'hard30'), false);
+  assert.equal(has({ stat: { ...base.stat, hardWins: 30 } }, 'hard30'), true);
 });
 
 test('checkWords：老存檔（次數早就夠）一次補發新稱號，不重複給', () => {

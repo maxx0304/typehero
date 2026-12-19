@@ -12,5 +12,8 @@ export const WORD_FN_EXTRA = {
   perfect10: { test: n => (n.perfect || 0) >= 10 },
   forgeup10: { test: n => ((n.forge && n.forge.ups) || 0) >= 10 },
   elite10: { test: n => ((n.elite && n.elite.won) || 0) >= 10 },
+  hard1: { test: n => ((n.stat && n.stat.hardWins) || 0) >= 1 },
+  hard10: { test: n => ((n.stat && n.stat.hardWins) || 0) >= 10 },
+  hard30: { test: n => ((n.stat && n.stat.hardWins) || 0) >= 30 },
   spend1000: { test: n => ((n.shop && n.shop.spent) || 0) >= 1000 }
 };
