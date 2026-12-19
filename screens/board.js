@@ -1,4 +1,4 @@
-import { MONSTERS, ELEM, STATUS } from '../data/monsters.js';
+/* 委託板主畫面 mountBoard：區域分頁、委託卡、房間分頁的組裝。地圖與分頁細節拆在 board-map／board-tabs，這裡只負責掛載與事件接線。 */ import { MONSTERS, ELEM, STATUS } from '../data/monsters.js';
 import { REGIONS } from '../data/regions.js';
 import { COLOR_HEX, COLOR_NAME } from '../data/mats.js';
 import { BIGMAP } from '../data/bigmap.js';

@@ -1,6 +1,7 @@
 /* 委託板大地圖的「點地圖選區域」。獨立一檔：board.js 是行數只准降不准升的舊大檔。
    老師 2026-12-17：是點地圖篩選魔物，不是點魔物去切地圖；所以地圖固定看全圖，選中的區域用金色框標出來。 */
 import { BIGMAP } from '../data/bigmap.js';
+import { MONSTERS } from '../data/monsters.js';
 
 const REACH = 40;   // 點到離區域標記多遠以內算點到（地圖座標，全圖 240×180）
 
@@ -19,7 +20,8 @@ export function regionAt(mx, my, open) {
 
 /** 這一區在地圖上的範圍：魔物點位加區域標記圈起來，再留一圈邊 */
 export function regionBox(rk) {
-  const pts = Object.entries(BIGMAP.spots).filter(([k]) => k.startsWith(rk + ':')).map(([, p]) => p), s = BIGMAP.sites[rk];
+  /* wip 暫代魔物的點位不算進選取框，不然框會圈到還沒開放的魔物住的地方 */
+  const pts = Object.entries(BIGMAP.spots).filter(([k]) => k.startsWith(rk + ':') && !(MONSTERS[k.slice(rk.length + 1)] || {}).wip).map(([, p]) => p), s = BIGMAP.sites[rk];
   if (s) pts.push(s, [s[0], s[1] + 22]);   // 區域名字畫在標記下方 22
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), m = 14;
   return { x: Math.min(...xs) - m, y: Math.min(...ys) - m, w: Math.max(...xs) - Math.min(...xs) + 2 * m, h: Math.max(...ys) - Math.min(...ys) + 2 * m };

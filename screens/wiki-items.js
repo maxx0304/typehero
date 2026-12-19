@@ -11,6 +11,8 @@ import { gearDef, slotValue, valueText } from '../core/gear/items.js';
 import { badgeArt, box, card, ELEM_NAME, esc, gemArt, grid, hidden, howText, lockedCard, mysteryCard, pxArt, rarHex, rarName, rarRow, scrollArt, section, table } from './wiki-ui.js';
 import { stageOpen } from '../core/util/flags.js';
 import { MONSTERS } from '../data/monsters.js';
+import { LOOT_GEAR, LOOT_WEAPONS } from '../data/gear-loot.js';
+import { GEAR_COLORS } from '../data/gear.js';
 
 const INDEX = buildItemIndex();
 /* 暫代（wip:true）的裝備，以及「只有暫代魔物會掉的材料」「只能打造暫代裝備的圖紙」：圖鑑一律只給「？？？」 */
@@ -20,13 +22,13 @@ const hiddenItem = it => it.kind === 'gear' ? hiddenGear(it.key)
   : it.kind === 'mat' ? (() => { const d = (it.sources || []).filter(s => s.type === 'drop'); return d.length > 0 && d.every(s => MONSTERS[s.mk] && hidden(MONSTERS[s.mk].wip)); })()
   : false;
 const kindOf = kind => INDEX.filter(x => x.kind === kind);
-const WEAPON_TB = { ...STARTERS, ...GIFT_WEAPONS, ...EXTRA_WEAPONS };
-const GEAR_OF_WEAPON = k => Object.entries(GEAR_DEFS).filter(([, d]) => d.slot === 'weapon' && d.wk === k);
+const WEAPON_TB = { ...STARTERS, ...GIFT_WEAPONS, ...EXTRA_WEAPONS, ...LOOT_WEAPONS };
+const GEAR_OF_WEAPON = k => Object.entries(GEAR_DEFS).filter(([, d]) => !d.wip && d.slot === 'weapon' && d.wk === k);   // wip 暫代武器不當武器卡的數值代表
 const fixedOf = d => d.fixed ? d.fixed.atk : null;
 const colorTag = c => `<b style="color:${rarHex(c)}">${rarName(c)}</b>`;
 /* 一種顏色：直接一列；多種顏色：小表（顏色｜數字）。只列 +0，強化是鐵匠鋪的事 */
 function statRows(d) {
-  const cs = defColors(d), val = c => valueText(d.slot, slotValue(d.slot, c, 0, fixedOf(d)));
+  const cs = d.loot ? GEAR_COLORS.slice(GEAR_COLORS.indexOf(d.loot.q[0]), GEAR_COLORS.indexOf(d.loot.q[1]) + 1) : defColors(d), val = c => valueText(d.slot, slotValue(d.slot, c, 0, fixedOf(d)));
   const lab = val(cs[0]).split(' ')[0];
   if (cs.length === 1) return [statRow(d.slot, slotValue(d.slot, cs[0], 0, fixedOf(d))), rarRow(cs[0])];
   return [[lab, table(['顏色', lab], cs.map(c => [colorTag(c), esc(val(c).slice(lab.length + 1))]))]];
@@ -48,7 +50,7 @@ function weaponCard(it) {
   if (w.chantEvery) sp.push(`${CHANT[base] || '特殊攻擊'}每 ${w.chantEvery} 題一次`);
   if (w.dmgMul) sp.push(`傷害 +${Math.round((w.dmgMul - 1) * 100)}%`);
   /* 初心武器是進新世界時四選一拿到的；物品索引只記得打造這條路，不補這句孩子會以為一定要打造 */
-  const how = howText(it.sources, STARTERS[it.key] ? ['初心武器四選一'] : []);
+  const how = howText(it.sources.filter(s => !(s.type === 'craft' && hiddenGear(s.gear))), STARTERS[it.key] ? ['初心武器四選一'] : []);   // wip 暫代打造路徑不寫進「怎麼拿」
   return card({
     uid: it.uid, name: it.name, rarity: it.rarity, art: () => pxArt('weapon', it.key, 6, '⚔'),
     rows: [
@@ -83,14 +85,14 @@ export function weaponsSection() {
 }
 
 export function gearSection() {
-  const root = section('裝備', '到鐵匠鋪用材料和圖紙打造。裝備只對「會攻擊你的魔物」有用。');
+  const root = section('裝備', '打造的到鐵匠鋪用材料和圖紙做；只掉落的打魔物就有機會拿到。裝備只對「會攻擊你的魔物」有用。');
   for (const [slot, label] of GEAR_SLOTS) {
     if (slot === 'weapon') continue;
     const h = document.createElement('h3'); h.textContent = label; root.appendChild(h);
     root.appendChild(grid(kindOf('gear').filter(x => x.slot === slot).map(it => {
       if (hiddenItem(it)) return mysteryCard(() => pxArt('gear', it.key, 6, '🛡'));
       if (!stageOpen(it.stage)) return lockedCard(it.name);
-      const d = GEAR_DEFS[it.key];
+      const d = GEAR_DEFS[it.key] || LOOT_GEAR[it.key];
       return card({
         uid: it.uid, name: it.name, rarity: it.rarity, art: () => pxArt('gear', it.key, 6, '🛡'),
         rows: [['部位', esc(label)], ...statRows(d), ['怎麼拿', howText(it.sources)]]

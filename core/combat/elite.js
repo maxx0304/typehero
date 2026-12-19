@@ -52,12 +52,12 @@ export function eliteBase(nw, day) {
   const phi = phiHat(nw), list = [];
   for (const rk of Object.keys(REGIONS)) {
     if (REGIONS[rk].wip || !zoneOpen(nw, rk)) continue;
-    for (const mk of REGIONS[rk].mons) for (let star = 1; star <= 5; star++) {
-      if (((nw.zone || {})[rk] || 0) < star || !((nw.dex || {})[mk] > 0)) continue;
-      const std = stdSecs(rk, mk, star); if (!(std > 0)) continue;
-      list.push({ rk, mk, star, T: std * phi, E: Eof(rk, star) });
-    }
-  }
+    for (const mk of REGIONS[rk].mons) { if (!MONSTERS[mk] || MONSTERS[mk].wip) continue;   // wip 暫代魔物還沒開放，舊存檔 dex 有值也不挑牠當菁英
+      for (let star = 1; star <= 5; star++) {
+        if (((nw.zone || {})[rk] || 0) < star || !((nw.dex || {})[mk] > 0)) continue;
+        const std = stdSecs(rk, mk, star); if (!(std > 0)) continue;
+        list.push({ rk, mk, star, T: std * phi, E: Eof(rk, star) });
+      } } }
   if (!list.length) return null;
   const ok = list.filter(c => c.T <= ELITE.tmax);
   if (!ok.length) return list.sort((a, b) => a.T - b.T)[0];

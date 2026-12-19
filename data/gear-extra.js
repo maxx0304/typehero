@@ -2,7 +2,7 @@
 const MATS = (list, coins) => ({ mats: list, coins });
 export const GEAR_EXTRA = {
 /* batch-1 D 新增（暫代）：名稱暫代，配方照既有色階（綠 120／藍 250 字元、材料 3+3 上下，BALANCE-GEAR）；
-   圖紙還沒放進任何魔物 rare（新魔物 wip），所以現在打造不出來，老師定稿後再掛掉落。 */
+   圖紙已掛在對應魔物的 rare（batch-4，夜黎可調哪隻掉）；魔物與裝備都還是 wip，開放前學生拿不到。 */
 cat_gloves: { name: '影爪手套（暫代）', slot: 'gloves', bp: 'bp_cat_gloves', wip: true, ver: { gray: MATS([['cat_fur', 3]], 30) }, look: { color: '#5a4a6a' } },
 cat_dagger: { name: '影爪短刀（暫代）', slot: 'weapon', wk: 'dagger', bp: 'bp_cat_dagger', wip: true, elem: 'dark', ver: { green: MATS([['cat_claw', 3], ['cat_fur', 3]], 120) } },
 cat_hood: { name: '影貓兜帽（暫代）', slot: 'helm', bp: 'bp_cat_hood', wip: true, ver: { green: MATS([['cat_claw', 2], ['cat_fur', 4]], 120) }, look: { color: '#5a4a6a' } },

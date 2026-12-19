@@ -15,6 +15,7 @@ import { SUS } from '../data/rank.js';
 import { sideEvent } from '../core/progress/side.js';
 import { checkWords } from '../core/progress/words.js';
 import { recordReward } from './hunt-rec.js';
+import { starFx } from '../core/progress/starchart.js';
 
 /* 第一次打贏這三隻（新手最先遇到的）會問一次測試回饋；之前靠名字的「測試」標籤認，標籤拿掉後改成直接列出 */
 const FEEDBACK_MONS = ['coo', 'frog', 'shroom'];
@@ -83,7 +84,7 @@ export function installHunt(X) {
       }
       const eWin = EL && sum.win, DIFF = difficultyOf(res.diff), diffMul = DIFF.rewardMul; sum.diff = DIFF.id;
       if (sum.win && DIFF.id === 'hard') s.hardWins = (s.hardWins || 0) + 1;   /* 困難勝場（稱號用，同 flowWin） */ sum.exp = Math.round(huntExp(lv, true) * ratio * evr.boost.exp * (eWin ? ELITE.expMul : 1) * diffMul);
-      sum.coins = Math.round(huntCoins(lv, true) * ratio * evr.boost.coins * diffMul);   // 字元不隨一天場數減半：字元的出口等老師決定（SPEC-BALANCE-V2 §2.7）
+      sum.coins = Math.round(huntCoins(lv, true) * ratio * evr.boost.coins * diffMul * (1 + starFx(X.nw, stageOpen('5')).coin));   // 星圖寶藏區（段未開＝×1）   // 字元不隨一天場數減半：字元的出口等老師決定（SPEC-BALANCE-V2 §2.7）
       sum.hr0 = X.nw.hr; sum.exp0 = X.nw.hrExp;
       sum.ups = addHrExp(X.nw, sum.exp);
       X.nw.coins += sum.coins;

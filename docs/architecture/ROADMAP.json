@@ -20,8 +20,8 @@
     "other-agent": "另一個代理正在做，勿重複"
   },
   "next": {
-    "id": "G-ratchet-policy",
-    "why": "剩下的 todo 裡前置都完成的第一項"
+    "id": "H-mats-delkey",
+    "why": "剩下的 todo 裡前置都完成的第一項；刪鍵 diff 已上線，需先確認此項是否已被取代"
   },
   "items": [
     {
@@ -87,11 +87,11 @@
       },
       "risk": "low",
       "needs_teacher_ok": false,
-      "status": "todo",
+      "status": "done",
       "blocked": false,
-      "done": false,
-      "verified_by": null,
-      "verified_at": null,
+      "done": true,
+      "verified_by": "muse-batch4",
+      "verified_at": "2026-12-20",
       "est_minutes": 1
     },
     {

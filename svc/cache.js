@@ -1,5 +1,5 @@
-/* 離線快取的註冊（batch-2 E）：旗標 CACHE_ON 預設關，關著時完全不註冊 service worker，
-   跟沒有這支檔案時一模一樣。老師確認要開、改 config/flags.js 重新發版後才會生效；
+/* 離線快取的註冊（batch-2 E）：旗標 CACHE_ON 2026-12-20 夜黎拍板開啟；關掉時完全不註冊 service worker，
+   跟沒有這支檔案時一模一樣。
    localhost 測試可用 window.__TH_CACHE__ = true 覆寫（flag() 只在 localhost 讀覆寫）。
    快取本體在根目錄 sw.js：快取名帶版本號、index.html 一律先抓新的，
    所以舊快取蓋不掉新版的 importmap 版本戳（細節看 sw.js 檔頭）。 */

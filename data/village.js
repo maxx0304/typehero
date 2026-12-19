@@ -28,7 +28,7 @@ export const VILLAGE = {
     [[27, 14], [27, 19], [29, 19]], [[27, 18], [25, 18]]
   ],
   buildings: [
-    { id: 'star', kind: 'star', x: 15, y: 2, name: '星圖台', wip: '5', lv: 12, uq: '3-0u', text: '升級拿到的星星，可以在這裡點亮，讓閃避和防禦變得更強。' },
+    { id: 'star', kind: 'star', x: 15, y: 2, name: '星圖台', act: 'star', wip: '5', lv: 12, uq: '3-0u', text: '升級拿到的星星，可以在這裡點亮，讓閃避和防禦變得更強。' },
     { id: 'rank', kind: 'rank', x: 25, y: 2, name: '榮譽碑', act: 'rank', wip: '2a', lv: 7, uq: '2-0u', text: '看看誰是最強獵人。' },
     { id: 'academy', kind: 'academy', x: 3, y: 12, name: '教學大樓', act: 'academy', text: '閃避、防禦、攻擊的教學都在這裡，跟著做一遍就會了！' },
     { id: 'board', kind: 'board', x: 11, y: 13, name: '委託板', act: 'map', text: '選地方、選魔物，出發狩獵！' },

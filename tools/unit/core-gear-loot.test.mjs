@@ -61,12 +61,12 @@ test('新裝備資料：防具 18、武器 11、已上線 7 件鍵沒變、沒�
   assert.deepEqual(['coo_f_hat', 'wolf_f_hat', 'shroom_f_hat'].map(k => LOOT_GEAR[k].look.helm), ['coo', 'horn', 'shroom']);
 });
 
-test('只掉落的裝備不會出現在打造清單、圖鑑來源、圖紙名單、老師送的裝備驗證', () => {
+test('只掉落的裝備不會出現在打造清單、圖紙名單；圖鑑索引有它們且來源是掉落（batch-4）', () => {
   const nw = normalizeNw({ starter: 'bow', bp: Object.keys(MAT_INFO).filter(id => id.startsWith('bp_')) });
   const keys = craftList(nw).map(x => x.key);
   assert.ok(keys.length > 3 && keys.every(k => !LOOT_DEFS[k]));
   const items = buildItemIndex();
-  assert.ok(!items.some(it => LOOT_DEFS[it.key] || LOOT_WEAPONS[it.key]), '圖鑑索引沒有掉落專用裝備');
+  assert.ok(Object.keys(LOOT_DEFS).every(k => items.some(it => it.key === k && it.sources.some(s2 => s2.type === 'drop'))), '圖鑑索引有掉落專用裝備且來源是魔物掉落');
   assert.ok(Object.keys(MAT_INFO).every(id => !Object.keys(LOOT_DEFS).some(k => id === 'bp_' + k)), '沒有它們的圖紙');
   assert.equal(giveGear(nw, 'coo_f_hat', 'green', 0, 1), null, '任務獎勵這類呼叫沒做得出的顏色就不給');
   assert.equal(giftGearOk({ key: 'coo_f_hat', c: 'green', p: 0 }), true, '老師 2026-12-17 起信箱可以送掉落專用裝備');

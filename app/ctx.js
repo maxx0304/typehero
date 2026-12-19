@@ -118,6 +118,7 @@
  * @property {() => void} openShopUI
  * @property {() => Promise<void>} openForgeUI
  * @property {() => Promise<void>} openStorageUI
+ * @property {() => void} openStarUI
  * screens/bag.js
  * @property {() => void} syncTitle
  * @property {(tab?: string) => void} openBackpack

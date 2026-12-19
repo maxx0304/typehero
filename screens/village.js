@@ -1,4 +1,4 @@
-import { VILLAGE } from '../data/village.js';
+/* 獵人村地圖 mountVillage：建築、門口鎖定狀態與小人走動。能不能進看 core/progress/unlocks 與階段旗標，這裡只畫。 */ import { VILLAGE } from '../data/village.js';
 import { doorTile } from '../core/progress/unlocks.js';
 import { stageOpen } from '../core/util/flags.js';
 

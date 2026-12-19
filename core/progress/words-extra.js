@@ -15,5 +15,13 @@ export const WORD_FN_EXTRA = {
   hard1: { test: n => ((n.stat && n.stat.hardWins) || 0) >= 1 },
   hard10: { test: n => ((n.stat && n.stat.hardWins) || 0) >= 10 },
   hard30: { test: n => ((n.stat && n.stat.hardWins) || 0) >= 30 },
-  spend1000: { test: n => ((n.shop && n.shop.spent) || 0) >= 1000 }
+  spend1000: { test: n => ((n.shop && n.shop.spent) || 0) >= 1000 },
+  peak: { test: n => n.hr >= 50 },
+  wins300: { test: n => n.stat.wins >= 300 },
+  dodge300: { test: n => n.stat.dodgeOk >= 300 },
+  def300: { test: n => n.stat.defOk >= 300 },
+  perfect50: { test: n => (n.perfect || 0) >= 50 },
+  elite30: { test: n => ((n.elite && n.elite.won) || 0) >= 30 },
+  forgeup50: { test: n => ((n.forge && n.forge.ups) || 0) >= 50 },
+  spend5000: { test: n => ((n.shop && n.shop.spent) || 0) >= 5000 }
 };

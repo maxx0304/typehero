@@ -15,7 +15,7 @@ const MAT_COLORS = ['gray', 'green'];   // 藍色不賣（SHOP.blue＝false）�
 function matIds(nw) {
   const out = [];
   Object.entries(MONSTERS).forEach(([mk, m]) => {
-    if (!((nw.dex || {})[mk] > 0)) return;
+    if (m.wip || !((nw.dex || {})[mk] > 0)) return;   // wip 暫代魔物的材料不賣（dex 本來就不會有，防舊存檔）
     (m.drops || []).forEach(d => { if (MAT_COLORS.includes(d[2]) && Object.prototype.hasOwnProperty.call(MAT_INFO, d[0]) && !out.includes(d[0])) out.push(d[0]); });
   });
   return out;

@@ -31,8 +31,8 @@ test('首屏延後載入：題庫、版本紀錄、預告、教師三個分頁�
   assert.ok(m.scriptCount > 0 && m.firstScreenBytes > m.jsBytes);
 });
 
-test('快取旗標預設關；只有帶目前版本戳的檔案可以先用快取', () => {
-  assert.equal(CACHE_ON, false);
+test('快取旗標已開（夜黎 2026-12-20）；只有帶目前版本戳的檔案可以先用快取', () => {
+  assert.equal(CACHE_ON, true);
   assert.equal(cacheName('3.18.24'), 'typehero-3.18.24');
   assert.equal(cacheFirst('https://x.example/app/main.js?v=3.18.24', '3.18.24'), true);
   assert.equal(cacheFirst('https://x.example/app/main.js?v=3.18.23', '3.18.24'), false, '舊版本戳不能用快取');

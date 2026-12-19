@@ -20,9 +20,9 @@ const row = (k, v) => `<div class="text-sm mt-1"><span style="color:#aab0d8">${k
  */
 export function dexInfoHtml(mk, count) {
   const m = MONSTERS[mk], tier = dexTier(count);
-  if (!m || !tier) return '';
+  if (!m || m.wip || !tier) return '';   // wip 暫代魔物還沒開放，舊存檔有次數也不開資料頁
   const next = dexNext(count);
-  const regions = Object.values(REGIONS).filter(r => (r.mons || []).includes(mk)).map(r => r.name);
+  const regions = Object.values(REGIONS).filter(r => !r.wip && (r.mons || []).includes(mk)).map(r => r.name);
   let html = `<div class="px-panel in mt-2" data-dexinfo data-dex-tier="${tier}"><b>${esc(m.name)}</b>　${ELEM[m.elem] || ''}` +
     `<span class="px-chip" style="color:#ffd98a">${'★'.repeat(tier)}${'☆'.repeat(3 - tier)} 資料 ${tier}／3</span>`;
   /* 第 1 層（打倒 1 次）：名字、屬性、特性、怕什麼 */

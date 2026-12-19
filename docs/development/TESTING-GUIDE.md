@@ -92,3 +92,10 @@ cd tools/rules-test && npm test                                      # 規則測
 ## 6. 實測時間
 2026-12-02 在雲端環境（同時還有別的測試在跑）用 `bash tools/run-tests.sh --golden --arch` 全跑：**46 支瀏覽器測試＋規則測試 145 條＋黃金輸出 5 組＋架構守門，全部通過，共 2499 秒（約 42 分鐘）**。最慢的：`nw23` 186 秒、`nw2` 175 秒、`nw3` 126 秒、`nw7` 123 秒；`nw13`、`nw18`、`nw24` 不到 1 秒；規則測試 12 秒；`nw36` 約 48 秒。機器較快或沒有同時跑別的東西時會短很多。
 `run-tests.sh` 的判斷邏輯另外用故意失敗的假測試驗過：退出碼 1＋FAIL 行、退出碼 0 但有 FAIL 行、`FAIL 0` 總結行、不存在的名稱（退出碼 2）。
+
+## 7. 行數棘輪政策（G-ratchet-policy）
+`check-boundaries.mjs` 的 baseline 是「舊大檔行數只減不增」的棘輪：超過 baseline 就是新增違規。
+- **功能 commit**：真的需要在舊大檔加行時，可以在同一個 commit 用 `--update-baseline` 調高，但 commit 訊息要寫原因（加了什麼、為什麼不能拆到新檔）。
+- **架構／整理 commit**：只准下降；拆完用 `--update-baseline` 收緊，不准順手調高別的檔。
+- **新功能優先另開小檔**（WORKFLOW §3）：調高 baseline 是最後手段，不是預設做法。
+- 例外（版本紀錄、公告、題庫資料）已寫在 `check-boundaries.mjs`，不在這裡重複。

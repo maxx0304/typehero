@@ -5,6 +5,16 @@
 
 ---
 
+## v3.18.27 — 2026-12-20 — batch-4：batch-3 整合＋星圖台骨架
+
+> 分支 `muse/batch-4`（基底 muse/difficulty＝困難模式 PR #8）。星圖段 `'5'` 仍預設關。
+
+- 整合 batch-3（wip 暫代內容全面不上學生畫面＋check 新增三支守門＋`type: module`），與困難模式同寫 v3.18.26 的衝突在這批解掉、版號推到 v3.18.27。PR #8 若先合，這批直接接著合；若這批先合，#8 就不用再合（內容都在這裡）。
+- 星圖台（GDD §19，建築 wip:'5'）：六區（閃避／防禦／力量／專注／狀態／寶藏）各一條 4 顆鏈，只能沿鏈往外點、一顆花 1 顆星星、免費重置全退；效果接上戰鬥（傷害／全對／閃避下一題／防禦回血）與結算字元，段沒開效果全 0、學生行為不變。皇冠星（有代價）等老師定代價再做。存檔新欄位 `starLit`（normalize 只留連續點亮段）。新檔 `data/starchart.js`、`core/progress/starchart.js`、`screens/starchart.js`，單元 `core-starchart`。
+- 旗標全開（夜黎 2026-12-20「全部一起開」）：`DIFFICULTY_ON`（困難模式，解鎖 1-7、獎勵 ×2 照現值，存檔不用遷移）與 `CACHE_ON`（離線快取，index 先抓新、只快取帶目前版本戳的檔，舊快取蓋不掉新版）都改 true。沒開的：音效維持預設關（教室不能吵，學生自己開）；星圖段 `'5'` 與 3b/6 段內容還沒做完，不能開；wip 暫代魔物/裝備名稱未定、沒有掉落路徑，不能開。
+- 圖鑑裝備頁補上只掉落的裝備/武器（以前索引沒有它們、來源只寫打造）：`data/items.js` 加 LOOT_GEAR/LOOT_WEAPONS 掉落來源、已上線 7 件也補 drop，`LIVE_LOOT` 搬到 data 層共用；稱號詞條第二批 +8（IDEAS-FUTURE）；G-ratchet-policy 棘輪政策寫入文件、MODULE-INDEX 缺說明歸零。
+- 這一項沒動：`OPEN_STAGES`、Firestore。pcclass 入口頁等合併上線後再改。
+
 ## v3.18.26 — 2026-12-19 — 困難模式完整版
 
 > 分支 `muse/difficulty`（基底 main cdcd6b7）。旗標 `DIFFICULTY_ON` 仍預設關，夜黎/老師確認後改 config/flags.js 一行開啟。
