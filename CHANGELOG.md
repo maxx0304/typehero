@@ -9,7 +9,8 @@
 
 - 新旗標 `HARD_TEMPO_ON`（等級 +10、間隔＋讀條 ×0.65、草原血 ×1.3／森林 ×1.2、傷 ×1.4）與 `HARD_COMBO_ON`（草原連擊：咕咕鳥連環啄、泡泡蛙舌頭連彈、跳跳菇連跳壓）；老師 2026-12-22 決定預設 true（全開），教師測試版帳號（`SANDBOX_FLAGS`）也是 true；localhost 用 `__NW_HARD_TEMPO__`／`__NW_HARD_COMBO__` = false 可關，兩旗標都關＝與 3.18.40 完全相同；一般模式、菁英、組隊不走新程式。
 - 數字在 `data/hard-tempo.js`（規格 `docs/SPEC-HARD-TEMPO.md` §0.00 第三版），邏輯在 `core/combat/tempo.js`（純函式、單元測試 `tools/unit/core-tempo.test.mjs`）。結算經驗與字元 ×1.0（用 Lv+10 算），稱號、排名獎勵、任務經驗、速度紀錄、可疑偵測用基準等級；減傷不看魔物等級。
-- 學生端困難模式會直接變難；這版依指示沒加 `data/notices.js` 公告（如需公告由老師決定）。
+- 學生端困難模式會直接變難；`data/notices.js` 加公告 `2026-12-22-3`「困難模式變難了」。
+- 修正：`nwMaxHp` 新增 `lvBase` 參數，森林 ★5 血量 ×1.10（`__NW_LOOT__`，預設開）改用基準等級比對，不會被困難草原 ★5（Lv22）誤中；單元測試 `core-tempo.test.mjs`。
 
 ## v3.18.40 — 2026-12-22 — 困難模式介面
 

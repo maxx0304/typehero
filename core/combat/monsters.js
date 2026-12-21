@@ -160,7 +160,7 @@ export const nwLaneW = (tier, on = v2On()) => (on ? NW_V2.laneW : (LANE_W[tier] 
  * @param {boolean} [on]
  * @returns {number}
  */
-export const nwMaxHp = (mk, lv, tier, players = 1, on = v2On()) => on ? Math.round(monMaxHp(mk, lv, 'B', players) * NW_V2.k / HP_TIER.B * (lootOn() && lv === regionLv('forest', 5) ? FOREST5_HP_LOOT : 1)) : monMaxHp(mk, lv, tier, players);   // 森林 ★5 ×1.10：旗標 __NW_LOOT__ 才有
+export const nwMaxHp = (mk, lv, tier, players = 1, on = v2On(), lvBase = lv) => on ? Math.round(monMaxHp(mk, lv, 'B', players) * NW_V2.k / HP_TIER.B * (lootOn() && lvBase === regionLv('forest', 5) ? FOREST5_HP_LOOT : 1)) : monMaxHp(mk, lv, tier, players);   // 森林 ★5 ×1.10：旗標 __NW_LOOT__ 才有；lvBase＝基準等級（困難節奏 Lv+10 時 lv 會變，不能拿來比）
 /**
  * @param {string} rk
  * @param {string} mk

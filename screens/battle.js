@@ -79,7 +79,7 @@ export function startBattle(env, cfg, done) {
 
   const T0 = nowS();
   const S = {
-    over: false, hitsTaken: 0, T0, mon: { hp: Math.round(nwMaxHp(cfg.mk, lv, tier, cfg.players || 1, V2) * (EL ? EL.hm : 1) * HM.hpMul), max: Math.round(nwMaxHp(cfg.mk, lv, undefined, cfg.players || 1, V2) * (EL ? EL.hm : 1) * HM.hpMul), angry: false, flashUntil: 0, lungeAt: -9 },
+    over: false, hitsTaken: 0, T0, mon: { hp: Math.round(nwMaxHp(cfg.mk, lv, tier, cfg.players || 1, V2, lvB) * (EL ? EL.hm : 1) * HM.hpMul), max: Math.round(nwMaxHp(cfg.mk, lv, undefined, cfg.players || 1, V2, lvB) * (EL ? EL.hm : 1) * HM.hpMul), angry: false, flashUntil: 0, lungeAt: -9 },
     me: { hp: BAL.playerHp + GS.hp, max: BAL.playerHp + GS.hp, down: false, downUntil: 0, downs: 0, hitAt: -9, x: 0, atkAt: -9 },
     st: { burn: 0, poison: [], ice: 0, lastTick: T0 },
     cast: null, nextCast: T0 + 6, lane: 1, hx: LANE_C[1] - 2, shieldUntil: 0, laneFlash: [],

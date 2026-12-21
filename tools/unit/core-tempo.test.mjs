@@ -64,3 +64,10 @@ test('連擊兩下：第 1 下中路、間隔 2.0 秒、第 2 下紅線在第 1 
   assert.ok(s.slice(1).every(x => x.slam && x.hit === 102 && x.mul === 1)); near(s[1].warn, 102 - 3.3 - 0.5, 1e-9);
   assert.equal(H.comboGap, 2);
 });
+test('森林 ★5 的血量 ×1.10（掉裝備旗標）用基準等級比對：困難草原 ★5（Lv22）不會誤中', async () => {
+  const { nwMaxHp } = await import('../../core/combat/monsters.js');
+  try {
+    const plain = nwMaxHp('coo', 22, 'B', 1, true, 1), forest5 = nwMaxHp('coo', 22, 'B', 1, true, 22), hardGrass5 = nwMaxHp('coo', 22, 'B', 1, true, regionLv('grass', 5));
+    assert.ok(forest5 > plain, '森林 ★5 本人要吃 ×1.10'); assert.equal(hardGrass5, plain, '困難草原 ★5 不吃');
+  } finally { delete globalThis.window; delete globalThis.location; }
+});
