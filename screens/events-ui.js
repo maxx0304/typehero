@@ -2,7 +2,7 @@
 import { BUG_MILESTONES } from './notice.js';
 import { wordById } from '../core/progress/words.js';
 import { PX } from '../art/px.js';
-import { sportsHtml } from './sports-ui.js';
+import { sportsHtml } from './sports-ui.js'; import { boxIconHtml } from './box-icon.js';
 import { mountRankBoard, rankBoardHtml } from '../art/rankboard.js';
 import {
   BOARD_SIZE, METRIC_UNIT, METRIC_NAME, dateText, ruleLines, runsNeed, finalRows, awardList
@@ -116,7 +116,7 @@ export function installEventsUi(X) {
       ${e.desc ? `<div class="px-text mt-2" style="line-height:1.6;overflow-wrap:anywhere">${X.nlines(e.desc)}</div>` : ''}
       <div class="px-text text-xs mt-2" style="color:#aab0d8">${dateText(e.startAt)} ～ ${dateText(e.endAt - 1)}</div></div>
       ${secHead('📖 規則與怎麼算分')}${bullets(ruleLines(e))}`;
-    if (items.length) h += `${secHead('🎁 獎勵')}<div class="flex gap-2 flex-wrap mt-1">${items.map(t => `<span class="px-chip" style="color:#ffd98a;font-size:.9em">${escHtml(t)}</span>`).join('')}</div>`;
+    if (items.length) h += `${secHead('🎁 獎勵')}<div class="flex gap-2 flex-wrap mt-1">${e.items.filter(it => X.itemLabel(it)).map(it => `<span class="px-chip" style="color:#ffd98a;font-size:.9em">${it.type === 'gearbox' ? boxIconHtml(it.key, 32) + ' ' : ''}${escHtml(X.itemLabel(it))}</span>`).join('')}</div>`;
     if (ph === 'soon') {
       body.innerHTML = h + `<div class="px-panel in px-text text-center mt-4" data-soonmsg style="padding:12px;color:#ffd98a">${escHtml(X.EV.timeText(e))}（${dateText(e.startAt)}）。先去委託板練功，等它開始吧！</div>`;
       return;

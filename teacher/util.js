@@ -3,11 +3,11 @@
 import { db, fb } from './fb.js';
 import * as P from '../svc/paths.js';
 import { itemLabel, isBigItem, bigNorm } from './gifts.js';
-import { clsShort } from './nw.js';
+import { clsShort, boxIconHtml } from './nw.js';
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-export const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); export const itemHtml = it => (it && it.type === 'gearbox' ? boxIconHtml(it.key, 32) + ' ' : '') + esc(itemLabel(it));   // 禮物名稱的 HTML 版：隨機裝備箱前放小箱子圖（不用 emoji）
 export const uid = p => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /* 時間：一律用瀏覽器本機時區顯示（老師電腦就是台灣時間） */
@@ -102,7 +102,7 @@ export function mailCardHtml(m) {
         <div class="dim" style="font-size:.85em">${esc(m.from || '老師')}・${new Date(m.sendAt || Date.now()).toLocaleDateString('zh-TW')}</div></div>
       <span class="px-btn sm" style="pointer-events:none">領取</span></div>
     ${m.body ? `<p style="white-space:pre-wrap;line-height:1.6;margin:6px 0 0;overflow-wrap:anywhere">${esc(m.body)}</p>` : ''}
-    ${items.length ? `<div class="row" style="margin-top:6px">${items.map(it => `<span class="chip">${esc(itemLabel(it))}</span>`).join('')}</div>` : ''}</div>`;
+    ${items.length ? `<div class="row" style="margin-top:6px">${items.map(it => `<span class="chip">${itemHtml(it)}</span>`).join('')}</div>` : ''}</div>`;
 }
 /* 摘要一行，例「寄給 504 全班 27 人：🗡 測試者之刃 ×1、🪙 字元 ×300」 */
 export function mailSummary(audText, count, items) {

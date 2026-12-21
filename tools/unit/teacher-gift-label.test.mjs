@@ -39,11 +39,11 @@ test('隨機裝備箱：四色都能選、預覽寫「綠／藍／紫／橙色�
   const g = giftType('gearbox');
   assert.deepEqual(g.pick().map(o => o.value), ['green', 'blue', 'purple', 'orange']);
   assert.equal(newItem('gearbox').key, 'green');
-  assert.equal(itemLabel({ type: 'gearbox', key: 'green' }), '🎁 綠色隨機裝備箱');
+  assert.equal(itemLabel({ type: 'gearbox', key: 'green' }), '綠色隨機裝備箱');
   assert.equal(itemError({ type: 'gearbox', key: 'green' }), '');
-  assert.equal(itemLabel({ type: 'gearbox', key: 'blue' }), '🎁 藍色隨機裝備箱');
-  assert.equal(itemLabel({ type: 'gearbox', key: 'purple' }), '🎁 紫色隨機裝備箱');
-  assert.equal(itemLabel({ type: 'gearbox', key: 'orange' }), '🎁 橙色隨機裝備箱');
+  assert.equal(itemLabel({ type: 'gearbox', key: 'blue' }), '藍色隨機裝備箱');
+  assert.equal(itemLabel({ type: 'gearbox', key: 'purple' }), '紫色隨機裝備箱');
+  assert.equal(itemLabel({ type: 'gearbox', key: 'orange' }), '橙色隨機裝備箱');
   assert.equal(itemError({ type: 'gearbox', key: 'orange' }), '');
   assert.notEqual(itemError({ type: 'gearbox', key: 'gold' }), '');
 });

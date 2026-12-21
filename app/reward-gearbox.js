@@ -15,7 +15,7 @@ export const gearboxReward = X => ({
     const it = drop && addLoot(X.nw, drop, X.now());
     if (!it || it === 'full') return { icon: '🎁', title: '裝備箱打不開', note: `裝備已經 ${GEAR_MAX} 件了。` };
     const d = gearDef(it.k), base = d.slot === 'weapon' ? { weapon: d.wk, dark: !!GIFT_WEAPONS[d.wk] } : { gear: it.k };
-    return Object.assign(base, { box: { color: r.key, k: it.k, lv: it.lv, fresh: !have.has(it.k), pool: boxPool(r.key) }, title: `開箱！${itemName(it)}`, note: `${boxLabel(r.key).slice(2)}開出來了：${itemText(it)}。到背包的裝備格點一下就能穿上。` });
+    return Object.assign(base, { box: { color: r.key, k: it.k, lv: it.lv, fresh: !have.has(it.k), pool: boxPool(r.key) }, title: `開箱！${itemName(it)}`, note: `${boxLabel(r.key)}開出來了：${itemText(it)}。到背包的裝備格點一下就能穿上。` });
   },
   label: r => boxLabel(r.key),
   full: n => X.nw.gear.length + n > GEAR_MAX

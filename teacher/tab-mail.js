@@ -6,7 +6,7 @@ import * as P from '../svc/paths.js';
 import { loadScores, loadMails, invalidate, audRecipients, audText } from './data.js';
 import { clsShort, toMs } from './nw.js';
 import { GIFT_TYPES, giftType, newItem, itemLabel, itemError, optionsHtml, filterOpts, hintText, fixGear, gearFieldsHtml } from './gifts.js';
-import { mountManualMail } from './manual-mail.js'; import { $, $$, esc, uid, fmtT, fromInput, log, modal, ask, toast, errText, confirmBig, previewMail, mailCardHtml, mailSummary, matchStudent, helpBox } from './util.js';
+import { mountManualMail } from './manual-mail.js'; import { $, $$, esc, uid, fmtT, fromInput, log, modal, ask, toast, errText, confirmBig, previewMail, mailCardHtml, itemHtml, mailSummary, matchStudent, helpBox } from './util.js';
 
 const SRC = [['', '全部來源'], ['manual', '手動寄的'], ['event', '活動獎勵'], ['bug', '回報獎勵'], ['award', '頒獎']];
 const srcName = s => s === 'manual' ? '手動' : (s || '').startsWith('event') ? '活動' : s === 'bug' ? '回報' : s === 'award' ? '頒獎' : (s || '—');
@@ -196,7 +196,7 @@ export default async function mount(el, ctx, params) {
       const sendAt = toMs(m.sendAt), exp = toMs(m.expireAt);
       const status = sendAt > now ? '<span class="chip" style="color:var(--blue)">排程中</span>' : exp && exp <= now ? '<span class="chip dim">已過期</span>' : '<span class="chip ok">已寄出</span>';
       return `<tr data-mid="${esc(m.id)}"><td data-l="寄出時間">${esc(fmtT(sendAt || m.t))}</td><td class="wrap" data-l="標題">${esc(m.title)}</td><td class="wrap" data-l="收件人">${esc(audText(m.aud, scores))}</td>
-        <td class="wrap" data-l="禮物">${(m.items || []).map(it => esc(itemLabel(it))).join('、') || '—'}</td><td data-l="來源">${esc(srcName(m.src))}</td><td data-l="狀態">${status}</td>
+        <td class="wrap" data-l="禮物">${(m.items || []).map(itemHtml).join('、') || '—'}</td><td data-l="來源">${esc(srcName(m.src))}</td><td data-l="狀態">${status}</td>
         <td class="acts"><button class="px-btn sm" data-receipt="${esc(m.id)}">領取狀況</button> <button class="px-btn sm danger" data-recall="${esc(m.id)}">收回</button></td></tr>`;
     }).join('') || '<tr><td colspan="7" class="dim">這裡還沒有信。在上面寫一封寄出去，就會留下紀錄。</td></tr>'}</tbody></table>`;
   }

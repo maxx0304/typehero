@@ -11,7 +11,7 @@ export { gearPower, gearDef, GEAR_DEFS, GEAR_SLOTS, GEAR_MAX_P, itemName, itemTe
 export { toMs, normalizeEvent, phaseOf, GRACE_MS, timeText, scoreText, sortDir, saneScore, saneFloor, clsMatch, pctOf, classReached, awardTierOf, ruleLines, finalRows, awardList, dateText, METRIC_NAME, METRIC_UNIT, runsNeed } from '../nw-events.js';
 export { rankBoardHtml } from '../nw-rankboard.js';
 /* 運動會（活動範本 sports、隨機裝備箱） */
-export { sportsState } from '../core/ranking/sports.js'; export { BOX_COLORS, BOX_NAME, boxLabel } from '../core/gear/gearbox.js'; export { sportsHtml } from '../screens/sports-ui.js';
+export { sportsState } from '../core/ranking/sports.js'; export { BOX_COLORS, BOX_NAME, boxLabel } from '../core/gear/gearbox.js'; export { sportsHtml } from '../screens/sports-ui.js'; export { boxIconHtml } from '../screens/box-icon.js';
 export { normalizeNews, sortNews, bugCmp } from '../nw-notice.js';
 /* 名字鎖的雜湊：mg_bugboard 學生讀得到，所以只存正規化後名字的雜湊，不存真名（跟學生端 checkName() 同一個算法） */
 export { sha256Hex } from '../nw-access.js';

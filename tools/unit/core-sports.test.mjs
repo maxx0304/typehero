@@ -74,7 +74,7 @@ test('裝備箱：四色裝備池不空、不含 wip、區間包含該顏色；�
   }
   assert.ok(boxPool('orange').length < boxPool('blue').length);
   assert.ok(boxPool('green').length > 5);
-  assert.equal(boxLabel('green'), '🎁 綠色隨機裝備箱'); assert.equal(boxLabel('blue'), '🎁 藍色隨機裝備箱'); assert.equal(boxLabel('purple'), '🎁 紫色隨機裝備箱'); assert.equal(boxLabel('orange'), '🎁 橙色隨機裝備箱');
+  assert.equal(boxLabel('green'), '綠色隨機裝備箱'); assert.equal(boxLabel('blue'), '藍色隨機裝備箱'); assert.equal(boxLabel('purple'), '紫色隨機裝備箱'); assert.equal(boxLabel('orange'), '橙色隨機裝備箱');
 });
 
 test('裝備箱開出：顏色＝箱子顏色、等級照顏色（綠 3／藍 6／紫 8／橙 10）、r 在 0～100、5 萬次都在池內；沒有的優先', () => {

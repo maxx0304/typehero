@@ -11,7 +11,7 @@ import { LOOT_TABLE, PREFER_NEW, rollR } from './loot.js';
 
 export const BOX_COLORS = ['green', 'blue', 'purple', 'orange'];
 export const BOX_NAME = { green: '綠色', blue: '藍色', purple: '紫色', orange: '橙色' };
-export const boxLabel = c => `🎁 ${BOX_NAME[c] || ''}隨機裝備箱`;
+export const boxLabel = c => `${BOX_NAME[c] || ''}隨機裝備箱`;
 export const boxOk = c => typeof c === 'string' && BOX_COLORS.includes(c);
 
 /**
