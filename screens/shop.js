@@ -4,11 +4,12 @@
 import { MONSTERS } from '../data/monsters.js';
 import { MAT_INFO, COLOR_HEX, COLOR_NAME } from '../data/mats.js';
 import { ITEM_DEFS, SHOP } from '../data/shop.js'; import { UST_ID, UST_SHOP } from '../data/ust.js'; import { isUst } from '../core/gear/ust.js';
-import { twDay } from '../core/util/time.js';
+import { twDay } from '../core/util/time.js'; import { ENH } from '../data/enhance.js';
 import { normalizeShop } from '../core/save/normalize.js';
 import { matSources } from './forge.js';
 import { mountSprites } from '../art/card.js';
 
+const isItemId = id => id === 'renameCard' || id === 'protectStone';   // 道具（不是材料）：改名卡、保護石（ENH.on 才賣）
 const MAT_COLORS = ['gray', 'green'];   // 藍色不賣（SHOP.blue＝false）；紫色以上永遠不賣
 
 /* 打倒過的魔物掉的灰、綠材料（自己選哪一種）。沒打倒過的魔物不列：避免孩子以為要花錢解鎖 */
@@ -26,16 +27,16 @@ const colorOf = id => (MAT_INFO[id] || [id, 'gray'])[1];
 function boughtToday(nw, id, today) {
   const sh = normalizeShop(nw.shop);
   if (sh.day !== today) return 0;
-  if (id === 'renameCard' || isUst(id)) return sh.buy[id] || 0;   // 強化石每種自己算，不跟同色的魔物材料合計
+  if (isItemId(id) || isUst(id)) return sh.buy[id] || 0;   // 強化石每種自己算，不跟同色的魔物材料合計
   const c = colorOf(id);
-  return Object.entries(sh.buy).reduce((a, [k, v]) => a + (k !== 'renameCard' && !isUst(k) && colorOf(k) === c ? v : 0), 0);
+  return Object.entries(sh.buy).reduce((a, [k, v]) => a + (!isItemId(k) && !isUst(k) && colorOf(k) === c ? v : 0), 0);
 }
 /* 今天各類還能買幾個（畫面下方那行字用）：灰、綠各算合計 */
 export function shopLeft(nw, now) {
-  const today = twDay(now), sh = normalizeShop(nw.shop), used = c => sh.day !== today ? 0 : Object.entries(sh.buy).reduce((a, [k, v]) => a + (k !== 'renameCard' && !isUst(k) && colorOf(k) === c ? v : 0), 0), ust = c => Math.max(0, UST_SHOP[c].day - (sh.day === today ? sh.buy[UST_ID[c]] || 0 : 0));
-  return { gray: Math.max(0, SHOP.gray.day - used('gray')), green: Math.max(0, SHOP.green.day - used('green')), renameCard: Math.max(0, SHOP.renameCard.day - (sh.day === today ? sh.buy.renameCard || 0 : 0)), ustGray: ust('gray'), ustGreen: ust('green') };
+  const today = twDay(now), sh = normalizeShop(nw.shop), used = c => sh.day !== today ? 0 : Object.entries(sh.buy).reduce((a, [k, v]) => a + (!isItemId(k) && !isUst(k) && colorOf(k) === c ? v : 0), 0), ust = c => Math.max(0, UST_SHOP[c].day - (sh.day === today ? sh.buy[UST_ID[c]] || 0 : 0));
+  return { gray: Math.max(0, SHOP.gray.day - used('gray')), green: Math.max(0, SHOP.green.day - used('green')), renameCard: Math.max(0, SHOP.renameCard.day - (sh.day === today ? sh.buy.renameCard || 0 : 0)), protectStone: Math.max(0, SHOP.protectStone.day - (sh.day === today ? sh.buy.protectStone || 0 : 0)), ustGray: ust('gray'), ustGreen: ust('green') };
 }
-const ruleOf = id => (id === 'renameCard' ? SHOP.renameCard : isUst(id) ? UST_SHOP[colorOf(id)] : SHOP[colorOf(id)]);
+const ruleOf = id => (isItemId(id) ? SHOP[id] : isUst(id) ? UST_SHOP[colorOf(id)] : SHOP[colorOf(id)]);
 
 /* 商店現在列的東西：[{ id, kind: 'mat'|'ust'|'item', color, price, have, left, ok, why, need }]，why ∈ ''|'coins'|'limit'（需要的字元差額在 need） */
 export function shopList(nw, now) {
@@ -45,14 +46,15 @@ export function shopList(nw, now) {
     out.push({ id, kind, color, price: rule.price, have, left, need, ok: left > 0 && need === 0, why: left <= 0 ? 'limit' : need > 0 ? 'coins' : '' });
   };
   matIds(nw).forEach(id => row(id, 'mat', colorOf(id), (nw.mats || {})[id] || 0)); Object.keys(UST_SHOP).forEach(c => row(UST_ID[c], 'ust', c, (nw.mats || {})[UST_ID[c]] || 0));
-  row('renameCard', 'item', '', (nw.items || {}).renameCard || 0);
+  row('renameCard', 'item', '', (nw.items || {}).renameCard || 0); if (ENH.on) row('protectStone', 'item', '', (nw.items || {}).protectStone || 0);
   return out;
 }
 
 /* 買 1 個。不改傳入的 nw，只換 coins、mats／items、shop 四個欄位。
    失敗：'blue'（藍色不賣）、'locked'（沒打倒過那隻魔物或根本不是賣的東西）、'limit'（今天買完了）、'coins'（字元不夠） */
 export function shopBuy(nw, id, now) {
-  const isItem = id === 'renameCard';
+  const isItem = isItemId(id);
+  if (id === 'protectStone' && !ENH.on) return { ok: false, why: 'locked' };
   if (!isItem && Object.prototype.hasOwnProperty.call(MAT_INFO, id) && colorOf(id) === 'blue' && !SHOP.blue) return { ok: false, why: 'blue' };
   if (!isItem && !matIds(nw).includes(id) && !(isUst(id) && UST_SHOP[colorOf(id)])) return { ok: false, why: 'locked' };
   const rule = ruleOf(id), today = twDay(now);
@@ -64,7 +66,7 @@ export function shopBuy(nw, id, now) {
   Object.keys(sh.buy).forEach(k => { buy[k] = sh.day === today ? sh.buy[k] : 0; });
   buy[id] = (buy[id] || 0) + 1;
   const o = Object.assign({}, nw, { coins: nw.coins - rule.price, shop: { day: today, buy, spent: sh.spent + rule.price, n: sh.n + 1 } });
-  if (isItem) o.items = Object.assign({}, nw.items, { renameCard: ((nw.items || {}).renameCard || 0) + 1 });
+  if (isItem) o.items = Object.assign({}, nw.items, { [id]: ((nw.items || {})[id] || 0) + 1 });
   else o.mats = Object.assign({}, nw.mats, { [id]: ((nw.mats || {})[id] || 0) + 1 });
   return { ok: true, nw: o };
 }
@@ -116,10 +118,10 @@ export function openShop(ctx, opts = {}) {
   sheet.id = 'nw-shop'; sheet.className = 'nw-sheet fixed inset-0 overflow-y-auto'; sheet.style.zIndex = 88;
   sheet.innerHTML = '<div class="px-panel nw-big" data-sh></div>';
   const host = sheet.querySelector('[data-sh]');
-  const nameOf = it => it.kind === 'item' ? ITEM_DEFS.renameCard.name : (MAT_INFO[it.id] || [it.id])[0];
+  const nameOf = it => it.kind === 'item' ? ITEM_DEFS[it.id].name : (MAT_INFO[it.id] || [it.id])[0];
 
   function useLine(it) {
-    if (it.kind === 'item') return '改名字用的，只能改一次。'; if (it.kind === 'ust') return '強化裝備時，可以代替一部分材料（同色以上的裝備）。';
+    if (it.id === 'protectStone') return '強化沒成功、要掉一級的時候，會碎掉幫你擋住。'; if (it.kind === 'item') return '改名字用的，只能改一次。'; if (it.kind === 'ust') return '強化裝備時，可以代替一部分材料（同色以上的裝備）。';
     const u = matSources(it.id).uses;
     return u.length ? `用在：${esc(u.slice(0, 3).join('、'))}${u.length > 3 ? ' 等' : ''}` : '現在還用不到';
   }
@@ -129,10 +131,10 @@ export function openShop(ctx, opts = {}) {
     return `<button class="px-btn gold" data-buy="${it.id}" ${st.busy ? 'disabled' : ''}>買 1 個</button>`;
   }
   function cell(it) {
-    const pic = it.kind === 'item' ? '<span data-sprite="item:renameCard:3"></span>' : `<span data-gem${it.kind === 'ust' ? '="ust"' : ''}></span>`;
+    const pic = it.kind === 'item' ? `<span data-sprite="item:${it.id}:3"></span>` : `<span data-gem${it.kind === 'ust' ? '="ust"' : ''}></span>`;
     return `<div class="px-panel in sh-cell" data-cell="${it.id}"><div class="sh-pic" ${it.kind !== 'item' ? `data-gemc="${COLOR_HEX[it.color] || '#888'}"` : ''}>${pic}</div>
       <div class="sh-name">${esc(nameOf(it))}${it.kind !== 'item' ? ` <small style="color:${COLOR_HEX[it.color]}">■</small>` : ''}</div>
-      <div class="px-text" style="font-size:.9em">有 ${it.have} ${it.kind === 'item' ? '張' : '個'}</div>
+      <div class="px-text" style="font-size:.9em">有 ${it.have} ${it.id === 'renameCard' ? '張' : '個'}</div>
       <div class="px-text" style="font-weight:900">🪙 ${it.price}</div>
       <div class="sh-use">${useLine(it)}</div>${btnOf(it)}</div>`;
   }
@@ -140,7 +142,7 @@ export function openShop(ctx, opts = {}) {
     const nw = NW(), list = shopList(nw, ctx.now()), mats = list.filter(x => x.kind !== 'item'), items = list.filter(x => x.kind === 'item');
     const shown = st.tab === 'mat' ? mats : items;
     const L = shopLeft(nw, ctx.now());
-    const leftLine = st.tab === 'mat' ? `今天還能買：綠 ${L.green} 個、灰 ${L.gray} 個；強化石 灰 ${L.ustGray}、綠 ${L.ustGreen} 顆` : `今天還能買：改名卡 ${L.renameCard} 張`;
+    const leftLine = st.tab === 'mat' ? `今天還能買：綠 ${L.green} 個、灰 ${L.gray} 個；強化石 灰 ${L.ustGray}、綠 ${L.ustGreen} 顆` : `今天還能買：改名卡 ${L.renameCard} 張${ENH.on ? `、保護石 ${L.protectStone} 顆` : ''}`;
     host.innerHTML = `<div class="sh-top">
         <div class="px-title" style="font-size:1.6em">🏪 商店</div>
         <button class="px-btn sh-tab" data-tab="mat" aria-pressed="${st.tab === 'mat'}">材料</button>
@@ -168,7 +170,7 @@ export function openShop(ctx, opts = {}) {
         const it = shopList(NW(), ctx.now()).find(x => x.id === id);
         await ctx.saveNow();
         bought = true;
-        if (ctx.event) ctx.event('buy', { c: id === 'renameCard' || isUst(id) ? '' : colorOf(id), id });   // 強化石不算「買灰／綠材料」的支線
+        if (ctx.event) ctx.event('buy', { c: isItemId(id) || isUst(id) ? '' : colorOf(id), id });   // 強化石不算「買灰／綠材料」的支線
         const fx = ctx.after ? ctx.after() : null;
         ctx.toast(`買到了 ${it ? nameOf(it) : ''} ×1！`, 2200);
         if (fx && fx.note) setTimeout(() => ctx.toast(fx.note, 3600), 2300);

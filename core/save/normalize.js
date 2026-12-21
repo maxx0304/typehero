@@ -144,6 +144,6 @@ export function normalizeShop(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return o;
   o.day = int(d.day); o.spent = int(d.spent); o.n = int(d.n);
   if (d.buy && typeof d.buy === 'object' && !Array.isArray(d.buy))
-    for (const [id, v] of Object.entries(d.buy)) if (id === 'renameCard' || (Object.prototype.hasOwnProperty.call(MAT_INFO, id) && !id.startsWith('bp_'))) o.buy[id] = int(v, 99);
+    for (const [id, v] of Object.entries(d.buy)) if (id === 'renameCard' || id === 'protectStone' || (Object.prototype.hasOwnProperty.call(MAT_INFO, id) && !id.startsWith('bp_'))) o.buy[id] = int(v, 99);
   return o;
 }

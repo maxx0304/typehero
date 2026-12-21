@@ -5,7 +5,7 @@ import { db, fb } from './fb.js';
 import * as P from '../svc/paths.js';
 import { loadScores, loadBoard, loadFlags, loadMails, loadClassSizes, invalidate, byClsSeat } from './data.js';
 import { clsShort, MONSTERS, REGIONS, MAIN_QUESTS, currentQuest, qText, unlockedNames, wordById, twDay, MAT_INFO, normName, gearPower } from './nw.js';
-import { ownedSummary } from './gifts.js';
+import { ownedSummary } from './gifts.js'; import { plusHtml } from '../art/plus-tier.js'; import { enhLine } from './enh-line.js';
 import { awardTitle } from './title-ui.js';
 import { openPersonCard } from './pc.js';
 import { $, esc, fmtT, relT, log, modal, toast, errText, ask, matchStudent, helpBox } from './util.js';
@@ -162,7 +162,8 @@ export default async function mount(el, ctx, params) {
           <b>稱號詞條</b><span data-own="words">${own.words.map(g => `${esc(g.g)}：${g.names.length ? esc(g.names.join('、')) : '—'}`).join('<br>')}</span>
           <b>武器</b><span data-own="weapons">${esc(own.weapons.join('、')) || '—'}</span>
           <b>裝備</b><span data-own="gears">${esc(own.gears.join('、')) || '—'}</span>
-          <b>戰力</b><span data-own="power">${gearPower(nw)}　<span class="dim">做過 ${(nw.forge || {}).made || 0} 件・最高 +${Math.max(0, ...(nw.gear || []).map(g => g.p || 0))}</span></span>
+          <b>戰力</b><span data-own="power">${gearPower(nw)}　<span class="dim">做過 ${(nw.forge || {}).made || 0} 件・最高 ${plusHtml(Math.max(0, ...(nw.gear || []).map(g => g.p || 0))) || '+0'}</span></span>
+          ${enhLine(nw)}
           <b>道具</b><span data-own="items">${esc(own.items.join('　')) || '—'}</span>
           <b>材料</b><span data-own="mats">${esc(own.mats.join('　')) || '—'}</span>
           ${shopLine(nw)}

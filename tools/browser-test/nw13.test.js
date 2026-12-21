@@ -60,9 +60,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   /* 8. 壞資料：不認得的裝備、顏色錯、強化超過、穿著指到別格 */
   n = D.normalizeNw({ gearV: 1, starter: 'staff', gear: [
-    { id: 'g0', k: 'w_staff', c: 'gray', p: 0, t: 0, s: 1 }, { id: 'bad1', k: 'no_such', c: 'gray', p: 0 }, { id: 'bad2', k: 'cloth_hat', c: 'rainbow', p: 0 }, { id: 'bad3', k: 'cloth_hat', c: 'gray', p: 9 }, { id: 'ok1', k: 'cloth_hat', c: 'gray', p: 2 }, null, 5
+    { id: 'g0', k: 'w_staff', c: 'gray', p: 0, t: 0, s: 1 }, { id: 'bad1', k: 'no_such', c: 'gray', p: 0 }, { id: 'bad2', k: 'cloth_hat', c: 'rainbow', p: 0 }, { id: 'bad3', k: 'cloth_hat', c: 'gray', p: 11 }, { id: 'ok1', k: 'cloth_hat', c: 'gray', p: 2 }, null, 5
   ], eq: { weapon: 'bad1', helm: 'g0', armor: 'ok1', gloves: null, boots: 'nope' } });
-  ok(n.gear.map(g => g.id).join() === 'g0,ok1' && n.eq.weapon === 'g0' && n.eq.helm === null && n.eq.armor === null && n.eq.boots === null, '壞資料：不認得的裝備、錯的顏色、強化超過 5 的都丟掉；穿著指到壞的、放錯格的都清掉；武器格退回初心武器');
+  ok(n.gear.map(g => g.id).join() === 'g0,ok1' && n.eq.weapon === 'g0' && n.eq.helm === null && n.eq.armor === null && n.eq.boots === null, '壞資料：不認得的裝備、錯的顏色、強化超過 10 的都丟掉；穿著指到壞的、放錯格的都清掉；武器格退回初心武器');
 
   /* 9. 舊格式直接丟進純函式（教師頁舊程式、沒 normalize 的資料）不會壞 */
   const raw = { starter: 'dagger', gw: ['testblade'], equip: 'testblade' };
@@ -75,7 +75,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok(same(D.giveClothBps(n), D.CLOTH_BPS) && same(D.giveClothBps(n), []) && n.forge.gift === 1, '布裝圖紙只送一次');
 
   /* 11. 信箱 gear：顏色上限、強化範圍、滿 60 件 */
-  ok(D.giftGearOk({ key: 'coo_hat', c: 'green', p: 3 }) && D.giftGearOk({ key: 'coo_hat', c: 'blue', p: 0 }) && D.giftGearOk({ key: 'cloth_hat', c: 'gold', p: 0, lv: 10 }) && !D.giftGearOk({ key: 'cloth_hat', c: 'green', p: 0, lv: 11 }) && !D.giftGearOk({ key: 'coo_hat', c: 'green', p: 6 }) && !D.giftGearOk({ key: 'coo_hat', c: 'green', p: 1.5 }) && !D.giftGearOk({ key: 'nope', c: 'gray', p: 0 }), '信箱 gear：任何顏色（2026-12-17 起）、Lv 1～10、強化 0～5 整數、key 要存在');
+  ok(D.giftGearOk({ key: 'coo_hat', c: 'green', p: 3 }) && D.giftGearOk({ key: 'coo_hat', c: 'blue', p: 0 }) && D.giftGearOk({ key: 'cloth_hat', c: 'gold', p: 0, lv: 10 }) && !D.giftGearOk({ key: 'cloth_hat', c: 'green', p: 0, lv: 11 }) && !D.giftGearOk({ key: 'coo_hat', c: 'green', p: 11 }) && !D.giftGearOk({ key: 'coo_hat', c: 'green', p: 1.5 }) && !D.giftGearOk({ key: 'nope', c: 'gray', p: 0 }), '信箱 gear：任何顏色（2026-12-17 起）、Lv 1～10、強化 0～10 整數（存檔容許，SPEC-ENHANCE-10）、key 要存在');
   n = D.normalizeNw({ starter: 'staff' });
   const g1 = D.giveGear(n, 'coo_hat', 'green', 2, 5);
   ok(g1 && g1.c === 'green' && g1.p === 2 && n.gear.length === 2, '收到裝備：放進背包');

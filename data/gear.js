@@ -1,7 +1,7 @@
 /* 裝備資料表：格子、顏色、每格數字、戰力、每一種裝備的配方（GEAR_DEFS）。公式（slotValue、gearStats…）與 gearDef 在 nw-data.js。
    2026-11-24 起的數值是 docs/SPEC-BALANCE-V2.md §9（下一色 +0 ＝ 上一色 +5）。 */
 import { GEAR_EXTRA } from './gear-extra.js'; export const GEAR_SLOTS = [['weapon', '武器'], ['helm', '頭盔'], ['armor', '盔甲'], ['gloves', '護手'], ['boots', '護腳']];
-export const GEAR_MAX = 60; export const GEAR_MAX_P = 5;   // GEAR_MAX＝裝備最多幾件（存檔大小保險）
+export const GEAR_MAX = 60; export const GEAR_MAX_P = 10;   // GEAR_MAX＝裝備最多幾件（存檔大小保險）
 export const GEAR_COLORS = ['gray', 'green', 'blue', 'purple', 'orange', 'gold'];   // 存檔認得的顏色。現在拿得到的只有灰綠藍（OBTAIN_COLORS，data/gear-loot.js）；紫橙金的數字是佔位，步驟 D 照新公式重算
 /* 每一格的數字：[灰, 綠, 藍]、每 +1 加多少（SPEC-BALANCE-V2 §9.1）。
    色階規則「下一色 +0 ＝ 上一色 +5」：強化到頂再換顏色不吃虧、換了還能繼續長。護腳不動（模擬看不出效果，等遙測） */
@@ -46,7 +46,7 @@ export const defColors = d => (d && d.fixed) ? [d.fixed.c] : GEAR_COLORS.filter(
    GEAR_CAP 只是保險：現在最高 130 × 1.05＝1.365，碰不到；以後新武器加屬性不會不小心超過 */
 export const ELEM_UP = 1.05;
 export const ELEM_DOWN = 0.95;
-export const GEAR_CAP = 1.37;
+export const GEAR_CAP = 1.42;   // +6～+10 加進來後的保險（藍 +10 的 135 × 1.05＝1.4175，SPEC-ENHANCE-10 §A.1）
 
 export const UP_COINS = [20, 35, 55, 80, 110];
 export const UP_MATS = [1, 1, 2, 2, 3];

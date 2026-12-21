@@ -766,6 +766,20 @@
    "function"
   ],
   [
+   "unyielding",
+   "不屈",
+   "成就",
+   true,
+   "function"
+  ],
+  [
+   "legend_smith",
+   "傳說鐵匠",
+   "成就",
+   true,
+   "function"
+  ],
+  [
    "fullset",
    "全副武裝",
    "成就",
@@ -1069,6 +1083,30 @@
    true
   ],
   [
+   "se5",
+   "3s",
+   6,
+   false,
+   true,
+   true
+  ],
+  [
+   "se6",
+   "3s",
+   8,
+   false,
+   true,
+   true
+  ],
+  [
+   "se7",
+   "3s",
+   10,
+   false,
+   true,
+   true
+  ],
+  [
    "sv1",
    "2b",
    1,
@@ -1329,6 +1367,24 @@
    true,
    false,
    3
+  ],
+  [
+   "se5",
+   false,
+   false,
+   5
+  ],
+  [
+   "se6",
+   false,
+   false,
+   5
+  ],
+  [
+   "se7",
+   false,
+   false,
+   5
   ],
   [
    "sv1",

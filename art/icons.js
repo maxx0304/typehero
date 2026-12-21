@@ -38,6 +38,13 @@ IT.renameCard = () => {
   rect(s, 13, 8, 3, 3, '#ffd24a'); put(s, 14, 7, '#ffd24a'); put(s, 14, 11, '#ffd24a'); put(s, 14, 9, '#fff2a8');
   return outline(s, '#1a1209');
 };
+/* 保護石：藍色盾形寶石、金邊、左上亮面（UI-ART-SPEC §2 的藍 #3f9be0 與金 #e8b64c，亮暗用 lt()／dk()） */
+const PS_ROWS = ['gggggggggggggggg', 'gllllllbbbbbbbdg', 'glwwlllbbbbbbbdg', 'glwlllbbbbbbbbdg', 'glllllbbbbbbbbdg', 'glllllbbbbbbbddg', 'gllllbbbbbbbbddg', '.glllbbbbbbbbdg.', '.glllbbbbbbbbdg.', '..glbbbbbbbbdg..', '..gbbbbbbbbddg..', '...gbbbbbbddg...', '....gbbbbbdg....', '.....gbbbdg.....', '......gddg......', '.......gg.......'];
+IT.protectStone = () => {
+  const s = mk(20, 20), col = { g: '#e8b64c', b: '#3f9be0', l: lt('#3f9be0', .3), d: dk('#3f9be0', .3), w: '#d9ccff' };
+  PS_ROWS.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') put(s, x + 2, y + 2, col[ch]); }));
+  return outline(s, '#1a1209');
+};
 /* 武器兌換券：一張藍色票券，左右各缺一個小半圓，中間一把小劍 */
 IT.weaponVoucher = () => {
   const s = mk(20, 20);

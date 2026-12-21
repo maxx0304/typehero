@@ -1,7 +1,7 @@
 /* 人物卡的共用零件：學生背包左邊的人物卡（newworld.js）與教師頁的學生人物卡（teacher/pc.js）畫法必須一致，
    所以裝備格、稱號徽章、經驗條算法都放在這裡，不要兩邊各抄一份（一邊改了另一邊會悄悄走樣）。
    這支只放「純函式＋CSS 字串」，不碰 DOM 狀態，教師頁 import 它不會把學生端的流程帶進來。 */
-import { heroLook, curWeapon, GIFT_WEAPONS, hrNeed, HR_MAX, gearLook, equippedItem, gearDef, itemName, itemText, COLOR_HEX, GEAR_SLOTS, FLOW_INFO, flowOf } from '../nw-data.js'; import { ensureGlowCss } from './gear-glow.js';
+import { heroLook, curWeapon, GIFT_WEAPONS, hrNeed, HR_MAX, gearLook, equippedItem, gearDef, itemName, itemText, COLOR_HEX, GEAR_SLOTS, FLOW_INFO, flowOf } from '../nw-data.js'; import { plusHtml } from './plus-tier.js'; import { ensureGlowCss } from './gear-glow.js';
 import { titleFxHtml, TITLE_FX_CSS } from './title-fx.js';
 
 /* 稱號徽章的等級：詞條 1 個＝銅、2 個＝銀、3 個以上＝金 */
@@ -43,7 +43,7 @@ export function equipSlotHtml(nw, k, name, spriteScale = 3) {
   const w = k === 'weapon' && curWeapon(nw);
   const sprite = !it ? '' : k === 'weapon' ? `<div data-sprite="weapon:${w}:${spriteScale}"></div>${GIFT_WEAPONS[w] ? darkDots() : ''}` : `<div data-sprite="gear:${it.k}:${spriteScale === 3 ? 3 : spriteScale}"></div>`;
   const col = it ? (COLOR_HEX[it.c] || '#e8b64c') : '';
-  return `<div class="bp-slot ${it ? 'on gl-' + it.c : ''} ${w && GIFT_WEAPONS[w] ? 'dark' : ''}" data-slot="${k}" ${it ? `style="border-color:${col}" title="${itemName(it)}：${itemText(it)}"` : ''}>${sprite || '<span>＋</span>'}${it && it.p ? `<em class="bp-up">+${it.p}</em>` : ''}<i>${name}</i></div>`;
+  return `<div class="bp-slot ${it ? 'on gl-' + it.c : ''} ${w && GIFT_WEAPONS[w] ? 'dark' : ''}" data-slot="${k}" ${it ? `style="border-color:${col}" title="${itemName(it)}：${itemText(it)}"` : ''}>${sprite || '<span>＋</span>'}${it && it.p ? `<em class="bp-up">${plusHtml(it.p)}</em>` : ''}<i>${name}</i></div>`;
 }
 
 /* 把 [data-sprite="種類:名字:倍率"] 換成像素圖 */
@@ -59,7 +59,7 @@ export const CARD_CSS = `
       .bp-slot.on{border-color:#e8b64c}
       .bp-slot canvas{max-width:52px;max-height:52px;width:auto!important;height:auto!important}
       .bp-slot span{color:#4a4570;font-size:22px;font-weight:900}
-      .bp-up{position:absolute;right:2px;bottom:1px;font-style:normal;font-size:12px;font-weight:900;color:#ffd24a;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+      .bp-up{position:absolute;right:2px;bottom:1px;font-style:normal;font-size:12px;font-weight:900;color:#f0eee8;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
       .bp-slot i{position:absolute;left:0;right:0;bottom:-18px;text-align:center;font-style:normal;font-size:11px;font-weight:900;color:#aab0d8}
       .bp-slot.dark{overflow:visible}
       .dkp{position:absolute;width:3px;height:3px;background:#12081e;box-shadow:0 0 0 1px #9a5ae8;opacity:0;animation:dkp 1.6s infinite;pointer-events:none}

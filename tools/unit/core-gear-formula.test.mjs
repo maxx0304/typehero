@@ -36,9 +36,9 @@ test('旗標開（模擬 localhost）：屬性克制沒了、倍率上限放寬�
   globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: true };
   try {
     assert.equal(elemMulOf('fire', fire[0]), 1);
-    assert.equal(gearMul({ atk: 200, elem: 'fire' }, fire[0]), 2);   // 舊上限 1.37 會把 200 砍到 1.37
+    assert.equal(gearMul({ atk: 200, elem: 'fire' }, fire[0]), 2);   // 舊上限 1.37／1.42 會把 200 砍到 1.37
   } finally { OFF(); }
-  assert.equal(elemMulOf('fire', fire[0]), off); assert.equal(gearMul({ atk: 200, elem: null }, fire[0]), 1.37);
+  assert.equal(elemMulOf('fire', fire[0]), off); assert.equal(gearMul({ atk: 200, elem: null }, fire[0]), 1.42);
 });
 
 test('旗標開：森林 ★5 血量 ×1.10、標準秒數換成新表；其他格與旗標關時一個都不變', async () => {
@@ -97,9 +97,9 @@ test('旗標開：舊裝備（GEAR_DEFS、初心武器、老師送的）每一�
   } finally { OFF(); }
 });
 
-test('倍率上限：旗標開時每區各自的上限（草原 1.76、森林 2.10），旗標關仍是 1.37；都不低於舊裝備最強（1.30）', async () => {
+test('倍率上限：旗標開時每區各自的上限（草原 1.76、森林 2.10），旗標關仍是 1.42（SPEC-ENHANCE-10 起）；都不低於舊裝備最強（1.30）', async () => {
   const { gearMul } = await import('../../core/gear/stats.js'), { GEAR_CAP_LOOT } = await import('../../data/loot-balance.js');
-  assert.equal(gearMul({ atk: 300, elem: null }, 'coo', 'forest'), 1.37);
+  assert.equal(gearMul({ atk: 300, elem: null }, 'coo', 'forest'), 1.42);
   globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: true };
   try {
     assert.equal(gearMul({ atk: 300, elem: null }, 'coo', 'grass'), 1.76);

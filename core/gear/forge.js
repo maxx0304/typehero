@@ -1,12 +1,12 @@
-import { BP_PITY, BP_RATE } from '../../data/rewards.js'; import { upMaterial } from './up-mat.js'; import { ustFill } from './ust.js'; import { lootOn } from './formula.js';
-import { CLOTH_BPS, COLOR_MUL, GEAR_COLORS, GEAR_DEFS, GEAR_MAX, GEAR_MAX_P, UP_COINS, UP_MATS } from '../../data/gear.js';
+import { BP_PITY, BP_RATE } from '../../data/rewards.js'; import { lootOn } from './formula.js';
+import { CLOTH_BPS, GEAR_COLORS, GEAR_DEFS, GEAR_MAX, GEAR_MAX_P } from '../../data/gear.js';
 import { COLOR_NAME, MAT_INFO } from '../../data/mats.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { defColors, equippedItem, gearDef, gearItem, itemPower } from './items.js';
 import { gearStats } from './stats.js';
 import { bpKnown, pickAny } from './materials.js';
 import { syncLegacy } from './legacy.js'; import { GIFT_LV_MAX } from '../../data/gear-loot.js';
-import { gearFields } from './fields.js';
+import { gearFields } from './fields.js'; import { upMax } from '../../data/enhance.js';
 /** @typedef {import('../save/types.js').NwSave} NwSave */
 /** @typedef {import('../save/types.js').GearItem} GearItem */
 /* newGearId／doCraft／giveGear 的 now 預設值＝原本函式裡直接呼叫的 Date.now()，輸出不變；
@@ -77,49 +77,8 @@ export function doCraft(nw, key, c, prefer, t, now = Date.now()) {
   nw.forge.made = (nw.forge.made || 0) + 1;
   return it;
 }
-/* ── 強化 +1～+5：一定成功、不會壞、不會掉級（SPEC §3.6）── */
-/**
- * @param {GearItem} it
- * @returns {{ coins: number, mats: number }|null}
- */
-export const upCost = it => it.p >= GEAR_MAX_P ? null : { coins: UP_COINS[it.p] * (COLOR_MUL[it.c] || 1), mats: UP_MATS[it.p] };
-/**
- * @param {NwSave} nw
- * @param {string} id
- * @param {any} [prefer]
- * @returns {any}
- */
-export function upCheck(nw, id, prefer) {
-  const it = gearItem(nw, id), out = { ok: false, why: '', lack: [], use: {}, coins: 0, it, cost: null };
-  if (!it) { out.why = '找不到這件裝備'; return out; }
-  out.cost = upCost(it);
-  if (!out.cost) { out.why = '現在最高強化到 +5，+6 以上之後開放'; return out; }
-  out.coins = out.cost.coins;
-  if (nw.coins < out.coins) out.lack.push({ what: '字元', need: out.coins, have: nw.coins, short: out.coins - nw.coins });
-  /** @type {any} */
-  const mon = upMaterial(nw, it, out.cost.mats), pk = mon || pickAny(nw, it.c, out.cost.mats, { prefer });   // 旗標 __NW_LOOT__ 開了：那隻魔物的材料；不夠的用強化石補（core/gear/ust.js）
-  const u = out.ust = ustFill(nw, it, pk, out.cost.mats, !!mon), got = Math.min(out.cost.mats, pk.have) + u.n; if (got >= out.cost.mats) Object.assign(out.use, pk.ok ? pk.use : Object.assign({}, pk.use, u.use)); out.any = pk;
-  if (got < out.cost.mats) out.lack.push({ what: pk.label || `${COLOR_NAME[it.c]}色以上的材料`, need: out.cost.mats, have: got, short: out.cost.mats - got });
-  out.ok = !out.lack.length;
-  if (!out.ok) out.why = '材料或字元還不夠';
-  return out;
-}
-/**
- * @param {NwSave} nw
- * @param {string} id
- * @param {any} [prefer]
- * @returns {GearItem|null}
- */
-export function doUpgrade(nw, id, prefer) {
-  const ck = upCheck(nw, id, prefer);
-  if (!ck.ok) return null;
-  nw.coins -= ck.coins;
-  for (const [m, n] of Object.entries(ck.use)) { nw.mats[m] -= n; if (nw.mats[m] <= 0) delete nw.mats[m]; }
-  ck.it.p++;
-  nw.forge.ups = (nw.forge.ups || 0) + 1;
-  nw.forge.top = Math.max(nw.forge.top || 0, ck.it.p);
-  return ck.it;
-}
+/* ── 強化 +1～+10（SPEC-ENHANCE-10）：在 enhance.js，這裡原名再出口 ── */
+export { upCost, upCheck, doUpgrade, doUpgradeX, rollStone } from './enhance.js';
 /* 穿上：放進它的那一格。回 false＝找不到或格子不對 */
 /**
  * @param {NwSave} nw
@@ -235,7 +194,7 @@ export function giveGear(nw, key, c, p, t, now = Date.now(), gift = undefined) {
   if (!d) return null;
   if ((nw.gear || []).length >= GEAR_MAX) return 'full';
   const cols = defColors(d), col = gift && GEAR_COLORS.includes(c) ? c : cols.includes(c) ? c : cols[0]; if (!col) return null;
-  const it = gearFields({ id: newGearId(nw), k: key, c: col, p: Math.max(0, Math.min(GEAR_MAX_P, p | 0)), t: t || now, ...(gift && gift.lv ? { lv: gift.lv } : {}) });
+  const it = gearFields({ id: newGearId(nw), k: key, c: col, p: Math.max(0, Math.min(upMax(), p | 0)), t: t || now, ...(gift && gift.lv ? { lv: gift.lv } : {}) });
   nw.gear.push(it);
   return it;
 }
