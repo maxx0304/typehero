@@ -78,12 +78,12 @@ export const rollR = rnd => Math.floor(rnd() * 101);
  * 打贏一場：掉不掉、掉什麼。不改存檔；保底計數由呼叫端用回傳的 dry 寫回 nw.bpDry['g:'+mk]。
  * @param {{ bpDry?: Record<string, number>, gear?: { k: string }[] }} nw
  * @param {{ rk: string, mk: string, star: number, elite?: boolean }} run  打贏的那一場
- * @param {() => number} rnd
+ * @param {() => number} rnd  第 4 個參數 diff＝data/difficulty.js 的難度，困難調高起點與保底，沒給＝一般
  * @returns {{ drop: { k: string, c: string, lv: number, r: number } | null, dry: number }}
  */
-export function rollLoot(nw, run, rnd) {
+export function rollLoot(nw, run, rnd, diff = /** @type {{ dropBase?: number, dropPity?: number }} */ ({})) {
   const dry = (nw.bpDry && nw.bpDry['g:' + run.mk]) || 0;
-  const p = Math.min(1, DROP_BASE + DROP_PITY * dry);
+  const p = Math.min(1, (diff.dropBase ?? DROP_BASE) + (diff.dropPity ?? DROP_PITY) * dry);
   if (!run.elite && rnd() >= p) return { drop: null, dry: dry + 1 };
   const picked = pickLoot(lootPool(run.mk, run.rk), rollColor(run.elite ? 'elite' : run.star, rnd), new Set((nw.gear || []).map(g => g.k)), rnd);
   if (!picked) return { drop: null, dry: dry + 1 };
@@ -110,11 +110,11 @@ export function addLoot(nw, drop, now = Date.now()) {
  * 打贏一場之後的掉裝備整套：骰、寫保底、放進背包。輸、逃走不呼叫（不掉也不累進保底）；菁英 res.elite 一定掉。
  * @param {any} nw
  * @param {any} res  結算的結果（rk／mk／star／elite）
- * @param {() => number} [rnd]
+ * @param {() => number} [rnd]  第 4 個參數 diff 同 rollLoot
  * @returns {{ k: string, c: string, lv: number, r: number, full: boolean, n: number } | null}
  */
-export function lootAfterWin(nw, res, rnd = Math.random) {
-  const lo = rollLoot(nw, res, rnd); nw.bpDry = nw.bpDry || {}; nw.bpDry['g:' + res.mk] = lo.dry;
+export function lootAfterWin(nw, res, rnd = Math.random, diff = /** @type {{ dropBase?: number, dropPity?: number }} */ ({})) {
+  const lo = rollLoot(nw, res, rnd, diff); nw.bpDry = nw.bpDry || {}; nw.bpDry['g:' + res.mk] = lo.dry;
   if (!lo.drop) return null;
   const full = addLoot(nw, lo.drop) === 'full';
   return { ...lo.drop, full, n: (nw.gear || []).length };   // n：現在背包幾件，結算畫面用它提醒快滿了

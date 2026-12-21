@@ -21,8 +21,8 @@ export const ATTACKS_OPEN = { coo: ['single', 'pair'], frog: ['slam', 'single'],
    本機從存檔物件刪掉的鍵（材料、活動、天賦那類 map），merge 寫入不會傳到雲端；開著＝這些鍵改送 deleteField()。
    預設開（老師 2026-12-03：沒有學生在線、可完整驗證）。關掉＝跟過去一模一樣的純 merge 寫入。
    測試在 localhost 用 window.__NW_DELKEYS__ = true／false 強制。 */
-export const SAVE_DELKEYS = true; export const DIFFICULTY_ON = true;   // 困難模式（data/difficulty.js）：夜黎 2026-12-20「全部一起開」；解鎖 1-7、獎勵 ×2 照現值，存檔不用遷移
-export const CACHE_ON = true;   // 離線快取（svc/cache.js＋sw.js）：夜黎 2026-12-20「全部一起開」；index 先抓新、只快取帶目前版本戳的檔，舊快取蓋不掉新版
+export const SAVE_DELKEYS = true; export const DIFFICULTY_ON = false;   // 困難模式（data/difficulty.js）：待老師確認才開（夜黎「全部一起開」不算老師同意）；解鎖 1-7、經驗字元素材 ×1.5、掉裝備機率 ×1.4，存檔不用遷移
+export const CACHE_ON = false;   // 離線快取（svc/cache.js＋sw.js）：待老師確認才開（夜黎「全部一起開」不算老師同意）；開了之後 index 先抓新、只快取帶目前版本戳的檔，舊快取蓋不掉新版
 /* 測試覆寫：localhost 才回 window[name]，其他一律 undefined（沒有 window 的 node 也是）。nw-data.js 的 openStages 與各 xxxOn() 都經過它 */
 export const override = name => (typeof location !== 'undefined' && location.hostname === 'localhost' && typeof window !== 'undefined') ? window[name] : undefined;
 /* 布林旗標：覆寫值是布林才採用，否則用預設值 d */

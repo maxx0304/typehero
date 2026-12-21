@@ -82,8 +82,8 @@ export function installHunt(X) {
         dayR = dayStep(X.nw.day, twDay(X.now()), { live: res.live, fastWin: !EL && sum.win && std > 0 && res.secs < std, newStar: !EL && sum.win && res.star > zoneBefore });
         X.nw.day = dayR.day; sum.full = dayR.full; sum.dayN = dayR.day.n; sum.newStar = !EL && sum.win && res.star > zoneBefore;
       }
-      const eWin = EL && sum.win, DIFF = difficultyOf(res.diff), diffMul = DIFF.rewardMul; sum.diff = DIFF.id;
-      if (sum.win && DIFF.id === 'hard') s.hardWins = (s.hardWins || 0) + 1;   /* 困難勝場（稱號用，同 flowWin） */ sum.exp = Math.round(huntExp(lv, true) * ratio * evr.boost.exp * (eWin ? ELITE.expMul : 1) * diffMul);
+      const eWin = EL && sum.win, DIFF = difficultyOf(res.diff), diffMul = DIFF.rewardMul, expMul = DIFF.expMul; sum.diff = DIFF.id;
+      if (sum.win && DIFF.id === 'hard') s.hardWins = (s.hardWins || 0) + 1;   /* 困難勝場（稱號用，同 flowWin） */ sum.exp = Math.round(huntExp(lv, true) * ratio * evr.boost.exp * (eWin ? ELITE.expMul : 1) * expMul);
       sum.coins = Math.round(huntCoins(lv, true) * ratio * evr.boost.coins * diffMul * (1 + starFx(X.nw, stageOpen('5')).coin));   // 星圖寶藏區（段未開＝×1）   // 字元不隨一天場數減半：字元的出口等老師決定（SPEC-BALANCE-V2 §2.7）
       sum.hr0 = X.nw.hr; sum.exp0 = X.nw.hrExp;
       sum.ups = addHrExp(X.nw, sum.exp);
@@ -108,7 +108,7 @@ export function installHunt(X) {
         if (g) { X.nw.mats[g.id] = (X.nw.mats[g.id] || 0) + g.n; (sum.bonus = sum.bonus || []).push({ kind: 'elite', id: g.id, name: g.name, color: g.color, n: g.n }); }
         sum.rare = [];
         if (er.bp && !lootOn()) { X.nw.bp.push(er.bp.id); sum.rare.push({ id: er.bp.id, name: er.bp.name, color: er.bp.color }); }
-      } else if (sum.win && !EL && !lootOn()) sum.rare = rollBlueprints(X.nw, res.mk, Math.random, DIFF.bpMul); if (lootOn() && sum.win) sum.loot = lootAfterWin(X.nw, res);   // 掉裝備：旗標預設關
+      } else if (sum.win && !EL && !lootOn()) sum.rare = rollBlueprints(X.nw, res.mk, Math.random, DIFF.bpMul); if (lootOn() && sum.win) sum.loot = lootAfterWin(X.nw, res, Math.random, DIFF);   // 掉裝備：旗標預設關
       /* 每場紀錄（2b-9）：算「可疑」、記進步用的速度。只有破紀錄那一場才寫 mg_nw_runs（見 hunt-rec.js）；
          測試用的假結果沒有每題摘要（q），就略過 */
       if (EL) {

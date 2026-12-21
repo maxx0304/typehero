@@ -111,7 +111,8 @@ const me = ['id:' + ID5];
     await p.selectOption('[data-addgift]', 'gear');
     const gi = order.length;
     const gearVals = await optVals(p, `[data-key="${gi}"]`);
-    ok(Object.keys(D.GEAR_DEFS).every(k => gearVals.includes(k)) && gearVals.length > Object.keys(D.GEAR_DEFS).length, `裝備清單涵蓋 GEAR_DEFS 全部 ${Object.keys(D.GEAR_DEFS).length} 件，加上掉落專用裝備共 ${gearVals.length} 件`);
+    const openGear = Object.keys(D.GEAR_DEFS).filter(k => !D.GEAR_DEFS[k].wip), wipGear = Object.keys(D.GEAR_DEFS).filter(k => D.GEAR_DEFS[k].wip);   // 暫代（wip）裝備還沒開放，老師送禮清單不列
+    ok(openGear.every(k => gearVals.includes(k)) && !wipGear.some(k => gearVals.includes(k)) && gearVals.length > openGear.length, `裝備清單涵蓋已開放的 GEAR_DEFS ${openGear.length} 件、不含 wip ${wipGear.length} 件，加上掉落專用裝備共 ${gearVals.length} 件`);
     await p.selectOption(`[data-key="${gi}"]`, 'coo_hat'); await p.waitForTimeout(150);
     ok(JSON.stringify(await optVals(p, `[data-gc="${gi}"]`)) === JSON.stringify(['gray', 'green', 'blue', 'purple', 'orange', 'gold']) && JSON.stringify(await optVals(p, `[data-gl="${gi}"]`)) === JSON.stringify(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']) && JSON.stringify(await optVals(p, `[data-gp="${gi}"]`)) === JSON.stringify(['0', '1', '2', '3', '4', '5']), '咕咕帽：6 種顏色、Lv 1～10、強化 +0～+5');
     await p.selectOption(`[data-gp="${gi}"]`, '3'); await p.waitForTimeout(150);
@@ -120,12 +121,13 @@ const me = ['id:' + ID5];
     ok(JSON.stringify(await optVals(p, `[data-gc="${gi}"]`)).includes('gold') && (await p.textContent('[data-pv]')).includes('小刀'), '換成小刀：顏色仍是全部 6 種、預覽改成小刀');
     await p.click(`[data-del="${gi}"]`); await p.waitForTimeout(150);   // 拿掉這一列，後面「寄出 12 種」的檢查不要被多的一列影響
     ok(JSON.stringify(await optVals(p, `[data-key="${ix('item')}"]`)) === JSON.stringify(Object.keys(D.ITEM_DEFS).filter(k => k !== 'potion')), '道具清單＝ITEM_DEFS（回復藥有專屬種類）');
-    const dropIds = Object.values(D.MONSTERS).flatMap(m => m.drops.map(d => d[0])).concat(['ust_gray', 'ust_green', 'ust_blue']);   // v3.18.11 強化石：老師也送得了
+    const dropIds = [...new Set(Object.values(D.MONSTERS).filter(m => !m.wip).flatMap(m => m.drops.map(d => d[0])).concat(['ust_gray', 'ust_green', 'ust_blue']))];   // v3.18.11 強化石：老師也送得了；wip 魔物只有自己掉的材料不列
+    const wipOnly = Object.values(D.MONSTERS).filter(m => m.wip).flatMap(m => m.drops.map(d => d[0])).filter(i => !dropIds.includes(i));
     const matVals = await optVals(p, `[data-key="${ix('mat')}"]`);
-    ok(dropIds.every(i => matVals.includes(i)) && matVals.length === dropIds.length && !matVals.some(v => v.startsWith('bp_')), '材料清單＝魔物 drops＋強化石，沒有混進圖紙');
+    ok(dropIds.every(i => matVals.includes(i)) && matVals.length === dropIds.length && !wipOnly.some(i => matVals.includes(i)) && !matVals.some(v => v.startsWith('bp_')), `材料清單＝已開放魔物 drops＋強化石（${dropIds.length} 種），不含 wip 專屬材料 ${wipOnly.length} 種，沒有混進圖紙`);
     const regs = Object.keys(D.REGIONS).filter(k => !D.REGIONS[k].wip);
     ok(JSON.stringify(await optVals(p, `[data-key="${ix('zone')}"]`)) === JSON.stringify(regs), '區域清單只有已開放的區域：' + regs.join(','));
-    ok(JSON.stringify(await optVals(p, `[data-key="${ix('dex')}"]`)) === JSON.stringify(Object.keys(D.MONSTERS)), '圖鑑清單＝MONSTERS');
+    ok(JSON.stringify(await optVals(p, `[data-key="${ix('dex')}"]`)) === JSON.stringify(Object.keys(D.MONSTERS).filter(k => !D.MONSTERS[k].wip)), '圖鑑清單＝已開放（非 wip）的 MONSTERS');
     ok(JSON.stringify(await optVals(p, `[data-key="${ix('tut')}"]`)) === JSON.stringify(['dodge', 'defend', 'attack']), '教學課清單：閃避、防禦、打字');
     /* 解鎖條件文字（選了就顯示） */
     await p.selectOption(`[data-key="${ix('word')}"]`, 'senior');

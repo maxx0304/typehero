@@ -4,16 +4,28 @@ import { DIFFICULTY_ON } from '../../config/flags.js';
 import { difficultyOn } from '../../core/util/flags.js';
 import { rollBlueprints } from '../../core/gear/forge.js';
 import { MONSTERS } from '../../data/monsters.js';
-test('困難模式旗標已開（夜黎 2026-12-20「全部一起開」）', () => { assert.equal(DIFFICULTY_ON, true); assert.equal(difficultyOn(), true); });
+import { lootAfterWin, DROP_BASE, DROP_PITY } from '../../core/gear/loot.js';
+test('困難模式旗標關著（待老師確認才開）', () => { assert.equal(DIFFICULTY_ON, false); assert.equal(difficultyOn(), false); });
 test('一般模式倍率全 1，未知難度退回一般', () => {
   const n = DIFFICULTIES.normal;
-  assert.deepEqual([n.hpMul, n.dmgMul, n.rewardMul, n.matMul, n.bpMul], [1, 1, 1, 1, 1]);
+  assert.deepEqual([n.hpMul, n.dmgMul, n.rewardMul, n.expMul, n.matMul, n.bpMul], [1, 1, 1, 1, 1, 1]);
   assert.equal(difficultyOf('nope').id, 'normal'); assert.equal(difficultyOf(undefined).id, 'normal');
 });
-test('困難：血 1.5、傷 1.3、獎勵/素材/圖紙 ×2（獎勵漲得比難度多）', () => {
+test('困難：血 1.5、傷 1.3、經驗字元素材 ×1.5（跟血量同倍率，不比一般更好練功）', () => {
   const h = difficultyOf('hard');
-  assert.deepEqual([h.hpMul, h.dmgMul, h.rewardMul, h.matMul, h.bpMul], [1.5, 1.3, 2, 2, 2]);
-  assert.ok(h.rewardMul > h.hpMul);
+  assert.deepEqual([h.hpMul, h.dmgMul, h.rewardMul, h.expMul, h.matMul, h.bpMul], [1.5, 1.3, 1.5, 1.5, 1.5, 2]);
+  assert.ok(!/圖紙/.test(h.desc), '說明不能寫圖紙（預設路徑不擲圖紙）');
+});
+test('困難掉裝備：平均每場約一般的 1.3～1.5 倍', () => {
+  const avg = (b, p) => { let s = 0, prod = 1; for (let j = 0; j < 60; j++) { s += prod; prod *= 1 - Math.min(1, b + p * j); } return 1 / s; };
+  const n = avg(DROP_BASE, DROP_PITY), h = difficultyOf('hard'), r = avg(h.dropBase, h.dropPity) / n;
+  assert.ok(r >= 1.3 && r <= 1.5, '比值 ' + r.toFixed(3));
+});
+test('lootAfterWin 吃難度：困難擲同一個亂數掉、一般不掉', () => {
+  const run = { rk: 'grass', mk: 'coo', star: 1 };
+  const mk = () => ({ bpDry: {}, gear: [] });
+  assert.equal(lootAfterWin(mk(), run, () => 0.3), null);                       // 0.3 ≥ 一般 0.22 不掉
+  assert.ok(lootAfterWin(mk(), run, () => 0.3, difficultyOf('hard')));          // 0.3 < 困難 0.37 掉
 });
 test('解鎖＝主線 1-7（草原 ★5，第一章通關），不用主線全通關', () => {
   assert.equal(HARD_UNLOCK_QUEST, '1-7');
