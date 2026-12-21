@@ -145,7 +145,7 @@ test('events：規則白話、名單', () => {
   G.check('finalRows', [Ev.finalRows(e, '五年級4班_5號'), Ev.finalRows({ result: null }, 'x'), Ev.finalRows({ result: { rows: [] } }, 'x')]);
   G.check('awardList', [Ev.awardList(e, '五年級4班_5號'), Ev.awardList({ ...e, awarded: false }, 'x'), Ev.awardList({ awarded: true }, 'x'), Ev.awardList(e, '五年級4班_7號')]);
   assert.equal(Ev.BOARD_SIZE, 10);
-  assert.deepEqual([Ev.EV_TYPES.length, Ev.RANK_METRICS.length], [4, 4]);
+  assert.deepEqual([Ev.EV_TYPES.length, Ev.RANK_METRICS.length], [5, 4]);   // 5＝多了 sports（運動會）
   assert.ok(Ev.WINDOW_MS > Ev.GRACE_MS && Ev.KEEP_MS > Ev.WINDOW_MS && Ev.CACHE_MS > 0);
   assert.equal(Ev.METRIC_NAME.kills, '討伐王');
   assert.equal(Ev.METRIC_UNIT.fastest, '秒');

@@ -59,7 +59,7 @@ export function installMail(X) {
         if (!m || X.nw.mail[id]) continue;
         const items = mailItems(m);
         if (!items.every(X.itemKnown)) { unknown++; continue; }
-        if (X.nw.gear.length + items.filter(x => x.type === 'gear').length > GEAR_MAX) { full++; continue; }
+        if (X.nw.gear.length + items.filter(x => x.type === 'gear' || x.type === 'gearbox').length > GEAR_MAX) { full++; continue; }
         items.forEach(it => { const g = X.applyReward(it); if (g) gifts.push(g); });
         if (!items.length) gifts.push({ icon: '✉', title: m.title || '一封信', note: m.body || '' });
         X.nw.mail[id] = X.now(); did++;

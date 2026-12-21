@@ -3,7 +3,8 @@
 import * as P from './paths.js';
 import { IMPROVE_SANE_MAX } from '../data/events.js';
 import { NICK_EMPTY, clsShort, displayName } from '../core/util/name.js';
-import { BOARD_SIZE, CACHE_MS, KEEP_MS, WINDOW_MS, applyRun, boostFor, classReached, clsMatch, composeBoard, gradeTop, normalizeEvent, pctOf, phaseOf, runCounts, saneFloor, saneScore, scoreText, sortDir, timeText } from '../core/ranking/events.js';
+import { BOARD_SIZE, CACHE_MS, KEEP_MS, WINDOW_MS, applyRun, boostFor, classReached, clsMatch, composeBoard, gradeTop, normalizeEvent, pctOf, phaseOf, runCounts, saneFloor, saneScore, scoreText, sortDir, sportsState, timeText } from '../core/ranking/events.js';
+import { claimSports } from '../core/ranking/sports.js';
 
 const gradeOf = cls => { const m = /^(.+?年級)/.exec(cls || ''); return m ? m[1] : ''; };
 
@@ -75,7 +76,7 @@ export function createEvents(C, h) {
       } else if (e.type === 'hunt') {
         const g = h.grant(e.items);
         if (g) { E[e.id].done = 1; g.forEach(x => gifts.push(Object.assign({}, x, { note: `「${e.title}」達標！${x.note || ''}` }))); }
-      }
+      } else if (e.type === 'sports') claimSports(e, E[e.id], h.grant).forEach(x => gifts.push(x));
     });
     return { boost, gifts };
   }
@@ -86,6 +87,11 @@ export function createEvents(C, h) {
     const n = st.n || 0;
     const out = { n, done: !!st.done, cw: !!st.cw, s: Number.isFinite(st.s) ? st.s : null, joined: n > 0 };
     if (e.type === 'hunt') { out.goal = e.goal; out.text = st.done ? '已達標' : `${Math.min(n, e.goal)} / ${e.goal} 隻`; }
+    else if (e.type === 'sports') {
+      const ss = sportsState(e, st);
+      Object.assign(out, { stages: ss.rows, next: ss.next, left: ss.left, allDone: ss.allDone, waiting: ss.pending.length > 0 });
+      out.text = `已打贏 ${n} 場${ss.next ? `，再 ${ss.left} 場有下一份獎勵` : '，獎勵全部領完了！'}`;
+    }
     else if (e.type === 'classwar') { out.goal = e.per; out.mineReached = n >= e.per; out.text = `你打倒了 ${Math.min(n, e.per)} / ${e.per} 隻`; }
     else if (e.type === 'ranking') out.text = out.s !== null ? scoreText(e, out.s) : (n ? '還沒有分數' : '還沒參加');
     else out.text = '';

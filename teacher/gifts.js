@@ -8,7 +8,7 @@
 
    teacher/nw.js 是各分頁共用的入口、目前有別人在改；新加的幾個名稱先直接從 nw-data.js 拿（見下面第二個 import）。 */
 import { GIFT_KINDS } from '../data/rewards.js';
-import { GIFT_WEAPONS, ITEM_DEFS, WORDS, WORD_GROUPS, MONSTERS, REGIONS, weaponInfo, ownedWeapons } from './nw.js';
+import { GIFT_WEAPONS, ITEM_DEFS, WORDS, WORD_GROUPS, MONSTERS, REGIONS, weaponInfo, ownedWeapons, BOX_COLORS, BOX_NAME, boxLabel } from './nw.js';
 import { upMax } from '../data/enhance.js'; import { MAIN_QUESTS, SIDE_QUESTS, CHAPTERS, SIDE_KINDS, MAT_INFO, isBpId, TUT_LESSONS, COLOR_NAME, GEAR_DEFS, GEAR_SLOTS, gearDef, defColors, giftGearOk, GEAR_COLORS, gearShowLv, itemName, lvBuildings, stageOpen } from '../nw-data.js'; import * as TNW from './nw.js'; import { LV_BY_COLOR, GIFT_LV_MAX, LOOT_GEAR } from '../data/gear-loot.js';
 
 /* 材料與圖紙的名稱（顯示用，含圖紙）；每次現查 MAT_INFO，資料表之後加東西不用重開 */
@@ -43,6 +43,7 @@ const GIFT_FN = {
   mat: { pick: pickMats, big: it => it.n > 50 },
   bp: { pick: pickBps },
   gear: { pick: () => Object.entries({ ...GEAR_DEFS, ...LOOT_GEAR }).filter(([, d]) => !d.wip).map(([k, d]) => ({ value: k, label: d.name, group: (GEAR_SLOTS.find(s => s[0] === d.slot) || ['', '其他'])[1] })) },
+  gearbox: { pick: () => BOX_COLORS.map(c => ({ value: c, label: `${BOX_NAME[c]}隨機裝備箱` })) },
   word: { pick: () => WORDS.map(w => ({ value: w.id, label: w.w, group: w.g, hint: w.how })) },
   hr: { big: it => it.n > 15 },
   zone: { pick: () => regionsOpen().map(([k, r]) => ({ value: k, label: `${r.icon} ${r.name}` })), big: it => it.n >= 5 },
@@ -108,6 +109,7 @@ export const itemLabel = it => !it ? '' : ({
   zone: () => `🗺 ${zoneName(it.key)} ★${it.n} 以下都算過關`, dex: () => `📖 圖鑑：${monName(it.key)}`,
   tut: () => `🏫 教學大樓：${lessonName(it.key)}課學會了`,
   unl: () => `🔓 直接解鎖：${it.key === '*' ? '全部（已允許的）' : (lvBuildings().find(b => b.id === it.key) || { name: '新地方' }).name}`,
+  gearbox: () => boxLabel(it.key),
   gear: () => `🛡 ${(gearDef(it.key) || { name: '新裝備' }).name}${it.p ? ' +' + it.p : ''}${it.lv ? ' Lv' + gearShowLv(it) : ''}`,
   quest: () => `📌 補發任務：${(MAIN_QUESTS.find(q => q.id === it.key) || SIDE_QUESTS.find(q => q.id === it.key) || { t: '一個任務' }).t}`, elite: () => `👑 補發菁英獎勵 ×${it.n}`
 }[it.type] || (() => '❓ 新東西'))();

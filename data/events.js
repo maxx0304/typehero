@@ -10,7 +10,9 @@ export const EVENT_DEFAULTS = {
   boost: { mul: 2, what: 'exp' },
   hunt: { goal: 5, minStar: 1 },
   classwar: { per: 3, goalPct: 50 },
-  ranking: { minRuns: 3 }
+  ranking: { minRuns: 3 },
+  /* 全校運動會：階段獎勵的場數門檻（老師 2026-12-21：10／20／40，藍／紫／橙隨機裝備箱；門檻在教師頁可調） */
+  sports: { stages: [10, 20, 40], colors: ['blue', 'purple', 'orange'], maxStages: 5 }
 };
 
 export const IMPROVE_SANE_MAX = 60;
@@ -29,5 +31,9 @@ export const EVENT_TEMPLATES = [
   { id: 'rank_kills_coo', name: '討伐王：咕咕鳥', days: 14,
     fields: { type: 'ranking', metric: 'kills', title: '討伐王：咕咕鳥', desc: '看誰打倒最多隻咕咕鳥！', mk: 'coo', minStar: 1 } },
   { id: 'rank_acc', name: '神準手', days: 14,
-    fields: { type: 'ranking', metric: 'acc', title: '神準手', desc: '打得又穩又準！至少打 3 場，看平均正確率。', minRuns: 3 } }
+    fields: { type: 'ranking', metric: 'acc', title: '神準手', desc: '打得又穩又準！至少打 3 場，看平均正確率。', minRuns: 3 } },
+  /* 運動會：打贏魔物的場數發階段獎（不限魔物、不限區域；菁英也算，一場一次）。stages＝[{ n 場數, items 獎勵 }]，每階各領一次 */
+  { id: 'sports', name: '全校運動會（打怪場數發裝備箱）', days: 14,
+    fields: { type: 'sports', title: '全校運動會', desc: '運動會開跑！活動期間打贏魔物（任何魔物、任何區域都算），累積場數就能領隨機裝備箱：10 場藍色、20 場紫色、40 場橙色！',
+      mk: '', minStar: 1, stages: [{ n: 10, items: [{ type: 'gearbox', key: 'blue' }] }, { n: 20, items: [{ type: 'gearbox', key: 'purple' }] }, { n: 40, items: [{ type: 'gearbox', key: 'orange' }] }] } }
 ];
