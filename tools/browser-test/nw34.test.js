@@ -75,8 +75,8 @@ const BASE = { hr: 12, hrExp: 0, starter: 'dagger', hunts: 20, dex: { coo: 3, fr
     await p.screenshot({ path: OUT + '/nw34-catch.png' });
     const n1 = await nwOf(p, 'quest');
     ok(['2-1', '2-2', '2-8', '3-2'].every(x => n1.done.includes(x)) && new Set(n1.done).size === n1.done.length, 'quest.done 有那四個任務、沒有重複');
-    const w = await p.evaluate(() => ({ bp: window.__NWG.nw.bp.includes('bp_wolf_mail') && window.__NWG.nw.bp.includes('bp_flame_dagger'), q: window.__NWG.nw.questV, mist: window.__NWG.nw.words.includes('mist') }));
-    ok(w.bp && w.q === 1, '獎勵各給一次：兩張圖紙、questV=1');
+    const w = await p.evaluate(() => ({ gear: ['wolf_mail', 'flame_dagger'].every(k => window.__NWG.nw.gear.some(g => g.k === k)), noBp: !window.__NWG.nw.bp.includes('bp_wolf_mail') && !window.__NWG.nw.bp.includes('bp_flame_dagger'), q: window.__NWG.nw.questV, mist: window.__NWG.nw.words.includes('mist') }));
+    ok(w.gear && w.noBp && w.q === 1, '獎勵各給一次：炎狼皮甲、炎牙刀兩件裝備（掉裝備預設開＝直接送裝備、不送圖紙，SPEC §3.3）、questV=1');
     await p.evaluate(() => document.querySelector('#nw-qcatch [data-x]').click());
     const coins0 = await p.evaluate(() => window.__NWG.nw.coins), exp0 = await p.evaluate(() => window.__NWG.nw.hr * 1000 + window.__NWG.nw.hrExp);
     await p.evaluate(() => window.__NWG.checkQuests());
