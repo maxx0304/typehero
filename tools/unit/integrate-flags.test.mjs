@@ -44,12 +44,12 @@ test('旗標全關：ENH／困難／快取都關，強化上限 5、保護石不
   assert.equal(lootOn(), true);
 });
 
-test('旗標關著時運動會照常發：10／20／40 場各一個藍／紫／橙箱，開出來的顏色對', () => {
+test('旗標關著時運動會照常發：5／10／15／30 場各一個綠／藍／紫／橙箱，開出來的顏色對', () => {
   clearFlags();
-  const r = playSports(40, mulberry(7));
+  const r = playSports(30, mulberry(7));
   assert.deepEqual(r.gifts.map(g => g.key), BOX_COLORS);
   assert.deepEqual(r.gifts.map(g => g.got.c), BOX_COLORS);
-  assert.equal(r.nw.gear.length, 3);
+  assert.equal(r.nw.gear.length, 4);
   assert.deepEqual(sportsState(r.ev, r.st).pending, []);
 });
 
@@ -84,13 +84,13 @@ test('運動會發獎：ENH 開著（含掉落走舊路徑）時，裝備箱照�
   for (const flags of [{ __NW_ENH__: true }, { __NW_ENH__: true, __NW_LOOT__: false }]) {
     setFlags(flags);
     try {
-      const a = playSports(40, mulberry(5));
+      const a = playSports(30, mulberry(5));
       assert.deepEqual(a.gifts.map(g => g.key), BOX_COLORS);
       assert.deepEqual(a.nw.gear.map(g => g.c), BOX_COLORS);
-      assert.deepEqual(a.nw.gear.map(g => g.p), [0, 0, 0], '新裝備 +0');
+      assert.deepEqual(a.nw.gear.map(g => g.p), [0, 0, 0, 0], '新裝備 +0');
       assert.deepEqual(claimSports(a.ev, a.st, () => [{}]), [], '已領的不再發');
       /* 同一隻亂數種子，旗標關著開出來的裝備一樣（箱子不讀 ENH） */
-      clearFlags(); const b = playSports(40, mulberry(5));
+      clearFlags(); const b = playSports(30, mulberry(5));
       assert.deepEqual(b.nw.gear.map(g => [g.k, g.c, g.lv, g.r]), a.nw.gear.map(g => [g.k, g.c, g.lv, g.r]));
     } finally { clearFlags(); }
   }

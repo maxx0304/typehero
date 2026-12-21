@@ -5,7 +5,7 @@ import { itemError, itemLabel } from './gifts.js';
 import { mountItems } from './gift-ui.js';
 import { $, esc } from './util.js';
 
-/** 預設三階：10／20／40 場，藍／紫／橙色隨機裝備箱 */
+/** 預設四階：5／10／15／30 場，綠／藍／紫／橙色隨機裝備箱 */
 export const SPORTS_DEFAULT_STAGES = () => EVENT_DEFAULTS.sports.stages.map((n, i) => ({ n, items: [{ type: 'gearbox', key: EVENT_DEFAULTS.sports.colors[i] }] }));
 
 /** 學生活動卡的運動會進度條（預覽用，0 場） */

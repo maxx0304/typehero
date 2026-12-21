@@ -393,24 +393,24 @@ const wideWords = ['快照', 'SPEC', '一次搬移', '活動 ID', '欄位名稱'
     ok((await T.textContent('[data-againnote]')).includes('已經達標領過獎的同學，這次達標會再領一次'), 'S3 「再開一次」提示：已經達標領過的人會再領一次');
     await T.click('[data-cancel]');
     /* 刪除顯示參加人數 */
-    /* 運動會範本：10／20／40 場、藍／紫／橙箱；預覽有進度條與各階獎品；門檻可改；送出前檢查；寫進去的文件格式 */
+    /* 運動會範本：5／10／15／30 場、綠／藍／紫／橙箱；預覽有進度條與各階獎品；門檻可改；送出前檢查；寫進去的文件格式 */
     await T.click('[data-newtpl="sports"]'); await T.waitForSelector('[data-form]');
     ok(await T.isChecked('input[name="etype"][value="sports"]') && await T.inputValue('[data-f="title"]') === '全校運動會', 'SP 範本「全校運動會」：類型、標題先填好');
-    ok((await T.$$eval('[data-stn]', els => els.map(e => e.value))).join() === '10,20,40', 'SP 預設門檻 10／20／40 場');
+    ok((await T.$$eval('[data-stn]', els => els.map(e => e.value))).join() === '5,10,15,30', 'SP 預設門檻 5／10／15／30 場');
     const days = await T.evaluate(() => { const v = n => new Date(document.querySelector(`[data-f="${n}"]`).value).getTime(); return Math.round((v('endAt') - v('startAt')) / 86400000); });
     ok(days === 14, 'SP 預設 14 天：' + days);
-    const pv = await T.textContent('[data-pv]');
-    ok(pv.includes('藍色隨機裝備箱') && pv.includes('紫色隨機裝備箱') && pv.includes('橙色隨機裝備箱') && pv.includes('10 場') && pv.includes('40 場') && await T.$('[data-pv] [data-sports]') !== null, 'SP 預覽：進度條與各階獎品名稱');
-    await T.fill('[data-stn="2"]', '15'); await T.waitForTimeout(100);
+    const pv = await T.textContent('[data-pv]') + (await T.$$eval('[data-pv] [data-sprow]', els => els.map(e => e.title))).join('|') + (await T.$$eval('[data-pv] [data-boxic]', els => els.map(e => e.dataset.boxic))).join('|');
+    ok(pv.includes('綠色隨機裝備箱') && pv.includes('藍色隨機裝備箱') && pv.includes('紫色隨機裝備箱') && pv.includes('橙色隨機裝備箱') && pv.includes('5 場') && pv.includes('30 場') && await T.$('[data-pv] [data-sports]') !== null, 'SP 預覽：進度條與各階獎品名稱');
+    await T.fill('[data-stn="3"]', '15'); await T.waitForTimeout(100);
     ok((await T.textContent('[data-err]') + await T.textContent('[data-pv]')).includes('場數要一階比一階多') || (await T.textContent('[data-pv]')).includes('一階比一階多'), 'SP 場數沒有一階比一階多：擋下');
-    await T.fill('[data-stn="2"]', '30'); await T.waitForTimeout(100);
-    ok((await T.textContent('[data-pv]')).includes('30 場'), 'SP 門檻可調（40→30）');
-    await T.fill('[data-stn="2"]', '40'); await T.waitForTimeout(100);
+    await T.fill('[data-stn="3"]', '40'); await T.waitForTimeout(100);
+    ok((await T.textContent('[data-pv]')).includes('40 場'), 'SP 門檻可調（30→40）');
+    await T.fill('[data-stn="3"]', '30'); await T.waitForTimeout(100);
     await T.click('[data-submit]'); await waitModal(T);
     ok((await modalText(T)).includes('全校運動會') && (await modalText(T)).includes('橙色隨機裝備箱'), 'SP 送出前預覽卡片有進度條與獎品');
     await clickModal(T, 'ok'); await T.waitForTimeout(800);
     const sd = await T.evaluate(() => { const k = Object.keys(window.__FS).find(x => x.startsWith('mg_events/sports')); return k ? window.__FS[k] : null; });
-    ok(sd && sd.type === 'sports' && sd.stages.length === 3 && sd.stages[2].n === 40 && sd.stages[2].items[0].type === 'gearbox' && sd.stages[2].items[0].key === 'orange' && !sd.items, 'SP 寫進假資料庫的文件：stages 三階、第三階橙色裝備箱');
+    ok(sd && sd.type === 'sports' && sd.stages.length === 4 && sd.stages[3].n === 30 && sd.stages[0].items[0].key === 'green' && sd.stages[3].items[0].type === 'gearbox' && sd.stages[3].items[0].key === 'orange' && !sd.items, 'SP 寫進假資料庫的文件：stages 四階、第一階綠色、第四階橙色裝備箱');
     await T.click('[data-back]').catch(() => {});
     await T.click('[data-evtable="active"] [data-del="hu1"]'); await waitModal(T);
     ok((await modalText(T)).includes('已經有 2 人參加了'), 'S12b 刪除進行中的活動：視窗寫「已經有 2 人參加了」');

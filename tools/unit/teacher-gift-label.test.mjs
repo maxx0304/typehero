@@ -34,11 +34,13 @@ test('裝備禮物：fixGear 補預設 Lv、擋掉不合法的 Lv／顏色', () 
   assert.notEqual(itemError({ ...it, c: 'rainbow' }), '');
 });
 
-/* 運動會：隨機裝備箱（key＝blue／purple／orange），信件預覽跟學生信箱同一句 */
-test('隨機裝備箱：三色都能選、預覽寫「藍／紫／橙色隨機裝備箱」、錯的顏色過不了檢查', () => {
+/* 運動會：隨機裝備箱（key＝green／blue／purple／orange），信件預覽跟學生信箱同一句 */
+test('隨機裝備箱：四色都能選、預覽寫「綠／藍／紫／橙色隨機裝備箱」、錯的顏色過不了檢查', () => {
   const g = giftType('gearbox');
-  assert.deepEqual(g.pick().map(o => o.value), ['blue', 'purple', 'orange']);
-  assert.equal(newItem('gearbox').key, 'blue');
+  assert.deepEqual(g.pick().map(o => o.value), ['green', 'blue', 'purple', 'orange']);
+  assert.equal(newItem('gearbox').key, 'green');
+  assert.equal(itemLabel({ type: 'gearbox', key: 'green' }), '🎁 綠色隨機裝備箱');
+  assert.equal(itemError({ type: 'gearbox', key: 'green' }), '');
   assert.equal(itemLabel({ type: 'gearbox', key: 'blue' }), '🎁 藍色隨機裝備箱');
   assert.equal(itemLabel({ type: 'gearbox', key: 'purple' }), '🎁 紫色隨機裝備箱');
   assert.equal(itemLabel({ type: 'gearbox', key: 'orange' }), '🎁 橙色隨機裝備箱');

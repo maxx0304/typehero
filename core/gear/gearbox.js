@@ -1,6 +1,6 @@
-/* 隨機裝備箱（運動會活動、老師信箱的獎勵種類 type:'gearbox'，key＝'blue'|'purple'|'orange'）。
+/* 隨機裝備箱（運動會活動、老師信箱的獎勵種類 type:'gearbox'，key＝'green'|'blue'|'purple'|'orange'）。
    開箱＝從「這個顏色會出現的裝備」裡抽一件：裝備池、品質區間、PREFER_NEW 都沿用 core/gear/loot.js，
-   等級照該顏色的現有規則（data/gear-loot.js 的 LV_BY_COLOR：藍 6、紫 8、橙 10 ＝ 掉落公式 gearLv 的上限），
+   等級照該顏色的現有規則（data/gear-loot.js 的 LV_BY_COLOR：綠 3、藍 6、紫 8、橙 10；藍紫橙＝掉落公式 gearLv 的上限，綠 3 低於上限），
    數值 r 骰法同掉落（rollR）。不發明新數值；不開出 wip（暫代）的裝備或魔物。
    純函式：亂數由呼叫端傳進來（測試與 tools/nw-sim 共用）；不改存檔、不 import 存檔相關的東西。 */
 import { GEAR_COLORS } from '../../data/gear.js';
@@ -9,8 +9,8 @@ import { MONSTERS } from '../../data/monsters.js';
 import { gearDef } from './items.js';
 import { LOOT_TABLE, PREFER_NEW, rollR } from './loot.js';
 
-export const BOX_COLORS = ['blue', 'purple', 'orange'];
-export const BOX_NAME = { blue: '藍色', purple: '紫色', orange: '橙色' };
+export const BOX_COLORS = ['green', 'blue', 'purple', 'orange'];
+export const BOX_NAME = { green: '綠色', blue: '藍色', purple: '紫色', orange: '橙色' };
 export const boxLabel = c => `🎁 ${BOX_NAME[c] || ''}隨機裝備箱`;
 export const boxOk = c => typeof c === 'string' && BOX_COLORS.includes(c);
 

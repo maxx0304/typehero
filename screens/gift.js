@@ -2,13 +2,13 @@
 import { darkDots } from '../art/card.js';
 import { PX } from '../art/px.js';
 import { sha256Hex, cleanCode } from '../nw-access.js';
-import * as P from '../svc/paths.js';
+import * as P from '../svc/paths.js'; import { playBox } from './box-roll.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installGift(X) {
   const { C, escHtml, ME } = X;
-
   function showGift(g) {
+    if (g.box) return playBox(g.box);   // 結果早就抽好存好；轉輪只是演出，結果卡取代一般的禮物卡
     return new Promise(done => {
       const sheet = document.createElement('div');
       sheet.id = 'nw-gift'; sheet.className = 'nw-sheet fixed inset-0 z-[97] grid place-items-center p-3'; sheet.style.zIndex = 97; sheet.style.background = 'rgba(9,8,18,.92)';
