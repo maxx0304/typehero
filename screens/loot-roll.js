@@ -8,10 +8,11 @@
        theme: { color: '#5aa9ff' },                     // 邊框、光暈顏色
        durationMs: 3400, skippable: true,               // 約幾毫秒轉完；右上「略過」
        openLabel: '開箱', openIcon: '<html>',            // 有給 openLabel 才要先點一下按鈕；openIcon＝開箱前顯示的圖（HTML）
-       resultNote: '到背包點一下就能穿上',                 // 結果卡的小字；tag: '🆕 新裝備'（選填）
+       resultNote: '到背包點一下就能穿上',                 // 結果卡的小字；tag（小標籤文字）、badge（像素小徽章，例如 'NEW'；選填）
      });                                                // 按「收下」才 resolve
    尊重 prefers-reduced-motion：直接淡入結果卡。不用聲音。 */
 import { rollDelays, rollStrip } from '../core/util/loot-roll.js';
+import { boxIconHtml } from './box-icon.js';
 
 const CSS = `@keyframes lrPop{0%{transform:scale(1)}100%{transform:scale(1.25)}}
 @keyframes lrShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,0)}50%{transform:translate(4px,0)}75%{transform:translate(-2px,0)}}
@@ -52,7 +53,7 @@ export function playLootRoll(o) {
       const c = res.color || color;
       body.innerHTML = `<div class="lr-fade" data-lrresult style="display:grid;gap:6px;place-items:center"><div data-ico style="position:relative;min-width:110px;min-height:110px;padding:10px;display:grid;place-items:center;background:#100e20;border:4px solid ${esc(c)};outline:3px solid ${BD};box-sizing:border-box"><i class="lr-star" style="left:3px;top:3px;background:${esc(c)}"></i><i class="lr-star" style="right:3px;top:3px;background:#fff"></i><i class="lr-star" style="left:3px;bottom:3px;background:#fff"></i><i class="lr-star" style="right:3px;bottom:3px;background:${esc(c)}"></i></div></div>`;
       const card = body.firstChild; mount(card.querySelector('[data-ico]'), res.bigIcon || res.icon);
-      card.insertAdjacentHTML('beforeend', `<div class="px-title" data-lrname style="font-size:1.6em;color:${esc(c)}">${esc(res.label || '')}</div>${o.tag ? `<div class="px-chip" data-lrtag style="color:#ffd98a;font-size:1.05em;border:2px solid ${esc(c)}">${esc(o.tag)}</div>` : ''}${o.resultNote ? `<p class="px-text" style="font-size:.9em;margin:4px 0 0">${esc(o.resultNote)}</p>` : ''}`);
+      card.insertAdjacentHTML('beforeend', `<div class="px-title" data-lrname style="font-size:1.6em;color:${esc(c)}">${esc(res.label || '')}</div>${o.tag || o.badge ? `<div class="px-chip" data-lrtag style="color:#ffd98a;font-size:1.05em;border:2px solid ${esc(c)}">${o.badge ? `<b data-lrbadge style="background:#ffd98a;color:${BD};padding:0 5px;margin-right:6px;letter-spacing:1px">${esc(o.badge)}</b>` : ''}${esc(o.tag || '')}</div>` : ''}${o.resultNote ? `<p class="px-text" style="font-size:.9em;margin:4px 0 0">${esc(o.resultNote)}</p>` : ''}`);
       foot.innerHTML = '<button class="px-btn gold lr-fade" style="padding:8px 30px" data-lrok>收下</button>';
     };
     const cell = (p, hl) => { const d = document.createElement('div'); d.style.cssText = 'flex:0 0 64px;height:64px;overflow:hidden;display:grid;place-items:center;box-sizing:border-box;background:#1b1930'; d.dataset.lrcell = p.id; mount(d, p.icon); return d; };
@@ -89,7 +90,7 @@ export function playLootRoll(o) {
     document.body.appendChild(sheet);
     if (reduced) showResult();
     else if (o.openLabel) {
-      body.innerHTML = `<div style="animation:lrBob 1s steps(2) infinite">${o.openIcon || '<span style="font-size:72px;line-height:90px">🎁</span>'}</div>`;
+      body.innerHTML = `<div style="animation:lrBob 1s steps(2) infinite">${o.openIcon || boxIconHtml('blue', 68)}</div>`;
       foot.innerHTML = `<button class="px-btn gold" style="padding:8px 30px" data-lropen>${esc(o.openLabel)}</button>`;
     } else spin();
   });

@@ -12,8 +12,8 @@
 
 | 檔 | 行 | 說明（檔頭） | 對外 export | import | 被誰用 | 測試 |
 |---|---|---|---|---|---|---|
-| `index.html` | 1145 | 樣式分兩份：app.css 是預編的 Tailwind（tools/css/build.mjs），game.css 是遊戲自己的。… | — | app/main.js | — | seg0、nw、nw3、nw3b、nw6、ow1…（共 8）；unit:perf |
-| `teacher.html` | 193 | 教師管理頁（docs/SPEC-TEACHER-ADMIN.md §2）。入口 teacher/main.js，每個分頁一個檔 teacher/tab-*.js。 不用 Tailwind：管理頁沒有要給學生看，少一個 CDN 依賴，雲端測試環境也不用另外編 CSS。 | — | teacher/main.js | — | — |
+| `index.html` | 1151 | 樣式分兩份：app.css 是預編的 Tailwind（tools/css/build.mjs），game.css 是遊戲自己的。… | — | app/main.js | — | seg0、nw、nw3、nw3b、nw6、ow1…（共 8）；unit:perf |
+| `teacher.html` | 196 | 教師管理頁（docs/SPEC-TEACHER-ADMIN.md §2）。入口 teacher/main.js，每個分頁一個檔 teacher/tab-*.js。 不用 Tailwind：管理頁沒有要給學生看，少一個 CDN 依賴，雲端測試環境也不用另外編 CSS。 | — | teacher/main.js | — | — |
 
 ## config
 
@@ -63,7 +63,7 @@
 | `data/std-secs.js` | 13 | 各區域、各魔物的標準時間與最快討伐下限（秒）。改血量、攻擊表、裝備數值後要用 tools/nw-sim/curves.mjs 重算。 | FASTEST_FLOOR、STD_SECS | — | core/combat/monsters.js、core/ranking/events.js、core/ranking/records.js、nw-data.js、svc/fast-records.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17） |
 | `data/title-fx.js` | 8 | 稱號詞條的特效階級（0＝沒有特效，所以抓蟲新手不在表裡）。 放在 data/ 是因為 art/（畫特效）與 core/progress/title-fx.js（判斷）都要讀，而 art 只准依賴 data。 數字越大越華麗：1～3 是 glitch 由輕到重，4（職業除錯師）是「駭客任務」代碼雨。… | TITLE_FX_MAX、TITLE_FX_RANK | — | core/progress/title-fx.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-title-fx |
 | `data/ust.js` | 11 | 強化石（萬用的強化材料，老師 2026-12-16）：每個顏色一種，存在 nw.mats 裡（ID 固定 ust_顏色）。 拿法：商店買（灰、綠）、分解綠色以上的裝備多掉一顆「低一階」的。用法與上限的規則在 core/gear/ust.js。… | UST_CAP、UST_COLORS、UST_ID、UST_NAME、UST_SHOP | — | core/economy/bug-reward.js、core/gear/ust.js、data/items.js、data/mats.js、screens/shop.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-gear-ust |
-| `data/versions.js` | 591 | 版本紀錄：首頁右下角那顆 v 按鈕點開看到的內容。 跟 CHANGELOG.md 是同一份資料，改一邊也要記得改另一邊。版本號本身在 config/version.js。 | VERSION_LOG | — | app/main.js、oldworld/verlog.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:perf |
+| `data/versions.js` | 594 | 版本紀錄：首頁右下角那顆 v 按鈕點開看到的內容。 跟 CHANGELOG.md 是同一份資料，改一邊也要記得改另一邊。版本號本身在 config/version.js。 | VERSION_LOG | — | app/main.js、oldworld/verlog.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:perf |
 | `data/village.js` | 61 | 村莊 32×22 的格子、建築、裝飾與村民。doorTile、buildingOpen 等函式在 nw-data.js。 | VILLAGE | — | app/reward.js、core/progress/quests.js、core/progress/side-data.js、core/progress/unlocks.js、data/items.js…（共 13） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-progress |
 | `data/weapons.js` | 23 | 武器資料表：初心武器、老師送的武器、打造才有的武器，以及還沒開放的武器預告。weaponInfo／weaponBase 在 nw-data.js。 | EXTRA_WEAPONS、GIFT_WEAPONS、LOCKED_WEAPONS、STARTERS | — | app/reward-gearbox.js、app/reward.js、core/gear/items.js、core/gear/legacy.js、core/gear/weapons.js…（共 16） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-gear-formula、core-gear-loot |
 | `data/words-extra.js` | 29 | 稱號詞條擴充（batch-2 F）：跟 data/words.js 同格式，條件在 core/progress/words-extra.js 以 id 對上。… | WORD_ROWS_EXTRA | — | data/words.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-words-extra |
@@ -271,7 +271,7 @@
 | `screens/board-rec.js` | 25 | 委託板魔物資訊的「紀錄保持人」：同年級前三名。即時查 mg_scores 的 nw.fastMk（svc/fast-records.js），讀不到就不顯示、不擋選單。 | fillRecords、loadRecords | screens/rank.js、svc/fast-records.js、core/util/flags.js | screens/board.js、screens/guild.js | — |
 | `screens/board-tabs.js` | 26 | 委託板的區域分頁（每區一塊板，docs/SPEC-BOARD-ROTATION.md §11）。獨立一檔：guild.js 是行數只准降不准升的舊大檔。 開放兩區以上才有分頁；目標任務的單子不在這一區時，提醒在哪一區的板子上。 | bindRegionTabs、regionTabsHtml | data/regions.js | screens/guild.js | unit:screens-board-tabs、student-text |
 | `screens/board.js` | 324 | 委託板主畫面 mountBoard：區域分頁、委託卡、房間分頁的組裝。地圖與分頁細節拆在 board-map／board-tabs，這裡只負責掛載與事件接線。 | mountBoard | data/monsters.js、data/regions.js、data/mats.js、data/bigmap.js、data/board.js、core/board/quests.js…（共 12） | nw-board.js、screens/guild.js | nw25、nw27 |
-| `screens/box-icon.js` | 27 | 箱子圖示（所有出現隨機裝備箱的地方共用：活動進度條、轉輪開箱前、信件卡、教師頁預覽）。 圖在 art/chest.js（半開、露出箱內東西、品質配色、像素風光暈）；光暈是兩張錯開的像素畫格，用 steps() 輪流顯示＝像素閃爍， 沒有模糊、漸層或 box-shadow；減少動態效果時只顯示第一張。… | boxIconHtml | — | screens/box-roll.js、screens/mail.js、screens/sports-bar.js | — |
+| `screens/box-icon.js` | 27 | 箱子圖示（所有出現隨機裝備箱的地方共用：活動進度條、轉輪開箱前、信件卡、教師頁預覽）。 圖在 art/chest.js（半開、露出箱內東西、品質配色、像素風光暈）；光暈是兩張錯開的像素畫格，用 steps() 輪流顯示＝像素閃爍， 沒有模糊、漸層或 box-shadow；減少動態效果時只顯示第一張。… | boxIconHtml | — | screens/box-roll.js、screens/loot-roll.js、screens/mail.js、screens/sports-bar.js | — |
 | `screens/box-roll.js` | 17 | 裝備箱轉輪：把通用的 playLootRoll 接上裝備箱（圖示用現有的裝備畫法，顏色照箱子）。結果 b.k 早就抽好存好，這裡只演出。 | playBox | screens/loot-roll.js、screens/box-icon.js、core/gear/items.js、core/gear/gearbox.js | screens/gift.js | — |
 | `screens/creator.js` | 134 | 角色造型與第一把武器的選擇畫面（含選武器時的動畫預覽）。 | installCreator | data/look.js、core/gear/look.js、core/gear/weapons.js、data/weapons.js、core/gear/forge.js | app/nw.js | nw1、nw2、nw4、nw5、nw7、nw8…（共 25） |
 | `screens/dex-info.js` | 51 | 背包魔物圖鑑的資料頁（batch-2 F）：打倒 1／10／50 次各開一層（階級判斷在 core/progress/dex.js）。 資料全部現讀資料表（招式、掉落、出沒），加新魔物不用改這裡；還沒開的層只寫「再打倒幾次會開」， 不先劇透內容，孩子才有動力繼續打同一隻。 | dexInfoHtml | data/monsters.js、data/regions.js、core/combat/monsters.js、core/gear/drop-list.js、core/progress/dex.js、core/gear/formula.js | — | unit:core-dex、screens-wip |
@@ -296,7 +296,7 @@
 | `screens/loading.js` | 67 | 進新世界的載入畫面：整頁蓋一張傳送門動畫，讀完存檔才掀開，不讓學生看到舊世界跟新世界切來切去。 同時間只會有一張；讀失敗時退回舊世界營地（從登入頁直接進來時，後面什麼畫面都沒有）。 | throughPortal | — | app/nw.js | — |
 | `screens/login-css.js` | 88 | 登入畫面的樣式。為什麼放 JS 字串而不是 game.css：跟 app/css.js 一樣，樣式跟著畫面走， 舊的 #screen-login／#login-form 規則已從 game.css 刪掉，這裡是唯一來源；色碼全部取自 UI-ART-SPEC §2 調色盤。 | LOGIN_CSS | — | screens/login.js | — |
 | `screens/login.js` | 154 | 登入畫面（新世界優先）：像素場景＋登入卡。登入「邏輯」（查紀錄、固定姓名、進新世界的判斷） 留在 oldworld/auth.js，因為舊世界也要用；這裡只管畫面與事件，所以需要的東西都從 app/main.js 傳進來（L）， 不 import app/ 或 oldworld/（screens 不准往上依賴）。… | installLogin | core/gear/weapons.js、core/save/normalize.js、screens/login-css.js | app/main.js | — |
-| `screens/loot-roll.js` | 97 | 通用「轉輪開獎」動畫（老虎機式）：任何隨機獎勵（裝備箱、材料抽獎、保底、之後的新箱子）都能套。 結果一定由呼叫端先抽好、先存好再傳進來；這裡只負責演出，不碰存檔、不抽獎，所以中途關頁面也不會重複領或遺失。排程在 core/util/loot-roll.js。… | playLootRoll | core/util/loot-roll.js | screens/box-roll.js | — |
+| `screens/loot-roll.js` | 98 | 通用「轉輪開獎」動畫（老虎機式）：任何隨機獎勵（裝備箱、材料抽獎、保底、之後的新箱子）都能套。 結果一定由呼叫端先抽好、先存好再傳進來；這裡只負責演出，不碰存檔、不抽獎，所以中途關頁面也不會重複領或遺失。排程在 core/util/loot-roll.js。… | playLootRoll | core/util/loot-roll.js、screens/box-icon.js | screens/box-roll.js | — |
 | `screens/mail.js` | 131 | 信箱：讀 mg_mail、領取（含多分頁防重領）、信箱視窗、背包與村莊的小紅點。 | installMail | screens/box-icon.js、data/gear.js、core/progress/words.js、svc/paths.js、data/gear-manual.js、core/gear/formula.js…（共 7） | app/nw.js | nw1、nw2、nw4、nw5、nw7、nw8…（共 25） |
 | `screens/mat-icon.js` | 11 | 材料的小圖：有專屬圖（art/mats.js）就畫圖，外框用品質色；沒有的（老師送的新材料還沒畫）退回顏色小方塊。 為什麼獨立一檔：背包材料頁、材料詳細、分解結果都要同一個長相，forge.js／salvage.js 是只減不增的舊大檔。 回傳 HTML 字串；呼叫端的容器要跑 mountSprites 才會換成圖。 | matIco | data/mats.js | screens/forge.js、screens/salvage.js | — |
 | `screens/missions.js` | 65 | 測試員任務的完成通知、教學大樓入口與上完課的獎勵、換裝備導覽、抓蟲榜同步後的通知。 | installMissions | core/progress/quests.js、core/progress/words.js、screens/academy.js、core/util/flags.js、core/economy/rewards.js、core/gear/weapons.js…（共 7） | app/nw.js | nw1、nw2、nw4、nw5、nw7、nw8…（共 25） |

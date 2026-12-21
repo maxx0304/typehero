@@ -11,6 +11,6 @@ const gearIcon = (k, sc) => () => { const d = gearDef(k); return d && d.slot ===
 export const playBox = b => playLootRoll({
   title: `${BOX_NAME[b.color] || ''}隨機裝備箱`, titleHtml: `${boxIconHtml(b.color, 32)} ${BOX_NAME[b.color] || ''}隨機裝備箱`, openLabel: '開箱', openIcon: boxIconHtml(b.color, 120), theme: { color: BOX_GLOW[b.color] },
   pool: b.pool.concat(b.pool.includes(b.k) ? [] : [b.k]).map(k => ({ id: k, icon: gearIcon(k), bigIcon: gearIcon(k, 6), label: (gearDef(k) || {}).name || k, color: BOX_GLOW[b.color] })),
-  result: b.k, tag: `${BOX_NAME[b.color] || ''} Lv${b.lv}${b.fresh ? '　🆕 新裝備' : ''}`, resultNote: '到背包的裝備格點一下就能穿上。'
+  result: b.k, tag: `${BOX_NAME[b.color] || ''} Lv${b.lv}${b.fresh ? '　新裝備' : ''}`, badge: b.fresh ? 'NEW' : undefined, resultNote: '到背包的裝備格點一下就能穿上。'
 });
 
