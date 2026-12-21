@@ -15,7 +15,7 @@ import { RANK_MIN_ACC, SUS } from '../data/rank.js';
 import { qBand } from '../core/ranking/sus.js';
 import { strikeDamage } from '../core/combat/damage.js';
 import { laneStep, laneRelease } from '../core/combat/lane-keys.js';
-import { NW_V2, v2On, stageOpen } from '../core/util/flags.js';
+import { NW_V2, v2On, stageOpen, hardTempoOn, hardComboOn } from '../core/util/flags.js'; import { hardActive, monLv, hardMuls, hardCastDur, hardInterval, pickCombo, comboStrikes } from '../core/combat/tempo.js';
 import { starFx } from '../core/progress/starchart.js';
 import { difficultyOf } from '../data/difficulty.js'; import { partyHooks } from './battle-party.js'; import { submitFeedback, soundOn, setSoundOn, playFeedback } from './battle-fx.js';
 import { BATTLE_CSS, battleHtml } from './battle-css.js'; import { createQuestionPicker } from './battle-questions.js';
@@ -29,7 +29,7 @@ export function startBattle(env, cfg, done) {
   const NW = env.NW();
   const mon0 = MONSTERS[cfg.mk], SPK = spKeyOf(cfg.mk, cfg.rk, !!cfg.elite);   // 草原的一般魔物沒有特殊能力，菁英有
   const EL = cfg.elite || null, DIFF = difficultyOf(cfg.diff), MNAME = EL ? `👑 ${EL.name}` : mon0.name;   // 菁英：血量 ×hm、招式倍率 ×am，出招頻率、題目長度不變
-  const lv = regionLv(cfg.rk, cfg.star);
+  const lvB = regionLv(cfg.rk, cfg.star), HT = hardActive(DIFF.id, hardTempoOn(), EL, cfg.party, cfg.rk), lv = HT ? monLv(cfg.rk, cfg.star, 'hard', true) : lvB, HM = HT ? hardMuls(cfg.rk) : DIFF, comboOn = HT && hardComboOn();   // 困難節奏（旗標關＝HT 假、行為同以前）：lv＝魔物等級（困難節奏 +10），lvB＝基準等級（稱號、排名、速度紀錄用）
   const tier = env.tier();
   /* V2：血量、預警秒數、出招節奏都不看層級（SPEC-BALANCE-V2 §1.1）；tier 只剩記進 res。沒開 V2 時 tierE＝tier，行為不變 */
   const V2 = v2On(), tierE = nwTier(tier, V2);
@@ -79,7 +79,7 @@ export function startBattle(env, cfg, done) {
 
   const T0 = nowS();
   const S = {
-    over: false, hitsTaken: 0, T0, mon: { hp: Math.round(nwMaxHp(cfg.mk, lv, tier, cfg.players || 1, V2) * (EL ? EL.hm : 1) * DIFF.hpMul), max: Math.round(nwMaxHp(cfg.mk, lv, undefined, cfg.players || 1, V2) * (EL ? EL.hm : 1) * DIFF.hpMul), angry: false, flashUntil: 0, lungeAt: -9 },
+    over: false, hitsTaken: 0, T0, mon: { hp: Math.round(nwMaxHp(cfg.mk, lv, tier, cfg.players || 1, V2) * (EL ? EL.hm : 1) * HM.hpMul), max: Math.round(nwMaxHp(cfg.mk, lv, undefined, cfg.players || 1, V2) * (EL ? EL.hm : 1) * HM.hpMul), angry: false, flashUntil: 0, lungeAt: -9 },
     me: { hp: BAL.playerHp + GS.hp, max: BAL.playerHp + GS.hp, down: false, downUntil: 0, downs: 0, hitAt: -9, x: 0, atkAt: -9 },
     st: { burn: 0, poison: [], ice: 0, lastTick: T0 },
     cast: null, nextCast: T0 + 6, lane: 1, hx: LANE_C[1] - 2, shieldUntil: 0, laneFlash: [],
@@ -354,33 +354,33 @@ export function startBattle(env, cfg, done) {
     const pool = enabled.filter(k => allowed.includes(k));
     return rnd(pool.length ? pool : enabled.filter(k => k !== 'slam'));
   }
-  function buildStrikes(atk, H) {
+  function buildStrikes(atk0, H) {
     const W = nwLaneW(tier, V2), B = GS.warn, rl = () => Math.floor(Math.random() * 3);
     const forced = location.hostname === 'localhost' && window.__NW_PATTERN__;
-    const kind = forced || (atk.type === 'defend' ? 'slam' : pickPattern());
+    const cb = comboOn ? pickCombo(cfg.mk, cfg.rk, cfg.star, forced === 'combo') : null, atk = cb ? cb.atk : atk0; const kind = cb ? 'combo' : forced !== 'combo' && forced || (atk.type === 'defend' ? 'slam' : pickPattern());   // 連擊（困難草原）取代原招，名字與倍率用連擊的
     let strikes = [];
-    if (kind === 'slam') strikes = [0, 1, 2].map(l => ({ lane: l, warn: H - W * 1.1 - B, hit: H, slam: true, mul: 1 }));
+    if (kind === 'combo') strikes = comboStrikes(cb, H, W, B);
+    else if (kind === 'slam') strikes = [0, 1, 2].map(l => ({ lane: l, warn: H - W * 1.1 - B, hit: H, slam: true, mul: 1 }));
     else if (kind === 'single') strikes = [{ lane: rl(), warn: H - W - B, hit: H, mul: 1 }];
     else if (kind === 'pair') { const safe = rl(); strikes = [0, 1, 2].filter(l => l !== safe).map(l => ({ lane: l, warn: H - W - B, hit: H, mul: 1 })); }
     else if (kind === 'sweep') { const o = Math.random() < .5 ? [0, 1, 2] : [2, 1, 0]; strikes = o.map((l, i) => ({ lane: l, warn: H + i * .7 - W * .8 - B, hit: H + i * .7, mul: .5 })); }
     else { const a = rl(), b = (a + 1 + Math.floor(Math.random() * 2)) % 3; strikes = [{ lane: a, warn: H - W - B, hit: H, cancel: H - W * .5, mul: 1 }, { lane: b, warn: H - W * .5 - B, hit: H + .4, mul: 1 }]; }
-    return { kind, strikes, base: monDmg(lv, atk.mul * attackMul(cfg.mk, V2) * (EL ? EL.am : 1) * DIFF.dmgMul), hurt: false };
+    return { kind, atk, strikes, base: monDmg(lv, atk.mul * attackMul(cfg.mk, V2) * (EL ? EL.am : 1) * HM.dmgMul), hurt: false };
   }
   function castStart(T) {
     const usable = mon0.attacks.filter(a => a.type === 'defend' ? enabled.includes('slam') : enabled.some(k => k !== 'slam'));
     if (!usable.length) { S.nextCast = T + 8; return; }
-    const atk = rnd(usable);
-    const quick = SPK === 'quick';
-    const dur = castTime(lv, tierE) * (quick ? .75 : 1);
+    const atk = rnd(usable), quick = SPK === 'quick';
+    const dur = HT ? hardCastDur(lv, tierE, quick) : castTime(lv, tierE) * (quick ? .75 : 1);
     S.cast = { atk, start: T, dur, hitAt: T + dur };
     Object.assign(S.cast, buildStrikes(atk, T + dur)); S.cast.hitAt = Math.max(...S.cast.strikes.map(x => x.hit));
     S.cast.w0 = Math.min(...S.cast.strikes.map(x => x.warn));
     const rage = SPK === 'rage' && S.mon.angry;
-    S.nextCast = T + atkInterval(lv, tierE, rage) * (quick ? BAL.quickMul : 1);
+    S.nextCast = T + (HT ? hardInterval(lv, tierE, cfg.rk, cfg.star, quick, rage) : atkInterval(lv, tierE, rage) * (quick ? BAL.quickMul : 1));
     const box = $q('nwb-cast');
-    box.style.display = 'block'; box.className = 'nwb2-cast ' + atk.type;
-    $q('nwb-cast-t').textContent = `⚠ ${MNAME}要用「${atk.name}」！`;
-    $q('nwb-cast-h').textContent = S.cast.kind === 'slam' ? '👉 整排都會危險，按 Alt 舉盾' : '👉 紅色的線出現後，站到沒有紅色的線（左右 Ctrl 換線）';
+    box.style.display = 'block'; box.className = 'nwb2-cast ' + S.cast.atk.type;
+    $q('nwb-cast-t').textContent = `⚠ ${MNAME}要用「${S.cast.atk.name}」！`;
+    $q('nwb-cast-h').textContent = S.cast.kind === 'combo' ? '👉 連續兩下！先離開中路，兩條線都看清楚（藍色整排要按 Alt 舉盾）' : S.cast.kind === 'slam' ? '👉 整排都會危險，按 Alt 舉盾' : '👉 紅色的線出現後，站到沒有紅色的線（左右 Ctrl 換線）';
     if (SPK === 'bubble') { S.bubUntil = T + 5; showBubbles(); host.classList.add('nwb2-nozy'); }
     if (SPK === 'spore') { S.sporeUntil = T + 5; host.classList.add('nwb2-spore'); }
   }
@@ -518,7 +518,7 @@ export function startBattle(env, cfg, done) {
       valid: win || S.answered >= 3,
       /* 這場正確率夠不夠算進「精準」（>= 90%）。以前寫死 true，等於沒擋（SPEC F2） */
       lvAcc: acc >= RANK_MIN_ACC,
-      lv, qb: qBand(cfg.star, lv), ans: S.answered, cor: S.correct, typ: S.typed, keys: S.keys, nokey: S.keys === 0 && S.answered > 0 ? 1 : 0,
+      lv: lvB, qb: qBand(cfg.star, lvB), ht: HT ? 1 : 0, lvR: lv, hx: HT ? Math.round(S.mon.max / Math.max(1, nwMaxHp(cfg.mk, lvB, undefined, cfg.players || 1, V2)) * 100) / 100 : 0, ans: S.answered, cor: S.correct, typ: S.typed, keys: S.keys, nokey: S.keys === 0 && S.answered > 0 ? 1 : 0,
       act: Math.round(act * 10) / 10, cpm: act > 0 ? Math.round(S.correct / act * 600) / 10 : 0, q: S.qLog,
       /* 以下給 V2 的獎勵比例與 mg_nw_runs 遙測用（沒開 V2 時只是多帶著，不影響結算）。
          live＝有在打字的秒數（最後一次打對後再算 afkWin 秒）；frac＝打掉的血比例；fEff＝折過的 f（流派只算一半，贏＝1） */

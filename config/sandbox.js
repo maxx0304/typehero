@@ -9,7 +9,7 @@ export const SANDBOX_ID = 'sandbox';   // ME.docId：只當本機鍵名用，從
 export const ALL_STAGES = ['1', '2a', '2b', '3a', '3b', '3s', '5', '3', '4', '6'];
 /* 測試模式的旗標預設（🧪 面板會改這個物件）；鍵名同 window.__NW_*__ */
 /** @type {Record<string, any>} */
-export const SANDBOX_FLAGS = { __NW_STAGES__: ALL_STAGES.slice(), __NW_LVGATE__: false, __NW_DIFFICULTY__: true, __NW_ENH__: true };
+export const SANDBOX_FLAGS = { __NW_STAGES__: ALL_STAGES.slice(), __NW_LVGATE__: false, __NW_DIFFICULTY__: true, __NW_ENH__: true, __NW_HARD_TEMPO__: true, __NW_HARD_COMBO__: true };
 
 /* 記憶體 localStorage：firebase: 開頭（SDK 的登入狀態）照樣讀寫真的，老師在教師頁的登入才帶得過來 */
 function memStorage(real) {

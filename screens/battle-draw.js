@@ -27,7 +27,7 @@ export function createBattleDraw({ g, S, art, SKY, LW, OX, EXTRA, RM, wmod, P, n
     if (S.cast) S.cast.strikes.forEach(st => {
       if (st.done || T < st.warn || (st.cancel && T >= st.cancel)) return;
       const k = clamp((T - st.warn) / (st.hit - st.warn), 0, 1);
-      const a = .38 + .5 * k * (Math.sin(T * 22) > 0 ? 1 : .6);
+      const a = (.38 + .5 * k * (Math.sin(T * 22) > 0 ? 1 : .6)) * (st.dim ? .8 : 1);
       g.fillStyle = st.slam ? `rgba(80,140,255,${a})` : `rgba(255,50,50,${a})`;
       g.fillRect(LANE_C[st.lane] - 25, 52, 50, 44);
     });

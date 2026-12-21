@@ -1,5 +1,5 @@
 /* 打完一場之後：算獎勵與存檔（finishHunt）、依序跳出的視窗（afterHunt）。獎勵數字的公式在 core/economy/rewards.js。 */
-import { regionLv, stdSecs } from '../core/combat/monsters.js';
+import { regionLv, stdSecs } from '../core/combat/monsters.js'; import { hardRewards } from '../core/combat/tempo.js';
 import { MONSTERS } from '../data/monsters.js'; import { difficultyOf } from '../data/difficulty.js';
 import { weaponBase, curWeapon } from '../core/gear/weapons.js';
 import { v2On, boardRotOn, NW_V2, stageOpen, sideOn } from '../core/util/flags.js';
@@ -36,7 +36,7 @@ export function installHunt(X) {
   }
 
   function finishHunt(res) {
-    const lv = regionLv(res.rk, res.star), m = MONSTERS[res.mk];
+    const lv = regionLv(res.rk, res.star), lvE = res.ht && res.lvR || lv, m = MONSTERS[res.mk];   // lv＝基準等級（稱號、任務、排名）；lvE＝這場經驗與字元用的等級（困難節奏 +10）
     const s = X.nw.stat;
     X.nw.hunts++;
     if (X.nw.starter) X.nw.used[weaponBase(curWeapon(X.nw))] = 1;
@@ -78,13 +78,13 @@ export function installHunt(X) {
          一天用台灣時間的日曆日（twDay，伺服器校正過的 now()）；只有有效場（valid）才算一場 */
       let dayR = null;
       if (V2) {
-        const std = stdSecs(res.rk, res.mk, res.star);
+        const std = stdSecs(res.rk, res.mk, res.star) * (res.ht && res.hx || 1);
         dayR = dayStep(X.nw.day, twDay(X.now()), { live: res.live, fastWin: !EL && sum.win && std > 0 && res.secs < std, newStar: !EL && sum.win && res.star > zoneBefore });
         X.nw.day = dayR.day; sum.full = dayR.full; sum.dayN = dayR.day.n; sum.newStar = !EL && sum.win && res.star > zoneBefore;
       }
-      const eWin = EL && sum.win, DIFF = difficultyOf(res.diff), diffMul = DIFF.rewardMul, expMul = DIFF.expMul; sum.diff = DIFF.id;
-      if (sum.win && DIFF.id === 'hard') s.hardWins = (s.hardWins || 0) + 1;   /* 困難勝場（稱號用，同 flowWin） */ sum.exp = Math.round(huntExp(lv, true) * ratio * evr.boost.exp * (eWin ? ELITE.expMul : 1) * expMul);
-      sum.coins = Math.round(huntCoins(lv, true) * ratio * evr.boost.coins * diffMul * (1 + starFx(X.nw, stageOpen('5')).coin));   // 星圖寶藏區（段未開＝×1）   // 字元不隨一天場數減半：字元的出口等老師決定（SPEC-BALANCE-V2 §2.7）
+      const eWin = EL && sum.win, DIFF = hardRewards(difficultyOf(res.diff), res.ht), diffMul = DIFF.rewardMul, expMul = DIFF.expMul; sum.diff = DIFF.id;
+      if (sum.win && DIFF.id === 'hard') s.hardWins = (s.hardWins || 0) + 1;   /* 困難勝場（稱號用，同 flowWin） */ sum.exp = Math.round(huntExp(lvE, true) * ratio * evr.boost.exp * (eWin ? ELITE.expMul : 1) * expMul);
+      sum.coins = Math.round(huntCoins(lvE, true) * ratio * evr.boost.coins * diffMul * (1 + starFx(X.nw, stageOpen('5')).coin));   // 星圖寶藏區（段未開＝×1）   // 字元不隨一天場數減半：字元的出口等老師決定（SPEC-BALANCE-V2 §2.7）
       sum.hr0 = X.nw.hr; sum.exp0 = X.nw.hrExp;
       sum.ups = addHrExp(X.nw, sum.exp);
       X.nw.coins += sum.coins;
