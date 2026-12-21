@@ -34,14 +34,21 @@ function playSports(n, rnd) {
   return { nw, gifts, st, ev };
 }
 
-test('旗標全關：ENH／困難／快取都關，強化上限 5、保護石不掉、不動背包道具（與 batch-4 一致）', () => {
-  clearFlags();
+test('ENH 強制關（__NW_ENH__=false）：強化上限 5、保護石不掉、不動背包道具（與 batch-4 一致）；困難／快取仍關', () => {
+  setFlags({ __NW_ENH__: false });
   assert.equal(DIFFICULTY_ON, false); assert.equal(CACHE_ON, false); assert.equal(ENH.on, false);
   assert.equal(upMax(), 5);
   const nw = nwNew();
   assert.equal(rollStone(nw, { win: true, star: 5, elite: true }, () => 0), false);
   assert.deepEqual(nw.items, {});
   assert.equal(lootOn(), true);
+  clearFlags();
+});
+
+test('3.18.30：ENH 預設開（不覆寫）：上限 10、強化字元曲線 110／115／150／210／300', () => {
+  clearFlags();
+  assert.equal(ENH.on, true); assert.equal(upMax(), 10);
+  assert.deepEqual([5, 6, 7, 8, 9].map(p => upCost({ p, c: 'green' }).coins), [220, 230, 300, 420, 600]);
 });
 
 test('旗標關著時運動會照常發：10／20／40 場各一個藍／紫／橙箱，開出來的顏色對', () => {
@@ -64,7 +71,7 @@ test('只開 ENH：上限 10、保護石會掉（★3 以上 2%、菁英 20%）�
     assert.equal(rollStone(nw, { win: false, star: 5, elite: true }, () => 0), false, '輸了不掉');
     assert.ok(upCost({ k: 'grass_hat', c: 'blue', p: 0, lv: 6, r: 50 }) !== undefined);
   } finally { clearFlags(); }
-  assert.equal(upMax(), 5);
+  setFlags({ __NW_ENH__: false }); try { assert.equal(upMax(), 5); } finally { clearFlags(); }
 });
 
 test('困難模式掉落：dropBase／dropPity 讓掉裝備機率高於一般；ENH 開著也一樣能掉', () => {

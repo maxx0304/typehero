@@ -44,7 +44,7 @@ export function upCheck(nw, id, prefer, now = Date.now()) {
   if (out.cost.r < 1) Object.assign(out, { stoneHave: stoneOf(nw), hiLeft: Math.max(0, ENH.hiDay - hiUsed(nw, now)), limit: false });
   if (nw.coins < out.coins) out.lack.push({ what: '字元', need: out.coins, have: nw.coins, short: out.coins - nw.coins });
   /* 材料顏色：藍色裝備 +6 起收綠色以上（mc）；其他照裝備顏色 */
-  const mc = out.cost.mc || '', ec = mc && colorRank(it.c) > colorRank(mc) ? mc : it.c, mit = ec === it.c ? it : { ...it, c: ec };
+  const mc = out.cost.mc || (colorRank(it.c) > colorRank('blue') ? 'blue' : ''), ec = mc && colorRank(it.c) > colorRank(mc) ? mc : it.c, mit = ec === it.c ? it : { ...it, c: ec };   // +6 起綠色以上（row.mc）；紫橙金沒有自己的材料（最高是藍），+1～+5 也封頂在藍，免得紫橙 +0 卡死
   /** @type {any} */
   const mon = upMaterial(nw, mit, out.cost.mats), pk = mon || pickAny(nw, ec, out.cost.mats, { prefer });   // 旗標 __NW_LOOT__ 開了：那隻魔物的材料；不夠的用強化石補（core/gear/ust.js）
   const u = out.ust = ustFill(nw, mit, pk, out.cost.mats, !!mon), got = Math.min(out.cost.mats, pk.have) + u.n; if (got >= out.cost.mats) Object.assign(out.use, pk.ok ? pk.use : Object.assign({}, pk.use, u.use)); out.any = pk;

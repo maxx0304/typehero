@@ -1,5 +1,5 @@
 /* 強化開放到 +10＋保護石（docs/SPEC-ENHANCE-10.md）：成功率表、降級規則、保護石、一天高段上限、舊存檔相容、保護石掉落、+N 數字三階。
-   旗標 ENH.on 用 window.__NW_ENH__ 強制（localhost 才讀）。 */
+   旗標 ENH.on 預設開（3.18.30）；用 window.__NW_ENH__ 強制（localhost 才讀），「旗標關」的測試明確傳 false。 */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const flags = (o = {}) => { globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: false, ...o }; };
@@ -23,7 +23,7 @@ const mk = (p, c = 'green', extra = {}) => {
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
 
 test('旗標關：最高 +5、+5 以上不能強化，舊行為一個字不變', () => {
-  flags(); assert.equal(ENH.on, false); assert.equal(upMax(), 5);
+  flags({ __NW_ENH__: false }); assert.equal(ENH.on, false); assert.equal(upMax(), 5);
   assert.equal(upCost({ p: 5, c: 'gray' }), null);
   assert.deepEqual(upCost({ p: 0, c: 'blue' }), { coins: 60, mats: 1 });
   const ck = upCheck(mk(5), 'a'); assert.equal(ck.ok, false); assert.match(ck.why, /\+6 以上之後開放/);
@@ -36,8 +36,8 @@ test('旗標開：成功率表 80／65／50／40／30、+6～+7 失敗不降、+
   assert.deepEqual(UP_TABLE.slice(5).map(r => r.drop), [0, 0, .5, .5, .5]);
   assert.deepEqual(UP_TABLE.slice(5).map(r => r.hi || 0), [0, 0, 1, 1, 1]);
   assert.equal(upCost({ p: 10, c: 'gray' }), null);
-  /* 字元 110／120／140／160／180 × 顏色倍率（灰 1 綠 2 藍 3）、材料 3／3／4／4／5 */
-  for (const [p, coins, mats] of [[5, 110, 3], [6, 120, 3], [7, 140, 4], [8, 160, 4], [9, 180, 5]]) for (const [c, m] of [['gray', 1], ['green', 2], ['blue', 3]]) assert.deepEqual([upCost({ p, c }).coins, upCost({ p, c }).mats], [coins * m, mats]);
+  /* 字元 110／115／150／210／300（3.18.30 新曲線，後段拉高）× 顏色倍率（灰 1 綠 2 藍 3）、材料 2／2／2／2／3（3.18.30 放寬：原 3／3／4／4／5） */
+  for (const [p, coins, mats] of [[5, 110, 2], [6, 115, 2], [7, 150, 2], [8, 210, 2], [9, 300, 3]]) for (const [c, m] of [['gray', 1], ['green', 2], ['blue', 3]]) assert.deepEqual([upCost({ p, c }).coins, upCost({ p, c }).mats], [coins * m, mats]);
   /* +6：成功／失敗不變（rnd 擲 .79 成功、.8 失敗） */
   let nw = mk(5), r = doUpgradeX(nw, 'a', undefined, { rnd: seq(.79), now: T0 }); assert.deepEqual([r.out, r.it.p], ['ok', 6]);
   nw = mk(5); r = doUpgradeX(nw, 'a', undefined, { rnd: seq(.8), now: T0 }); assert.deepEqual([r.out, r.it.p], ['same', 5]);
@@ -52,8 +52,8 @@ test('失敗照扣字元與材料；ups 只在成功時加、top 掉級不減；
   flags({ __NW_ENH__: true });
   const nw = mk(7, 'blue', { forge: { made: 0, ups: 3, top: 8, gift: 0 } }); const c0 = nw.coins, m0 = Object.values(nw.mats).reduce((a, b) => a + b, 0);
   const r = doUpgradeX(nw, 'a', undefined, { rnd: seq(.99, 0), now: T0 });
-  assert.equal(r.out, 'drop'); assert.equal(nw.coins, c0 - 140 * 3);
-  assert.equal(Object.values(nw.mats).reduce((a, b) => a + b, 0), m0 - 4, '藍色 +6 起收綠色以上，+8 要 4 個');
+  assert.equal(r.out, 'drop'); assert.equal(nw.coins, c0 - 150 * 3);
+  assert.equal(Object.values(nw.mats).reduce((a, b) => a + b, 0), m0 - 2, '藍色 +6 起收綠色以上，+8 要 2 個（3.18.30 放寬）');
   assert.deepEqual([nw.forge.ups, nw.forge.top, nw.forge.tries, nw.forge.fails, nw.forge.drops], [3, 8, 1, 1, 1]);
   for (let p = 7; p <= 9; p++) { const n = mk(p); n.coins = 1e6; const x = doUpgradeX(n, 'a', undefined, { rnd: seq(.99, 0), now: T0 }); assert.ok(x.it.p >= 6); }
 });
@@ -107,7 +107,7 @@ test('舊存檔相容：存檔容得下 +6～+10（旗標關也不會被刪掉�
   assert.equal(normalizeShop({ day: 1, buy: { protectStone: 1 } }).buy.protectStone, 1);
 });
 test('保護石掉落：旗標關不擲；★3 以上打贏 2%、菁英 20%', () => {
-  flags(); const nw = mk(0); assert.equal(rollStone(nw, { win: true, star: 5 }, () => 0), false);
+  flags({ __NW_ENH__: false }); const nw = mk(0); assert.equal(rollStone(nw, { win: true, star: 5 }, () => 0), false);
   flags({ __NW_ENH__: true });
   assert.equal(rollStone(nw, { win: true, star: 2 }, () => 0), false, '★1～2 不掉');
   assert.equal(rollStone(nw, { win: false, star: 5 }, () => 0), false);
@@ -116,7 +116,7 @@ test('保護石掉落：旗標關不擲；★3 以上打贏 2%、菁英 20%', ()
   assert.equal(nw.items.protectStone, 2);
 });
 test('商店：旗標關不賣保護石；開了 250 字元、一天 1 顆', () => {
-  flags(); const nw = mk(0); nw.shop = { day: 0, buy: {}, spent: 0, n: 0 };
+  flags({ __NW_ENH__: false }); const nw = mk(0); nw.shop = { day: 0, buy: {}, spent: 0, n: 0 };
   assert.equal(shopList(nw, T0).some(x => x.id === 'protectStone'), false); assert.equal(shopBuy(nw, 'protectStone', T0).ok, false);
   flags({ __NW_ENH__: true });
   const row = shopList(nw, T0).find(x => x.id === 'protectStone'); assert.deepEqual([row.price, row.left, row.ok], [250, 1, true]);
@@ -129,4 +129,14 @@ test('+N 數字三階：+1～+4 無特效、+5 金、+7 青藍、+10 紅橘，�
   const [, a, b, c] = PLUS_TIERS; assert.equal(new Set([a.c, b.c, c.c]).size, 3, '三階顏色不同');
   assert.ok(a.r < b.r && b.r < c.r && a.a > b.a && b.a > c.a && a.s < b.s && b.s < c.s, '光暈越大、越快、放大越多');
   const css = plusCss(); assert.match(css, /prefers-reduced-motion/); assert.equal((css.match(/@keyframes/g) || []).length, 1, '只有一套動畫');
+});
+
+test('紫、橙裝備：+0～+5 收藍色以上材料（沒有紫橙材料）、+6 起收綠色以上；字元 ×4／×5', () => {
+  flags({ __NW_ENH__: true });
+  for (const [c, m] of [['purple', 4], ['orange', 5]]) {
+    assert.equal(upCost({ p: 0, c }).coins, 20 * m); assert.equal(upCost({ p: 5, c }).coins, 110 * m); assert.equal(upCost({ p: 9, c }).coins, 300 * m);
+    let nw = mk(0, c); nw.mats = { wolf_fang: 3 }; assert.equal(upCheck(nw, 'a').ok, true, c + ' +0 用藍材料');
+    nw = mk(0, c); nw.mats = { coo_down: 3 }; assert.equal(upCheck(nw, 'a').ok, false, c + ' +0 綠材料不夠');
+    nw = mk(6, c); nw.mats = { coo_down: 3 }; assert.equal(upCheck(nw, 'a').ok, true, c + ' +6 起綠材料就行');
+  }
 });

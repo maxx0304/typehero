@@ -85,10 +85,10 @@ const BASE = { coins: 1000, dex: { coo: 3, frog: 2, shroom: 1 }, mats: { coo_fea
   {
     const nw = mk({ coins: 1000, dex: { coo: 3, frog: 1 }, mats: { coo_down: 1 } }), snap = clone(nw);
     const list = SH.shopList(nw, now0);
-    ok(list.map(x => x.id).join() === 'coo_feather,coo_down,frog_slime,frog_skin,ust_gray,ust_green,renameCard', `只列打倒過的魔物的灰／綠材料＋強化石（灰、綠，v3.18.11）＋改名卡（${list.map(x => x.id).join('、')}）`);
+    ok(list.map(x => x.id).join() === 'coo_feather,coo_down,frog_slime,frog_skin,ust_gray,ust_green,renameCard,protectStone', `只列打倒過的魔物的灰／綠材料＋強化石（灰、綠，v3.18.11）＋改名卡＋保護石（3.18.30 強化 +10 開放、ENH 預設開；${list.map(x => x.id).join('、')}）`);
     ok(!list.some(x => x.color === 'blue') && !list.some(x => /potion/.test(x.id)), '沒有藍材料、沒有回復藥');
-    ok(list.find(x => x.id === 'coo_down').price === 200 && list.find(x => x.id === 'coo_feather').price === 40 && list.find(x => x.id === 'renameCard').price === 300, '價格：綠 200、灰 40、改名卡 300');
-    ok(D.SHOP.blue === false && D.SHOP.green.day === 1 && D.SHOP.gray.day === 3 && D.SHOP.renameCard.day === 1, 'SHOP 常數：藍不賣、綠 1／天、灰 3／天、改名卡 1／天');
+    ok(list.find(x => x.id === 'coo_down').price === 200 && list.find(x => x.id === 'coo_feather').price === 40 && list.find(x => x.id === 'renameCard').price === 300 && list.find(x => x.id === 'protectStone').price === 250, '價格：綠 200、灰 40、改名卡 300、保護石 250');
+    ok(D.SHOP.blue === false && D.SHOP.green.day === 1 && D.SHOP.gray.day === 3 && D.SHOP.renameCard.day === 1 && D.SHOP.protectStone.day === 1, 'SHOP 常數：藍不賣、綠 1／天、灰 3／天、改名卡 1／天、保護石 1／天');
     const r = SH.shopBuy(nw, 'coo_down', now0);
     ok(r.ok && r.nw.coins === 800 && r.nw.mats.coo_down === 2 && r.nw.shop.buy.coo_down === 1 && r.nw.shop.spent === 200 && r.nw.shop.n === 1 && r.nw.shop.day === D.twDay(now0), 'shopBuy 綠：字元 −200、材料 +1、buy／spent／n 更新');
     ok(JSON.stringify(nw) === JSON.stringify(snap), 'shopBuy 不改傳入的 nw');
@@ -104,6 +104,8 @@ const BASE = { coins: 1000, dex: { coo: 3, frog: 2, shroom: 1 }, mats: { coo_fea
     ok(SH.shopLeft(g, now0).gray === 0 && SH.shopLeft(g, now0 + 86400e3).gray === 3, 'shopLeft：今天灰 0、隔天灰 3');
     const rc = SH.shopBuy(mk({ coins: 500 }), 'renameCard', now0);
     ok(rc.ok && rc.nw.coins === 200 && rc.nw.items.renameCard === 1 && SH.shopBuy(rc.nw, 'renameCard', now0).why === 'limit', '改名卡：300、+1 張、一天 1 張');
+    const ps = SH.shopBuy(mk({ coins: 1000 }), 'protectStone', now0);
+    ok(ps.ok && ps.nw.coins === 750 && ps.nw.items.protectStone === 1 && SH.shopBuy(ps.nw, 'protectStone', now0).why === 'limit' && SH.shopBuy(mk({ coins: 100 }), 'protectStone', now0).why === 'coins', '保護石（ENH 預設開）：250、+1 顆、一天 1 顆、字元不夠 coins');
   }
   {
     /* normalizeNw 吃壞資料 */
@@ -169,6 +171,8 @@ const BASE = { coins: 1000, dex: { coo: 3, frog: 2, shroom: 1 }, mats: { coo_fea
     await p.click('[data-tab="item"]'); await p.waitForTimeout(100);
     const rc = await cellOf(p, 'renameCard');
     ok(rc.text.includes('300') && rc.btn.includes('還差 270 字元') && rc.dis, '道具分頁：改名卡 300，字元 30 → 「還差 270 字元」灰掉');
+    const ps = await cellOf(p, 'protectStone');
+    ok(ps.text.includes('250') && ps.text.includes('保護石') && ps.btn.includes('還差 220 字元') && ps.dis && (await p.textContent('#nw-shop')).includes('今天還能買：改名卡 1 張、保護石 1 顆'), '道具分頁：保護石 250、字元 30 → 「還差 220 字元」、今天還能買 1 顆 ' + ps.text.replace(/\s+/g, ' '));
     const c0 = (await nwOf(p)).coins;
     await p.evaluate(() => document.querySelector('[data-cell="renameCard"] button').click()); await p.waitForTimeout(300);
     ok((await nwOf(p)).coins === c0 && !(await p.textContent('#nw-shop')).includes('undefined'), '字元不夠時按了不扣');
