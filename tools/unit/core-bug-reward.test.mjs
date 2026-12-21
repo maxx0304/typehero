@@ -17,18 +17,18 @@ test('抓蟲獎勵：種類數照嚴重度，沒有武器、裝備', () => {
   }
 });
 
-test('抓蟲獎勵：只給打過的魔物掉的材料，強化石顏色不超過進度', () => {
+test('抓蟲獎勵：只給打過的魔物掉的材料，通用材料顏色不超過進度', () => {
   for (let i = 1; i <= 60; i++) {
     const it = bugRewardItems({ dex: { coo: 1, frog: 1, shroom: 1 } }, 3, seeded(i));
     const own = new Set(['coo', 'frog', 'shroom'].flatMap(id => MONSTERS[id].drops.map(d => d[0])));
     for (const r of it.filter(x => x.type === 'mat' && !x.key.startsWith('ust_'))) assert.ok(own.has(r.key), r.key);
-    assert.ok(!it.some(r => r.key === 'ust_blue'), '沒打過炎牙狼不給藍強化石');
+    assert.ok(!it.some(r => r.key === 'ust_blue'), '沒打過炎牙狼不給藍通用材料');
   }
 });
 
-test('抓蟲獎勵：圖鑑是空的也能給（強化石＋字元），文字可讀', () => {
+test('抓蟲獎勵：圖鑑是空的也能給（通用材料＋字元），文字可讀', () => {
   const it = bugRewardItems({ dex: {} }, 3, seeded(7));
   assert.deepEqual(it.map(r => r.type).sort(), ['coins', 'mat']);
-  assert.match(bugRewardText(it, names), /強化石 ×1/);
+  assert.match(bugRewardText(it, names), /通用材料 ×1/);
   assert.equal(bugRewardItems(null, 1, seeded(3)).length, 1);
 });

@@ -62,7 +62,7 @@ const GIVES = /** @type {Record<string, () => string|null>} */ ({
   coins: () => applyGive(nwOf(), 'coins', '', 10000),
   exp: () => applyGive(nwOf(), 'exp', '', 1000),
   mats: () => { const nw = nwOf(); Object.keys(MAT_INFO).filter(id => !id.startsWith('bp_') && !id.startsWith('ust_')).forEach(id => applyGive(nw, 'mat', id, 20)); return '每種材料 +20'; },
-  ust: () => { const nw = nwOf(); Object.keys(MAT_INFO).filter(id => id.startsWith('ust_')).forEach(id => applyGive(nw, 'mat', id, 20)); return '每種強化石 +20'; },
+  ust: () => { const nw = nwOf(); Object.keys(MAT_INFO).filter(id => id.startsWith('ust_')).forEach(id => applyGive(nw, 'mat', id, 20)); return '每種通用材料 +20'; },
   stone: () => applyGive(nwOf(), 'item', 'protectStone', 5)
 });
 
@@ -74,7 +74,7 @@ function panel() {
       <div style="font-weight:900;margin-bottom:4px">🧪 ${escHtml(SANDBOX_NAME)}</div>
       <div><button data-sb="reset" ${btn}>重設存檔</button></div>
       <div data-sb-flags></div>
-      <div>給：<button data-sb-give="coins" ${btn}>字元</button><button data-sb-give="exp" ${btn}>經驗</button><button data-sb-give="mats" ${btn}>材料</button><button data-sb-give="ust" ${btn}>強化石</button><button data-sb-give="stone" ${btn}>保護石</button></div>
+      <div>給：<button data-sb-give="coins" ${btn}>字元</button><button data-sb-give="exp" ${btn}>經驗</button><button data-sb-give="mats" ${btn}>材料</button><button data-sb-give="ust" ${btn}>通用材料</button><button data-sb-give="stone" ${btn}>保護石</button></div>
       <div>HR <input data-sb-hr type="number" min="1" max="50" value="50" style="width:52px;background:#FFF8EC;color:#1e293b;border:1px solid #c9a46a"> <button data-sb="hr" ${btn}>設定</button></div>
       <div>打贏 <input data-sb-n type="number" min="1" max="200" value="10" style="width:52px;background:#FFF8EC;color:#1e293b;border:1px solid #c9a46a"> 場 <button data-sb="win" ${btn}>快進</button></div>
       <div style="margin-top:4px;color:#7a2e00">更多：F12 console 輸入 giveHelp()</div></div></div>`);

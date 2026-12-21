@@ -14,7 +14,7 @@ import { syncLegacy } from '../core/gear/legacy.js';
 
 export const GIVE_HELP = [
   "give('coins', '', 5000)            字元", "give('stars', '', 10)              星圖台星星（沒花的）", "give('hr', '', 30)                 直接設獵人等級（1～" + HR_MAX + "）",
-  "give('exp', '', 500)               獵人經驗", "give('mat', 'ust_blue', 20)        材料（含強化石 ust_*）；全部 id：giveList('mat')",
+  "give('exp', '', 500)               獵人經驗", "give('mat', 'ust_blue', 20)        材料（含通用材料 ust_*）；全部 id：giveList('mat')",
   "give('item', 'protectStone', 5)    道具（保護石、改名卡…）", "give('potion', '', 5)              回復藥", "give('bp', 'bp_wolf_mail')         圖紙",
   "give('gear', 'wolf_mail', 1, {c:'blue', p:7})  裝備（c＝顏色、p＝強化；giveList('gear')）", "give('weapon', '<鍵>')              老師武器（giveList('weapon')）",
   "give('word', '<詞條 id>')           稱號詞條（giveList('word')）", "give('zone', 'grass', 5)           區域進度到 ★5", "give('dex', 'wolf')                圖鑑標成打過",

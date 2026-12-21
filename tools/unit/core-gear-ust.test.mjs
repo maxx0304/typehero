@@ -7,7 +7,7 @@ import { MAT_INFO } from '../../data/mats.js';
 
 test('isUst／MAT_INFO：三色強化石都登記了、名字是白話', () => {
   assert.ok(isUst('ust_gray') && !isUst('coo_feather') && !isUst(null));
-  assert.deepEqual(['ust_gray', 'ust_green', 'ust_blue'].map(id => MAT_INFO[id]), [['灰強化石', 'gray'], ['綠強化石', 'green'], ['藍強化石', 'blue']]);
+  assert.deepEqual(['ust_gray', 'ust_green', 'ust_blue'].map(id => MAT_INFO[id]), [['灰通用材料', 'gray'], ['綠通用材料', 'green'], ['藍通用材料', 'blue']]);
 });
 test('ustFill：那隻魔物的裝備最多補一半（捨去）、+5 不能補；沒有魔物的整份都能補；只用同色以上、先用低的', () => {
   const nw = { mats: { ust_gray: 5, ust_green: 1, ust_blue: 2 } };

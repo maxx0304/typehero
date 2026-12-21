@@ -142,7 +142,7 @@ export function openShop(ctx, opts = {}) {
     const nw = NW(), list = shopList(nw, ctx.now()), mats = list.filter(x => x.kind !== 'item'), items = list.filter(x => x.kind === 'item');
     const shown = st.tab === 'mat' ? mats : items;
     const L = shopLeft(nw, ctx.now());
-    const leftLine = st.tab === 'mat' ? `今天還能買：綠 ${L.green} 個、灰 ${L.gray} 個；強化石 灰 ${L.ustGray}、綠 ${L.ustGreen} 顆` : `今天還能買：改名卡 ${L.renameCard} 張${ENH.on ? `、保護石 ${L.protectStone} 顆` : ''}`;
+    const leftLine = st.tab === 'mat' ? `今天還能買：綠 ${L.green} 個、灰 ${L.gray} 個；通用材料 灰 ${L.ustGray}、綠 ${L.ustGreen} 顆` : `今天還能買：改名卡 ${L.renameCard} 張${ENH.on ? `、保護石 ${L.protectStone} 顆` : ''}`;
     host.innerHTML = `<div class="sh-top">
         <div class="px-title" style="font-size:1.6em">🏪 商店</div>
         <button class="px-btn sh-tab" data-tab="mat" aria-pressed="${st.tab === 'mat'}">材料</button>

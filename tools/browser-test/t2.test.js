@@ -437,7 +437,7 @@ const saveForm = async p => { await submitForm(p); await waitModal(p); await cli
 
     /* 確認 q2（嚴重度大），再確認 q1（小）：firstAt 看送出時間不是確認順序 */
     await T.click('[data-confirm="q2"]'); await waitModal(T);
-    ok((await modalText(T)).includes('隨機給材料、強化石、字元'), '確認視窗說明：照進度隨機給材料、強化石、字元（不發武器）');
+    ok((await modalText(T)).includes('隨機給材料、通用材料、字元'), '確認視窗說明：照進度隨機給材料、通用材料、字元（不發武器）');
     await clickSev(T, 3); await T.fill('[data-reply]', '謝謝，我修好了'); await clickModal(T, 'ok'); await T.waitForTimeout(700);
     let b5 = await FS(T, 'mg_bugboard/' + ID5), q2 = await FS(T, 'mg_nw_flags/q2'), ml = await FS(T, 'mg_mail/bug_q2');
     ok(q2.status === 'approved' && q2.sev === 3 && q2.reply === '謝謝，我修好了', '確認 q2：flag 寫 status／sev／reply');
