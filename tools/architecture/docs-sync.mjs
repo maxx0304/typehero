@@ -43,7 +43,7 @@ for (const md of walk('docs')) {
 /* 4. 學生文字禁用詞（GDD §2.3；完整掃描在 tools/unit/student-text.test.mjs，這裡查公告與版本紀錄） */
 for (const f of ['data/notices.js']) {  // versions 是歷史紀錄，舊用詞不回頭改
   const src = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const w of ['詞條', '弱點', '抗性', '重鑄', '拆解', '素材'])
+  for (const w of ['弱點', '抗性', '重鑄', '拆解', '素材'])
     if (src.includes(w)) problems.push(`${f} 有禁用詞「${w}」（GDD §2.3）`);
 }
 

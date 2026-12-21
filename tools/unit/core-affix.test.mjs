@@ -97,6 +97,7 @@ test('其餘匯出：卡片詞條模型、戰力加成、補骰入口、舉盾�
   const { armorValue2, shieldSec, warnSec } = await import('../../core/gear/def2.js'), { withAffixes } = await import('../../core/gear/stats2.js');
   const it = { c: 'orange', lv: 10, p: 0, r: 50, af: [{ k: 'atk', v: 3.5 }, { k: 'leech', v: 2 }] };
   assert.equal(affixModel(it).have, 2); assert.equal(affixView({ k: 'atk', v: 3.5 }, 10).name, '威嚇');
+  { const { AFFIX: D } = await import('../../data/affixes.js'); const seen = Object.values(D).filter(d => d.tn).map(d => d.tn.join()); assert.equal(new Set(seen).size, seen.length, '各詞條的四階名稱組不可重複'); }
   assert.equal(affixPower(it), 8);   // 鋒利 T4＝4、吸血 T4＝4（第二階段已接線，兩條都算）
   assert.deepEqual(lootAf({ k: 'shroom_f_vest', c: 'orange', lv: 10 }, rng(9)).af.length, 4);
   assert.equal(armorValue2('armor', it), defOf('armor', it)); assert.ok(shieldSec(it) > 0.05 && warnSec(it) > 0.03);
