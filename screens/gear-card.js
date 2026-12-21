@@ -1,7 +1,7 @@
 /* 裝備卡（老師 2026-12-21 定案 A+C，設計稿 mock/gear-ui 的 ?v=AC、?v=ACworn）：全遊戲「一件裝備的詳情」都畫這一張，不要各畫各的。
    用在：背包格子滑鼠移上去（說明面板，沒有按鈕）、背包人物欄點一格（跳出卡片，有「穿上」「強化」）。
    要寫什麼數字在 core/gear/card.js（純函式、有單元測試）；這支只管畫。
-   戰力升降：比身上同一格那件，變好綠 ▲、變差紅 ▼（照老師定案的設計稿）。
+   戰力升降：比身上同一格那件，全遊戲統一紅升綠降（變好紅 ▲、變差綠 ▼；SPEC-GEAR-LOOP §2.6，老師 2026-12-22 確認）。
    詞條還沒有效果：槽數依品質顯示，空槽畫暗色虛線「尚未開放」。 */
 import { gearCardModel, affixText, slotLvText } from '../core/gear/card.js';
 import { gearDef, gearItem } from '../core/gear/items.js';
@@ -22,7 +22,7 @@ ${Object.entries(Q).map(([k, [hi, md, dk, tx, bg]]) => `.gq-${k}{--hi:${hi};--md
 .gc-pw{margin:0 0 9px;background:#0a0714;border:3px solid #0a0714;box-shadow:inset 0 0 0 2px #3a3070;padding:5px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .gc-pw .l{font-size:12px;color:#b8b4d8;font-weight:700;line-height:1.35}
 .gc-pw .big{font-size:24px;font-weight:900;white-space:nowrap}
-.gc-pw.up .big{color:#7fe08a}.gc-pw.dn .big{color:#ff7a6a}.gc-pw.eq .big{color:#aab0d8}.gc-pw.worn .big{color:#ffe9a8;font-size:18px}
+.gc-pw.up .big{color:#ff6b5e}.gc-pw.dn .big{color:#6fcf6f}.gc-pw.eq .big{color:#aab0d8}.gc-pw.worn .big{color:#ffe9a8;font-size:18px}
 .gc-stars{display:flex;gap:2px;justify-content:center;margin-bottom:6px}
 .gc-nm{text-align:center;font-weight:900;font-size:18px;color:var(--tx);text-shadow:2px 2px 0 #000}
 .gc-sub{text-align:center;font-size:12px;color:var(--hi);margin:2px 0 8px}

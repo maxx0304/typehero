@@ -44,19 +44,16 @@ export function stripComments(src) {
   return out;
 }
 
-// 詞 → 該寫成什麼。「詞條」只在稱號（背包的稱號編輯、舊世界已有的說法）保留，裝備相關檔不准用。
+// 詞 → 該寫成什麼。「詞條」是正式用詞（老師 2026-12-22：稱號與裝備都用「詞條」，GDD §2.3），不再擋。
 const BANNED = [
   ['素材', '材料'], ['死亡', '倒下'], ['弱點', '怕'], ['抗性', '不怕'],
   ['重鑄', '重新打磨'], ['拆解', '分解'], ['拆掉', '分解'], ['機率', '會掉／有機會掉'], ['鍛造', '打造／鐵匠鋪']
 ];
-/* 裝備卡的「詞條 n/N」徽章：老師 2026-12-21 定案 A+C 時指定保留「詞條」這個字（只有這張卡；其他裝備相關檔照舊用「附加能力」） */
-const TITLE_OK = new Set(['screens/bag.js', 'screens/gear-card.js']);
 
 for (const f of FILES) {
   test(`學生字串沒有禁用詞：${f}`, () => {
     const code = stripComments(read(f));
     for (const [bad, good] of BANNED) assert.ok(!code.includes(bad), `${f} 出現「${bad}」，改成「${good}」`);
-    if (!TITLE_OK.has(f)) assert.ok(!code.includes('詞條'), `${f} 出現「詞條」，裝備上的改成「附加能力」`);
     assert.ok(!/['"`>]2b 先/.test(code), `${f} 學生字串裡不要寫內部代號「2b」`);
   });
 }
