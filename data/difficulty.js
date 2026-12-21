@@ -7,7 +7,7 @@
    - 困難勝場稱號：stat.hardWins（動態欄位，不動存檔格式），稱號在 data/words-extra.js。 */
 export const DIFFICULTIES = {
   normal: { id: 'normal', name: '一般', hpMul: 1, dmgMul: 1, rewardMul: 1, expMul: 1, matMul: 1, bpMul: 1, desc: '照平常的節奏打' },
-  hard: { id: 'hard', name: '困難', hpMul: 1.5, dmgMul: 1.3, rewardMul: 1.5, expMul: 1.5, matMul: 1.5, bpMul: 2, dropBase: 0.37, dropPity: 0.16, stoneMul: 1.4, ustDrop: true, desc: '魔物血更多、打更痛；經驗、字元、素材 ×1.5，裝備更容易掉，打贏還會掉通用材料' },
+  hard: { id: 'hard', name: '困難', hpMul: 1.5, dmgMul: 1.3, rewardMul: 1.5, expMul: 1.5, matMul: 1.5, bpMul: 2, dropBase: 0.37, dropPity: 0.16, stoneMul: 1.4, ustDrop: true, desc: '魔物更強，獎勵更多（說明在難度列的「?」）' },
 };
 export const difficultyOf = id => DIFFICULTIES[id] || DIFFICULTIES.normal;
 /* 解鎖困難模式的主線任務 id（1-7＝討伐草原 ★5，第一章通關） */

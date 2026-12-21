@@ -1,6 +1,6 @@
 # 模組索引（自動產生，不要手改）
 
-> 由 `node tools/architecture/module-index.mjs`（`npm run docs:index`）從檔頭註解、實際 import／export、`tools/architecture/map.json` 產生；共 291 個檔。
+> 由 `node tools/architecture/module-index.mjs`（`npm run docs:index`）從檔頭註解、實際 import／export、`tools/architecture/map.json` 產生；共 293 個檔。
 > 改了檔就重跑一次；`npm run docs:index -- --check` 會在索引過期時失敗。**說明不對，請改該檔的檔頭註解，不要改這份。**
 > 用法：先在這裡找職責，只開列出的檔；大檔不要整個讀，用 `grep -n` 找函式。改完用 `node tools/architecture/impact.mjs <檔>` 查該跑的測試。
 
@@ -294,7 +294,9 @@
 | `screens/gear-compare.js` | 50 | 背包裡滑鼠移到一格裝備上，跳出完整說明，並跟身上同一格那件比：紅升綠降（變好紅 ▲、變差綠 ▼、一樣灰 ＝；SPEC-GEAR-LOOP §2.6）。 為什麼是浮動面板不是放進下方詳細面板：背包裡點一下格子就直接穿上了，穿上後選中的就是身上那件，沒東西可比。 觸控沒有「移上去」；… | compareHtml、mountGearTip、tipHtml | core/gear/compare.js、core/gear/items.js、data/mats.js、core/gear/show-lv.js | screens/bag.js | unit:core-gear-compare、student-text |
 | `screens/gear-manual.js` | 67 | 裝備手冊畫面：一頁一張像素插圖＋幾句話，上一頁／下一頁／關閉。內容在 data/gear-manual.js，圖在 art/manual-art.js，這裡只負責畫與翻頁。… | closeGearManual、openGearManual | data/gear-manual.js | screens/mail.js | unit:student-text |
 | `screens/gift.js` | 88 | 收到禮物的彈窗、搶先體驗禮物、序號兌換視窗。序號只存雜湊，領取紀錄一人一份（mg_gift_used）。 | installGift | nw-access.js、svc/paths.js、screens/box-roll.js | app/nw.js | nw1、nw2、nw4、nw5、nw7、nw8…（共 25） |
-| `screens/guild-diff.js` | 7 | 困難模式選擇列（batch-1 A 建置、2026-12-19 完整版）：旗標關時回空字串，公會畫面跟以前一樣。 解鎖＝主線 1-7（草原 ★5）完成；選了困難就顯示獎勵說明，讓孩子知道為什麼值得打。 | diffBar、diffBind、diffUnlocked | data/difficulty.js | screens/guild.js | — |
+| `screens/guild-diff-art.js` | 62 | 困難模式看板的像素圖與樣式：暗紅黑底、鐵灰邊框、紅色警示。程式畫小格像素（骷髏、尖刺、裂紋），沒有 emoji、漸層或模糊發光。 | crackUrl、ensureHardCss、skullUrl、spikeUrl | — | screens/guild-diff-help.js、screens/guild-diff.js | — |
+| `screens/guild-diff-help.js` | 23 | 困難模式說明：第一次選困難跳一次（nw.intro.hardDiff 記已看過，沿用既有 intro 欄位），之後靠難度列的小「?」。 | HARD_HELP、diffBind、hardHelp | screens/guild-diff-art.js | screens/guild-diff.js | — |
+| `screens/guild-diff.js` | 7 | 困難模式選擇列（旗標關時回空字串）。解鎖＝主線 1-7；選到困難時看板變深色。說明見 guild-diff-help.js（第一次跳一次，之後只留「?」）。 | [HARD_UNLOCK_QUEST]); export const diffBar = (on、diffBar、diffBind、diffBind  from './guild-diff-help.js'; export const diffUnlocked = nw => hardUnlocked(nw.quest && nw.quest.done、diffUnlocked、sel、unlocked) =>  if (!on) return ''; ensureHardCss(); const hard = unlocked && sel === 'hard';   return `<div class="px-panel in hd-bar$hard ? ' on' : ''"><span class="px-text">難度：</span>$Object.values(DIFFICULTIES).map(d => `<button class="px-btn$sel === d.id ? ' gold' : ''" data-diff="$d.id" $d.id === 'hard' && !unlocked ? 'disabled title="打倒草原 ★5 的魔物後解鎖"' : ''>$d.name</button>`).join('')$hard ? `<img class="hd-skull" alt="" src="$skullUrl()">` : ''$unlocked ? '<button class="hd-q" data-hd-help title="困難模式說明" aria-label="困難模式說明">?</button>' : ''</div>`; | data/difficulty.js、screens/guild-diff-art.js、screens/guild-diff-help.js | screens/guild.js | — |
 | `screens/guild.js` | 189 | 冒險者公會：委託板、房間（mg_rooms）、菁英魔物詢問視窗、出發打怪。 | installGuild | core/util/flags.js、data/balance.js、core/board/rot.js、core/board/regions.js、core/combat/elite.js、core/progress/quests.js…（共 19） | app/nw.js | nw1、nw2、nw4、nw5、nw7、nw8…（共 25）；unit:student-text |
 | `screens/hub.js` | 153 | 獵人村主畫面：頂部資訊列（hud.js）與任務條（quest-panel.js）、進建築、等級不夠的提示、解鎖慶祝、施工中提示、進村後依序跳出的視窗（hubStart）。 | installHub | core/progress/unlocks.js、core/util/flags.js、core/progress/words.js、core/progress/hr.js、screens/hud.js、core/progress/quests.js…（共 11） | app/nw.js | nw1、nw2、nw4、nw5、nw7、nw8…（共 25） |
 | `screens/hud.js` | 23 | 村莊上方的資訊列（HUD）：頭像、等級、資源、主要按鈕。主要按鈕（任務、背包、佈告欄）金色在前；次要的（序號、手冊、回報、舊世界）小一號在後。 data-act 的名字跟舊版一樣（測試與教學導覽 missions.js 都靠它們）。任務條在 quest-panel.js。 | hudHtml | core/progress/hr.js、data/balance.js | screens/hub.js | — |

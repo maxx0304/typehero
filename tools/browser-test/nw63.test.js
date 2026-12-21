@@ -86,7 +86,7 @@ const batch = (p, diff, n, extra = {}) => p.evaluate(({ diff, n, extra, base }) 
     const locked = await bar(p, false), un = await bar(p, true);
     ok(locked.on && locked.hardBtn && locked.hardDisabled, 'B：旗標開、未解鎖：困難鈕在但是 disabled');
     ok(un.on && un.hardBtn && !un.hardDisabled && un.html.includes('裝備更容易掉') === false, 'B：解鎖後困難鈕可按（選中一般時顯示一般說明）');
-    ok(/裝備更容易掉/.test(locked.html) && !/圖紙/.test(locked.html) && /×1\.5/.test(locked.html), 'B：未解鎖說明寫「×1.5、裝備更容易掉」，沒有圖紙');
+    ok(!/裝備更容易掉|×1\.5|圖紙/.test(locked.html) && !/data-hd-help/.test(locked.html) && /data-hd-help/.test(un.html), 'B：難度列沒有長備註；未解鎖沒有「?」，解鎖後有小「?」');
     const n = await batch(p, 'normal', 3000), h = await batch(p, 'hard', 3000);
     console.log('normal', JSON.stringify(n), 'hard', JSON.stringify(h));
     ok(Math.abs(h.exp / n.exp - 1.5) < 0.02, `C：困難經驗 ×${(h.exp / n.exp).toFixed(3)}（預期 1.5）`);
