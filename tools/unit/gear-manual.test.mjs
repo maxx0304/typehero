@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { MANUAL_PAGES, MANUAL_MAIL, MANUAL_MAIL_ID, DROPS_BY_MON, MANUAL_ART_KEYS } from '../../data/gear-manual.js';
 import { hasManualArt, manualGrid } from '../../art/manual-art.js';
 import { LOOT_TABLE } from '../../core/gear/loot-table.js';
-import { GEAR_COLORS } from '../../data/gear.js'; import { upMax } from '../../data/enhance.js';   // 手冊寫的是「現在能強化到幾」（upMax，旗標關＝+5），不是存檔容許的 GEAR_MAX_P
+import { GEAR_COLORS } from '../../data/gear.js'; import { upMax } from '../../data/enhance.js';   // 手冊寫的是「現在能強化到幾」（upMax，旗標預設開＝+10），不是存檔容許的 GEAR_MAX_P
 import { COLOR_NAME } from '../../data/mats.js';
 import { MONSTERS } from '../../data/monsters.js';
 
@@ -54,7 +54,7 @@ test('文字是白話：沒有禁用詞、內部代號、機率與倍率數字',
 test('說明跟遊戲資料一致：強化上限、顏色', () => {
   const forge = MANUAL_PAGES.find(p => p.id === 'forge').lines.join('');
   assert.ok(forge.includes(`+${upMax()}`), `強化上限是 +${upMax()}，手冊要同步`);
-  assert.ok(!/\+(6|7|8|9|10)/.test(forge));
+  assert.ok(forge.includes('保護石'), '保護石開放後手冊要提');
   const colors = MANUAL_PAGES.find(p => p.id === 'colors').lines.join('');
   const names = GEAR_COLORS.slice(0, 5).map(c => COLOR_NAME[c]);
   names.forEach(n => assert.ok(colors.includes(n), `顏色頁少了「${n}」`));

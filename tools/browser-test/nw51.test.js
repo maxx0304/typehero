@@ -1,5 +1,5 @@
 /* 強化開放到 +10＋保護石（docs/SPEC-ENHANCE-10.md）＋ +N 數字三階顏色與特效。
-   旗標 ENH.on（window.__NW_ENH__）關：畫面最高 +5、舊存檔的 +7 還在；開：成功機會條、保護石開關、一天上限。
+   旗標 ENH.on（預設開；window.__NW_ENH__ = false 強制關）關：畫面最高 +5、舊存檔的 +7 還在；開：成功機會條、保護石開關、一天上限。
    截圖放 OUT：enh-tiers*.png（+4／+5／+7／+10 並排）。 */
 const { chromium } = require('playwright'); const fs = require('fs');
 const path = require('path'); const M = path.join(__dirname, 'mock') + '/'; const OUT = process.argv[2] || require('os').tmpdir();
@@ -23,7 +23,7 @@ async function open(browser, o = {}) {
   const seed = { ['mg_scores/' + ID]: { className: CLS, seat: 5, name: '小明', bestLevel: 10, bestScore: 20, scoreVer: 2, plays: 9, tutorialDone: true, talentIntroDone: true, tier: 'B', balanceVer: 3, punctDone: true,
     nw: Object.assign(BASE_NW(), o.nw || {}) }, ...(o.seed || {}) };
   await p.addInitScript(a => {
-    window.__FS = a.s; window.__NW_ELITE__ = false; if (a.enh) window.__NW_ENH__ = true; if (a.rnd != null) Math.random = () => a.rnd; window.__RULES = true; localStorage.clear(); localStorage.setItem('mg_nw_fast', '1');
+    window.__FS = a.s; window.__NW_ELITE__ = false; window.__NW_ENH__ = !!a.enh;   /* 3.18.30 起預設開：「旗標關」要明確傳 false */ if (a.rnd != null) Math.random = () => a.rnd; window.__RULES = true; localStorage.clear(); localStorage.setItem('mg_nw_fast', '1');
     window.__NW_CODE_HASH__ = a.hash; localStorage.setItem('mg_nw_code', a.hash); window.__NW_NOGIFT__ = true; window.__NW_NOINTRO__ = !a.intro;
     if (a.stages) window.__NW_STAGES__ = a.stages;
     window.confetti = () => {}; window.html2canvas = async () => document.createElement('canvas');
@@ -99,10 +99,11 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
   txt = await p.evaluate(() => document.querySelector('#nw-forge [data-right]').innerText);
   ok(/成功機會 80%/.test(txt) && !!(await p.$('#nw-forge [data-rate] .px-bar')), '旗標開：+5→+6 寫「成功機會 80%」＋條');
   const c0 = (await nwOf(p)).coins;
+  await p.evaluate(() => { window.__seen = ''; new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { window.__seen += ' ' + (n.textContent || ''); }); }).observe(document.body, { childList: true, subtree: true }); });   // toast 只停 2.8 秒、可能被別的提示蓋過：收按完之後出現過的文字
   await p.click('[data-do-up]'); await p.waitForTimeout(500);
   nw = await nwOf(p);
   ok(nw.gear.find(g => g.id === 'b').p === 5 && nw.forge.fails === 1 && nw.forge.tries === 1 && nw.coins === c0 - 110, '失敗：還是 +5、fails+1、字元照扣、ups 不變 ' + JSON.stringify(nw.forge));
-  ok(/還是 \+5/.test(await p.evaluate(() => document.querySelector('.nw-toast, #nw-toast, [data-toast]') ? document.querySelector('.nw-toast, #nw-toast, [data-toast]').innerText : document.body.innerText)), 'toast：這次沒成功，還是 +5');
+  ok(/還是 \+5/.test(await p.evaluate(() => window.__seen)), 'toast：這次沒成功，還是 +5');
   /* +7（c）→+8：失敗後 rnd .99 ≥ .5 → 不變；保護石開關出現在 drop>0 的級 */
   await p.click('[data-up-item="c"]'); await p.waitForTimeout(200);
   ok(!!(await p.$('#nw-forge [data-stone-toggle]')) && /今天還能挑戰 3 次/.test(await p.evaluate(() => document.querySelector('#nw-forge [data-right]').innerText)), '+7→+8：有保護石開關、「今天還能挑戰 3 次」');

@@ -34,14 +34,21 @@ function playSports(n, rnd) {
   return { nw, gifts, st, ev };
 }
 
-test('旗標預設：ENH／快取關、困難開（老師 2026-12-21），強化上限 5、保護石不掉、不動背包道具（與 batch-4 一致）', () => {
-  clearFlags();
+test('ENH 強制關（__NW_ENH__=false）：強化上限 5、保護石不掉、不動背包道具（與 batch-4 一致）；困難開、快取關', () => {
+  setFlags({ __NW_ENH__: false });
   assert.equal(DIFFICULTY_ON, true); assert.equal(CACHE_ON, false); assert.equal(ENH.on, false);
   assert.equal(upMax(), 5);
   const nw = nwNew();
   assert.equal(rollStone(nw, { win: true, star: 5, elite: true }, () => 0), false);
   assert.deepEqual(nw.items, {});
   assert.equal(lootOn(), true);
+  clearFlags();
+});
+
+test('3.18.30：ENH 預設開（不覆寫）：上限 10、強化字元曲線 110／115／150／210／300', () => {
+  clearFlags();
+  assert.equal(ENH.on, true); assert.equal(upMax(), 10);
+  assert.deepEqual([5, 6, 7, 8, 9].map(p => upCost({ p, c: 'green' }).coins), [220, 230, 300, 420, 600]);
 });
 
 test('旗標關著時運動會照常發：5／10／15／30 場各一個綠／藍／紫／橙箱，開出來的顏色對', () => {
@@ -64,7 +71,7 @@ test('只開 ENH：上限 10、保護石會掉（★3 以上 2%、菁英 20%）�
     assert.equal(rollStone(nw, { win: false, star: 5, elite: true }, () => 0), false, '輸了不掉');
     assert.ok(upCost({ k: 'grass_hat', c: 'blue', p: 0, lv: 6, r: 50 }) !== undefined);
   } finally { clearFlags(); }
-  assert.equal(upMax(), 5);
+  setFlags({ __NW_ENH__: false }); try { assert.equal(upMax(), 5); } finally { clearFlags(); }
 });
 
 test('困難模式掉落：dropBase／dropPity 讓掉裝備機率高於一般；ENH 開著也一樣能掉', () => {
@@ -94,4 +101,25 @@ test('運動會發獎：ENH 開著（含掉落走舊路徑）時，裝備箱照�
       assert.deepEqual(b.nw.gear.map(g => [g.k, g.c, g.lv, g.r]), a.nw.gear.map(g => [g.k, g.c, g.lv, g.r]));
     } finally { clearFlags(); }
   }
+});
+
+/* v3.18.31 整合探針（不覆寫任何旗標）：loot-pity＋hard-on-purple＋release/3.18.30 合在一起之後的預設狀態 */
+test('3.18.31 預設（不覆寫旗標）：困難開、ENH 開、快取關；草原防具到橙；保底計數寫進存檔；運動會箱子照常領', async () => {
+  clearFlags();
+  const { LOOT_DEFS } = await import('../../data/gear-loot.js');
+  const { normalizeNw } = await import('../../core/save/normalize.js');
+  assert.equal(DIFFICULTY_ON, true); assert.equal(ENH.on, true); assert.equal(CACHE_ON, false); assert.equal(upMax(), 10);
+  const grass = Object.entries(LOOT_DEFS).filter(([, d]) => /^(coo|shroom|frog)_g$/.test(d.set));
+  assert.ok(grass.length >= 7, `草原套件 ${grass.length}`);
+  for (const [k, d] of grass) assert.deepEqual(d.q, ['gray', 'orange'], k);
+  assert.deepEqual(normalizeNw({}).lootPity, { purple: 0, orange: 0 }, '舊存檔補 0');
+  const nw = normalizeNw({}), rnd = mulberry(3); let drops = 0;
+  for (let i = 0; i < 200; i++) { nw.gear = []; if (lootAfterWin(nw, { mk: 'coo', star: 3, rk: 'grass' }, rnd, DIFFICULTIES.hard)) drops++; }
+  assert.ok(drops > 0); assert.ok(nw.lootPity && Number.isInteger(nw.lootPity.purple) && Number.isInteger(nw.lootPity.orange), JSON.stringify(nw.lootPity));
+  const kept = normalizeNw(JSON.parse(JSON.stringify(nw))).lootPity;
+  assert.deepEqual(kept, nw.lootPity, '保底計數存讀不掉');
+  const r = playSports(30, mulberry(9));
+  assert.deepEqual(r.gifts.map(g => g.key), BOX_COLORS);
+  assert.deepEqual(r.nw.gear.map(g => g.c), BOX_COLORS);
+  assert.deepEqual(sportsState(r.ev, r.st).pending, []);
 });

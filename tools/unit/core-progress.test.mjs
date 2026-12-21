@@ -13,7 +13,7 @@ import { twDay, twWeek } from '../../core/util/time.js';
 import { VILLAGE } from '../../data/village.js';
 import { HR_MAX } from '../../data/balance.js';
 /* 旗標 __NW_LOOT__ 2026-12-14 起預設開；這份測試測的是「旗標關」的舊行為，所以一開始就強制關（要測旗標開的地方自己設 true，用完 OFF() 回來） */
-const OFF = () => { globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: false }; }; OFF();
+const OFF = () => { globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: false, __NW_ENH__: false }; }; OFF();   // 強化 +10（ENH）3.18.30 起預設開；快照是 ENH 關的畫面，se5～se7 隱藏
 
 const G = goldenSet('core-progress');
 const T0 = 1764720000000;
@@ -211,4 +211,15 @@ test('side：領獎、換週抽三張、事件進度、完成', async () => {
     assert.deepEqual(S.sideEvent(await sampleNw(), 'run', { win: true }, T0), []);
   } finally { for (const [k, v] of Object.entries(save)) { if (v === undefined) delete globalThis[k]; else globalThis[k] = v; } }
   void twDay;
+});
+
+test('3.18.30：ENH 預設開（沒覆寫）時支線 se5／se6／se7 看得到；強制關才隱藏', () => {
+  const save = { location: globalThis.location, window: globalThis.window };
+  try {
+    delete globalThis.window; delete globalThis.location;
+    const vis = () => ['se5', 'se6', 'se7'].map(id => S.sideVisible(SD.SIDE_QUESTS.find(q => q.id === id)));
+    assert.deepEqual(vis(), [true, true, true]);
+    globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_ENH__: false };
+    assert.deepEqual(vis(), [false, false, false]);
+  } finally { for (const [k, v] of Object.entries(save)) { if (v === undefined) delete globalThis[k]; else globalThis[k] = v; } }
 });
