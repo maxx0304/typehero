@@ -5,6 +5,15 @@
 
 ---
 
+## v3.18.29 — 2026-12-21 — 整合：困難模式修正＋+10 強化＋運動會活動
+
+> 分支 `integrate/3.18.29`（fix/difficulty-balance ＋ feat/enhance-10 ＋ feat/sports-event ＋ spec/coast）。學生端旗標 `DIFFICULTY_ON`、`CACHE_ON`、`ENH.on` 仍是關，學生看不到這三項。
+
+- +10 強化／保護石／+N 三階數字：程式在，`ENH.on` 預設關（行為與整合前一致）。保護石擲落已接進 `hunt.js`，與困難模式 `lootAfterWin(nw,res,rnd,DIFF)` 並存。
+- 運動會活動＋gearbox 隨機裝備箱（藍／紫／橙）：老師在教師頁建立活動才會出現，學生有進度條；沒建活動時學生端無變化。教師頁送禮 `gifts.js` 同時有 `upMax`（強化）與 `boxLabel`（裝備箱）。
+- `docs/SPEC-COAST.md`、`tools/nw-sim/hr-model.mjs`、`coast-curves.mjs`：純新增規格與模擬工具。
+- `baseline.json`／`MODULE-INDEX.md` 合併後重新產生（新檔與行數上調，見合併提交說明）。
+
 ## v3.18.28 — 2026-12-21 — 困難模式數值重算、旗標改回關、測試修正
 
 > 分支 `fix/difficulty-balance`（基於 muse/batch-4，修 PR #8/#9 審查問題）。
