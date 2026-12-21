@@ -88,7 +88,7 @@ test('stats：五格加總、屬性倍率、防具說明', async () => {
   assert.equal(S.elemMulOf('fire', 'nobody'), 1);
   G.check('elemMulOf', ['coo', 'frog', 'shroom', 'wolf'].map(mk => S.elemMulOf('fire', mk)));
   G.check('gearMul', ['coo', 'wolf'].map(mk => S.gearMul(hot, mk)));
-  assert.ok(S.gearMul({ atk: 999, elem: null }, 'coo') <= 1.37);   // GEAR_CAP
+  assert.ok(S.gearMul({ atk: 999, elem: null }, 'coo') <= 1.42);   // GEAR_CAP
   assert.equal(S.monShortName('wolf').includes('（'), false);
   assert.equal(S.monShortName('xx'), 'xx');
   G.check('attackingMons', S.attackingMons());
@@ -157,7 +157,7 @@ test('legacy：舊存檔搬成裝備格式、舊欄位照寫', async () => {
   assert.deepEqual(o2.gear.map(g => g.k), ['w_bow']);
   /* gearV 1 有壞項目：只留合法的、eq 指到錯格的清掉 */
   const o3 = defaultNw(); o3.starter = 'dagger';
-  const d3 = { gearV: 1, gear: [{ id: 'g1', k: 'w_dagger', c: 'gray', p: 0, s: 1 }, { id: 'g2', k: 'cloth_hat', c: 'green', p: 2 }, { id: 'x', k: 'nope', c: 'gray', p: 0 }, null, { id: 'y', k: 'cloth_hat', c: 'gray', p: 9 }], eq: { weapon: 'g2', helm: 'g1' } };
+  const d3 = { gearV: 1, gear: [{ id: 'g1', k: 'w_dagger', c: 'gray', p: 0, s: 1 }, { id: 'g2', k: 'cloth_hat', c: 'green', p: 2 }, { id: 'x', k: 'nope', c: 'gray', p: 0 }, null, { id: 'y', k: 'cloth_hat', c: 'gray', p: 11 }], eq: { weapon: 'g2', helm: 'g1' } };
   Lg.cleanGear(o3, d3);
   assert.deepEqual(o3.gear.map(g => g.id), ['g1', 'g2']);
   assert.deepEqual(o3.eq, { weapon: 'g1', helm: null, armor: null, gloves: null, boots: null });
@@ -266,6 +266,6 @@ test('forge：打造、強化、穿上、配方清單、提示', async () => {
   assert.equal(F.giftGearOk({ key: 'coo_hat', c: 'rainbow', p: 2 }), false);
   assert.equal(F.giftGearOk({ key: 'coo_hat', c: 'gold', p: 2, lv: 11 }), false);
   assert.equal(F.giftGearOk({ key: 'coo_hat', c: 'gold', p: 2, lv: 10 }), true);
-  assert.equal(F.giftGearOk({ key: 'coo_hat', c: 'green', p: 6 }), false);
+  assert.equal(F.giftGearOk({ key: 'coo_hat', c: 'green', p: 11 }), false);
   assert.equal(F.giftGearOk(null), false);
 });

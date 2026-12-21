@@ -89,16 +89,16 @@ const COLORS = ['gray', 'green', 'blue'];
   }
 
   /* ═══ 4. 屬性與封頂 ═══ */
-  ok(D.ELEM_UP === 1.05 && D.ELEM_DOWN === 0.95 && D.GEAR_CAP === 1.37, '屬性 ×1.05／×0.95、武器×屬性封頂 1.37');
+  ok(D.ELEM_UP === 1.05 && D.ELEM_DOWN === 0.95 && D.GEAR_CAP === 1.42, '屬性 ×1.05／×0.95、武器×屬性封頂 1.42（SPEC-ENHANCE-10）');
   ok(near(D.elemMulOf('fire', 'coo'), 1.05) && near(D.elemMulOf('fire', 'frog'), 0.95) && D.elemMulOf('fire', 'wolf') === 1 && D.elemMulOf(null, 'coo') === 1 && D.elemMulOf('fire', 'dragon') === 1, 'elemMulOf：打怕火的咕咕鳥 1.05、不怕火的泡泡蛙 0.95、炎牙狼沒有、沒屬性或不認得的魔物 1');
   const flame = p => D.gearStats({ ...D.normalizeNw({ starter: 'dagger' }), gear: [{ id: 'f', k: 'flame_dagger', c: 'blue', p, t: 1 }], eq: { weapon: 'f', helm: null, armor: null, gloves: null, boots: null }, gearV: 1 });
   ok(near(D.gearMul(flame(5), 'coo'), 1.365), '炎牙刀藍 +5 打咕咕鳥 gearMul＝1.365（130 × 1.05）');
   ok(near(D.gearMul(flame(0), 'coo'), 1.26) && [0, 1, 2, 3, 4, 5].every(p => D.gearMul(flame(p + 1 > 5 ? 5 : p + 1), 'coo') >= D.gearMul(flame(p), 'coo')) && [0, 1, 2, 3, 4].every(p => D.gearMul(flame(p + 1), 'coo') > D.gearMul(flame(p), 'coo')), '強化每一級都有用：藍 +0 是 1.26，+1～+5 一路上升，沒有被封頂吃掉（舊的 ×1.1 封頂 1.32，+0 就頂到了）');
   ok(near(D.gearMul(flame(5), 'frog'), 1.235) && near(D.gearMul(flame(5), 'wolf'), 1.3), '打不怕火的泡泡蛙 ×0.95＝1.235；炎牙狼沒屬性 1.3');
-  /* 封頂邊界：atk × 1.05 ＝ 1.37 剛好在 atk ≈ 130.476 */
-  ok(D.gearMul({ atk: 130.4, elem: 'fire' }, 'coo') < 1.37 && near(D.gearMul({ atk: 130.4, elem: 'fire' }, 'coo'), 1.3692), '封頂邊界：攻擊力 130.4 × 1.05＝1.3692，還沒到');
-  ok(D.gearMul({ atk: 130.48, elem: 'fire' }, 'coo') === 1.37 && D.gearMul({ atk: 131, elem: 'fire' }, 'coo') === 1.37 && D.gearMul({ atk: 200, elem: 'fire' }, 'coo') === 1.37, '封頂邊界：130.48 × 1.05 ＝ 1.37004 起，一律 1.37');
-  ok(D.gearMul({ atk: 137, elem: null }, 'coo') === 1.37 && D.gearMul({ atk: 138, elem: null }, 'wolf') === 1.37 && near(D.gearMul({ atk: 136.9, elem: null }, 'wolf'), 1.369), '沒屬性的武器也封頂：136.9 → 1.369、137 以上 → 1.37');
+  /* 封頂邊界：atk × 1.05 ＝ 1.42 剛好在 atk ≈ 135.238 */
+  ok(D.gearMul({ atk: 135.2, elem: 'fire' }, 'coo') < 1.42 && near(D.gearMul({ atk: 135.2, elem: 'fire' }, 'coo'), 1.4196), '封頂邊界：攻擊力 135.2 × 1.05＝1.4196，還沒到');
+  ok(D.gearMul({ atk: 135.3, elem: 'fire' }, 'coo') === 1.42 && D.gearMul({ atk: 136, elem: 'fire' }, 'coo') === 1.42 && D.gearMul({ atk: 200, elem: 'fire' }, 'coo') === 1.42, '封頂邊界：135.3 × 1.05 起，一律 1.42');
+  ok(D.gearMul({ atk: 142, elem: null }, 'coo') === 1.42 && D.gearMul({ atk: 143, elem: null }, 'wolf') === 1.42 && near(D.gearMul({ atk: 141.9, elem: null }, 'wolf'), 1.419), '沒屬性的武器也封頂：141.9 → 1.419、142 以上 → 1.42');
   ok(D.gearMul({ atk: 100, elem: null }, 'coo') === 1 && near(D.gearMul({ atk: 112, elem: null }, 'coo'), 1.12), '沒裝備 ×1、測試者之刃 ×1.12 不變');
 
   /* ═══ 5. 沒有存檔需要補償（§9.4） ═══ */

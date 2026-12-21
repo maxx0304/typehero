@@ -33,6 +33,9 @@ const SIDE_FN = {
     prog: nw => Math.min(3, new Set((nw.gear || []).filter(g => !g.s).map(g => (gearDef(g.k) || {}).slot).filter(Boolean)).size)
   },
   se4: { test: nw => (nw.gear || []).some(g => g.p >= 3), prog: nw => Math.min(3, Math.max(0, ...(nw.gear || []).map(g => g.p | 0))) },
+  se5: { test: nw => ((nw.forge && nw.forge.top) | 0) >= 6, prog: nw => Math.min(6, (nw.forge && nw.forge.top) | 0) },   // 看 forge.top（曾經到過的最高）：掉級不會讓做完的任務消失
+  se6: { test: nw => ((nw.forge && nw.forge.top) | 0) >= 8, prog: nw => Math.min(8, (nw.forge && nw.forge.top) | 0) },
+  se7: { test: nw => ((nw.forge && nw.forge.top) | 0) >= 10, prog: nw => Math.min(10, (nw.forge && nw.forge.top) | 0) },
   sv1: { test: nw => VILLAGE.buildings.filter(b => buildingOpen(nw, b)).every(b => nw.intro && nw.intro[b.id]) },
   sv2: { on: { tp: () => true } },
   sv3: { on: { dex: () => true } }

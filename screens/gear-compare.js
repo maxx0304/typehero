@@ -2,7 +2,7 @@
    為什麼是浮動面板不是放進下方詳細面板：背包裡點一下格子就直接穿上了，穿上後選中的就是身上那件，沒東西可比。
    觸控沒有「移上去」；點一下開面板還是直接穿上，老師還沒決定（HANDOFF-GEAR-LOOP §3），這裡只做滑鼠與鍵盤焦點。 */
 import { compareToWorn } from '../core/gear/compare.js';
-import { gearDef, gearItem, itemName, itemPower, itemText, valueText } from '../core/gear/items.js';
+import { itemNameHtml } from '../art/plus-tier.js'; import { gearDef, gearItem, itemName, itemPower, itemText, valueText } from '../core/gear/items.js';
 import { COLOR_HEX, COLOR_NAME } from '../data/mats.js'; import { lvTag } from '../core/gear/show-lv.js';
 
 const MARK = { 1: ['▲', '#ff6b5e'], '-1': ['▼', '#6fcf6f'], 0: ['＝', '#aab0d8'] };
@@ -16,10 +16,10 @@ const mark = d => { const [m, c] = MARK[d]; return `<b style="color:${c}">${m}</
  */
 export function compareHtml(nw, it, esc) {
   const c = compareToWorn(nw, it); if (!c) return '';
-  return `<div class="text-sm mt-1" data-compare style="color:#e8e8f0">比身上的「${esc(itemName(c.worn))}」：${esc(valueText(c.slot, c.value.to))} ${mark(c.value.dir)}　戰力 ${c.power.to} ${mark(c.power.dir)}</div>`;
+  return `<div class="text-sm mt-1" data-compare style="color:#e8e8f0">比身上的「${itemNameHtml(c.worn, esc)}」：${esc(valueText(c.slot, c.value.to))} ${mark(c.value.dir)}　戰力 ${c.power.to} ${mark(c.power.dir)}</div>`;
 }
 /** @param {any} nw @param {any} it @param {(s: string) => string} esc */
-export const tipHtml = (nw, it, esc) => `<b class="px-title">${esc(itemName(it))}</b> <span class="px-chip" style="color:${COLOR_HEX[it.c]}">${COLOR_NAME[it.c] || ''}</span> <small style="color:#aab0d8">${lvTag(it)}</small><br><span class="px-text" style="font-weight:800">${esc(itemText(it))}　戰力 ${itemPower(it)}</span>${compareHtml(nw, it, esc)}`;
+export const tipHtml = (nw, it, esc) => `<b class="px-title">${itemNameHtml(it, esc)}</b> <span class="px-chip" style="color:${COLOR_HEX[it.c]}">${COLOR_NAME[it.c] || ''}</span> <small style="color:#aab0d8">${lvTag(it)}</small><br><span class="px-text" style="font-weight:800">${esc(itemText(it))}　戰力 ${itemPower(it)}</span>${compareHtml(nw, it, esc)}`;
 
 /**
  * 在背包整張面板上掛滑鼠與鍵盤焦點的說明面板（事件委派，格子重畫也不用重掛）。

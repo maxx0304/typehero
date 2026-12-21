@@ -1,4 +1,4 @@
-import { GEAR_MAX_P, GEAR_SLOTS } from '../../data/gear.js';
+import { GEAR_SLOTS } from '../../data/gear.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { WORD_ROWS } from '../../data/words.js';
 import { stageOpen } from '../util/flags.js'; import { WORD_FN_EXTRA } from './words-extra.js';
@@ -35,7 +35,7 @@ const WORD_FN = {
   exact: { test: n => (n.perfect || 0) > 0 },
   smith1: { test: n => ((n.forge && n.forge.made) || 0) >= 1 },
   smith5: { test: n => ((n.forge && n.forge.made) || 0) >= 5 },
-  shiny: { test: n => (n.gear || []).some(g => g.p >= GEAR_MAX_P) },
+  shiny: { test: n => (n.gear || []).some(g => g.p >= 5) },
   mist: { test: n => n.quest.done.includes('2-8') },
   elite1: { test: n => ((n.elite && n.elite.won) || 0) >= 1 },
   elite3: { test: n => ((n.elite && n.elite.won) || 0) >= 3 },
@@ -43,6 +43,7 @@ const WORD_FN = {
   dex4: { test: n => !!(n.side && n.side.done.sh1) },
   ghost: { test: n => !!(n.side && n.side.done.sx1) },
   thrift: { test: n => !!(n.side && n.side.done.se2) },
+  unyielding: { test: n => !!(n.side && n.side.done.se6) }, legend_smith: { test: n => !!(n.side && n.side.done.se7) },
   fullset: { test: n => GEAR_SLOTS.every(([s]) => n.eq && n.eq[s]) }, ...WORD_FN_EXTRA
 };
 export const WORDS = WORD_ROWS.map(r => r.wk ? wword(r.id, r.w, r.wk, r.n, r.how) : Object.assign({}, r, WORD_FN[r.id]));

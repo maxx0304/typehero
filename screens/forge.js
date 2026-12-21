@@ -6,7 +6,7 @@ import { stageOpen } from '../core/util/flags.js'; import { ensureGlowCss } from
 import { MONSTERS } from '../data/monsters.js'; import { lvTag } from '../core/gear/show-lv.js';
 import { REGIONS } from '../data/regions.js';
 import { COLOR_NAME, COLOR_HEX, MAT_INFO } from '../data/mats.js';
-import { GEAR_DEFS, GEAR_SLOTS, GEAR_MAX, GEAR_MAX_P } from '../data/gear.js'; import { nearFull } from '../data/loot-balance.js';
+import { GEAR_DEFS, GEAR_SLOTS, GEAR_MAX } from '../data/gear.js'; import { upMax } from '../data/enhance.js'; import { enhPanel, enhResult, ensureEnhCss, stoneOn } from './forge-enh.js'; import { nearFull } from '../data/loot-balance.js';
 import { GIFT_WEAPONS } from '../data/weapons.js';
 import {
   gearDef, gearItem, equippedItem, itemName, itemText, itemValue, itemPower, valueText, slotValue, colorRank,
@@ -14,10 +14,10 @@ import {
 } from '../core/gear/items.js';
 import { slotNote } from '../core/gear/stats.js';
 import {
-  craftCheck, craftList, doCraft, upCheck, doUpgrade, doEquip, powerGain, gearPower
+  craftCheck, craftList, doCraft, upCheck, doUpgradeX, doEquip, powerGain, gearPower
 } from '../core/gear/forge.js';
 import { usedText } from '../core/gear/materials.js';
-import { mountSprites, darkDots } from '../art/card.js'; import { matIco } from './mat-icon.js';
+import { plusHtml, itemNameHtml } from '../art/plus-tier.js'; import { mountSprites, darkDots } from '../art/card.js'; import { matIco } from './mat-icon.js';
 
 const CSS = `
 #nw-forge{background:rgba(9,8,18,.92)}
@@ -53,7 +53,7 @@ const CSS = `
 .fg-cell.on{box-shadow:0 0 0 3px #ffd24a}
 .fg-cell.dim{opacity:.4;filter:grayscale(1)}
 .fg-cell .fg-dot{position:absolute;right:3px;top:3px;width:10px;height:10px;border:2px solid #0a0714}.fg-cell .fg-lv{position:absolute;left:3px;bottom:1px;font-style:normal;font-weight:900;font-size:11px;color:#e8e8f0;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
-.fg-cell .fg-up{position:absolute;right:3px;bottom:1px;font-weight:900;font-size:12px;color:#ffd24a;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;font-style:normal}
+.fg-cell .fg-up{position:absolute;right:3px;bottom:1px;font-weight:900;font-size:12px;color:#f0eee8;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;font-style:normal}
 .fg-cell .fg-wear{position:absolute;left:3px;top:1px;font-size:11px;font-weight:900;color:#8ec96b;text-shadow:1px 1px 0 #000}
 .fg-cell.dark{overflow:visible}
 /* 背包格子（傳統 RPG）：固定欄數、每格正方形，空格也畫出來。欄數 10 或 6 都能整除 60 格，最後一列一定是滿的；
@@ -181,7 +181,7 @@ export function openForge(ctx, opts = {}) {
     return `<div class="px-panel in text-center" data-result>
       <div class="px-title" style="font-size:1.6em">🎉 打造完成！</div>
       <div class="fg-big flash" style="margin:8px auto;max-width:240px">${sprite(it.k, d.slot === 'weapon' ? 5 : 6)}</div>
-      <div class="px-title" style="font-size:1.3em">${esc(itemName(it))} ${sq(it.c)} <small style="color:#aab0d8">${lvTag(it)}</small></div>
+      <div class="px-title" style="font-size:1.3em">${itemNameHtml(it, esc)} ${sq(it.c)} <small style="color:#aab0d8">${lvTag(it)}</small></div>
       <div class="px-text" style="font-weight:800">${esc(itemText(it))}　戰力 +${gearPowerOfItem(it)}</div>
       <p class="px-text mt-2" style="font-size:1.05em">要穿上嗎？${gain > 0 ? `<br><span style="color:#ff6b5e">穿上戰力 ▲ +${gain}！</span>` : ''}</p>
       <div class="flex gap-2 justify-center mt-3 flex-wrap"><button class="px-btn ${gain > 0 ? 'gold' : ''}" data-wear="${it.id}" style="padding:10px 26px">穿上</button><button class="px-btn" data-keep>先放背包</button></div></div>`;
@@ -228,25 +228,25 @@ export function openForge(ctx, opts = {}) {
     const nw = NW(), items = sortedItems();
     if (!items.find(g => g.id === st.upId)) st.upId = (nw.eq && nw.eq.weapon) || (items[0] && items[0].id) || null;
     const worn = new Set(Object.values(nw.eq || {}).filter(Boolean));
-    const cells = items.map(g => `<button class="fg-cell ${g.id === st.upId ? 'on' : ''}" data-up-item="${g.id}" style="border-color:${COLOR_HEX[g.c]}" title="${esc(itemName(g))}">${sprite(g.k, 3)}<i class="fg-lv">${lvTag(g)}</i>${g.p ? `<i class="fg-up">+${g.p}</i>` : ''}${worn.has(g.id) ? '<span class="fg-wear">穿</span>' : ''}</button>`).join('');
+    const cells = items.map(g => `<button class="fg-cell ${g.id === st.upId ? 'on' : ''}" data-up-item="${g.id}" style="border-color:${COLOR_HEX[g.c]}" title="${esc(itemName(g))}">${sprite(g.k, 3)}<i class="fg-lv">${lvTag(g)}</i>${g.p ? `<i class="fg-up">${plusHtml(g.p)}</i>` : ''}${worn.has(g.id) ? '<span class="fg-wear">穿</span>' : ''}</button>`).join('');
     const it = gearItem(nw, st.upId), d = it && gearDef(it.k), ck = it && upCheck(nw, it.id, st.prefer);
     let right = '<p class="px-text">還沒有裝備。</p>';
     if (it && d) {
-      const maxed = it.p >= GEAR_MAX_P;
+      ensureEnhCss(); const maxed = it.p >= upMax(), pl0 = n => (n ? plusHtml(n) : '+0');
       const nxt = maxed ? null : slotValue(d.slot, it.c, it.p + 1, d.fixed ? d.fixed.atk : null);
       const cost = ck.cost;
       right = `<div class="px-panel in text-center">
         <div class="fg-big" data-big>${sprite(it.k, d.slot === 'weapon' ? 5 : 6)}</div>
         <div class="px-title" style="font-size:1.35em">${esc(d.name)} ${sq(it.c)}</div>
-        <div class="px-title" style="font-size:1.6em" data-pl>${maxed ? `+${it.p}（最高）` : `+${it.p} → +${it.p + 1}`}</div>
+        <div class="px-title" style="font-size:1.6em" data-pl>${maxed ? `${pl0(it.p)}（最高）` : `${pl0(it.p)} → ${pl0(it.p + 1)}`}</div>
         <div class="px-text" style="font-weight:800">${maxed ? esc(itemText(it)) : `${esc(itemText(it))} → ${esc(valueText(d.slot, nxt).replace(/^[^\d+]*/, ''))} <b style="color:#ff6b5e">▲</b>`}</div>
-        ${maxed ? '<p class="px-text mt-2">已經強化到最高了！+6 以上要等之後開放。</p>' : `
+        ${maxed ? `<p class="px-text mt-2">${upMax() > 5 ? '已經強化到最高 +10 了！' : '已經強化到最高了！+6 以上要等之後開放。'}</p>` : `
         <div class="fg-mats" style="text-align:left">
           <div class="fg-mrow ${nw.coins >= cost.coins ? '' : 'bad'}"><span>🪙 字元</span><b>${nw.coins}/${cost.coins} ${nw.coins >= cost.coins ? '✅' : '❌'}</b></div>
           <div class="fg-mrow ${ck.any.have + ck.ust.n >= cost.mats ? '' : 'bad'}"><span>${sq(it.c)} ${ck.any.label ? esc(ck.any.label) : COLOR_NAME[it.c] + '色以上的任意材料'}</span><b>${ck.any.have}/${cost.mats} ${ck.any.ok ? '✅' : ck.any.have + ck.ust.n >= cost.mats ? '＋強化石' : '❌'}</b></div>${ck.ust.max ? `<div class="fg-mrow" data-ust><span>${sq(ck.ust.color)} 強化石（${COLOR_NAME[ck.ust.color]}色以上）：最多代替 ${ck.ust.max} 個</span><b>有 ${ck.ust.have}${ck.ust.n ? `・這次用 ${ck.ust.n}` : ''}</b></div>` : `<div class="fg-mrow" data-ust style="opacity:.7"><span>強化石這一級不能代替，要打${ck.any.label ? '到「' + esc(ck.any.label) + '」' : '魔物'}</span></div>`}</div>
         ${swapChips(ck.any)}
-        <div style="margin-top:8px"><button class="px-btn gold" data-do-up style="padding:12px 28px;font-size:1.1em" ${ck.ok ? '' : 'disabled'}>${ck.ok ? '✨ 強化！' : esc(lackText(ck))}</button></div>
-        <p class="text-xs mt-2" style="color:#aab0d8">強化一定會成功，不會壞掉、不會掉等級。</p>`}
+        <div style="margin-top:8px"><button class="px-btn gold" data-do-up style="padding:12px 28px;font-size:1.1em" ${ck.ok ? '' : 'disabled'}>${ck.ok ? '✨ 強化！' : ck.limit ? esc(ck.why) : esc(lackText(ck))}</button></div>
+        ${enhPanel(nw, ck, st, esc)}`}
         ${st.msg ? `<p class="text-sm mt-2" style="color:#ffb0a0">${esc(st.msg)}</p>` : ''}</div>`;
     }
     host.innerHTML = head() + `<div class="fg-body"><div><div class="label mb-1 px-text">選一件裝備（有「穿」的是現在穿著的）</div><div class="fg-cells" data-list>${cells}</div></div><div data-right>${right}</div></div>`;
@@ -262,14 +262,15 @@ export function openForge(ctx, opts = {}) {
       const ck = upCheck(nw, it0.id, st.prefer);
       if (!ck.ok) { st.msg = '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。'; renderUp(); return; }
       st.msg = '';
-      const it = doUpgrade(nw, it0.id, st.prefer);
-      ctx.save(); ctx.saveNow(); st.prefer = [];
+      const r = doUpgradeX(nw, it0.id, st.prefer, { useStone: stoneOn(st, ck.stoneHave | 0), now: ctx.now ? ctx.now() : Date.now() }), it = r.it;
+      ctx.save(); ctx.saveNow(); st.prefer = [];   // 先存、之後才播動畫：重整不能重擲
       if (ctx.event) ctx.event('up', { p: it.p });
       const fx = ctx.after ? ctx.after() : null;
       renderUp();
       const big = host.querySelector('[data-big]');
-      if (big && !ctx.fast) big.classList.add(it.p >= GEAR_MAX_P ? 'gold' : 'flash');
-      ctx.toast(it.p >= GEAR_MAX_P ? `${itemName(it)}！花邊變成金色，閃閃發亮！` : `強化成功！${itemName(it)}：${itemText(it)}`, 2800);
+      const er = enhResult(r);
+      if (big && !ctx.fast) big.classList.add(er.cls);
+      ctx.toast(r.out === 'ok' ? (it.p === 5 ? `${itemName(it)}！花邊變成金色，閃閃發亮！` : `${er.text} ${itemText(it)}`) : er.text, 2800);
       if (fx && fx.note) setTimeout(() => ctx.toast(fx.note, 3600), 2900);
     } finally { st.busy = false; }
   }
@@ -284,6 +285,7 @@ export function openForge(ctx, opts = {}) {
     const w = e.target.closest('[data-wear]'); if (w) { onWear(w.dataset.wear); return; }
     if (e.target.closest('[data-keep]')) { st.result = null; renderMake(); return; }
     const ui = e.target.closest('[data-up-item]'); if (ui) { st.upId = ui.dataset.upItem; st.prefer = []; st.msg = ''; renderUp(); return; }
+    if (e.target.closest('[data-stone-toggle]')) { st.useStone = st.useStone === false; renderUp(); return; }
     if (e.target.closest('[data-do-up]')) { onUp(); }
   });
   const onKey = e => { if (e.key === 'Escape' && document.getElementById('nw-forge') === sheet) { if (document.getElementById('nw-tour') || document.getElementById('nw-intro') || document.getElementById('nw-gift')) return; close(); } };
@@ -377,7 +379,7 @@ export function gearTab(ctx, sort, sel) {
   /* 選中的格子要在算 cells 之前就決定（下面 detail 也用同一個 s） */
   const s = items.find(g => g.id === sel) || items.find(g => worn.has(g.id) && (gearDef(g.k) || {}).slot === 'weapon') || items[0];
   const cells = items.map(g => { const d = gearDef(g.k), dark = !!(d.wk && GIFT_WEAPONS[d.wk]);
-    return `<button class="fg-cell gl-${g.c} ${worn.has(g.id) ? 'on' : ''} ${s && s.id === g.id ? 'sel' : ''} ${dark ? 'dark' : ''}" data-equip="${g.id}" data-gear-k="${g.k}" title="${esc(itemName(g))}：${esc(itemText(g))}（點一下穿上）" style="border-color:${COLOR_HEX[g.c]}">${sprite(g.k, 3)}${dark ? darkDots() : ''}<i class="fg-dot" style="background:${COLOR_HEX[g.c]}"></i><i class="fg-lv">${lvTag(g)}</i>${g.p ? `<i class="fg-up">+${g.p}</i>` : ''}${worn.has(g.id) ? '<span class="fg-wear">穿</span>' : ''}</button>`; }).join('');
+    return `<button class="fg-cell gl-${g.c} ${worn.has(g.id) ? 'on' : ''} ${s && s.id === g.id ? 'sel' : ''} ${dark ? 'dark' : ''}" data-equip="${g.id}" data-gear-k="${g.k}" title="${esc(itemName(g))}：${esc(itemText(g))}（點一下穿上）" style="border-color:${COLOR_HEX[g.c]}">${sprite(g.k, 3)}${dark ? darkDots() : ''}<i class="fg-dot" style="background:${COLOR_HEX[g.c]}"></i><i class="fg-lv">${lvTag(g)}</i>${g.p ? `<i class="fg-up">${plusHtml(g.p)}</i>` : ''}${worn.has(g.id) ? '<span class="fg-wear">穿</span>' : ''}</button>`; }).join('');
   const empties = Array.from({ length: Math.max(0, GEAR_MAX - items.length) }, () => '<div class="fg-empty" aria-hidden="true"></div>').join('');
   const grid = `<div class="fg-wrap"><div class="fg-grid" data-gear-cells>${cells}${empties}</div></div>`;
   /* 2b 還沒開放：只有武器，不顯示排序、戰力、說明（維持原本的樣子） */

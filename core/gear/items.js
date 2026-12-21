@@ -1,5 +1,5 @@
 import { GEAR_COLORS, GEAR_DEFS, GEAR_TB, POWER_BASE, defColors } from '../../data/gear.js';
-import { GIFT_WEAPONS } from '../../data/weapons.js';
+import { PER_HI } from '../../data/enhance.js'; import { GIFT_WEAPONS } from '../../data/weapons.js';
 import { LOOT_GEAR } from '../../data/gear-loot.js'; import { lootOn, weaponAtk, armorValue } from './formula.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -19,7 +19,7 @@ export { defColors };
  * @returns {number}
  */
 export const colorRank = c => GEAR_COLORS.indexOf(c);
-const r2 = x => Math.round(x * 100) / 100;
+const r3 = x => Math.round(x * 1000) / 1000;   // 三位：+6 起盔甲每級 0.5%、護腳 0.015 秒，兩位會吃掉
 /* 一件的數字：武器＝攻擊力、頭盔＝生命、盔甲＝受傷少（比例）、護手＝舉盾多幾秒、護腳＝紅線早幾秒 */
 /**
  * @param {string} slot
@@ -31,14 +31,14 @@ const r2 = x => Math.round(x * 100) / 100;
 export function slotValue(slot, c, p, fixed) {
   const t = GEAR_TB[slot], i = Math.max(0, colorRank(c));
   const base = (fixed != null) ? fixed : t.base[i];
-  return r2(base + t.per * p);
+  return r3(base + t.per * Math.min(p, 5) + (PER_HI[slot] || 0) * Math.max(0, p - 5));   // +6 起每級減半（SPEC-ENHANCE-10 §A.1）
 }
 /**
  * @param {string} c
  * @param {number} p
  * @returns {number}
  */
-export const gearPowerOf = (c, p) => (POWER_BASE[c] || 10) + 2 * p;
+export const gearPowerOf = (c, p) => (POWER_BASE[c] || 10) + 2 * Math.min(p, 5) + Math.max(0, p - 5);
 /* 只掉落的裝備（LOOT_GEAR）也是一件裝備，但不在 GEAR_DEFS：打造、圖紙、圖鑑來源都走 GEAR_DEFS，不會看到它們。
    老師送的武器（GIFT_WEAPONS，例：測試者之刃）也是一件裝備：綠色，攻擊力＝100 × dmgMul（測試者之刃 112），可以強化 */
 /**

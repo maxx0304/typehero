@@ -24,6 +24,9 @@ export const SIDE_QUEST_ROWS = [
   { id: 'se2', kind: 'econ', stage: '3s', t: '在商店買 1 個綠色材料', hint: '綠色材料比較貴，一天只能買 1 個', need: 1, rewardText: '稱號詞條「精打細算」', reward: { word: 'thrift' } },
   { id: 'se3', kind: 'econ', stage: '2b', t: '做出 3 個不同部位的裝備', hint: '頭盔、盔甲、護手、護腳、武器，是不同的部位', need: 3, rewardText: '字元 ×50', reward: { coins: 50 } },
   { id: 'se4', kind: 'econ', stage: '2b', t: '把一件裝備強化到 +3', hint: '鐵匠鋪的「強化」分頁', need: 3, rewardText: '字元 ×50', reward: { coins: 50 } },
+  { id: 'se5', kind: 'econ', stage: '3s', enh: 1, t: '把一件裝備強化到 +6', hint: '+6 以上有時候會沒成功，沒成功也不會變差', need: 6, rewardText: '保護石 ×1', reward: { items: { protectStone: 1 } } },
+  { id: 'se6', kind: 'econ', stage: '3s', enh: 1, t: '把一件裝備強化到 +8', hint: '+8 以上沒成功可能會掉一級，保護石可以擋住', need: 8, rewardText: '保護石 ×2、稱號詞條「不屈」', reward: { items: { protectStone: 2 }, word: 'unyielding' } },
+  { id: 'se7', kind: 'econ', stage: '3s', enh: 1, t: '把一件裝備強化到 +10', hint: '最高的一級，要很多次嘗試', need: 10, rewardText: '保護石 ×1、稱號詞條「傳說鐵匠」', reward: { items: { protectStone: 1 }, word: 'legend_smith' } },
   { id: 'sv1', kind: 'explore', stage: '2b', t: '走進村裡每一棟開張的房子', hint: '門口的名牌亮起來，就可以進去', need: 1, rewardText: '字元 ×30', reward: { coins: 30 } },
   { id: 'sv2', kind: 'explore', stage: '2b', t: '用小地圖傳送一次', hint: '村莊右下角有小地圖，點一棟房子', need: 1, rewardText: '獵人經驗 +20', reward: { hrExp: 20 } },
   { id: 'sv3', kind: 'explore', stage: '2b', t: '打開圖鑑，看看哪隻魔物怕什麼', hint: '背包裡的圖鑑，點一隻魔物', need: 1, rewardText: '獵人經驗 +20', reward: { hrExp: 20 } }

@@ -6,7 +6,7 @@ import { STARTERS, GIFT_WEAPONS, EXTRA_WEAPONS } from './weapons.js';
 import { GEAR_DEFS, GEAR_COLORS, CLOTH_BPS } from './gear.js';
 import { MONSTERS } from './monsters.js';
 import { MAT_INFO } from './mats.js';
-import { ITEM_DEFS, SHOP } from './shop.js'; import { UST_SHOP } from './ust.js';
+import { ITEM_DEFS, SHOP } from './shop.js'; import { ENH } from './enhance.js'; import { UST_SHOP } from './ust.js';
 import { MAIN_QUEST_ROWS } from './quests.js';
 import { SIDE_QUEST_ROWS } from './side.js';
 import { WORD_ROWS } from './words.js';
@@ -84,6 +84,7 @@ export function buildItemIndex(T = DEFAULT_TABLES) {
   }
   /* 道具 */
   for (const [k, d] of Object.entries(T.ITEM_DEFS)) {
+    if (k === ENH.stone && !ENH.on) continue;   // 強化 +10 還沒開放：維基不先露出保護石
     /** @type {any[]} */ const sources = questsGiving(r => !!(r.items && r.items[k]));
     if (T.SHOP[k]) sources.push({ type: 'shop', price: T.SHOP[k].price, perDay: T.SHOP[k].day });
     sources.push({ type: 'mail' });
@@ -91,6 +92,7 @@ export function buildItemIndex(T = DEFAULT_TABLES) {
   }
   /* 稱號詞條：條件達成就得（achievement），或任務獎勵 */
   for (const w of T.WORDS) {
+    if (!ENH.on && (w.id === 'unyielding' || w.id === 'legend_smith')) continue;
     add({ uid: uidOf('title', w.id), kind: 'title', key: w.id, name: w.w, sources: [{ type: 'achievement', how: w.how }, ...questsGiving(r => r.word === w.id)], art: `title:${w.id}`, stage: w.wip != null ? String(w.wip) : '1' });
   }
   return items;

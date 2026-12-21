@@ -1,4 +1,4 @@
-import { GEAR_MAX_P, GEAR_SLOTS } from '../../data/gear.js'; import { lootOn } from '../gear/formula.js';
+import { GEAR_SLOTS } from '../../data/gear.js'; import { lootOn } from '../gear/formula.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { MAIN_QUEST_ROWS, TESTER_MISSION_ROWS } from '../../data/quests.js';
 import { REGIONS } from '../../data/regions.js';
@@ -109,8 +109,8 @@ const MAIN_FN = {
   '2-8': { test: nw => (nw.zone.forest || 0) >= 5 },
   '3-1': {
     hold: nw => !buildingOpen(nw, bldOf('forge')),
-    test: nw => (nw.gear || []).some(g => g.p >= GEAR_MAX_P),
-    prog: nw => `最高 +${Math.min(GEAR_MAX_P, Math.max(0, ...(nw.gear || []).map(g => g.p | 0)))}／+${GEAR_MAX_P}`
+    test: nw => (nw.gear || []).some(g => g.p >= 5),   // 主線維持「強化到 +5」（SPEC-ENHANCE-10 §B.4），不是 GEAR_MAX_P
+    prog: nw => `最高 +${Math.min(5, Math.max(0, ...(nw.gear || []).map(g => g.p | 0)))}／+5`
   },
   '3-2': { test: nw => (nw.fastMk || {})['wolf:5'] > 0 },
   '3-3': { test: nw => greenSlots(nw) >= 3, prog: nw => `${Math.min(3, greenSlots(nw))}／3 格` },

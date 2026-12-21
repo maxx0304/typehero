@@ -3,7 +3,7 @@
 import { MONSTERS } from '../../data/monsters.js';
 import { REGIONS } from '../../data/regions.js';
 import { BP_DUP_COINS } from '../../data/rewards.js'; import { giveQuestGear } from './quest-gear.js'; import { lootOn } from '../gear/formula.js';
-import { eliteOn, sideOn, stageOpen } from '../util/flags.js';
+import { ENH } from '../../data/enhance.js'; import { eliteOn, sideOn, stageOpen } from '../util/flags.js';
 import { hash32 } from '../util/hash.js';
 import { twWeek } from '../util/time.js';
 import { isMatId } from '../gear/materials.js';
@@ -114,7 +114,7 @@ export const weeklyList = nw => {
  * @param {any} q
  * @returns {boolean}
  */
-export const sideVisible = q => stageOpen(q.stage) && !(q.id === 'sc3' && lootOn());   // sc3「學會 3 張圖紙」：旗標 __NW_LOOT__ 開了圖紙不再掉，先隱藏
+export const sideVisible = q => stageOpen(q.stage) && !(q.enh && !ENH.on) && !(q.id === 'sc3' && lootOn());   // sc3「學會 3 張圖紙」：旗標 __NW_LOOT__ 開了圖紙不再掉，先隱藏
 /**
  * @param {NwSave} nw
  * @param {any} q
@@ -177,7 +177,7 @@ export function sideEvent(nw, type, e, nowMs) {
     if (s.done[q.id] || !sideVisible(q) || !q.test) continue;
     if (q.test(nw)) { s.done[q.id] = 1; finish(q, q.reward, q.t, q.rewardText); }
   }
-  const wn = weeklyList(nw).length; if (wn && popc(s.wd) >= wn && !s.wb) { s.wb = 1; finish(null, { pickGreen: 1 }, `本週的 ${wn} 張任務都完成了`, '綠色材料 ×1'); }   // 看「列出來的都做完」不寫死 3：v3.18.2 刪掉 w7，抽到 w7 的那週只剩 2 張
+  const wn = weeklyList(nw).length; if (wn && popc(s.wd) >= wn && !s.wb) { s.wb = 1; finish(null, ENH.on ? { pickGreen: 1, items: { [ENH.stone]: 1 } } : { pickGreen: 1 }, `本週的 ${wn} 張任務都完成了`, '綠色材料 ×1'); }   // 看「列出來的都做完」不寫死 3：v3.18.2 刪掉 w7，抽到 w7 的那週只剩 2 張
   return got;
 }
 /**

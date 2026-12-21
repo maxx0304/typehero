@@ -35,7 +35,7 @@ export function shadeHex(c, f) {
   const v = hx(c).map(n => f < 0 ? n * (1 + f) : n + (255 - n) * f);
   return '#' + v.map(n => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')).join('');
 }
-const trimOf = (it, main) => it.p >= 5 ? '#e8b64c' : it.p >= 3 ? (COLOR_HEX[it.c] || '#e8b64c') : shadeHex(main, -.35);
+const trimOf = (it, main) => it.p >= 10 ? '#ffd98a' : it.p >= 5 ? '#e8b64c' : it.p >= 3 ? (COLOR_HEX[it.c] || '#e8b64c') : shadeHex(main, -.35);
 /**
  * @param {NwSave} nw
  * @returns {any}

@@ -9,7 +9,7 @@
    teacher/nw.js 是各分頁共用的入口、目前有別人在改；新加的幾個名稱先直接從 nw-data.js 拿（見下面第二個 import）。 */
 import { GIFT_KINDS } from '../data/rewards.js';
 import { GIFT_WEAPONS, ITEM_DEFS, WORDS, WORD_GROUPS, MONSTERS, REGIONS, weaponInfo, ownedWeapons } from './nw.js';
-import { MAIN_QUESTS, SIDE_QUESTS, CHAPTERS, SIDE_KINDS, MAT_INFO, isBpId, TUT_LESSONS, COLOR_NAME, GEAR_DEFS, GEAR_SLOTS, GEAR_MAX_P, gearDef, defColors, giftGearOk, GEAR_COLORS, gearShowLv, itemName, lvBuildings, stageOpen } from '../nw-data.js'; import * as TNW from './nw.js'; import { LV_BY_COLOR, GIFT_LV_MAX, LOOT_GEAR } from '../data/gear-loot.js';
+import { upMax } from '../data/enhance.js'; import { MAIN_QUESTS, SIDE_QUESTS, CHAPTERS, SIDE_KINDS, MAT_INFO, isBpId, TUT_LESSONS, COLOR_NAME, GEAR_DEFS, GEAR_SLOTS, gearDef, defColors, giftGearOk, GEAR_COLORS, gearShowLv, itemName, lvBuildings, stageOpen } from '../nw-data.js'; import * as TNW from './nw.js'; import { LV_BY_COLOR, GIFT_LV_MAX, LOOT_GEAR } from '../data/gear-loot.js';
 
 /* 材料與圖紙的名稱（顯示用，含圖紙）；每次現查 MAT_INFO，資料表之後加東西不用重開 */
 const matName = id => (MAT_INFO[id] || [id])[0];
@@ -93,10 +93,10 @@ export function newItem(type) {
 /* 裝備列的顏色、Lv、強化三個下拉。老師 2026-12-17：全部裝備、顏色、Lv 都能送 */ export function fixGear(it) {
   if (!it || it.type !== 'gear') return;
   if (!GEAR_COLORS.includes(it.c)) it.c = defColors(gearDef(it.key))[0] || 'gray';
-  if (!Number.isInteger(it.p) || it.p < 0 || it.p > GEAR_MAX_P) it.p = 0;
+  if (!Number.isInteger(it.p) || it.p < 0 || it.p > upMax()) it.p = 0;
   if (!Number.isInteger(it.lv) || it.lv < 1 || it.lv > GIFT_LV_MAX) it.lv = LV_BY_COLOR[it.c] || 1;
 }
-export const gearFieldsHtml = (it, i, ac, ap, esc, al) => `<select class="inp" ${ac}="${i}" aria-label="顏色">${GEAR_COLORS.map(c => `<option value="${c}" ${c === it.c ? 'selected' : ''}>${esc(COLOR_NAME[c])}色</option>`).join('')}</select><select class="inp" ${al}="${i}" aria-label="等級">${Array.from({ length: GIFT_LV_MAX }, (_, k) => k + 1).map(l => `<option value="${l}" ${l === it.lv ? 'selected' : ''}>Lv${gearShowLv({ lv: l })}</option>`).join('')}</select><select class="inp" ${ap}="${i}" aria-label="強化">${Array.from({ length: GEAR_MAX_P + 1 }, (_, p) => `<option value="${p}" ${p === it.p ? 'selected' : ''}>+${p}</option>`).join('')}</select>`;
+export const gearFieldsHtml = (it, i, ac, ap, esc, al) => `<select class="inp" ${ac}="${i}" aria-label="顏色">${GEAR_COLORS.map(c => `<option value="${c}" ${c === it.c ? 'selected' : ''}>${esc(COLOR_NAME[c])}色</option>`).join('')}</select><select class="inp" ${al}="${i}" aria-label="等級">${Array.from({ length: GIFT_LV_MAX }, (_, k) => k + 1).map(l => `<option value="${l}" ${l === it.lv ? 'selected' : ''}>Lv${gearShowLv({ lv: l })}</option>`).join('')}</select><select class="inp" ${ap}="${i}" aria-label="強化">${Array.from({ length: upMax() + 1 }, (_, p) => `<option value="${p}" ${p === it.p ? 'selected' : ''}>+${p}</option>`).join('')}</select>`;
 
 /* 跟學生信箱的 itemLabel() 同樣的字（quest／elite 漏過，預覽會顯示「新東西」，test: teacher-gift-label） */
 export const itemLabel = it => !it ? '' : ({

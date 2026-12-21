@@ -49,7 +49,7 @@ const CASES = [
   ['10-舊：nick 詞庫暱稱與 posV 1', { nick: '勇敢的小鳥', nickAt: 5, nameSet: 0, pos: [3, 4], posV: 1, starter: 'dagger' }],
   ['11-豐富存檔（gearV 1）', RICH],
   ['12-gearV 1 但沒有 gear', R({ gear: undefined, eq: undefined })],
-  ['13-gear 內有壞項目與超出範圍', R({ gear: [...GEAR, null, { id: 5 }, { id: 'x', k: 'nope', c: 'gray', p: 0 }, { id: 'y', k: 'cloth_hat', c: 'red', p: 0 }, { id: 'z', k: 'cloth_hat', c: 'gray', p: 9 }] })],
+  ['13-gear 內有壞項目與超出範圍', R({ gear: [...GEAR, null, { id: 5 }, { id: 'x', k: 'nope', c: 'gray', p: 0 }, { id: 'y', k: 'cloth_hat', c: 'red', p: 0 }, { id: 'z', k: 'cloth_hat', c: 'gray', p: 11 }] })],
   ['14-eq 指到錯的格', R({ eq: { weapon: 'g2', helm: 'g1', armor: 'zz', gloves: null, boots: null } })],
   ['15-委託板：兩張單、有今日刷新', R({ board: board() })],
   ['16-委託板：舊字串 out 與沒有 swapN', R({ board: (() => { const b = board({ out: 'grass:frog:2', swap: 20000 }); delete b.swapN; return b; })() })],
