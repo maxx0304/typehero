@@ -17,16 +17,16 @@ export const AFFIX_MAX = 3;
 
 /* q＝[最低色, 最高色]（這件會出現的品質區間）；set＝套裝；mk＝掉牠的魔物；theme＝外觀屬性（不叫 elem：gearMul 步驟 D 之前還會乘 elem） */
 const g = (name, slot, set, mk, q, color, helm) => ({ name, slot, set, mk, q, look: Object.assign({ color }, helm ? { helm } : {}) });
-const GREEN = ['gray', 'blue'], PURP = ['gray', 'purple'], FGP = ['green', 'purple'], FGO = ['green', 'orange'];
+const GRASS = ['gray', 'orange'], FGP = ['green', 'purple'], FGO = ['green', 'orange'];
 export const LOOT_DEFS = {
-  /* 草原三套：頭盔、護手 灰～藍；盔甲、護腳 灰～紫 */
-  coo_g_vest: g('咕咕羽衣', 'armor', 'coo_g', 'coo', PURP, '#6aa84f'),
-  coo_g_boots: g('咕咕爪靴', 'boots', 'coo_g', 'coo', PURP, '#6aa84f'),
-  shroom_g_vest: g('菇菇背心', 'armor', 'shroom_g', 'shroom', PURP, '#c0392b'),
-  shroom_g_gloves: g('菇菇護腕', 'gloves', 'shroom_g', 'shroom', GREEN, '#c0392b'),
-  shroom_g_boots: g('菇菇鞋', 'boots', 'shroom_g', 'shroom', PURP, '#c0392b'),
-  frog_g_hat: g('泡泡帽', 'helm', 'frog_g', 'frog', GREEN, '#3e9a96', 'cloth'),
-  frog_g_gloves: g('泡泡蹼手套', 'gloves', 'frog_g', 'frog', GREEN, '#3e9a96'),
+  /* 草原三套：頭盔、護手、盔甲、護腳 全部灰～橙（老師 2026-12-21：頭盔、護手開放到紫，再追加全部到橙；橙的機率仍由 COLOR_ODDS 決定） */
+  coo_g_vest: g('咕咕羽衣', 'armor', 'coo_g', 'coo', GRASS, '#6aa84f'),
+  coo_g_boots: g('咕咕爪靴', 'boots', 'coo_g', 'coo', GRASS, '#6aa84f'),
+  shroom_g_vest: g('菇菇背心', 'armor', 'shroom_g', 'shroom', GRASS, '#c0392b'),
+  shroom_g_gloves: g('菇菇護腕', 'gloves', 'shroom_g', 'shroom', GRASS, '#c0392b'),
+  shroom_g_boots: g('菇菇鞋', 'boots', 'shroom_g', 'shroom', GRASS, '#c0392b'),
+  frog_g_hat: g('泡泡帽', 'helm', 'frog_g', 'frog', GRASS, '#3e9a96', 'cloth'),
+  frog_g_gloves: g('泡泡蹼手套', 'gloves', 'frog_g', 'frog', GRASS, '#3e9a96'),
   /* 森林三套：頭盔、護手 綠～紫；盔甲、護腳 綠～橙 */
   coo_f_hat: g('疾風盔', 'helm', 'coo_f', 'coo', FGP, '#3e7a4a', 'coo'),
   coo_f_vest: g('疾風甲', 'armor', 'coo_f', 'coo', FGO, '#3e7a4a'),
@@ -77,8 +77,8 @@ export const LOOT_WEAPONS = {
 /* 已上線 7 件的掉落資料（鍵不能改）：[魔物, 套裝, 部位, 最低色, 最高色]。
    放 data 層讓物品索引（data/items.js）與 core/gear/loot-table.js 共用同一份，不各抄一份。 */
 export const LIVE_LOOT = {
-  coo_hat: ['coo', 'coo_g', 'helm', 'gray', 'blue'], coo_gloves: ['coo', 'coo_g', 'gloves', 'gray', 'blue'],
-  shroom_cap: ['shroom', 'shroom_g', 'helm', 'gray', 'blue'], frog_vest: ['frog', 'frog_g', 'armor', 'gray', 'purple'],
-  frog_boots: ['frog', 'frog_g', 'boots', 'gray', 'purple'], wolf_mail: ['wolf', 'wolf_f', 'armor', 'green', 'orange'],
+  coo_hat: ['coo', 'coo_g', 'helm', 'gray', 'orange'], coo_gloves: ['coo', 'coo_g', 'gloves', 'gray', 'orange'],
+  shroom_cap: ['shroom', 'shroom_g', 'helm', 'gray', 'orange'], frog_vest: ['frog', 'frog_g', 'armor', 'gray', 'orange'],
+  frog_boots: ['frog', 'frog_g', 'boots', 'gray', 'orange'], wolf_mail: ['wolf', 'wolf_f', 'armor', 'green', 'orange'],
   flame_dagger: ['wolf', null, 'weapon', 'blue', 'orange']
 };

@@ -5,7 +5,11 @@ import { difficultyOn } from '../../core/util/flags.js';
 import { rollBlueprints } from '../../core/gear/forge.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { lootAfterWin, DROP_BASE, DROP_PITY } from '../../core/gear/loot.js';
-test('困難模式旗標關著（待老師確認才開）', () => { assert.equal(DIFFICULTY_ON, false); assert.equal(difficultyOn(), false); });
+test('困難模式旗標預設開（老師 2026-12-21 同意）；覆寫 false 可強制關', () => {
+  assert.equal(DIFFICULTY_ON, true); assert.equal(difficultyOn(), true);
+  globalThis.window = { __NW_DIFFICULTY__: false }; globalThis.location = { hostname: 'localhost' };
+  try { assert.equal(difficultyOn(), false); } finally { delete globalThis.window; delete globalThis.location; }
+});
 test('一般模式倍率全 1，未知難度退回一般', () => {
   const n = DIFFICULTIES.normal;
   assert.deepEqual([n.hpMul, n.dmgMul, n.rewardMul, n.expMul, n.matMul, n.bpMul], [1, 1, 1, 1, 1, 1]);
@@ -43,4 +47,16 @@ test('困難圖紙：機率倍率生效、保底場數減半', () => {
   // 保底 BP_PITY=5：乾旱 3 場一般不保底、困難（ceil(5/2)=3）保底
   assert.equal(rollBlueprints({ bp: [], bpDry: { [mk]: 3 } }, mk, seq([0.99]), 1).length, 0);
   assert.equal(rollBlueprints({ bp: [], bpDry: { [mk]: 3 } }, mk, seq([0.99, 0]), 2).length, 1);
+});
+test('困難：保護石掉落率比一般高（同一組 ×1.4，大樣本固定種子）', async () => {
+  globalThis.window = { __NW_ENH__: true }; globalThis.location = { hostname: 'localhost' };
+  try {
+    const { rollStone } = await import('../../core/gear/enhance.js');
+    assert.equal(DIFFICULTIES.hard.stoneMul, 1.4);
+    let s = 12345; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const run = (mul, elite) => { let n = 0; for (let i = 0; i < 200000; i++) if (rollStone({ items: {} }, { win: true, star: 5, elite }, rnd, mul)) n++; return n / 200000; };
+    const a = run(1, false), b = run(1.4, false), c = run(1, true), d = run(1.4, true);
+    assert.ok(Math.abs(a - 0.02) < 0.002 && Math.abs(b - 0.028) < 0.002, `一般 ${a}、困難 ${b}`);
+    assert.ok(Math.abs(c - 0.2) < 0.005 && Math.abs(d - 0.28) < 0.005, `菁英一般 ${c}、困難 ${d}`);
+  } finally { delete globalThis.window; delete globalThis.location; }
 });
