@@ -73,7 +73,6 @@ body.on-login #app-header h1,body.on-login #app-header .ico-slot{display:none}
    改成字級 0（文字還在 DOM，測試讀得到），只有警告的 <span> 恢復字級 */
 body.on-login #hdr-sub{font-size:0}
 body.on-login #hdr-sub span{font-size:14px;text-shadow:1px 1px 0 #000}
-body.on-login #btn-teacher{background:rgba(10,7,20,.7);border:2px solid #3a3070;border-radius:0;color:#cfc8ff}
 @media (max-width:819px){
   body.on-login #btn-verlog{top:14px !important;left:12px !important;right:auto !important;bottom:auto !important}   /* 按鈕本身有 inline style，要 !important 才蓋得過 */   /* 手機右下角會壓到登入卡，搬到左上（那裡的 hdr-sub 已隱藏） */
   #screen-login:not(.hidden){justify-content:center;align-items:flex-start;padding:var(--ct,330px) 12px 24px}

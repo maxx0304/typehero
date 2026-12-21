@@ -36,7 +36,8 @@ async function open(browser, o = {}) {
   p.errs = errs; p.ctx = ctx;
   return p;
 }
-const gate = async p => { await p.click('#btn-teacher'); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(500); };
+const viaHash = p => p.evaluate(() => { location.hash = ''; location.hash = '#teacher'; });
+const gate = async p => { await viaHash(p); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(500); };
 const login = async (p, email, pw, remember) => {
   await p.fill('#al-email', email); await p.fill('#al-pw', pw);
   if (remember) await p.check('#al-remember');
@@ -48,7 +49,7 @@ const lastW = (p, path) => p.evaluate(path => window.__WRITES.filter(w => w.path
   const b = await chromium.launch();
   {
     const p = await open(b);
-    await p.click('#btn-teacher'); await p.fill('#auth-pw', 'wrong'); await p.click('#auth-ok'); await p.waitForTimeout(300);
+    await viaHash(p); await p.fill('#auth-pw', 'wrong'); await p.click('#auth-ok'); await p.waitForTimeout(300);
     ok(await p.isHidden('#admin-login-modal') && await p.isHidden('#teacher-modal'), '「teacher」那道門還在：密碼錯誤不會跳登入，也進不去');
     await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(500);
     ok(await p.isVisible('#admin-login-modal') && await p.isHidden('#teacher-modal'), '過了門：沒登入老師帳號，先跳 email／密碼登入小視窗');
@@ -83,10 +84,10 @@ const lastW = (p, path) => p.evaluate(path => window.__WRITES.filter(w => w.path
     ok(e && e.max === 3 && !('used' in e) && (await lastW(p, 'mg_config/gift_codes')).by === 'admin', '新增序號：admin 身分，不再寫 used 欄位');
     ok((await p.textContent('#tg-list')).includes('已領 0 / 3'), '序號列表：用掉 0 次');
     await p.evaluate(h => { window.__FS['mg_gift_used/' + h + '_五年級3班_1號'] = { h, id: '五年級3班_1號', t: 1 }; window.__FS['mg_gift_used/' + h + '_五年級3班_2號'] = { h, id: '五年級3班_2號', t: 2 }; }, h);
-    await p.click('#tc-close'); await p.click('#btn-teacher'); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(600);
+    await p.click('#tc-close'); await viaHash(p); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(600);
     ok((await p.textContent('#tg-list')).includes('已領 2 / 3'), '序號列表的「用掉幾次」改用 count 數 mg_gift_used（兩份 → 已領 2）');
     await p.evaluate(h => { const c = window.__FS['mg_config/gift_codes']; c.codes[h].used = 1; }, h);
-    await p.click('#tc-close'); await p.click('#btn-teacher'); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(600);
+    await p.click('#tc-close'); await viaHash(p); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(600);
     ok((await p.textContent('#tg-list')).includes('已領 3 / 3'), '舊版留下的 used 也加進去（1 + 2 → 已領 3）');
     await p.click(`[data-del="${h}"]`); await p.waitForTimeout(400);
     ok(!(await p.evaluate(h => (window.__FS['mg_config/gift_codes'].codes || {})[h], h)) && (await lastW(p, 'mg_config/gift_codes')).by === 'admin', '刪除序號：admin 身分');

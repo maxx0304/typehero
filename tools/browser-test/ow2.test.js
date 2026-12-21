@@ -37,7 +37,8 @@ async function open(b, o = {}) {
   await p.waitForFunction(() => window.__NWG, null, { timeout: 15000 }); await p.waitForTimeout(500);
   return p;
 }
-const gate = async (p, btn = '#btn-teacher') => { await p.click(btn); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(500); };
+const viaHash = p => p.evaluate(() => { location.hash = ''; location.hash = '#teacher'; });
+const gate = async (p, btn = null) => { if (btn) await p.click(btn); else await viaHash(p); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(500); };
 const adminLogin = async (p, remember) => {
   await p.fill('#al-email', 'teacher@example.test'); await p.fill('#al-pw', 'pw-ok');
   if (remember) await p.check('#al-remember');
@@ -62,7 +63,7 @@ const qText = p => p.$$eval('#q-text .zy-han', els => els.map(e => e.textContent
   /* ── 老師門＋登入＋四個分頁 ── */
   {
     const p = await open(b);
-    await p.click('#btn-teacher'); await p.fill('#auth-pw', 'wrong'); await p.click('#auth-ok'); await p.waitForTimeout(300);
+    await viaHash(p); await p.fill('#auth-pw', 'wrong'); await p.click('#auth-ok'); await p.waitForTimeout(300);
     ok(await p.isHidden('#teacher-modal') && await p.isHidden('#admin-login-modal'), '老師門：密碼錯，進不去');
     await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(500);
     ok(await p.isVisible('#admin-login-modal'), '密碼對：跳老師 email 登入視窗');

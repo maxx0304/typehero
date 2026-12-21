@@ -125,9 +125,9 @@ export function wireEvents() {
 
   /* 教師 */
   const openAuth = () => { show('auth-modal', true); $('auth-pw').focus(); };
-  $('btn-teacher').addEventListener('click', openAuth);
   $('btn-teacher-game').addEventListener('click', openAuth);
   $('btn-teacher-lobby').addEventListener('click', openAuth);
+  const hashAuth = () => { if (location.hash === '#teacher') openAuth(); }; hashAuth(); window.addEventListener('hashchange', hashAuth);   // 登入頁沒教師按鈕：網址加 #teacher 開驗證視窗
   $('btn-relogin').addEventListener('click', gotoLogin);
   $('auth-cancel').addEventListener('click', () => show('auth-modal', false));
   $('auth-pw').addEventListener('keydown', e => { if (e.key === 'Enter') tryAuth(); });

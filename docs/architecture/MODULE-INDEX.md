@@ -12,7 +12,7 @@
 
 | 檔 | 行 | 說明（檔頭） | 對外 export | import | 被誰用 | 測試 |
 |---|---|---|---|---|---|---|
-| `index.html` | 1161 | 樣式分兩份：app.css 是預編的 Tailwind（tools/css/build.mjs），game.css 是遊戲自己的。… | — | app/main.js | — | seg0、nw、nw3、nw3b、nw6、ow1…（共 8）；unit:perf |
+| `index.html` | 1159 | 樣式分兩份：app.css 是預編的 Tailwind（tools/css/build.mjs），game.css 是遊戲自己的。… | — | app/main.js | — | seg0、nw、nw3、nw3b、nw6、ow1…（共 8）；unit:perf |
 | `teacher.html` | 200 | 教師管理頁（docs/SPEC-TEACHER-ADMIN.md §2）。入口 teacher/main.js，每個分頁一個檔 teacher/tab-*.js。 不用 Tailwind：管理頁沒有要給學生看，少一個 CDN 依賴，雲端測試環境也不用另外編 CSS。 | — | teacher/main.js | — | — |
 
 ## config
@@ -66,7 +66,7 @@
 | `data/title-fx.js` | 8 | 稱號詞條的特效階級（0＝沒有特效，所以抓蟲新手不在表裡）。 放在 data/ 是因為 art/（畫特效）與 core/progress/title-fx.js（判斷）都要讀，而 art 只准依賴 data。 數字越大越華麗：1～3 是 glitch 由輕到重，4（職業除錯師）是「駭客任務」代碼雨。… | TITLE_FX_MAX、TITLE_FX_RANK | — | core/progress/title-fx.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-title-fx |
 | `data/ust-drop.js` | 17 | 魔物掉強化石（老師 2026-12-21：只有困難打贏才會掉；+6 起的強化要靠這個補材料，所以高段的強化石以困難為主）。數字只放這裡，要調改這裡。 · 只有 data/difficulty.js 的 ustDrop 為 true 的難度（困難）才擲；一般模式 0。輸、逃走不擲。 · 一場最多 1 顆（每場上限）。… | UST_DROP_BASE、UST_DROP_ELITE、UST_DROP_MAX、UST_DROP_ODDS、UST_DROP_PER_STAR、UST_DROP_STAR_BLUE | — | core/gear/ust-drop.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-ust-drop-refund |
 | `data/ust.js` | 11 | 強化石（萬用的強化材料，老師 2026-12-16）：每個顏色一種，存在 nw.mats 裡（ID 固定 ust_顏色）。 拿法：商店買（灰、綠）、分解綠色以上的裝備多掉一顆「低一階」的。用法與上限的規則在 core/gear/ust.js。… | UST_CAP、UST_COLORS、UST_ID、UST_NAME、UST_SHOP | — | core/economy/bug-reward.js、core/gear/ust-drop.js、core/gear/ust.js、data/items.js、data/mats.js…（共 7） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-gear-ust |
-| `data/versions.js` | 614 | 版本紀錄：首頁右下角那顆 v 按鈕點開看到的內容。 跟 CHANGELOG.md 是同一份資料，改一邊也要記得改另一邊。版本號本身在 config/version.js。 | VERSION_LOG | — | app/main.js、oldworld/verlog.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:perf |
+| `data/versions.js` | 617 | 版本紀錄：首頁右下角那顆 v 按鈕點開看到的內容。 跟 CHANGELOG.md 是同一份資料，改一邊也要記得改另一邊。版本號本身在 config/version.js。 | VERSION_LOG | — | app/main.js、oldworld/verlog.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:perf |
 | `data/village.js` | 61 | 村莊 32×22 的格子、建築、裝飾與村民。doorTile、buildingOpen 等函式在 nw-data.js。 | VILLAGE | — | app/reward.js、core/progress/quests.js、core/progress/side-data.js、core/progress/unlocks.js、data/items.js…（共 13） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-progress |
 | `data/weapons.js` | 23 | 武器資料表：初心武器、老師送的武器、打造才有的武器，以及還沒開放的武器預告。weaponInfo／weaponBase 在 nw-data.js。 | EXTRA_WEAPONS、GIFT_WEAPONS、LOCKED_WEAPONS、STARTERS | — | app/reward-gearbox.js、app/reward.js、app/sandbox-helpers.js、app/sandbox-seed.js、core/gear/items.js…（共 18） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-gear-formula、core-gear-loot |
 | `data/words-extra.js` | 29 | 稱號詞條擴充（batch-2 F）：跟 data/words.js 同格式，條件在 core/progress/words-extra.js 以 id 對上。… | WORD_ROWS_EXTRA | — | data/words.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-words-extra |
@@ -304,7 +304,7 @@
 | `screens/intro.js` | 56 | 第一次進各建築與功能的白話導覽視窗（INTROS 文字表＋introOnce）。看過就記在 nw.intro，不再跳。 | installIntro | core/gear/formula.js、data/intro-loot.js、screens/intro-mon.js | app/nw.js | nw1、nw2、nw4、nw5、nw7、nw8…（共 25） |
 | `screens/layout-css.js` | 109 | 寬版村莊、任務條、背包、委託板與全螢幕面板的版面 CSS。放在這裡是因為只蓋版面、不動各畫面自己的檔。 | LAYOUT_CSS、ensureLayoutCss | — | screens/frame.js、screens/quest-panel.js | — |
 | `screens/loading.js` | 67 | 進新世界的載入畫面：整頁蓋一張傳送門動畫，讀完存檔才掀開，不讓學生看到舊世界跟新世界切來切去。 同時間只會有一張；讀失敗時退回舊世界營地（從登入頁直接進來時，後面什麼畫面都沒有）。 | throughPortal | — | app/nw.js | — |
-| `screens/login-css.js` | 88 | 登入畫面的樣式。為什麼放 JS 字串而不是 game.css：跟 app/css.js 一樣，樣式跟著畫面走， 舊的 #screen-login／#login-form 規則已從 game.css 刪掉，這裡是唯一來源；色碼全部取自 UI-ART-SPEC §2 調色盤。 | LOGIN_CSS | — | screens/login.js | — |
+| `screens/login-css.js` | 87 | 登入畫面的樣式。為什麼放 JS 字串而不是 game.css：跟 app/css.js 一樣，樣式跟著畫面走， 舊的 #screen-login／#login-form 規則已從 game.css 刪掉，這裡是唯一來源；色碼全部取自 UI-ART-SPEC §2 調色盤。 | LOGIN_CSS | — | screens/login.js | — |
 | `screens/login.js` | 154 | 登入畫面（新世界優先）：像素場景＋登入卡。登入「邏輯」（查紀錄、固定姓名、進新世界的判斷） 留在 oldworld/auth.js，因為舊世界也要用；這裡只管畫面與事件，所以需要的東西都從 app/main.js 傳進來（L）， 不 import app/ 或 oldworld/（screens 不准往上依賴）。… | installLogin | core/gear/weapons.js、core/save/normalize.js、screens/login-css.js | app/main.js | — |
 | `screens/loot-roll.js` | 98 | 通用「轉輪開獎」動畫（老虎機式）：任何隨機獎勵（裝備箱、材料抽獎、保底、之後的新箱子）都能套。 結果一定由呼叫端先抽好、先存好再傳進來；這裡只負責演出，不碰存檔、不抽獎，所以中途關頁面也不會重複領或遺失。排程在 core/util/loot-roll.js。… | playLootRoll | core/util/loot-roll.js、screens/box-icon.js | screens/box-roll.js | — |
 | `screens/mail.js` | 131 | 信箱：讀 mg_mail、領取（含多分頁防重領）、信箱視窗、背包與村莊的小紅點。 | installMail | screens/box-icon.js、data/gear.js、core/progress/words.js、svc/paths.js、data/gear-manual.js、core/gear/formula.js…（共 7） | app/nw.js | nw1、nw2、nw4、nw5、nw7、nw8…（共 25） |
