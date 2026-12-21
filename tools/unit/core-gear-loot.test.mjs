@@ -16,6 +16,7 @@ import { heroLook } from '../../core/gear/look.js';
 import { GR } from '../../art/icons.js';
 import { W } from '../../art/weapons.js';
 import '../../art/gear-sets.js';
+globalThis.location = { hostname: 'localhost' }; globalThis.window = Object.assign(globalThis.window || {}, { __NW_AFFIX__: false });   // 詞條系統 2026-12-22 起預設開；這份測舊行為，所以強制關（詞條新行為見 core-affix.test.mjs）
 
 const LIVE7 = ['coo_hat', 'coo_gloves', 'shroom_cap', 'frog_vest', 'frog_boots', 'wolf_mail', 'flame_dagger'];
 const noUndef = (v, path = '') => {
@@ -105,7 +106,7 @@ test('存檔：lv／r 補預設、保留、修正；詞條只整理有寫的；�
   assert.deepEqual([by('p').lv, by('p').r, by('p').af], [8, 77, [{ k: 'crit', v: 0.05 }]]);
   assert.deepEqual([by('o').lv, by('o').r, by('y').lv, by('y').r], [10, 100, 12, 50]);
   assert.deepEqual([by('bad').lv, by('bad').r, by('bad').af], [3, 50, []]);
-  assert.deepEqual([by('bad2').lv, by('bad2').r, by('bad2').af], [3, 100, [{ k: 'b', v: 2 }, { k: 'c', v: 1 }, { k: 'd', v: 1 }]]);
+  assert.deepEqual([by('bad2').lv, by('bad2').r, by('bad2').af], [3, 100, [{ k: 'b', v: 2 }, { k: 'c', v: 1 }, { k: 'd', v: 1 }, { k: 'e', v: 1 }]]);   // AFFIX_MAX 3→4（老師 2026-12-22）
   noUndef(mix.gear);
   /* 再整理一次結果不變（舊頁面存回來、新頁面再讀，不會越洗越亂） */
   const again = normalizeNw(JSON.parse(JSON.stringify(mix)));

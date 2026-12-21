@@ -13,7 +13,7 @@ export const OBTAIN_COLORS = ['gray', 'green', 'blue'];
 /** 老師信箱能送的裝備等級上限（裝備存的 lv，1～10＝草原 ★1～森林 ★5） */ export const GIFT_LV_MAX = 10;
 export const LV_BY_COLOR = { gray: 1, green: 3, blue: 6, purple: 8, orange: 10, gold: 12 };
 export const R_MID = 50;
-export const AFFIX_MAX = 3;
+export const AFFIX_MAX = 4;   // 橙色 4 條（老師 2026-12-22）
 
 /* q＝[最低色, 最高色]（這件會出現的品質區間）；set＝套裝；mk＝掉牠的魔物；theme＝外觀屬性（不叫 elem：gearMul 步驟 D 之前還會乘 elem） */
 const g = (name, slot, set, mk, q, color, helm) => ({ name, slot, set, mk, q, look: Object.assign({ color }, helm ? { helm } : {}) });

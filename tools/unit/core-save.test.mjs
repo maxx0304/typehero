@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { goldenSet } from './_golden.mjs';
 import { defaultNw, normalizeNw, normalizeSide, normalizeElite, normalizeShop, normalizeBoard } from '../../core/save/normalize.js';
+globalThis.location = { hostname: 'localhost' }; globalThis.window = Object.assign(globalThis.window || {}, { __NW_AFFIX__: false });   // 詞條系統 2026-12-22 起預設開；這份測舊行為，所以強制關（詞條新行為見 core-affix.test.mjs）
 
 const G = goldenSet('core-save');
 

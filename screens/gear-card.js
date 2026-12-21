@@ -7,7 +7,7 @@ import { gearCardModel, affixText, slotLvText } from '../core/gear/card.js';
 import { gearDef, gearItem } from '../core/gear/items.js';
 import { COLOR_NAME } from '../data/mats.js';
 import { gearIcon, gearStars } from '../art/gear-icons.js'; import { plusHtml } from '../art/plus-tier.js';
-import { spriteOf } from './forge.js';
+import { spriteOf } from './forge.js'; import { affixOn } from '../core/gear/affix-flag.js'; import { affixRowHtml, GC_AFFIX_CSS } from './gear-card-affix.js';
 
 /* 品質色亮、中、暗三階（中＝data/mats.js 的 COLOR_HEX）；bg 是卡片底（深色，不用純白） */
 const Q = {
@@ -43,7 +43,7 @@ ${Object.entries(Q).map(([k, [hi, md, dk, tx, bg]]) => `.gq-${k}{--hi:${hi};--md
 .gc-rsv{border:3px dashed #2a2450;color:#4a4680;font-size:11px;text-align:center;padding:3px;margin-top:8px;font-weight:700}
 .gc-btns{display:flex;gap:8px;margin-top:10px}.gc-btns .px-btn{flex:1}
 .gc-btns .px-btn[disabled]{opacity:.55;cursor:default}
-#nw-gear-card{position:fixed;inset:0;z-index:96;display:grid;place-items:center;padding:12px;background:rgba(9,8,18,.82);overflow-y:auto}`;
+#nw-gear-card{position:fixed;inset:0;z-index:96;display:grid;place-items:center;padding:12px;background:rgba(9,8,18,.82);overflow-y:auto}${GC_AFFIX_CSS}`;
 /** 只注入一次 */
 export function ensureGearCardCss() {
   if (typeof document === 'undefined' || document.getElementById('nw-gear-card-css')) return;
@@ -59,8 +59,9 @@ const powerHtml = (m, esc) => {
   return `<div class="gc-pw ${cls}" data-gc-power="${cls}"><div class="l">身上：${esc((gearDef(pw.worn.k) || { name: '' }).name)} ${slotLvText(pw.worn)}<br>戰力 ${pw.from} → ${pw.to}</div><div class="big">${d > 0 ? '▲ +' + d : d < 0 ? '▼ −' + -d : '＝ 0'}</div></div>`;
 };
 const affixBlk = (b, kind, name, esc) => {
-  const rows = [0, 1].map(i => { const a = b.list[i];
-    return a ? `<div class="gc-ln">${gearIcon('combo', 2)}<div class="t">${esc(affixText(a))}<small>之後開放效果</small></div></div>` : '<div class="gc-ln em">尚未開放</div>'; }).join('');
+  const on = affixOn(), rows = (on ? Array.from({ length: Math.max(b.slots, b.list.length) }, (_, i) => i) : [0, 1]).map(i => { const a = b.list[i];
+    if (a && on) return affixRowHtml(a, esc);
+    return a ? `<div class="gc-ln">${gearIcon('combo', 2)}<div class="t">${esc(affixText(a))}<small>之後開放效果</small></div></div>` : `<div class="gc-ln em">${on ? '空槽' : '尚未開放'}</div>`; }).join('');
   return `<div class="gc-blk" data-gc-${kind}><span class="gc-chip ${kind}">${name} ${b.have}/${b.slots}</span>${rows}</div>`;
 };
 
@@ -85,9 +86,10 @@ export function gearCardHtml(nw, it, esc, opts = {}) {
   <div class="gc-top"><div class="gc-slot"><span class="px-img" data-sprite="${spriteOf(it.k, 4)}"></span></div>
    <div class="gc-req"><div>裝備等級 <b data-gc-lv>Lv ${m.lv}</b></div><div>部位　<b>${m.slotName}</b></div><div>強化　<b>${m.p}/${m.upMax}</b></div></div></div>
   <div class="gc-blk"><div class="gc-vrow"><span class="gc-chip base">基底</span><span class="v">${gearIcon(ICON_OF[m.slot] || 'atk', 2)} ${st.label} <b data-gc-total>${st.total}</b></span></div>
-   <div class="gc-vrow"><span class="bs">基底 <b>${st.base}</b></span><span><span class="gc-chip enh">強化</span> <span class="en">+${st.enh}</span></span></div></div>
+   <div class="gc-vrow"><span class="bs">基底 <b>${st.base}</b></span><span><span class="gc-chip enh">強化</span> <span class="en">+${st.enh}</span></span></div>
+   ${st.def != null ? `<div class="gc-vrow" data-gc-def><span class="bs">防禦</span><span class="v"><b>${st.def}</b></span></div>` : ''}</div>
   ${affixBlk(af.pre, 'pre', '前綴', esc)}${affixBlk(af.suf, 'suf', '後綴', esc)}
-  <div class="gc-rsv">之後開放</div>${btns}</div>`;
+  ${affixOn() ? '' : '<div class="gc-rsv">之後開放</div>'}${btns}</div>`;
 }
 
 /**

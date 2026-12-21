@@ -17,6 +17,7 @@ Date.now = () => NOW;
 console.warn = () => {};   // 「裝備資料不見了」是預期的警告，不要污染輸出
 
 const D = await import('../../nw-data.js');
+globalThis.location = { hostname: 'localhost' }; globalThis.window = Object.assign(globalThis.window || {}, { __NW_AFFIX__: false });   // 詞條系統 2026-12-22 起預設開；這份測舊行為，所以強制關（詞條新行為見 core-affix.test.mjs）
 
 const GEAR = [{ id: 'g1', k: 'w_dagger', c: 'gray', p: 0, s: 1, t: 1 }, { id: 'g2', k: 'cloth_hat', c: 'green', p: 2, t: 2 }];
 const RICH = {

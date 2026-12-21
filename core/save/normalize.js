@@ -1,7 +1,7 @@
 import { FLOWS } from '../../data/balance.js';
 import { normalizeBoard, normalizeBoards } from './boards.js';
 import { MAT_INFO } from '../../data/mats.js';
-import { cleanGear } from '../gear/legacy.js';
+import { cleanGear } from '../gear/legacy.js'; import { backfillAffixes } from '../gear/affix-migrate.js';
 import { lvBuildings } from '../progress/unlocks.js';
 import { cleanStarLit } from '../progress/starchart.js';
 export { normalizeBoard };   // 搬到 boards.js（每區一塊板要加整理函式，這檔行數不能增加）；舊的 import 路徑照用
@@ -97,7 +97,7 @@ export function normalizeNw(d) {
   if (d.rec && typeof d.rec === 'object') Object.keys(d.rec).forEach(k => { if (/^[a-z_]+:[1-5]$/.test(k) && [1, 2, 3].includes(d.rec[k])) o.rec[k] = d.rec[k]; });
   /* 村莊座標：posV 不是 2 的是舊地圖（22×15）的座標，在新地圖上可能站在牆裡，一律丟掉回出生點 */
   fixPos(o, d);
-  cleanGear(o, d);
+  cleanGear(o, d); backfillAffixes(o);   // 旗標 __NW_AFFIX__ 開：舊裝備補詞條（確定性、冪等，只在客戶端載入時）
   /* 每場紀錄（2b-9）：cpmHist＝每個題目等級最近 5 場的打字速度（「進步太跳」用）；runQ＝還沒寫進雲端的紀錄（最多 5 筆） */
   o.cpmHist = (d.cpmHist && typeof d.cpmHist === 'object' && !Array.isArray(d.cpmHist)) ? d.cpmHist : {};
   /* V2 的一天帳（dayStep）：型別不對就丟掉，當作今天第一場 */

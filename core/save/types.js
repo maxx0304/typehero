@@ -109,7 +109,7 @@
  */
 /**
  * 五格加總（gearStats）。
- * @typedef {{ atk: number, elem: string|null, hp: number, cut: number, shield: number, warn: number, pw: number }} GearStats
+ * @typedef {{ atk: number, elem: string|null, hp: number, cut: number, shield: number, warn: number, pw: number, def?: number, barrier?: number }} GearStats
  */
 
 /**

@@ -10,7 +10,7 @@ import {
   hpPlayersMul, regionLv, monMaxHp, monDmg, atkInterval, castTime, nwMaxHp, nwTier, nwLaneW,
   stdSecs, attacksFor, attackMul, spKeyOf, statusOf
 } from '../core/combat/monsters.js';
-import { gearStats, gearMul } from '../core/gear/stats.js';
+import { gearStats, gearMul } from '../core/gear/stats.js'; import { cutOf } from '../core/gear/def2.js';
 import { RANK_MIN_ACC, SUS } from '../data/rank.js';
 import { qBand } from '../core/ranking/sus.js';
 import { strikeDamage } from '../core/combat/damage.js';
@@ -41,7 +41,7 @@ export function startBattle(env, cfg, done) {
   const flow = V2 && FLOWS[cfg.flow] ? cfg.flow : 'normal', FD = FLOWS[flow] || null;
   const wkey = curWeapon(NW) || 'staff', weapon = weaponBase(wkey), wmod = GIFT_WEAPONS[wkey] || null, CE = (wmod && wmod.chantEvery) || BAL.chantEvery;
   /* 裝備（2b）：攻擊力、屬性、生命、減傷、舉盾秒數、紅線預警。測試在 localhost 可以用 window.__NW_GEAR__ 直接指定（gearStats 的格式） */
-  const GS = (location.hostname === 'localhost' && window.__NW_GEAR__) || gearStats(NW);
+  const GS = (location.hostname === 'localhost' && window.__NW_GEAR__) || gearStats(NW); if (GS.def != null) GS.cut = cutOf(GS.def, lv);   // 旗標開：減傷＝防禦÷(防禦＋30×魔物原等級＋100)，上限 18%
   const SFX = starFx(NW, stageOpen('5'));   // 星圖台效果（段 '5' 未開＝全 0，行為不變）
   const mode = 'hanzi';
   const nowS = () => performance.now() / 1000;
@@ -80,7 +80,7 @@ export function startBattle(env, cfg, done) {
   const T0 = nowS();
   const S = {
     over: false, hitsTaken: 0, T0, mon: { hp: Math.round(nwMaxHp(cfg.mk, lv, tier, cfg.players || 1, V2, lvB) * (EL ? EL.hm : 1) * HM.hpMul), max: Math.round(nwMaxHp(cfg.mk, lv, undefined, cfg.players || 1, V2, lvB) * (EL ? EL.hm : 1) * HM.hpMul), angry: false, flashUntil: 0, lungeAt: -9 },
-    me: { hp: BAL.playerHp + GS.hp, max: BAL.playerHp + GS.hp, down: false, downUntil: 0, downs: 0, hitAt: -9, x: 0, atkAt: -9 },
+    me: { bar: GS.barrier || 0, hp: BAL.playerHp + GS.hp, max: BAL.playerHp + GS.hp, down: false, downUntil: 0, downs: 0, hitAt: -9, x: 0, atkAt: -9 },
     st: { burn: 0, poison: [], ice: 0, lastTick: T0 },
     cast: null, nextCast: T0 + 6, lane: 1, hx: LANE_C[1] - 2, shieldUntil: 0, laneFlash: [],
     q: null, units: [], qAt: 0, qCount: 0, lastT: '', composing: false, committed: '',
@@ -324,7 +324,7 @@ export function startBattle(env, cfg, done) {
 
   function hurt(dmg, status, label) {
     if (S.me.down) return;
-    S.hitsTaken++;
+    S.hitsTaken++; if (S.me.bar > 0) { const ab = Math.min(S.me.bar, dmg); S.me.bar -= ab; dmg -= ab; }   // 詞條「護盾」：先擋傷害、不回復
     S.me.hp -= dmg; S.me.hitAt = nowS();
     floatText(`-${dmg}`, 80 + S.me.x, 62, '#ff6a6a', true);
     if (label) floatText(label, 80, 50, '#fff');

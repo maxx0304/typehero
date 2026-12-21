@@ -1,0 +1,7 @@
+/* 新防禦公式與縮小後的防具基底（docs/GEAR-SPEC.md §2.2～2.3）。旗標 AFFIX_ON 開才用；純資料，公式在 core/gear/def2.js。 */
+export const DEF2 = {
+  W: { armor: 3, helm: 1.5, gloves: 1, boots: 1 },   // 部位權重
+  DU: 0.55, K: 30, C: 100, CAP: 0.18,   // 減傷 ＝ min(CAP, 防禦 ÷ (防禦 ＋ K×魔物等級 ＋ C))
+  DQ: { gray: 1, green: 1.25, blue: 1.6, purple: 2.0, orange: 2.6, gold: 2.7 },   // 防禦專用品質倍率
+  HP_W: 1.2, SH0: 0.05, SH_W: 0.02, WA0: 0.03, WA_W: 0.012   // 頭盔生命、護手舉盾、護腳預警
+};

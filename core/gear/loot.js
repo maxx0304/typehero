@@ -3,7 +3,7 @@
    魔物血量、GEAR_CAP、掉落機率要用模擬器調過、老師同意才開（HANDOFF-GEAR-LOOP §3）。
    裝備表＝新掉落的 29 件（data/gear-loot.js 的 LOOT_DEFS）＋已上線的 7 件（鍵不能改，品質區間照 docs/research/GEAR-KEY-MAP.md）。 */
 import { GEAR_COLORS, GEAR_MAX } from '../../data/gear.js';
-import { lootOn } from './formula.js';
+import { lootOn } from './formula.js'; import { lootAf } from './affix-migrate.js';
 import { newGearId } from './forge.js';
 import { gearFields } from './fields.js';
 import { LOOT_TABLE } from './loot-table.js';
@@ -101,9 +101,9 @@ export { lootOn };   // 旗標在 formula.js（items.js 也要讀，放這裡會
  * @param {number} [now]
  * @returns {any | 'full'}
  */
-export function addLoot(nw, drop, now = Date.now()) {
+export function addLoot(nw, drop, now = Date.now(), rnd = Math.random) {
   if ((nw.gear || []).length >= GEAR_MAX) return 'full';
-  const it = gearFields({ id: newGearId(nw, now), k: drop.k, c: drop.c, p: 0, t: now, lv: drop.lv, r: drop.r });
+  const it = gearFields(Object.assign({ id: newGearId(nw, now), k: drop.k, c: drop.c, p: 0, t: now, lv: drop.lv, r: drop.r }, lootAf(drop, rnd)));
   nw.gear.push(it);
   return it;
 }
@@ -118,6 +118,6 @@ export function addLoot(nw, drop, now = Date.now()) {
 export function lootAfterWin(nw, res, rnd = Math.random, diff = /** @type {{ dropBase?: number, dropPity?: number }} */ ({})) {
   const lo = rollLoot(nw, res, rnd, diff); nw.bpDry = nw.bpDry || {}; nw.bpDry['g:' + res.mk] = lo.dry; nw.lootPity = lo.pity;
   if (!lo.drop) return null;
-  const full = addLoot(nw, lo.drop) === 'full';
+  const full = addLoot(nw, lo.drop, undefined, rnd) === 'full';
   return { ...lo.drop, full, n: (nw.gear || []).length };   // n：現在背包幾件，結算畫面用它提醒快滿了
 }

@@ -6,6 +6,7 @@
    - 詞條槽數依品質（橙 4、紫 3、藍 2、綠 1、灰 0；金比照橙），只是顯示；分子＝存檔 af 實際有幾條。
      詞條還沒有任何效果（core/save/types.js 的 af 註解），所以卡片上的空槽一律寫「尚未開放」。 */
 import { equippedItem, gearDef, itemPower, itemValue, valueText } from './items.js';
+import { affixOn } from './affix-flag.js'; import { affixModel } from './affix-card.js'; import { defOf } from './def2.js';
 import { gearShowLv } from './show-lv.js'; import { upMax } from '../../data/enhance.js';
 /** @typedef {import('../save/types.js').NwSave} NwSave */
 /** @typedef {import('../save/types.js').GearItem} GearItem */
@@ -38,8 +39,8 @@ export const slotLvText = it => 'Lv' + gearShowLv(it) + (it.p ? ` +${it.p}` : ''
 /* 卡片上「攻擊力 170／基底 150／強化 +20」那一列的名稱與數字（字跟 items.js 的 valueText 同一套說法） */
 export const STAT_LABEL = { weapon: '攻擊力', helm: '生命', armor: '受傷少', gloves: '舉盾多', boots: '紅線早' };
 /* 先照顯示的精度取整（盔甲百分比整數、護手護腳 2 位、其他整數），強化＝取整後相減，基底＋強化才會剛好等於合計 */
-const rnd = (slot, v) => slot === 'armor' ? Math.round(v * 100) : slot === 'gloves' || slot === 'boots' ? Math.round(v * 100) / 100 : Math.round(v);
-const fmt = (slot, n) => slot === 'armor' ? n + '%' : slot === 'gloves' || slot === 'boots' ? (Math.round(n * 100) / 100) + ' 秒' : String(n);
+const rnd = (slot, v) => slot === 'armor' && !affixOn() ? Math.round(v * 100) : slot === 'gloves' || slot === 'boots' ? Math.round(v * 100) / 100 : Math.round(v);
+const fmt = (slot, n) => slot === 'armor' && !affixOn() ? n + '%' : slot === 'gloves' || slot === 'boots' ? (Math.round(n * 100) / 100) + ' 秒' : String(n);
 /** @param {string} slot @param {number} v */
 export const statNum = (slot, v) => fmt(slot, rnd(slot, v));
 
@@ -60,7 +61,7 @@ export function gearCardModel(nw, it) {
   const power = isWorn ? { mode: 'worn', to: pw } : worn ? { mode: 'cmp', from, to: pw, delta: pw - /** @type {number} */ (from), worn } : { mode: 'new', to: pw };
   return {
     name: d.name, p: it.p | 0, c: it.c, slot, slotName: SLOT_NAME[slot] || '', lv: gearShowLv(it), stars: cardStars(it.p), upMax: upMax(),
-    stat: { text: valueText(slot, total), label: STAT_LABEL[slot] || '', total: statNum(slot, total), base: statNum(slot, base), enh: fmt(slot, rnd(slot, total) - rnd(slot, base)) },
-    power, isWorn, affix: affixSlots(it.c, it.af)
+    stat: { text: valueText(slot, total), label: affixOn() && slot === 'armor' ? '防禦' : STAT_LABEL[slot] || '', def: affixOn() && slot !== 'weapon' && slot !== 'armor' ? defOf(slot, it) : null, total: statNum(slot, total), base: statNum(slot, base), enh: fmt(slot, rnd(slot, total) - rnd(slot, base)) },
+    power, isWorn, affix: affixOn() ? affixModel(it) : affixSlots(it.c, it.af)
   };
 }

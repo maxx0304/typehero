@@ -5,6 +5,7 @@ import { gearCardModel, affixSlots, cardStars, slotLvText, AFFIX_CAP, statNum, a
 import { itemPower } from '../../core/gear/items.js';
 import { gearShowLv } from '../../core/gear/show-lv.js';
 import { gearCardHtml } from '../../screens/gear-card.js';
+globalThis.location = { hostname: 'localhost' }; globalThis.window = Object.assign(globalThis.window || {}, { __NW_AFFIX__: false });   // 詞條系統 2026-12-22 起預設開；這份測舊行為，所以強制關（詞條新行為見 core-affix.test.mjs）
 
 const nw = () => ({ gear: [{ id: 'a', k: 'cloth_hat', c: 'gray', p: 0, t: 0, lv: 1 }, { id: 'b', k: 'coo_hat', c: 'blue', p: 4, t: 0, lv: 6 }, { id: 'w', k: 'w_dagger', c: 'gray', p: 0, t: 0, s: 1 }],
   eq: { weapon: 'w', helm: 'a', armor: null, gloves: null, boots: null } });

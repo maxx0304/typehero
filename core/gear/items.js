@@ -1,6 +1,6 @@
 import { GEAR_COLORS, GEAR_DEFS, GEAR_TB, POWER_BASE, defColors } from '../../data/gear.js';
 import { PER_HI } from '../../data/enhance.js'; import { GIFT_WEAPONS } from '../../data/weapons.js';
-import { LOOT_GEAR } from '../../data/gear-loot.js'; import { lootOn, weaponAtk, armorValue } from './formula.js';
+import { LOOT_GEAR } from '../../data/gear-loot.js'; import { lootOn, weaponAtk, armorValue } from './formula.js'; import { affixOn } from './affix-flag.js'; import { armorValue2 } from './def2.js'; import { affixPower } from './affix-sum.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
  * @typedef {import('../save/types.js').GearItem} GearItem
@@ -83,9 +83,9 @@ export const itemName = it => { const d = gearDef(it.k); return (d ? d.name : '�
  * @param {GearItem} it
  * @returns {number}
  */
-export const itemPower = it => gearPowerOf(it.c, it.p);
+export const itemPower = it => gearPowerOf(it.c, it.p) + (affixOn() ? affixPower(it) : 0);   // 旗標開：加上已接線數值詞條的階數
 export function itemValue(it) {
-  const d = gearDef(it.k); if (!d) return 0;
+  const d = gearDef(it.k); if (!d) return 0; if (affixOn() && d.slot !== 'weapon') return armorValue2(d.slot, it);   // 旗標開：防具全換新公式（GEAR-SPEC §2）
   return lootOn() && LOOT_GEAR[it.k] && !d.fixed ? (d.slot === 'weapon' ? weaponAtk(it) : armorValue(/** @type {any} */ (d.slot), it)) : slotValue(d.slot, it.c, it.p, d.fixed ? d.fixed.atk : null);   // 新公式只管新掉落的 29 件，舊裝備照舊表（旗標 __NW_LOOT__）
 }
 /* 學生看到的那句數字說明 */
@@ -97,7 +97,7 @@ export function itemValue(it) {
 export function valueText(slot, v) {
   if (slot === 'weapon') return `攻擊力 ${v}`;
   if (slot === 'helm') return `生命 +${v}`;
-  if (slot === 'armor') return `受傷少 ${Math.round(v * 100)}%`;
+  if (slot === 'armor') return affixOn() ? `防禦 ${v}` : `受傷少 ${Math.round(v * 100)}%`;
   if (slot === 'gloves') return `舉盾多 ${v} 秒`;
   return `紅線早 ${v} 秒出現`;
 }

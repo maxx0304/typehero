@@ -2,7 +2,7 @@ import { ATTACKS_OPEN } from '../../config/flags.js';
 import { ATTACKS_V2, MONSTERS } from '../../data/monsters.js';
 import { ELEM_DOWN, ELEM_UP, GEAR_CAP, GEAR_SLOTS } from '../../data/gear.js'; import { GEAR_CAP_LOOT, GEAR_CAP_LOOT_DEFAULT } from '../../data/loot-balance.js';
 import { v2On } from '../util/flags.js';
-import { equippedItem, gearDef, itemPower, itemValue } from './items.js'; import { lootOn } from './formula.js';
+import { equippedItem, gearDef, itemPower, itemValue } from './items.js'; import { lootOn } from './formula.js'; import { affixOn } from './affix-flag.js'; import { defOf } from './def2.js'; import { withAffixes } from './stats2.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
  * @typedef {import('../save/types.js').GearStats} GearStats
@@ -35,19 +35,19 @@ export function slotNote(slot) {
  * @returns {GearStats}
  */
 export function gearStats(nw) {
-  const s = { atk: 100, elem: null, hp: 0, cut: 0, shield: 0, warn: 0, pw: 0 };
+  const s = { atk: 100, elem: null, hp: 0, cut: 0, shield: 0, warn: 0, pw: 0 }, its = [], on = affixOn();   // 旗標開：防禦改點數（def），減傷由戰鬥端依魔物等級算（cutOf）
   for (const [slot] of GEAR_SLOTS) {
     const it = equippedItem(nw, slot), d = it && gearDef(it.k);
     if (!d || d.slot !== slot) continue;
     const v = itemValue(it);
-    s.pw += itemPower(it);
+    s.pw += itemPower(it); its.push(it); if (on && slot !== 'weapon') s.def = (s.def || 0) + defOf(slot, it);
     if (slot === 'weapon') { s.atk = v; s.elem = d.elem || null; }
     else if (slot === 'helm') s.hp = v;
-    else if (slot === 'armor') s.cut = v;
+    else if (slot === 'armor') s.cut = on ? 0 : v;
     else if (slot === 'gloves') s.shield = v;
     else s.warn = v;
   }
-  return s;
+  return on ? withAffixes(s, its) : s;
 }
 /* 打到某隻魔物時武器的總倍率（攻擊力 × 屬性） */
 /**

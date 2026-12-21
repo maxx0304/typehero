@@ -8,7 +8,7 @@ export const OPEN_STAGES = ['1', '2a', '2b', '3a', '3s'];
    購買改名卡、委託板刷新不綁等級（老師 2026-11-27 決定），只看商店有沒有開與老師的階段。 */
 export const LV_GATE = true;
 /* ── 支線與每週任務、菁英的開關（docs/SPEC-QUESTS-ELITE.md §5.3）。關掉＝跟沒有這些功能時一樣 ── */
-export const SIDE_ON = true; export const ELITE_ON = true;
+export const SIDE_ON = true; export const ELITE_ON = true; export const AFFIX_ON = true;   // 詞條系統＋新防禦公式（docs/GEAR-SPEC.md；老師 2026-12-22 預設全開）。localhost 可用 window.__NW_AFFIX__ = false 對照舊行為
 /* ── 委託板「一次 4 張、打完才補」（docs/SPEC-BOARD-ROTATION.md）──
    純函式在 nw-board-rot.js。這裡放常數、旗標與存檔整理（normalizeNw 要用，放在那邊會循環引用）。
    旗標關掉＝完全是現在的畫面（全部列出），存檔裡的 board 欄位留著也無害。老師點頭後才改 true；
