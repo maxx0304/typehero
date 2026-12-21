@@ -3,9 +3,9 @@
 import { studentApp, adminApp, authOf, dbOf, signInAnonymously, onAuthStateChanged, signInWithEmailAndPassword, signOut,
          setPersistence, browserLocalPersistence, browserSessionPersistence } from '../svc/fb.js';
 
-/* 先開預設 app 再開 admin，順序跟拆檔前一樣 */
-export const auth = authOf(studentApp());
-export const db = dbOf(studentApp());
+/* 先開預設 app 再開 admin，順序跟拆檔前一樣。測試版帳號（config/sandbox.js）不開學生 app：讀取一律用老師的 admin 連線、不做匿名登入 */ import { isSandbox } from '../config/sandbox.js';
+export const auth = isSandbox() ? authOf(adminApp()) : authOf(studentApp());
+export const db = isSandbox() ? dbOf(adminApp()) : dbOf(studentApp());
 export const adminAuth = authOf(adminApp());
 export const adminDb = dbOf(adminApp());
 

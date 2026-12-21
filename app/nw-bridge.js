@@ -10,7 +10,7 @@ import { BALANCE } from '../oldworld/tuning.js';
 import { $, normSeat, show, toast, escHtml, setTxt, withTimeout } from '../oldworld/ui.js';
 import { LS } from '../svc/paths.js';
 import { fb } from '../svc/fb.js';
-import { APP_VERSION } from '../config/version.js';
+import { APP_VERSION } from '../config/version.js'; import { isSandbox } from '../config/sandbox.js';
 
 function nwWho() {
   const cls = ME.className || ($('in-grade').value + $('in-class').value), seat = ME.seat || normSeat($('in-seat').value), name = (ME.name || $('in-name').value || '').trim();
@@ -48,7 +48,7 @@ export function initNwBridge() {
     bestLevel: myBestLevel,
     unlockLevel: BALANCE.unlockLevel.epic,
     /* 舊設定存過 'off'（當時的「一般」）；新規則沒設定＝開，只有 'closed'、'epic' 才限制 */
-    nwMode: () => (CFG.nwMode === 'closed' || CFG.nwMode === 'epic') ? CFG.nwMode : 'all',
+    nwMode: () => (!isSandbox() && (CFG.nwMode === 'closed' || CFG.nwMode === 'epic')) ? CFG.nwMode : 'all',   // 測試版帳號不受老師的進場開關限制
     nwCodeHash: () => CFG.nwCodeHash || '',
     punctDone: () => !!(S.MY_HIST && S.MY_HIST.punctDone),
     classNames: () => CFG.classes.slice(),

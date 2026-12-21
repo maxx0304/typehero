@@ -29,7 +29,7 @@ function setOffline(reason) {
     '<span style="color:#ff8a9c">離線・成績只留在這台電腦</span>';
 }
 
-export async function boot() {
+export async function boot(sandbox) {   // sandbox：測試版帳號的啟動（app/sandbox.js），不匿名登入
   await loadAssets();          // 有 assets/ 就用外部美術，沒有就用內建
   await loadBanks();           // 題目來自 assets/banks/*.json
   // 先讓畫面能用，再談連線
@@ -43,7 +43,7 @@ export async function boot() {
   hydrateIcons();
   paintVerlogButton();
 
-  try { await signInAnonymously(auth); }
+  if (sandbox) return sandbox(applyConfig); try { await signInAnonymously(auth); }
   catch (e) { console.error(e); setOffline('無法登入 Firebase，請檢查網路'); return; }
 
   onAuthStateChanged(auth, user => {
@@ -68,7 +68,7 @@ export function fbReason(err) {
    舊的難度係數（常常被調到 0.3 才勉強能玩）在新平衡下會讓怪物血量剩不到三成，
    所以直接忽略它、改用 1.0，並記一個旗標讓教師控制台跳個一次性提示。
    老師按一次「儲存設定」，新的 balanceVer 就會寫回去，之後不會再重設。 */
-function applyConfig(d) {
+export function applyConfig(d) {
   const legacy = !d.balanceVer || d.balanceVer < BALANCE.ver;
   CFG.duration   = d.duration   ?? CFG.duration;
   CFG.difficulty = legacy ? 1.0 : (d.difficulty ?? CFG.difficulty);

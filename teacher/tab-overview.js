@@ -33,7 +33,7 @@ export default async function mount(el, ctx) {
   ending.forEach(ev => todo.push({ k: 'ending', go: 'events', params: { open: ev.id }, text: `活動「${esc(ev.title)}」快結束了（${esc(fmtT(ev.endAt))}）`, cls: '' }));
   if (unread) todo.push({ k: 'unread', go: 'feedback', params: { unread: true }, text: `有 ${unread} 則回饋還沒看`, cls: '' });
   el.innerHTML = `<h2>📊 總覽</h2>
-    ${helpBox(['先看「今天要做的事」：有紅色的就是要你動手的，點一下就會跳到那一頁。', '下面的數字卡也可以點，會帶你到對應的分頁（而且已經篩好）。', '最常用的三件事在最下面的「快速開始」：寄信、開活動、審回報。', '左邊的分頁各管一件事；每一頁標題下面都有「？這頁怎麼用」。'])}
+    ${helpBox(['先看「今天要做的事」：有紅色的就是要你動手的，點一下就會跳到那一頁。', '下面的數字卡也可以點，會帶你到對應的分頁（而且已經篩好）。', '最常用的三件事在最下面的「快速開始」：寄信、開活動、審回報。', '左邊的分頁各管一件事；每一頁標題下面都有「？這頁怎麼用」。', '想自己試玩：按右上角「🧪 測試版帳號」，不用班級座號、全部區域都開，資料不會存、不會進排行。'])}
     <h3 style="margin-top:0">今天要做的事</h3>
     <div class="px-panel in" data-todolist>${todo.length ? `<ul style="list-style:none;margin:0;padding:0">${todo.map((t, i) => `<li style="padding:4px 0"><button class="px-btn sm ${t.cls === 'warn' ? 'gold' : ''}" data-todo="${i}" data-todo-k="${t.k}">${t.text}</button></li>`).join('')}</ul>` : '<span class="dim" data-todo-none>今天沒有要處理的事，可以放心。</span>'}</div>
     <h3>數字一覽</h3>

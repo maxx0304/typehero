@@ -14,13 +14,13 @@
    所有呼叫端（學生端、教師頁）都走上面的介面；SDK 的 doc／getDoc／setDoc… 不再對外匯出。
    where、orderBy、limit、documentId 是查詢條件，也掛在 fb 上（teacher 檔案還有單獨 import）。 */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence,
+import { getAuth, signInAnonymously as sdkAnon, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence,
          browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { getFirestore, doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc,
          onSnapshot, query as sdkQuery, orderBy, where, serverTimestamp,
          increment, arrayUnion, arrayRemove, deleteField, documentId, limit, getCountFromServer, writeBatch }
   from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { firebaseConfig, ADMIN_APP_NAME } from '../config/firebase.js';
+import { firebaseConfig, ADMIN_APP_NAME } from '../config/firebase.js'; import * as SB from './sandbox-gate.js';   // 測試版帳號：SB.on() 時寫入全擋、讀取只放白名單（docs/TEACHER-SANDBOX.md）
 
 /* ── app 與登入：每個名字只開一次，而且「用到才開」──
    教師頁只會開 admin，不會順便開出學生用的預設 app（兩邊的登入狀態是分開存的）。 */
@@ -39,16 +39,16 @@ export { firebaseConfig };
 /* ── 讀寫介面 ── */
 export const ref = (db, path) => doc(db, path);
 export const col = (db, path) => collection(db, path);
-export const get = (db, path) => getDoc(doc(db, path));
-export const set = (db, path, data, opt) => (opt === undefined ? setDoc(doc(db, path), data) : setDoc(doc(db, path), data, opt));
-export const update = (db, path, data) => updateDoc(doc(db, path), data);
-export const del = (db, path) => deleteDoc(doc(db, path));
+export const get = (db, path) => (SB.on() && !SB.readOk(path) ? Promise.resolve(SB.emptyDoc(path)) : getDoc(doc(db, path)));
+export const set = (db, path, data, opt) => SB.on() ? SB.noop('set', path) : (opt === undefined ? setDoc(doc(db, path), data) : setDoc(doc(db, path), data, opt));
+export const update = (db, path, data) => (SB.on() ? SB.noop('update', path) : updateDoc(doc(db, path), data));
+export const del = (db, path) => (SB.on() ? SB.noop('del', path) : deleteDoc(doc(db, path)));
 /* 沒給限制時也包一層 query：SDK 與假資料庫都認，而且回傳型別一致 */
-export const query = (db, colPath, ...cons) => sdkQuery(collection(db, colPath), ...cons);
-export const list = (db, colPath, ...cons) => getDocs(sdkQuery(collection(db, colPath), ...cons));
-export const count = (db, colPath, ...cons) => getCountFromServer(sdkQuery(collection(db, colPath), ...cons));
+export const query = (db, colPath, ...cons) => SB.tagQuery(sdkQuery(collection(db, colPath), ...cons), colPath);
+export const list = (db, colPath, ...cons) => SB.on() && !SB.readOk(colPath) ? Promise.resolve(SB.emptyList()) : getDocs(sdkQuery(collection(db, colPath), ...cons));
+export const count = (db, colPath, ...cons) => SB.on() && !SB.readOk(colPath) ? Promise.resolve(SB.emptyCount()) : getCountFromServer(sdkQuery(collection(db, colPath), ...cons));
 export function batch(db) {
-  const b = writeBatch(db);
+  if (SB.on()) return SB.batchNoop(); const b = writeBatch(db);
   const w = {
     set(path, data, opt) { if (opt === undefined) b.set(doc(db, path), data); else b.set(doc(db, path), data, opt); return w; },
     update(path, data) { b.update(doc(db, path), data); return w; },
@@ -67,8 +67,8 @@ export async function commitAll(db, ops) {
   }
 }
 /** @param {any} target 字串＝文件路徑；物件＝query()／col() 的結果 */
-export const onSnap = (db, target, next, err) => onSnapshot(typeof target === 'string' ? doc(db, target) : target, next, err);
-export const now = () => Date.now();
+export const onSnap = (db, target, next, err) => SB.on() && !SB.readOk(SB.pathOf(target)) ? SB.emptySnap(target, next) : onSnapshot(typeof target === 'string' ? doc(db, target) : target, next, err);
+export const now = () => Date.now(); export const signInAnonymously = a => (SB.on() ? Promise.reject(new Error('sandbox: 測試版帳號不做匿名登入')) : sdkAnon(a));
 export const serverTs = () => serverTimestamp();
 export { deleteField, where, orderBy, limit, documentId };
 
@@ -78,4 +78,4 @@ export { deleteField, where, orderBy, limit, documentId };
 export const fb = { get, set, update, del, query, list, count, batch, onSnap, now, serverTs, deleteField, ref, col, commitAll, where, orderBy, limit, documentId, increment, arrayUnion, arrayRemove };
 
 /* 登入相關 SDK 函式：auth 不屬於「讀寫介面」，登入畫面與教師頁照原樣用 */
-export { signInAnonymously, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence };
+export { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence };

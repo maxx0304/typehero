@@ -23,7 +23,7 @@ export const ATTACKS_OPEN = { coo: ['single', 'pair'], frog: ['slam', 'single'],
    測試在 localhost 用 window.__NW_DELKEYS__ = true／false 強制。 */
 export const SAVE_DELKEYS = true; export const DIFFICULTY_ON = true;   // 困難模式（data/difficulty.js）：老師 2026-12-21 同意開放；解鎖 1-7、經驗字元素材 ×1.5、掉裝備機率 ×1.4，存檔不用遷移
 export const CACHE_ON = false;   // 離線快取（svc/cache.js＋sw.js）：待老師確認才開（夜黎「全部一起開」不算老師同意）；開了之後 index 先抓新、只快取帶目前版本戳的檔，舊快取蓋不掉新版
-/* 測試覆寫：localhost 才回 window[name]，其他一律 undefined（沒有 window 的 node 也是）。nw-data.js 的 openStages 與各 xxxOn() 都經過它 */
-export const override = name => (typeof location !== 'undefined' && location.hostname === 'localhost' && typeof window !== 'undefined') ? window[name] : undefined;
+/* 測試覆寫：localhost 才回 window[name]，其他一律 undefined（沒有 window 的 node 也是）。nw-data.js 的 openStages 與各 xxxOn() 都經過它 */ import { isSandbox, SANDBOX_FLAGS } from './sandbox.js';
+export const override = name => (typeof location !== 'undefined' && location.hostname === 'localhost' && typeof window !== 'undefined' && (window[name] !== undefined || !isSandbox())) ? window[name] : (isSandbox() ? SANDBOX_FLAGS[name] : undefined);   // 測試版帳號（config/sandbox.js）：localhost 有設 window 值仍優先
 /* 布林旗標：覆寫值是布林才採用，否則用預設值 d */
 export const flag = (name, d) => { const v = override(name); return typeof v === 'boolean' ? v : d; };

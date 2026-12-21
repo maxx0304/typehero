@@ -1,4 +1,4 @@
-/* 舊世界啟動點：綁定畫面事件，然後 boot()。 */
+/* 舊世界啟動點：綁定畫面事件，然後 boot()。 */ import { isSandbox } from '../config/sandbox.js';   // 放第一個：測試版帳號要在別的模組碰 localStorage 前換成記憶體版
 import { doAdminLogin, closeAdminLogin, switchTab, startRound, stopRound, resetRound, previewResult, saveConfig, tgAdd, tgDel } from '../oldworld/admin.js';
 import { registerCache } from '../svc/cache.js';
 import { doLogin, scheduleHistoryLookup, gotoLogin, onLoginEvent } from '../oldworld/auth.js';
@@ -182,4 +182,4 @@ export function wireEvents() {
 }
 
 registerCache();   // 旗標 CACHE_ON 預設關，關著時什麼都不做（svc/cache.js）
-boot();
+boot(isSandbox() ? cfg => import('./sandbox.js').then(m => m.startSandbox(cfg)) : undefined);   // 測試版帳號（docs/TEACHER-SANDBOX.md）

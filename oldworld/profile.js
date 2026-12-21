@@ -43,7 +43,7 @@ export function nwTitleChip(t, n) {
 }
 export function paintWho() {
   if (!ME.name) return;
-  $('lobby-who').innerHTML = `<div class="font-black text-2xl">${escHtml(ME.className)}　${escHtml(String(ME.seat))}號　${escHtml(ME.name)}${nwTitleChip(NW_TITLE_BY_ID[ME.docId], NW_TITLEN_BY_ID[ME.docId])}</div>`;
+  $('lobby-who').innerHTML = `<div class="font-black text-2xl">${ME.seat ? `${escHtml(ME.className)}　${escHtml(String(ME.seat))}號　` : ''}${escHtml(ME.name)}${nwTitleChip(NW_TITLE_BY_ID[ME.docId], NW_TITLEN_BY_ID[ME.docId])}</div>`;
 }
 export function setNwTitle(t, n) { if (!ME.docId) return; NW_TITLE_BY_ID[ME.docId] = t; NW_TITLEN_BY_ID[ME.docId] = n; paintWho(); }
 /* 舊紀錄沒有 bestLevel 這個欄位時，用 bestKills 粗略換算（×2），

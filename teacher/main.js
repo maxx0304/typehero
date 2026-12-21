@@ -34,7 +34,7 @@ async function doLogin() {
 }
 $('#l-ok').addEventListener('click', doLogin);
 $('#l-pw').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) doLogin(); });
-$('#logout').addEventListener('click', () => signOut(auth));
+$('#logout').addEventListener('click', () => signOut(auth)); $('#sandbox-open').addEventListener('click', () => window.open('index.html?sandbox=1', '_blank'));   // 測試版帳號（docs/TEACHER-SANDBOX.md）：不加 noopener，新分頁才帶得到這頁的登入狀態（sessionStorage）
 
 /* ── 檢查老師身分：mg_admins/{uid} 要存在 ── */
 async function checkTeacher(u) {
