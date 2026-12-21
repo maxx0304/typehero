@@ -13,7 +13,7 @@ import {
 import { gearStats, gearMul } from '../core/gear/stats.js'; import { cutOf } from '../core/gear/def2.js';
 import { RANK_MIN_ACC, SUS } from '../data/rank.js';
 import { qBand } from '../core/ranking/sus.js';
-import { strikeDamage } from '../core/combat/damage.js';
+import { strikeDamage } from '../core/combat/damage.js'; import { newFx, attackFx, laneFx, avoidHit, onHurt, clearPlayer, downRestOf, cleanseMul, tickFx } from '../core/combat/affix-fx.js';
 import { laneStep, laneRelease } from '../core/combat/lane-keys.js';
 import { NW_V2, v2On, stageOpen, hardTempoOn, hardComboOn } from '../core/util/flags.js'; import { hardActive, monLv, hardMuls, hardCastDur, hardInterval, pickCombo, comboStrikes } from '../core/combat/tempo.js';
 import { starFx } from '../core/progress/starchart.js';
@@ -41,8 +41,8 @@ export function startBattle(env, cfg, done) {
   const flow = V2 && FLOWS[cfg.flow] ? cfg.flow : 'normal', FD = FLOWS[flow] || null;
   const wkey = curWeapon(NW) || 'staff', weapon = weaponBase(wkey), wmod = GIFT_WEAPONS[wkey] || null, CE = (wmod && wmod.chantEvery) || BAL.chantEvery;
   /* 裝備（2b）：攻擊力、屬性、生命、減傷、舉盾秒數、紅線預警。測試在 localhost 可以用 window.__NW_GEAR__ 直接指定（gearStats 的格式） */
-  const GS = (location.hostname === 'localhost' && window.__NW_GEAR__) || gearStats(NW); if (GS.def != null) GS.cut = cutOf(GS.def, lv);   // 旗標開：減傷＝防禦÷(防禦＋30×魔物原等級＋100)，上限 18%
-  const SFX = starFx(NW, stageOpen('5'));   // 星圖台效果（段 '5' 未開＝全 0，行為不變）
+  const GS = (location.hostname === 'localhost' && window.__NW_GEAR__) || gearStats(NW); if (GS.def != null) GS.cut = cutOf(GS.def, lv); const AF = GS.af || null, FX = newFx(), BOSS = !!cfg.elite;   // AF＝詞條加總（旗標關或測試指定裝備時 null＝沒有詞條效果）；FX＝詞條戰鬥狀態（core/combat/affix-fx.js）   // 旗標開：減傷＝防禦÷(防禦＋30×魔物原等級＋100)，上限 18%
+  const NQ = (STD > 11 ? (STD - 11) / 5 : 30) * DIFF.hpMul * (EL ? EL.hm : 1), SFX = starFx(NW, stageOpen('5'));   // NQ＝一場約幾題打倒（GEAR-SPEC §5.5a），反擊傷害用   // 星圖台效果（段 '5' 未開＝全 0，行為不變）
   const mode = 'hanzi';
   const nowS = () => performance.now() / 1000;
 
@@ -210,11 +210,11 @@ export function startBattle(env, cfg, done) {
   function hitMonster(dmg, note, color, small, flow) {
     if (dmg <= 0 || S.over) return;
     /* 裝備攻擊力 × 屬性：只放大打對的字（dmg 已經是打對的字算出來的，打錯是 0）。測試者之刃的 ×1.12 現在是攻擊力 112 */
-    if (flow) { dmg = Math.min(dmg, Math.max(0, Math.floor(S.dmgType * NW_V2.flowCap - S.dmgFlow))); if (dmg <= 0) return; }
+    if (flow === 'x') dmg = Math.max(1, Math.round(dmg)); else if (flow) { dmg = Math.min(dmg, Math.max(0, Math.floor(S.dmgType * NW_V2.flowCap - S.dmgFlow))); if (dmg <= 0) return; }
     else dmg = Math.max(1, Math.round(dmg * gearMul(GS, cfg.mk, cfg.rk)));
     if (wmod && wmod.dark) darkBurst();
     /* 記「真的打掉的血」（最後一下超出的不算），算 f 用；flow 是第 9 步的流派傷害 */
-    if (flow) S.dmgFlow += Math.min(dmg, S.mon.hp); else S.dmgType += Math.min(dmg, S.mon.hp);
+    if (flow && flow !== 'x') S.dmgFlow += Math.min(dmg, S.mon.hp); else S.dmgType += Math.min(dmg, S.mon.hp);
     S.mon.hp = Math.max(0, S.mon.hp - dmg);
     S.mon.flashUntil = nowS() + .15;
     if (small) floatText(String(dmg), 66 + Math.random() * 28, 14 + Math.random() * 18, color || '#fff', false);
@@ -280,9 +280,9 @@ export function startBattle(env, cfg, done) {
     }
     const comboMul = 1 + Math.min(20, S.combo) * .02;
     const starMul = 1 + SFX.dmg + (res.perfect ? SFX.perfect : 0) + (S.starDodge ? SFX.dodgeNext : 0); S.starDodge = false;
-    const dmg = Math.round(BAL.perChar * res.correct * uw * mul * comboMul * angryMul() * (FD ? FD.typeMul : 1) * starMul);
-    S.me.atkAt = T; if (P) P.act('atk');
-    hitMonster(dmg, note || (S.combo >= 3 ? `${S.combo} 連擊` : ''));
+    let dmg = Math.round(BAL.perChar * res.correct * uw * mul * comboMul * angryMul() * (FD ? FD.typeMul : 1) * starMul), aN = '';
+    if (AF && dmg > 0 && res.correct > 0) { const r = attackFx(FX, AF, { T, dmg, angry: S.mon.angry, gm: gearMul(GS, cfg.mk, cfg.rk), monMax: S.mon.max, boss: BOSS, rnd: Math.random }); dmg = r.dmg; aN = r.note; afx(r); } S.me.atkAt = T; if (P) P.act('atk');
+    hitMonster(dmg, aN || note || (S.combo >= 3 ? `${S.combo} 連擊` : ''));
     /* 藤蔓：全對才種（打錯一個字就不算），整場都在，最多 FD.n 根 */
     if (flow === 'vine' && res.perfect && !S.over && S.vineN < FD.n) { S.vineN++; S.vines = S.vineN; floatText(`🌿 藤蔓 ${S.vineN} 根`, 80, 34, '#8ec96b', true); }
     nextQuestion(); updateUi(true);
@@ -320,21 +320,21 @@ export function startBattle(env, cfg, done) {
     S.combo = 0; nextQuestion(); updateUi(true);
   }
 
-  function toast(m) { C.toast(m, 1400); }
+  function toast(m) { C.toast(m, 1400); } const afx = r => { if (r.shift) S.nextCast += r.shift; if (r.heal > 0 && !S.me.down) { S.me.hp = Math.min(S.me.max, S.me.hp + r.heal); floatText(`+${r.heal}`, 80 + S.me.x, 62, '#8ec96b'); } if (r.say) floatText(r.say, 70, 40, '#9fd8ff'); };
 
   function hurt(dmg, status, label) {
     if (S.me.down) return;
     S.hitsTaken++; if (S.me.bar > 0) { const ab = Math.min(S.me.bar, dmg); S.me.bar -= ab; dmg -= ab; }   // 詞條「護盾」：先擋傷害、不回復
-    S.me.hp -= dmg; S.me.hitAt = nowS();
+    S.me.hp -= dmg; S.me.hitAt = nowS(); if (AF) onHurt(FX, AF, S.me.hitAt, dmg);
     floatText(`-${dmg}`, 80 + S.me.x, 62, '#ff6a6a', true);
     if (label) floatText(label, 80, 50, '#fff');
     if (status) applyStatus(status);
     if (S.me.hp <= 0) goDown();
   }
   function applyStatus(k) {
-    const T = nowS();
-    if (k === 'burn') S.st.burn = T + 5;
-    if (k === 'poison') { S.st.poison = S.st.poison.filter(u => u > T); if (S.st.poison.length < 3) S.st.poison.push(T + 15); }
+    const T = nowS(), cl = AF ? cleanseMul(AF) : 1;   // 淨化：燃燒、中毒時間 −v%
+    if (k === 'burn') S.st.burn = T + 5 * cl;
+    if (k === 'poison') { S.st.poison = S.st.poison.filter(u => u > T); if (S.st.poison.length < 3) S.st.poison.push(T + 15 * cl); }
     if (k === 'ice') S.st.ice = T + 8;
     banner(STATUS[k], '#fff', true);
   }
@@ -342,9 +342,9 @@ export function startBattle(env, cfg, done) {
     const T = nowS();
     advance(T); S.downAt = T;
     S.me.down = true; S.me.downs++; S.combo = 0; S.cast = null;
-    S.st = { burn: 0, poison: [], ice: 0, lastTick: T };
+    S.st = { burn: 0, poison: [], ice: 0, lastTick: T }; if (AF) clearPlayer(FX);
     if (S.me.downs + (P ? P.othersDowns() : 0) >= BAL.downMax) { finish('fail'); return; }
-    S.me.downUntil = T + BAL.downRest;
+    S.me.downUntil = T + (AF ? downRestOf(AF, BAL.downRest) : BAL.downRest);
     inp.disabled = true;
     banner('倒下了…', '#e5705f');
   }
@@ -399,7 +399,7 @@ export function startBattle(env, cfg, done) {
     if (st.slam) { if (shielded) c.blocked = true; if (shielded || c.slamHit) return; c.slamHit = true; }
     else if (S.lane !== st.lane) return;
     else if (shielded) { c.blocked = true; dmg = Math.ceil(dmg / 2); banner('盾只擋了一部分…', '#ffd24a', true); }
-    c.hurt = true;
+    if (AF && avoidHit(AF, Math.random)) { floatText('見招拆招！', 80, 50, '#8ec96b', true); return; } c.hurt = true;
     hurt(dmg, statusOf(c.atk, cfg.rk, !!EL));
   }
   function laneResolve(T) {
@@ -419,7 +419,7 @@ export function startBattle(env, cfg, done) {
     if (!c.hurt) { banner(c.kind === 'slam' ? '🛡 擋下來了！' : '✨ 躲開了！', '#8ec96b'); floatText('成功！', 80, 56, '#8ec96b', true);
       if (c.kind === 'slam' && SFX.defHeal) S.me.hp = Math.min(S.me.max, S.me.hp + SFX.defHeal);   // 星圖防禦區
       if (c.kind !== 'slam' && SFX.dodgeNext) S.starDodge = true; }   // 星圖閃避區：下一題吃加成
-    /* 守護成功＝擋下重壓、或線上攻擊時舉著盾（擋一半）；換線躲開（c.real）不反擊——閃避之後會是獨立的一套，不併進守護流（老師 2026-11-27 決定，§3.1）。
+    if (AF) { const r = laneFx(FX, AF, { T, kind: c.kind, hurt: c.hurt, real: !!c.real, blocked: !!c.blocked, boss: BOSS, active: flowActive(T), monMax: S.mon.max, nq: NQ, rnd: Math.random }); afx(r); if (r.counter) hitMonster(r.counter, '詞條反擊', '#9fd8ff', false, 'x'); } /* 守護成功＝擋下重壓、或線上攻擊時舉著盾（擋一半）；換線躲開（c.real）不反擊——閃避之後會是獨立的一套，不併進守護流（老師 2026-11-27 決定，§3.1）。
        沒在打字（§3.4）就不反擊：只按 Alt 不打字，反擊永遠是 0 */
     if (flow === 'guard' && c.blocked) {
       if (flowActive(T)) { S.guards++; hitMonster(Math.max(1, Math.round(S.mon.max * FD.rho * gearMul(GS, cfg.mk, cfg.rk))), '', '#9fd8ff', false, true); counterFx(T); }
@@ -438,7 +438,7 @@ export function startBattle(env, cfg, done) {
       if (S.downAt <= S.lastSubmitAt + NW_V2.submitWin) S.lastSubmitAt = Math.min(T, S.lastSubmitAt + rest);
       banner('站起來了！', '#8ec96b', true);
     }
-    runVolley(T);
+    runVolley(T); if (AF) { const r = tickFx(FX, AF, T, S.mon.max, BOSS); afx(r); if (r.burn) hitMonster(r.burn, '', '#ff9a4a', true, 'x'); }
     if (!S.me.down) vineAdvance(T); else S.vineT = T;
     if (enabled.length && !S.cast && T >= S.nextCast && !S.me.down) castStart(T);
     if (S.cast) laneResolve(T);

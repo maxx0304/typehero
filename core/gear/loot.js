@@ -3,7 +3,7 @@
    魔物血量、GEAR_CAP、掉落機率要用模擬器調過、老師同意才開（HANDOFF-GEAR-LOOP §3）。
    裝備表＝新掉落的 29 件（data/gear-loot.js 的 LOOT_DEFS）＋已上線的 7 件（鍵不能改，品質區間照 docs/research/GEAR-KEY-MAP.md）。 */
 import { GEAR_COLORS, GEAR_MAX } from '../../data/gear.js';
-import { lootOn } from './formula.js'; import { lootAf } from './affix-migrate.js';
+import { lootOn } from './formula.js'; import { lootAf } from './affix-migrate.js'; import { ecoOf } from './affix-eco.js';
 import { newGearId } from './forge.js';
 import { gearFields } from './fields.js';
 import { LOOT_TABLE } from './loot-table.js';
@@ -84,7 +84,7 @@ export const rollR = rnd => Math.floor(rnd() * 101);
  */
 export function rollLoot(nw, run, rnd, diff = /** @type {{ dropBase?: number, dropPity?: number }} */ ({})) {
   const dry = (nw.bpDry && nw.bpDry['g:' + run.mk]) || 0, pity0 = pityOf(nw);
-  const p = Math.min(1, (diff.dropBase ?? DROP_BASE) + (diff.dropPity ?? DROP_PITY) * dry);
+  const p = Math.min(1, (diff.dropBase ?? DROP_BASE) * (1 + ecoOf(nw).drop) + (diff.dropPity ?? DROP_PITY) * dry);   // 幸運：只放大起點，不乘保底
   if (!run.elite && rnd() >= p) return { drop: null, dry: dry + 1, pity: pity0 };
   const pool = lootPool(run.mk, run.rk), color = applyPity(pool, rollColor(run.elite ? 'elite' : run.star, rnd), pity0, rnd);   // 隱性保底（pity.js）
   const picked = pickLoot(pool, color, new Set((nw.gear || []).map(g => g.k)), rnd);
