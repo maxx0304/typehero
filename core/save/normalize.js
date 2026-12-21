@@ -22,7 +22,7 @@ export const defaultNw = () => ({
   flags: 0, fb: {}, gw: [], equip: '', gifts: [], giftedEarly: false, tm: {}, bugLog: {}, bugs: 0, bugsSent: 0, tut: {}, intro: {}, awards: {}, seenNotice: '', seenNews: 0, seenEv: {}, seenBug: 0,
   name0: '', bugScore: 0, evDone: [], nameFlagged: {},
   mail: {}, nameLog: [], nameSet: 0, nameNote: 0, starterPack: 0, ev: {}, fastMk: {}, rec: {}, cpmHist: {}, runQ: [],
-  gearV: 0, gear: [], eq: { weapon: null, helm: null, armor: null, gloves: null, boots: null }, bpDry: {}, forge: { made: 0, ups: 0, top: 0, gift: 0 },
+  gearV: 0, gear: [], eq: { weapon: null, helm: null, armor: null, gloves: null, boots: null }, bpDry: {}, lootPity: { purple: 0, orange: 0 }, forge: { made: 0, ups: 0, top: 0, gift: 0 },
   board: null, boards: {},   // 委託板：board＝舊的一塊（留著給舊分頁），boards＝每區一塊 { 區域: 板子 }（core/save/boards.js）
   shop: { day: 0, buy: {}, spent: 0, n: 0 },   // 商店（格式見 normalizeShop）
   unl: {}, unlV: 0,   // 解鎖路線（見 grantUnlock）；unlV＝舊存檔相容跑過了沒

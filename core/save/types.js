@@ -90,6 +90,7 @@
  * @property {GearItem[]} gear
  * @property {GearEq} eq
  * @property {Record<string, number>} bpDry
+ * @property {{ purple: number, orange: number }} lootPity   隱性保底：距離上一件紫以上／橙已掉幾件（core/gear/loot.js）
  * @property {{ made: number, ups: number, top: number, gift: number, hd?: number, hn?: number, tries?: number, fails?: number, drops?: number, saved?: number }} forge
  * @property {BoardSave|null} board   舊的一塊板（這一版起沒人寫，留給舊分頁與退版）
  * @property {Record<string, BoardSave>} boards   每區一塊 { 區域鍵: 板子 }（core/save/boards.js）

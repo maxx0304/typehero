@@ -80,6 +80,10 @@
    "boots": null
   },
   "bpDry": {},
+  "lootPity": {
+   "purple": 0,
+   "orange": 0
+  },
   "forge": {
    "made": 0,
    "ups": 0,
@@ -213,6 +217,10 @@
    "boots": null
   },
   "bpDry": {},
+  "lootPity": {
+   "purple": 0,
+   "orange": 0
+  },
   "forge": {
    "made": 0,
    "ups": 0,
@@ -351,6 +359,10 @@
    "boots": null
   },
   "bpDry": {},
+  "lootPity": {
+   "purple": 0,
+   "orange": 0
+  },
   "forge": {
    "made": 0,
    "ups": 0,

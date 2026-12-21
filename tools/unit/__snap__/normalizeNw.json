@@ -59,6 +59,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -183,6 +187,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -307,6 +315,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -431,6 +443,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -566,6 +582,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -712,6 +732,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -861,6 +885,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -999,6 +1027,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -1134,6 +1166,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -1269,6 +1305,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -1442,6 +1482,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -1641,6 +1685,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -1850,6 +1898,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -2057,6 +2109,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -2370,6 +2426,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -2678,6 +2738,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -2885,6 +2949,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -3202,6 +3270,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -3409,6 +3481,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -3620,6 +3696,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -3825,6 +3905,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -4035,6 +4119,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -4243,6 +4331,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -4430,6 +4522,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {},
   "mats": [
@@ -4631,6 +4727,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -4886,6 +4986,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -5094,6 +5198,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -5301,6 +5409,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -5515,6 +5627,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -5723,6 +5839,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -5892,6 +6012,10 @@
   },
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -6030,6 +6154,10 @@
   "intro": {},
   "items": {},
   "look": null,
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {},
   "mats": {},
   "name0": "",
@@ -6210,6 +6338,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -6418,6 +6550,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
@@ -6637,6 +6773,10 @@
    "skin": 1,
    "style": 1
   },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
+  },
   "mail": {
    "m_old": 1
   },
@@ -6841,6 +6981,10 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "lootPity": {
+   "orange": 0,
+   "purple": 0
   },
   "mail": {
    "m_old": 1
