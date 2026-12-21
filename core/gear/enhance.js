@@ -97,12 +97,12 @@ export function doUpgrade(nw, id, prefer, o) { const r = doUpgradeX(nw, id, pref
  * 保護石掉落：旗標開了才擲；一般 ★3 以上打贏 2%、菁英打贏 20%。掉到就直接放進背包道具。
  * @param {NwSave} nw
  * @param {{ win: boolean, star: number, elite?: boolean }} r
- * @param {() => number} [rnd]
+ * @param {() => number} [rnd]  mul＝困難的 stoneMul（一般 1），機率上限 1
  * @returns {boolean}
  */
-export function rollStone(nw, { win, star, elite }, rnd = Math.random) {
+export function rollStone(nw, { win, star, elite }, rnd = Math.random, mul = 1) {
   if (!ENH.on || !win || (!elite && !(star >= ENH.dropStar))) return false;
-  if (rnd() >= (elite ? ENH.dropElite : ENH.dropRate)) return false;
+  if (rnd() >= Math.min(1, (elite ? ENH.dropElite : ENH.dropRate) * mul)) return false;
   nw.items = nw.items || {}; nw.items[ENH.stone] = Math.min(99, stoneOf(nw) + 1);
   return true;
 }

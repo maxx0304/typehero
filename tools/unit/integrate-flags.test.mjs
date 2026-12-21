@@ -34,9 +34,9 @@ function playSports(n, rnd) {
   return { nw, gifts, st, ev };
 }
 
-test('旗標全關：ENH／困難／快取都關，強化上限 5、保護石不掉、不動背包道具（與 batch-4 一致）', () => {
+test('旗標預設：ENH／快取關、困難開（老師 2026-12-21），強化上限 5、保護石不掉、不動背包道具（與 batch-4 一致）', () => {
   clearFlags();
-  assert.equal(DIFFICULTY_ON, false); assert.equal(CACHE_ON, false); assert.equal(ENH.on, false);
+  assert.equal(DIFFICULTY_ON, true); assert.equal(CACHE_ON, false); assert.equal(ENH.on, false);
   assert.equal(upMax(), 5);
   const nw = nwNew();
   assert.equal(rollStone(nw, { win: true, star: 5, elite: true }, () => 0), false);

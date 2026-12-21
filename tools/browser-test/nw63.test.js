@@ -1,7 +1,8 @@
 /* 困難模式數值探針（fix/difficulty-balance）：
-   A. 旗標關著（預設）：難度列不出現；就算有人硬塞 diff:'hard'，也只有 hunt 結算會照倍率算（入口 guild.js 在旗標關時一律送 normal）。
+   A. 旗標用 window.__NW_DIFFICULTY__=false 強制關（預設已開，老師 2026-12-21）：難度列不出現；就算有人硬塞 diff:'hard'，也只有 hunt 結算會照倍率算（入口 guild.js 在旗標關時一律送 normal）。
    B. 旗標打開（window.__NW_DIFFICULTY__）：難度列出現、未解鎖時困難鈕 disabled、解鎖後可按。
    C. finishHunt 假結果：困難經驗／字元 ×1.5（跟一般比）、素材 ≥ 一般、掉裝備機率約一般的 1.4 倍（掉落預設開）。
+   D. 不覆寫旗標（預設狀態）：難度列出現、打贏草原 ★5（主線 1-7）解鎖困難、困難場結算倍率正確。
    用 NWG.finishHunt 餵假結果，不打真的戰鬥。 */
 const { chromium } = require('playwright'); const fs = require('fs');
 const path = require('path'); const M = path.join(__dirname, 'mock') + '/'; const OUT = process.argv[2] || require('os').tmpdir();
@@ -36,7 +37,7 @@ async function open(browser, flagOn) {
     window.__NW_CODE_HASH__ = a.hash; localStorage.setItem('mg_nw_code', a.hash); window.__NW_NOGIFT__ = true; window.__NW_NOINTRO__ = true;
     window.confetti = () => {}; window.html2canvas = async () => document.createElement('canvas');
     window.__NW_STAGES__ = ['1', '2b', '3s']; window.__BOARD_ROT__ = true; window.__NW_LVGATE__ = false; window.__NW_ELITE__ = true; window.__NW_SIDE__ = true; window.__NW_ATTACKS__ = [];
-    if (a.flagOn) window.__NW_DIFFICULTY__ = true;
+    if (a.flagOn === 'default') { /* 不覆寫，驗預設值 */ } else window.__NW_DIFFICULTY__ = !!a.flagOn;
   }, { s: docs, hash, flagOn });
   await p.route('**/*', r => {
     const u = r.request().url();
@@ -54,6 +55,7 @@ async function open(browser, flagOn) {
   return p;
 }
 /* 難度列：直接用公會畫面那支 diffBar 的輸出，不走整個委託板 */
+const withRes = (p, r) => p.evaluate(x => { window.__RES = x; }, r);
 const bar = (p, unlocked) => p.evaluate(async u => {
   const { diffBar } = await import('/screens/guild-diff.js'), { difficultyOn } = await import('/core/util/flags.js');
   const html = diffBar(difficultyOn(), 'normal', u), d = document.createElement('div'); d.innerHTML = html;
@@ -72,12 +74,12 @@ const batch = (p, diff, n, extra = {}) => p.evaluate(({ diff, n, extra, base }) 
 
 (async () => {
   const b = await chromium.launch();
-  /* A 旗標關（預設） */
+  /* A 旗標強制關 */
   { const p = await open(b, false);
     const a = await bar(p, true);
-    ok(a.on === false && a.html === '' && !a.hardBtn, 'A：旗標關著，難度列整條不出現（困難鈕不存在）');
+    ok(a.on === false && a.html === '' && !a.hardBtn, 'A：旗標強制關，難度列整條不出現（困難鈕不存在）');
     const s1 = await p.evaluate(r => { const nw = window.__NWG.nw; nw.hr = 5; nw.hrExp = 0; return window.__NWG.finishHunt(Object.assign(r, { t0: Date.now() })).exp; }, fakeRes());
-    ok(s1 === Math.round((20 + 3 * 12) * 1), `A：一般模式經驗 ${s1} ＝ huntExp(grass★5 lv12)=56（旗標關，跟 main 一致）`);
+    ok(s1 === Math.round((20 + 3 * 12) * 1), `A：一般模式經驗 ${s1} ＝ huntExp(grass★5 lv12)=56（旗標強制關，一般模式不變）`);
     ok(p.errs.length === 0, 'A：沒有 page error ' + p.errs.join('|')); await p.close(); }
   /* B、C 旗標開 */
   { const p = await open(b, true);
@@ -95,6 +97,27 @@ const batch = (p, diff, n, extra = {}) => p.evaluate(({ diff, n, extra, base }) 
     const lose = await batch(p, 'hard', 50, { result: 'lose', frac: 0.3 });
     ok(lose.loot === 0, 'C：困難輸了不掉裝備');
     ok(p.errs.length === 0, 'B/C：沒有 page error ' + p.errs.join('|')); await p.close(); }
+  /* D 不覆寫旗標：預設就開；1-7 還沒做完 → 解鎖前鎖住，打贏草原 ★5 後解鎖 */
+  { const p = await open(b, 'default');
+    await p.evaluate(() => { const nw = window.__NWG.nw; nw.quest.done = nw.quest.done.filter(x => x !== '1-7'); });
+    const un0 = await p.evaluate(async () => { const { diffUnlocked } = await import('/screens/guild-diff.js'); return diffUnlocked(window.__NWG.nw); });
+    const lk = await bar(p, un0);
+    ok(lk.on === true && lk.hardBtn && lk.hardDisabled && !un0, 'D：不覆寫旗標，預設開、1-7 未完成：難度列出現，困難鈕 disabled');
+    await withRes(p, fakeRes());
+    const un1 = await p.evaluate(async () => {
+      const nw = window.__NWG.nw; nw.hr = 5; nw.hrExp = 0;
+      const { diffUnlocked } = await import('/screens/guild-diff.js');
+      window.__NWG.finishHunt(Object.assign(window.__RES, { t0: Date.now() }));
+      return { done: nw.quest.done.slice(), un: diffUnlocked(nw) };
+    });
+    console.log('after win', JSON.stringify(un1));
+    ok(un1.un === true, 'D：打贏草原 ★5 後 1-7 完成、困難解鎖');
+    const ul = await bar(p, un1.un);
+    ok(ul.on && ul.hardBtn && !ul.hardDisabled, 'D：解鎖後困難鈕可按');
+    const n = await batch(p, 'normal', 1500), h = await batch(p, 'hard', 1500);
+    ok(Math.abs(h.exp / n.exp - 1.5) < 0.03 && Math.abs(h.coins / n.coins - 1.5) < 0.03, `D：預設旗標下困難經驗 ×${(h.exp / n.exp).toFixed(3)}、字元 ×${(h.coins / n.coins).toFixed(3)}（預期 1.5）`);
+    ok(h.loot / n.loot > 1.25 && h.loot / n.loot < 1.55, `D：困難掉裝備 ×${(h.loot / n.loot).toFixed(2)}（目標 1.3～1.5）`);
+    ok(p.errs.length === 0, 'D：沒有 page error ' + p.errs.join('|')); await p.close(); }
   await b.close();
   console.log(fails ? 'FAIL ' + fails : 'FAIL 0'); process.exit(fails ? 1 : 0);
 })();

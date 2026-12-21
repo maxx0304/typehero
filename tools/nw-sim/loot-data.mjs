@@ -82,7 +82,7 @@ export const ARMOR_SLOTS = ['helm', 'armor', 'gloves', 'boots'];
    all：每件都灰～橙，作對照。骰到的品質沒有這隻魔物的裝備時往下降一級找（規格）；降到底仍沒有就往上找最近的（規格沒寫，起點）。 */
 export function buildItems(rangeMode = 'ex') {
   const items = [];
-  const EX = { grass: { helm: [0, 2], armor: [0, 3], gloves: [0, 2], boots: [0, 3] }, forest: { helm: [1, 3], armor: [1, 4], gloves: [1, 3], boots: [1, 4] } };
+  const EX = { grass: { helm: [0, 4], armor: [0, 4], gloves: [0, 4], boots: [0, 4] }, forest: { helm: [1, 3], armor: [1, 4], gloves: [1, 3], boots: [1, 4] } };
   for (const s of SETS) for (const sl of ARMOR_SLOTS) {
     items.push({ key: `${s.id}:${sl}`, slot: sl, set: s.id, mk: s.mk, rk: s.rk, range: rangeMode === 'all' ? [0, 4] : EX[s.rk][sl] });
   }

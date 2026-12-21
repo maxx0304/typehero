@@ -36,7 +36,8 @@ test('pickLoot：區間內的才會被挑到；沒有就往下降、降到底往
     assert.ok(p && GEAR_COLORS.indexOf(p.c) >= 1);
     const d = LOOT_TABLE[p.k]; assert.ok(d.lo <= GEAR_COLORS.indexOf(p.c) && GEAR_COLORS.indexOf(p.c) <= d.hi);
   }
-  const hi = pickLoot(['coo_hat'], 'orange', [], r); assert.equal(hi.c, 'blue');   // 橙降到藍（咕咕帽最高藍）
+  const hi = pickLoot(['wolf_f_hat'], 'orange', [], r); assert.equal(hi.c, 'purple');   // 橙降到紫（炎牙盔最高紫）
+  assert.equal(pickLoot(['coo_hat'], 'orange', [], r).c, 'orange');   // 草原防具 2026-12-21 起灰～橙，橙直接中
   assert.equal(pickLoot([], 'gray', [], r), null);
 });
 test('pickLoot：還沒有的優先（約 7 成）', () => {
