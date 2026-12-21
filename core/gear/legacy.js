@@ -17,6 +17,7 @@ export function cleanGear(o, d) {
   const emptyEq = () => ({ weapon: null, helm: null, armor: null, gloves: null, boots: null });
   o.forge = Object.assign({ made: 0, ups: 0, top: 0, gift: 0 }, (d.forge && typeof d.forge === 'object' && !Array.isArray(d.forge)) ? d.forge : {});
   o.bpDry = (d.bpDry && typeof d.bpDry === 'object' && !Array.isArray(d.bpDry)) ? d.bpDry : {};
+  { const lp = (d.lootPity && typeof d.lootPity === 'object') ? d.lootPity : {}, c = x => { const v = Math.floor(+x); return Number.isFinite(v) && v >= 0 ? Math.min(v, 9999) : 0; }; o.lootPity = { purple: c(lp.purple), orange: c(lp.orange) }; }   // 隱性保底計數（loot.js）；舊存檔沒有＝0
   const starterItem = () => (STARTERS[o.starter] ? { id: 'g0', k: 'w_' + o.starter, c: 'gray', p: 0, t: 0, s: 1 } : null);
   if (d.gearV !== 1) {
     o.gear = []; o.eq = emptyEq();
