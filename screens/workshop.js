@@ -41,13 +41,13 @@ export function installWorkshop(X) {
   /* 商店（階段 '3s'）：買之前先比雲端存檔（比照 syncGear），上限與字元用買的那一刻最新的存檔判斷 */
   const shopCtx = () => ({ PX, NW: () => X.nw, saveNow: X.saveNwNow, toast, esc: escHtml, now: X.now, sync: syncGear, event: X.sideEv, after: afterGear });
   function openShopUI() { openShop(shopCtx(), { onClose: () => { if (X.view === 'hub') X.viewHub(); } }); }
-  async function openForgeUI() {
+  async function openForgeUI(opts) {   // opts.upId：從裝備卡按「強化」進來，強化頁先選好那件
     await X.introOnce('forge');
     if (!X.nw.forge.gift && !lootOn()) {   // 旗標開：鐵匠鋪不能打造了，不送布裝圖紙
       const got = giveClothBps(X.nw); X.saveNwNow();
       if (got.length) await X.showGift({ icon: '📜', title: `布裝圖紙 ×${got.length}`, note: '鐵匠送你一套布裝圖紙：布帽、布衣、布手套、布鞋。先做一件試試看！' });
     }
-    const h = openForge(forgeCtx(), { onClose: () => { if (X.view === 'hub') X.viewHub(); } });
+    const h = openForge(forgeCtx(), { upId: opts && opts.upId, onClose: () => { if (X.view === 'hub') X.viewHub(); } });
     if (!X.nw.intro.forgeTour && !lootOn() && !window.__NW_NOINTRO__ && craftList(X.nw).some(x => x.can)) {
       X.nw.intro.forgeTour = 1; X.saveNw();
       const st = h.state, made0 = X.nw.forge.made;

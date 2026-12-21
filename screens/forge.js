@@ -92,7 +92,7 @@ export function openForge(ctx, opts = {}) {
   css();
   const old = document.getElementById('nw-forge'); if (old) old.remove();
   const { PX, esc } = ctx;
-  const st = { tab: opts.tab || (lootOn() ? 'up' : 'make'), pick: null, prefer: [], upId: null, busy: false, msg: '' };
+  const st = { tab: opts.tab || (lootOn() ? 'up' : 'make'), pick: null, prefer: [], upId: opts.upId || null, busy: false, msg: '' };
   const NW = () => ctx.NW();
   const sheet = document.createElement('div');
   sheet.id = 'nw-forge'; sheet.className = 'nw-sheet fixed inset-0 overflow-y-auto'; sheet.style.zIndex = 88;

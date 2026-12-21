@@ -9,7 +9,7 @@ import { titleBadgeHtml, tierOf, CARD_CSS, equipSlotHtml, flowText, EQUIP_LEFT, 
 import { PX } from '../art/px.js';
 import { wordById, WORDS, wordOpen, setTitleParts } from '../core/progress/words.js';
 import { WORD_GROUPS } from '../data/words.js';
-import { doEquip } from '../core/gear/forge.js'; import { mountGearTip } from './gear-compare.js'; import { lootOn } from '../core/gear/formula.js'; import './gear-manual.js';
+import { doEquip } from '../core/gear/forge.js'; import { mountGearTip, openGearCard } from './gear-card.js'; import { lootOn } from '../core/gear/formula.js'; import './gear-manual.js'; import { buildingOpen } from '../core/progress/unlocks.js'; import { VILLAGE } from '../data/village.js';
 import { dexInfoHtml } from './dex-info.js'; import { dexProgressText } from '../core/progress/dex.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
@@ -106,7 +106,7 @@ export function installBag(X) {
       .bp-title{display:block;width:100%;text-align:center;padding:6px 8px;background:#0a0714;border:3px solid #6a5ab0;color:#fff;font-weight:900;cursor:pointer}
       .bp-title:hover{border-color:#ffd24a}
       .bp-cell{aspect-ratio:1;display:grid;place-items:center;background:#0e0b16;border:3px solid #2a2450;position:relative}
-      .bp-cell.on{border-color:#e8b64c}
+      .bp-cell.on{border-color:#e8b64c} [data-card] .bp-slot.on{cursor:pointer}
       .bp-cell.dark{overflow:visible}
     </style><div class="nwb-box"><div class="px-panel nw-big">
       <div class="flex items-center justify-between mb-3"><div class="px-title text-2xl">🎒 背包</div><button class="px-btn" data-bag-close>關閉（B）</button></div>
@@ -114,7 +114,7 @@ export function installBag(X) {
         <div class="px-panel in" style="width:340px;max-width:100%;padding:12px" data-card></div>
         <div class="flex-1" style="min-width:min(280px,100%)"><div class="flex gap-2 flex-wrap mb-2">${TABS.map(([k, i, n]) => `<button class="px-btn" data-bag-tab="${k}" style="position:relative">${i} ${n}${k === 'mail' ? `<i data-bagdot style="display:${X.mailCount > 0 ? 'block' : 'none'};position:absolute;top:-5px;right:-5px;width:14px;height:14px;background:#d83a3a;border:2px solid #0a0714"></i>` : ''}</button>`).join('')}</div>
           <div class="px-panel in" style="min-height:360px" data-body></div></div></div></div></div>`;
-    const slot = (k, n) => equipSlotHtml(X.nw, k, n);
+    const slot = (k, n) => equipSlotHtml(X.nw, k, n); const wear = id => { doEquip(X.nw, id); bagSel = id; X.saveNw(); const fx = X.afterGear(); renderCard(); render('equip'); if (fx.note) toast(fx.note, 3600); };
     const renderCard = () => {
       const c = sheet.querySelector('[data-card]');
       c.innerHTML = `<div class="text-center px-text" style="font-size:1.25em;font-weight:900">${escHtml(ME.name)}</div>
@@ -122,10 +122,10 @@ export function installBag(X) {
           : '<p class="text-xs mt-1" style="color:#8a86b0">名字已經設定好了。想換名字，要用「改名卡」。</p>'}
         <button class="bp-title mt-1" data-title-edit title="點一下編輯稱號">${titleLine()}</button>
         ${flowText(X.nw) ? `<div class="px-text text-sm mt-1" data-bag-flow style="color:#8ec96b">裝備打法：${flowText(X.nw)}</div>` : ''}
-        <div class="flex items-center justify-between gap-1 mt-3" style="padding-bottom:20px">
-          <div class="flex flex-col gap-6">${EQUIP_LEFT.map(([k, n]) => slot(k, n)).join('')}</div>
+        <div class="flex items-center justify-between gap-1 mt-3" style="padding-bottom:34px">
+          <div class="flex flex-col" style="gap:40px">${EQUIP_LEFT.map(([k, n]) => slot(k, n)).join('')}</div>
           <div class="px-img" data-hero style="background:#0e0b16;padding:6px;border:3px solid #0a0714"></div>
-          <div class="flex flex-col gap-6" style="align-self:flex-start">${EQUIP_RIGHT.map(([k, n]) => slot(k, n)).join('')}</div>
+          <div class="flex flex-col" style="gap:40px;align-self:flex-start">${EQUIP_RIGHT.map(([k, n]) => slot(k, n)).join('')}</div>
         </div>
         <div class="flex gap-2 mt-2 flex-wrap justify-center"><button class="px-btn" data-bag-act="creator">💇 改造型</button>${lootOn() ? '<button class="px-btn" data-open-manual>📖 裝備手冊</button>' : ''}</div>
         <p class="text-xs mt-2" style="color:#aab0d8">${lootOn() ? '打贏魔物會掉裝備，穿上去角色會跟著變。' : stageOpen('2b') ? '到鐵匠鋪打造裝備，穿上去角色會跟著變。' : '頭盔、盔甲、護手、護腳要等鐵匠鋪開張才能穿，穿上去角色會跟著變。'}</p>`;
@@ -151,8 +151,8 @@ export function installBag(X) {
       if (so) { bagSort = so.dataset.sort; render('equip'); return; }
       const mt = e.target.closest('[data-mat]');
       if (mt) { bagMat = mt.dataset.mat; render('mats'); return; }
-      const eq = e.target.closest('[data-equip]');
-      if (eq) { doEquip(X.nw, eq.dataset.equip); bagSel = eq.dataset.equip; X.saveNw(); const fx = X.afterGear(); renderCard(); render('equip'); if (e.detail === 0) { const nb = sheet.querySelector(`[data-equip="${bagSel}"]`); if (nb) nb.focus(); } if (fx.note) toast(fx.note, 3600); return; }   // 鍵盤操作（Enter／空白鍵）重畫後把焦點放回同一格，不然要從頭 Tab
+      const eq = e.target.closest('[data-equip]'); if (eq) { wear(eq.dataset.equip); if (e.detail === 0) { const nb = sheet.querySelector(`[data-equip="${bagSel}"]`); if (nb) nb.focus(); } return; }   // 鍵盤操作（Enter／空白鍵）重畫後把焦點放回同一格，不然要從頭 Tab
+      const ws = e.target.closest('[data-card] .bp-slot.on'); if (ws && X.nw.eq[ws.dataset.slot]) { const fo = buildingOpen(X.nw, VILLAGE.buildings.find(b => b.id === 'forge')); openGearCard({ nw: X.nw, id: X.nw.eq[ws.dataset.slot], esc: escHtml, mount: X.mountSprites, canUp: fo, upNote: '鐵匠鋪還沒開', onWear: wear, onUp: id => { closeBag(); X.openForgeUI({ upId: id }); } }); return; }   // 人物欄點一格：跳出那件的裝備卡（老師 2026-12-21 定案 A+C）；強化＝到鐵匠鋪的強化頁、選好這件
       const it = e.target.closest('[data-item]');
       if (it) {
         bagItem = it.dataset.item;
@@ -163,7 +163,7 @@ export function installBag(X) {
       const a = e.target.closest('[data-bag-act]');
       if (a) { closeBag(); X.viewCreator(false); }
     });
-    mountGearTip(sheet, () => X.nw, escHtml); document.body.appendChild(sheet);
+    mountGearTip(sheet, () => X.nw, escHtml, X.mountSprites); document.body.appendChild(sheet);
     renderCard();
     render(tab || 'equip');
     X.introOnce('bag');

@@ -116,7 +116,7 @@
  * @property {() => Promise<boolean>} syncGear
  * @property {() => { note: string }} afterGear
  * @property {() => void} openShopUI
- * @property {() => Promise<void>} openForgeUI
+ * @property {(opts?: { upId?: string }) => Promise<void>} openForgeUI
  * @property {() => Promise<void>} openStorageUI
  * @property {() => void} openStarUI
  * screens/bag.js

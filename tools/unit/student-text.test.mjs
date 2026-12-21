@@ -9,7 +9,7 @@ const ROOT = new URL('../../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
 
 const FILES = [
-  'screens/board-tabs.js', 'screens/gear-compare.js', 'screens/salvage.js', 'screens/result-loot.js', 'screens/result-tips.js',
+  'screens/board-tabs.js', 'screens/gear-card.js', 'screens/salvage.js', 'screens/result-loot.js', 'screens/result-tips.js',
   'screens/guild.js', 'screens/party.js', 'screens/recruit.js', 'data/recruit.js', 'screens/forge.js', 'screens/bag.js',
   'core/progress/quest-gear.js', 'data/gear-loot.js', 'data/gear-manual.js', 'screens/gear-manual.js', 'art/manual-art.js', 'teacher/manual-mail.js',
   ...readdirSync(new URL('core/gear/', ROOT)).filter(f => f.endsWith('.js')).map(f => 'core/gear/' + f)
@@ -49,7 +49,8 @@ const BANNED = [
   ['素材', '材料'], ['死亡', '倒下'], ['弱點', '怕'], ['抗性', '不怕'],
   ['重鑄', '重新打磨'], ['拆解', '分解'], ['拆掉', '分解'], ['機率', '會掉／有機會掉'], ['鍛造', '打造／鐵匠鋪']
 ];
-const TITLE_OK = new Set(['screens/bag.js']);
+/* 裝備卡的「詞條 n/N」徽章：老師 2026-12-21 定案 A+C 時指定保留「詞條」這個字（只有這張卡；其他裝備相關檔照舊用「附加能力」） */
+const TITLE_OK = new Set(['screens/bag.js', 'screens/gear-card.js']);
 
 for (const f of FILES) {
   test(`學生字串沒有禁用詞：${f}`, () => {

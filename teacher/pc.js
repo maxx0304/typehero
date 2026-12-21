@@ -21,7 +21,7 @@ const CSS = `${CARD_CSS}
 .pc-hr{display:flex;align-items:center;gap:8px;margin-top:8px}
 .pc-hr .px-bar{flex:1;min-width:60px}
 .pc-stage{margin-top:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:4px;padding:12px 8px 26px}
-.pc-col{display:flex;flex-direction:column;gap:26px;flex:none}
+.pc-col{display:flex;flex-direction:column;gap:38px;flex:none}
 .pc-mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
 .pc-fig{position:relative;background:#0e0b16;padding:6px;border:3px solid #0a0714;line-height:0}
 .pc-breath{animation:pcBreath .8s steps(1,end) infinite}
@@ -65,7 +65,7 @@ function cardHtml(s, b, pos, total) {
   const w = nw && curWeapon(nw), wi = w ? weaponInfo(w) : null;
   const nick = s.name || '';
   const hp = nw ? hrProgress(nw) : null;
-  const slot = ([k, n]) => nw ? equipSlotHtml(nw, k, n, 2) : `<div class="bp-slot" data-slot="${k}"><span>＋</span><i>${n}</i></div>`;
+  const slot = ([k, n]) => nw ? equipSlotHtml(nw, k, n, 2) : `<div class="bp-slot" data-slot="${k}"><span>＋</span><i class="bp-cap"><em>${n}</em></i></div>`;
   const chips = [];
   if (nw) {
     chips.push(chip(`🪙 字元 ${nw.coins}`), chip(`狩獵 ${nw.hunts} 場・勝 ${nw.stat.wins}／敗 ${nw.stat.fails}`));
