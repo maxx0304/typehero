@@ -9,7 +9,7 @@ import { twDay } from '../core/util/time.js';
 import { ELITE } from '../data/side.js';
 import { addHrExp } from '../core/progress/hr.js';
 import { eliteWinReward, eliteAfter, eliteRoll } from '../core/combat/elite.js';
-import { rollBlueprints, rollStone } from '../core/gear/forge.js'; import { lootOn, lootAfterWin } from '../core/gear/loot.js';
+import { rollBlueprints, rollStone } from '../core/gear/forge.js'; import { lootOn, lootAfterWin } from '../core/gear/loot.js'; import { rollUstDrop } from '../core/gear/ust-drop.js'; import { UST_NAME } from '../data/ust.js';
 import { susCheck } from '../core/ranking/sus.js';
 import { SUS } from '../data/rank.js';
 import { sideEvent } from '../core/progress/side.js';
@@ -109,7 +109,7 @@ export function installHunt(X) {
         sum.rare = [];
         if (er.bp && !lootOn()) { X.nw.bp.push(er.bp.id); sum.rare.push({ id: er.bp.id, name: er.bp.name, color: er.bp.color }); }
       } else if (sum.win && !EL && !lootOn()) sum.rare = rollBlueprints(X.nw, res.mk, Math.random, DIFF.bpMul); if (lootOn() && sum.win) sum.loot = lootAfterWin(X.nw, res, Math.random, DIFF);   // 掉裝備：旗標預設關
-      if (rollStone(X.nw, { win: sum.win, star: res.star, elite: EL }, Math.random, DIFF.stoneMul || 1)) sum.drops.push({ id: 'protectStone', name: '🛡 保護石', color: 'blue', n: 1 });   // ENH.on 才擲（SPEC-ENHANCE-10 §B.4）
+      const ud = rollUstDrop(X.nw, { win: sum.win, rk: res.rk, star: res.star, elite: EL }, Math.random, DIFF); if (ud) sum.drops.push({ id: ud.id, name: UST_NAME[ud.color], color: ud.color, n: ud.n }); if (rollStone(X.nw, { win: sum.win, star: res.star, elite: EL }, Math.random, DIFF.stoneMul || 1)) sum.drops.push({ id: 'protectStone', name: '🛡 保護石', color: 'blue', n: 1 });   // ENH.on 才擲（SPEC-ENHANCE-10 §B.4）
       /* 每場紀錄（2b-9）：算「可疑」、記進步用的速度。只有破紀錄那一場才寫 mg_nw_runs（見 hunt-rec.js）；
          測試用的假結果沒有每題摘要（q），就略過 */
       if (EL) {

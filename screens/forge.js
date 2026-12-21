@@ -350,7 +350,7 @@ export function matsTab(ctx, sel) {
   if (sel && MAT_INFO[sel]) {
     const [nm, c] = MAT_INFO[sel], s = matSources(sel);
     detail = `<div class="px-panel in mt-3"><b class="px-title">${matIco(sel, c, 3)} ${esc(nm)}</b>（${COLOR_NAME[c]}色材料）<br>
-      <span class="text-sm px-text">哪裡掉：${isUst(sel) ? '商店（灰、綠）、分解綠色以上的裝備' : s.from.length ? esc(s.from.join('、')) : '老師的禮物'}</span><br>
+      <span class="text-sm px-text">哪裡掉：${isUst(sel) ? '商店（灰、綠）、分解綠色以上的裝備、困難模式打贏會掉' : s.from.length ? esc(s.from.join('、')) : '老師的禮物'}</span><br>
       <span class="text-sm px-text">${isUst(sel) ? '強化時可以代替一部分材料（同色以上的裝備；+5 那一步不行）' : lootOn() ? '強化裝備時會用到（同色以上的材料可以互相代替）' : `可以做：${s.uses.length ? esc(s.uses.join('、')) : '強化裝備'}（強化用同色以上的任何材料）`}</span></div>`;
   }
   return `<h3 class="text-lg mb-2">材料</h3>${rows.length ? `<div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${cells}</div>` : '<p class="px-text">還沒有材料。打倒魔物就會掉。</p>'}${detail}

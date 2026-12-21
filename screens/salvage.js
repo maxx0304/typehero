@@ -17,9 +17,9 @@ export function renderSalvage(o) {
   st.salv = (st.salv || []).filter(id => list.some(g => g.id === id));
   const pick = new Set(st.salv);
   const cells = list.map(g => `<button class="fg-cell ${pick.has(g.id) ? 'on' : ''}" data-salv-pick="${g.id}" aria-pressed="${pick.has(g.id)}" title="${esc(itemName(g))}：${esc(itemText(g))}" style="border-color:${COLOR_HEX[g.c]}"><span class="px-img" data-sprite="${spriteOf(g.k, 3)}"></span><i class="fg-lv">${lvTag(g)}</i></button>`).join('');
-  const sum = { mats: /** @type {Record<string, number>} */ ({}), coins: 0 };
-  list.filter(g => pick.has(g.id)).forEach(g => { const r = salvageGain(g); sum.coins += r.coins; for (const [k, n] of Object.entries(r.mats)) sum.mats[k] = (sum.mats[k] || 0) + n; });
-  const gain = pick.size ? `會拿到：🪙 ${sum.coins} 字元${Object.entries(sum.mats).map(([k, n]) => `、${sq(k)}${esc((MAT_INFO[k] || [k])[0])} ×${n}`).join('')}` : '點選要分解的裝備。身上穿著的、初心武器不能分解。';
+  const sum = { mats: /** @type {Record<string, number>} */ ({}), coins: 0, refund: 0 };
+  list.filter(g => pick.has(g.id)).forEach(g => { const r = salvageGain(g); sum.coins += r.coins; sum.refund += r.refund; for (const [k, n] of Object.entries(r.mats)) sum.mats[k] = (sum.mats[k] || 0) + n; });
+  const gain = pick.size ? `會拿到：🪙 ${sum.coins} 字元${sum.refund ? `（含強化退回 ${sum.refund}）` : ''}${Object.entries(sum.mats).map(([k, n]) => `、${sq(k)}${esc((MAT_INFO[k] || [k])[0])} ×${n}`).join('')}` : '點選要分解的裝備。身上穿著的、初心武器不能分解。';
   host.innerHTML = head() + `<div class="fg-body"><div><div class="label mb-1 px-text">選要分解的裝備</div><div class="fg-cells" data-list>${cells || '<p class="px-text">沒有可以分解的裝備。</p>'}</div></div>
     <div><div class="px-panel in text-center"><div class="px-title" style="font-size:1.3em">♻ 分解</div><p class="px-text mt-2" data-salv-gain>${gain}</p>
     <div style="margin-top:8px"><button class="px-btn gold" data-do-salv style="padding:12px 28px;font-size:1.1em" ${pick.size ? '' : 'disabled'}>${pick.size ? `♻ 分解 ${pick.size} 件` : '先選裝備'}</button></div>
