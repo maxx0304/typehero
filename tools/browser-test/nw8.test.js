@@ -160,7 +160,7 @@ const others = (evId, scores, o = {}) => scores.map((s, i) => mkScore(o.cls || '
   /* 預設值與範本 */
   ok(D.EVENT_DEFAULTS.classwar.per === 3 && D.EVENT_DEFAULTS.classwar.goalPct > 0 && D.EVENT_DEFAULTS.days === 14, 'EVENT_DEFAULTS：每人 3 隻、兩週');
   const tpl = D.EVENT_TEMPLATES.map(t => E.normalizeEvent('t_' + t.id, Object.assign({ startAt: 1, endAt: 2 }, t.fields)));
-  ok(D.EVENT_TEMPLATES.length === 6 && tpl.every(Boolean), 'EVENT_TEMPLATES：6 個範本全部是合法活動：' + D.EVENT_TEMPLATES.map(t => t.name).join('、'));
+  ok(D.EVENT_TEMPLATES.length === 7 && tpl.every(Boolean), 'EVENT_TEMPLATES：7 個範本（含全校運動會）全部是合法活動：' + D.EVENT_TEMPLATES.map(t => t.name).join('、'));
   ok(Object.keys(D.FASTEST_FLOOR).every(k => D.MONSTERS[k] && D.FASTEST_FLOOR[k] > 5) && ['coo', 'frog', 'shroom', 'wolf'].every(k => k in D.FASTEST_FLOOR), 'FASTEST_FLOOR：每隻開放的魔物都有下限');
 
   const b = await chromium.launch();

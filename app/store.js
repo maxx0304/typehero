@@ -8,6 +8,7 @@ import { gearPower } from '../core/gear/forge.js'; import { gradeOf, levelStats 
 import * as P from '../svc/paths.js';
 import { checkWords } from '../core/progress/words.js';
 import { createEvents } from '../svc/events-io.js';
+import { GEAR_MAX } from '../data/gear.js';
 
 /** @param {import('./ctx.js').NwContext} X */
 export function installStore(X) {
@@ -38,7 +39,8 @@ export function installStore(X) {
   /* 活動（nw-events.js）。grant：領獎，信裡有這版不認得的東西就整份不領（回 null），跟信箱同一套規矩 */
   const EV = createEvents(C, {
     now, me: () => ME, nw: () => X.nw, save: () => saveNw(), saveNow: () => saveNwNow(), myName: () => ME.name,
-    grant: items => (Array.isArray(items) && items.every(X.itemKnown)) ? items.map(X.applyReward).filter(Boolean) : null
+    /* 裝備類（gear／gearbox）放不下時也回 null：這一階不算領走，之後整理背包再打一場會補領 */
+    grant: items => (Array.isArray(items) && items.every(X.itemKnown) && X.nw.gear.length + items.filter(r => r.type === 'gear' || r.type === 'gearbox').length <= GEAR_MAX) ? items.map(X.applyReward).filter(Boolean) : null
   });
   /* 進村、開佈告欄時：清舊紀錄、提示被取消的活動、檢查全班獎 */
   async function eventsCheck() {

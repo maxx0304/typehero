@@ -2,6 +2,7 @@
 import { BUG_MILESTONES } from './notice.js';
 import { wordById } from '../core/progress/words.js';
 import { PX } from '../art/px.js';
+import { sportsHtml } from './sports-ui.js';
 import { mountRankBoard, rankBoardHtml } from '../art/rankboard.js';
 import {
   BOARD_SIZE, METRIC_UNIT, METRIC_NAME, dateText, ruleLines, runsNeed, finalRows, awardList
@@ -15,8 +16,8 @@ export function installEventsUi(X) {
      卡片只放「我的成績」和一行「看榜單 ▶」，榜單全部在詳情頁（用 nw-rankboard.js 的模板畫），卡片才不會太長。
      詳情頁是佈告欄視窗裡的子畫面，不另開一層視窗（多一層視窗會擋住按鍵）：◀ 返回回到分頁，Esc 先返回再關視窗。
      抓蟲大作戰是常駐活動，沒有 mg_events 文件，所以用保留的代號 '@bug'（活動 ID 不允許 @，不會撞到老師開的活動）。 */
-  const EV_ICON = { boost: '⚡', hunt: '🗡', classwar: '🏫', ranking: '🏆' };
-  const EV_NAME = { boost: '限時加倍', hunt: '限時討伐', classwar: '班級挑戰', ranking: '活動排行榜' };
+  const EV_ICON = { boost: '⚡', hunt: '🗡', classwar: '🏫', ranking: '🏆', sports: '🏅' };
+  const EV_NAME = { boost: '限時加倍', hunt: '限時討伐', classwar: '班級挑戰', ranking: '活動排行榜', sports: '運動會' };
   const RANK_LABEL = { improve: '進步幅度', kills: '打倒隻數', fastest: '最快秒數', acc: '平均正確率' };
   const BUG_ID = '@bug';
   const openAttr = id => `data-evopen="${escHtml(id)}" role="button" tabindex="0"`;
@@ -29,6 +30,7 @@ export function installEventsUi(X) {
     if (e.type === 'boost') mine = `<div class="px-text text-sm mt-2" style="color:#8ec96b">${e.what === 'coins' ? '字元' : '獵人經驗'} ×${e.mul}：打贏魔物就會自動加倍。</div>`;
     else if (e.type === 'hunt') { mine = `<div class="mt-2">${X.bar(p.done ? 100 : p.n / e.goal * 100, p.done ? 'ok' : 'xp')}<div class="px-text text-sm mt-1">${p.text}</div></div>`; more = '看規則和獎勵'; }
     else if (e.type === 'classwar') { mine = `<div class="mt-2">${X.bar(p.n / e.per * 100, p.mineReached ? 'ok' : 'xp')}<div class="px-text text-sm mt-1">${p.text}${p.mineReached ? '　✓ 你達標了！' : ''}</div></div><div data-cwx="${escHtml(e.id)}" class="mt-2" style="color:#aab0d8"><span class="px-text text-sm">讀全班進度中…</span></div>`; more = '看榜單'; }
+    else if (e.type === 'sports') { mine = sportsHtml(p, X); more = '看規則和獎勵'; }
     else if (e.type === 'ranking') { mine = `<div class="px-text text-sm mt-2">我的成績：<b style="color:#ffd98a">${escHtml(p.text)}</b></div>`; more = '看榜單'; }
     return `<div class="px-panel in mt-3" data-evcard="${escHtml(e.id)}" data-evphase="active" ${openAttr(e.id)} style="padding:12px 14px;border-color:#e8b64c;cursor:pointer">
       <div class="flex items-center gap-2 flex-wrap"><span style="font-size:24px">${EV_ICON[e.type]}</span><b class="px-text" style="color:#ffd98a;font-size:1.15em;flex:1;min-width:0;overflow-wrap:anywhere">${escHtml(e.title)}</b><span class="px-chip" style="color:#8ec96b">${t}</span></div>
@@ -122,6 +124,10 @@ export function installEventsUi(X) {
     const ended = ph === 'ended';
     if (e.type === 'boost') {
       h += `${secHead('⚡ 說明')}<div class="px-text text-sm mt-1" style="line-height:1.65">${ended ? '這次的加倍已經結束了。' : `現在打贏魔物，${e.what === 'coins' ? '字元' : '獵人經驗'}就是 ×${e.mul}。結算畫面會寫「🎪 活動加倍」。`}</div>`;
+      body.innerHTML = h; return;
+    }
+    if (e.type === 'sports') {
+      h += `${secHead('📈 我的進度')}${sportsHtml(p, X, ended)}<div class="px-text text-sm mt-3" data-nornk style="color:#aab0d8;line-height:1.6">不比名次，自己打到就有獎。打贏的魔物、區域都算，菁英也算。</div>`;
       body.innerHTML = h; return;
     }
     if (e.type === 'hunt') {

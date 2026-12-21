@@ -26,6 +26,8 @@ export const GIFT_KINDS = [
   { type: 'bp', label: '📜 圖紙', qty: false, search: true, note: '學生學會這張圖紙；已經會了就什麼都不加。' },
   /* 裝備（2b）：一件做好的裝備，顏色只能選那件做得出來的、強化 +0～+5。學生背包滿 60 件就先留著不領 */
   { type: 'gear', label: '🛡 裝備', gear: true, qty: false, search: true, note: '寄一件做好的裝備（選顏色、強化幾）。裝備遺失或被弄壞時，補寄同樣的就好。學生的裝備滿 60 件時這封信會先留著。' },
+  /* 隨機裝備箱（運動會）：key＝箱子顏色 blue／purple／orange；學生領的時候才從該顏色的裝備池抽一件（core/gear/gearbox.js）。背包滿 60 件時這封信先留著 */
+  { type: 'gearbox', label: '🎁 隨機裝備箱', qty: false, search: false, note: '藍／紫／橙色的隨機裝備箱：學生領的時候才從那個顏色的裝備裡抽一件（等級照顏色：藍 Lv6、紫 Lv8、橙 Lv10）。學生的裝備滿 60 件時這封信會先留著。' },
   { type: 'word', label: '🏅 稱號詞條', qty: false, search: true, note: '任何稱號詞條都能頒，領到就解鎖，不用達成條件。學生要到背包點名字下面的稱號才能戴上。' },
   { type: 'hr', label: '⭐ 獵人等級（直接升到）', qty: true, def: 5, min: 2, max: HR_MAX, unit: '升到 HR', mailOnly: true, bigNorm: 15, note: '補發用：直接升到這個等級，已經比這高就不變（不會往下）。星星跟著等級走。想加一點經驗請用「獵人經驗」。' },
   {

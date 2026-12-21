@@ -14,15 +14,16 @@ import { loadScores, loadEvents, loadClassSizes, loadBoard, invalidate, pendingA
 import { EVENT_TEMPLATES, EVENT_DEFAULTS, IMPROVE_SANE_MAX, MONSTERS, clsShort, normalizeEvent, phaseOf, timeText, scoreText, pctOf, classReached, ruleLines, rankBoardHtml, METRIC_UNIT } from './nw.js';
 import { itemLabel, itemError } from './gifts.js';
 import { mountItems } from './gift-ui.js';
+import { sportsPreviewHtml, sportsDoc, stagesHtml, mountStages, SPORTS_DEFAULT_STAGES } from './ev-sports.js';
 import { rankingRows, rankRows, buildSnapshot, snapshotMails, snapshotSummary, tierOf, TIER_NAME } from './ev-calc.js';
 import { $, esc, fmtT, toInput, fromInput, log, ask, modal, toast, errText, confirmBig, previewConfirm, mailCardHtml, helpBox } from './util.js';
 
-const TYPE_NAME = { boost: '限時加倍', hunt: '限時討伐', classwar: '班級挑戰', ranking: '活動排行榜' };
-const TYPE_ICON = { boost: '⚡', hunt: '🗡', classwar: '🏫', ranking: '🏆' };
+const TYPE_NAME = { boost: '限時加倍', hunt: '限時討伐', classwar: '班級挑戰', ranking: '活動排行榜', sports: '運動會' };
+const TYPE_ICON = { boost: '⚡', hunt: '🗡', classwar: '🏫', ranking: '🏆', sports: '🏅' };
 const METRIC_NAME = { improve: '進步獎', kills: '討伐王', fastest: '最快討伐', acc: '神準手' };
-const FIELDS = { boost: ['mul', 'what'], hunt: ['mk', 'minStar', 'goal', 'items'], classwar: ['mk', 'minStar', 'per', 'goalPct', 'items'], ranking: ['metric', 'mk', 'minStar', 'minRuns'] };
+const FIELDS = { boost: ['mul', 'what'], hunt: ['mk', 'minStar', 'goal', 'items'], classwar: ['mk', 'minStar', 'per', 'goalPct', 'items'], ranking: ['metric', 'mk', 'minStar', 'minRuns'], sports: ['stages'] };
 /* 開始後鎖住：改了就變成「開始前跟開始後是兩種規則」，已經在打的人不公平（SPEC §4.4） */
-const LOCKED = ['type', 'mk', 'minStar', 'goal', 'per', 'goalPct', 'metric', 'mul', 'what', 'minRuns', 'cls'];
+const LOCKED = ['stages', 'type', 'mk', 'minStar', 'goal', 'per', 'goalPct', 'metric', 'mul', 'what', 'minRuns', 'cls'];
 const ID_RE = /^[A-Za-z0-9_-]{1,60}$/;
 const mkName = k => (MONSTERS[k] || { name: k }).name;
 const stOf = (s, id) => { const e = s.raw && s.raw.nw && s.raw.nw.ev; return e && typeof e === 'object' ? (e[id] || null) : null; };
@@ -32,6 +33,7 @@ const minute = () => Math.floor(Date.now() / 60000) * 60000;
 function condText(ev) {
   const mon = ev.mk ? `${mkName(ev.mk)}${ev.minStar > 1 ? `（★${ev.minStar} 以上）` : ''}` : '任何魔物';
   const prize = ev.items && ev.items.length ? ev.items.map(itemLabel).join('、') : '';
+  if (ev.type === 'sports') return `活動期間打贏魔物（任何魔物、任何區域，菁英也算）累積場數：${ev.stages.map(s => `${s.n} 場 → ${s.items.map(itemLabel).join('、') || '（沒有獎品）'}`).join('；')}。每階自己領一次`;
   if (ev.type === 'boost') return `活動期間打贏魔物，${ev.what === 'coins' ? '字元' : '獵人經驗'}變 ${ev.mul} 倍`;
   if (ev.type === 'hunt') return `打倒 ${mon} ${ev.goal} 隻，達標自己領獎：${prize || '（沒有獎品）'}`;
   if (ev.type === 'classwar') return `每人打倒 ${mon} ${ev.per} 隻；全班 ${ev.goalPct}% 的人做到，大家都有獎：${prize || '（沒有獎品）'}`;
@@ -50,7 +52,7 @@ function detailPreview(ev) {
   } else if (ev.type === 'classwar') {
     board = rankBoardHtml({ id: 'pv', title: '同年級前 3 名（範例）', unit: '%', refresh: false, mineMark: '← 我們班',
       rows: [80, 66, 50].map((s, i) => ({ rank: i + 1, label: `50${i + 1} 班`, score: s })) });
-  } else board = `<div class="dim" style="margin-top:8px">${ev.type === 'hunt' ? '限時討伐沒有排名，學生只看到自己的進度條。' : '限時加倍沒有排名，學生只看到說明。'}</div>`;
+  } else board = `<div class="dim" style="margin-top:8px">${ev.type === 'sports' ? '運動會沒有排名，學生只看到自己的進度條與各階獎品。' : ev.type === 'hunt' ? '限時討伐沒有排名，學生只看到自己的進度條。' : '限時加倍沒有排名，學生只看到說明。'}</div>`;
   return rules + board;
 }
 /* 學生佈告欄「活動」卡片的樣子（簡化版，給送出前預覽用） */
@@ -62,6 +64,7 @@ function evCard(ev) {
     ${ev.desc ? `<p style="white-space:pre-wrap;line-height:1.6;margin:6px 0 0;overflow-wrap:anywhere">${esc(ev.desc)}</p>` : ''}
     <p class="dim" style="margin:6px 0 0">${esc(condText(ev))}</p>
     ${goal ? `<div class="dim" style="margin-top:4px">你的進度：0 / ${goal} 隻</div>` : ''}
+    ${ev.type === 'sports' ? sportsPreviewHtml(ev) : ''}
     <div class="dim" style="margin-top:4px">${ev.cls.length ? '對象：' + ev.cls.map(clsShort).join('、') : '對象：全校'}</div>${detailPreview(ev)}</div>`;
 }
 
@@ -84,8 +87,10 @@ export default async function mount(el, ctx, params) {
     const D = EVENT_DEFAULTS, base = { type, mul: D.boost.mul, what: D.boost.what, mk: 'coo', minStar: 1, goal: D.hunt.goal, per: D.classwar.per, goalPct: D.classwar.goalPct,
       metric: 'improve', minRuns: D.ranking.minRuns, items: [], cls: new Set() };
     if (type === 'hunt' || type === 'classwar') base.items = [{ type: 'coins', n: 100 }];
+    if (type === 'sports') { base.mk = ''; base.stages = SPORTS_DEFAULT_STAGES(); }
     return base;
   }
+  const cloneStages = st => Array.isArray(st) ? st.map(s => ({ n: s.n, items: (s.items || []).map(i => Object.assign({}, i)) })) : null;
   const newId = pre => { const d = new Date(), base = `${pre}_${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; let id = base, i = 2; while (byId(id)) id = `${base}_${i++}`; return id; };
   /* autoTitle／autoDesc／autoId：範本或程式自己填的字。切類型時，只有「還是自動填的那句」才清掉，
      老師自己改過的不動；不然切到別的類型，標題還是「本週經驗加倍」，送出去就是標題與內容對不起來 */
@@ -98,13 +103,14 @@ export default async function mount(el, ctx, params) {
   }
   function applyTpl(o, tpl) {
     const x = Object.assign({}, tpl.fields), start = fromInput(o.startAt) || minute();
-    Object.assign(o, defaults(x.type), x, { items: (x.items || []).map(i => Object.assign({}, i)), tpl: tpl.id, cls: o.cls || new Set(), autoTitle: x.title || '', autoDesc: x.desc || '', autoId: true });
+    Object.assign(o, defaults(x.type), x, { items: (x.items || []).map(i => Object.assign({}, i)), stages: cloneStages(x.stages) || o.stages, tpl: tpl.id, cls: o.cls || new Set(), autoTitle: x.title || '', autoDesc: x.desc || '', autoId: true });
     o.endAt = toInput(start + tpl.days * 86400000); o.id = newId(tpl.id);
   }
   function formFromDoc(e, asCopy) {
     const o = Object.assign({ id: e.id, title: e.title, desc: e.desc, tpl: '', autoTitle: '', autoDesc: '', autoId: false, cls: new Set(e.cls) }, defaults(e.type));
     ['mul', 'what', 'mk', 'minStar', 'goal', 'per', 'goalPct', 'metric', 'minRuns'].forEach(k => { if (e[k] !== undefined && e[k] !== '') o[k] = e[k]; });
     o.items = (e.items || []).map(i => Object.assign({}, i));
+    if (e.stages) o.stages = cloneStages(e.stages);
     o.startAt = toInput(e.startAt); o.endAt = toInput(e.endAt);
     if (asCopy) {
       const len = e.endAt - e.startAt, start = minute();
@@ -139,6 +145,7 @@ export default async function mount(el, ctx, params) {
       const bad = f.items.map(itemError).find(Boolean); if (bad) return bad;
       d.items = f.items.map(i => Object.assign({}, i));
     }
+    if (type === 'sports') { const r = sportsDoc(f.stages, d, int); if (r) return r; }
     if (type === 'ranking') {
       if (f.mk && !MONSTERS[f.mk]) return '請選魔物';
       if (f.metric === 'improve' && !f.mk) return '進步獎一定要指定魔物（要跟自己以前的紀錄比）';
@@ -215,6 +222,7 @@ export default async function mount(el, ctx, params) {
           ${has('minRuns') && f.metric === 'acc' ? num('minRuns', '至少打', 1, 20, '場') : ''}
         </div>
         ${has('items') ? `<div style="margin-top:8px"><b>達標獎勵</b> <span class="dim">（${f.type === 'hunt' ? '每人達標自己領一次' : '全班達標，每個有參加的人自己領'}）</span><div data-items></div></div>` : ''}
+        ${has('stages') ? stagesHtml(f.stages, dis('stages')) : ''}
         ${f.type === 'ranking' ? '<p class="dim" style="margin-top:8px">名次獎品等活動結束後，在「管理」裡按「發獎」才設定。</p>' : ''}
         <details data-advanced style="margin-top:10px"><summary class="dim" style="cursor:pointer">進階（活動代號，通常不用改）</summary>
           <div style="margin-top:6px"><b>活動代號</b> <input class="inp mono" data-f="id" value="${esc(f.id)}" maxlength="60" style="width:100%" ${edit ? 'disabled' : ''}>
@@ -223,6 +231,7 @@ export default async function mount(el, ctx, params) {
         <div class="warn" data-err style="min-height:1.3em;margin-top:6px"></div></div>
         <div class="px-panel in"><b>學生會看到的樣子</b><div data-pv style="margin-top:6px"></div></div></div>`;
     if (has('items')) mountItems($('[data-items]', el), f.items, paintPv, { disabled: false });
+    if (has('stages')) mountStages(el, f.stages, paintPv);
     paintPv();
   }
   function paintPv() {
@@ -242,6 +251,7 @@ export default async function mount(el, ctx, params) {
     let extra = '';
     if (ev.type === 'classwar' && started) extra = classwarHtml(ev);
     if (ev.type === 'hunt' && started) extra = `<h3>達標狀況</h3><div class="note">有 <b>${scores.filter(s => (stOf(s, ev.id) || {}).done).length}</b> 人已達標並領獎（目標 ${ev.goal} 隻）。</div>`;
+    if (ev.type === 'sports' && started) extra = `<h3>各階達標狀況</h3><div class="note" data-sportsstat>${ev.stages.map((s, i) => `第 ${i + 1} 階（${s.n} 場）：<b>${scores.filter(x => { const st = stOf(x, ev.id); return st && Array.isArray(st.got) && st.got.includes(i); }).length}</b> 人已領`).join('　')}；參加 ${n} 人。</div>`;
     if (ev.type === 'ranking' && started) extra = rankingHtml(ev, r, ph);
     if (ev.type === 'boost') extra = '<p class="dim" style="margin-top:8px">加倍活動不記每個人的進度，所以沒有「參加人數」。</p>';
     el.innerHTML = `<h2>🎪 ${esc(ev.title)} <span class="chip" style="color:var(--gold)">${phText}</span></h2>
@@ -302,6 +312,7 @@ export default async function mount(el, ctx, params) {
   /* ── 事件 ── */
   el.addEventListener('input', e => {
     const t = e.target; if (view.mode !== 'form') return;
+    if (t.matches('input[data-stn]')) { f.stages[+t.dataset.stn].n = t.value; paintPv(); return; }
     if (t.matches('textarea[data-f],input[data-f]')) { f[t.dataset.f] = t.value; if (t.dataset.f === 'id') f.autoId = false; paintPv(); }
   });
   el.addEventListener('change', e => {
@@ -373,6 +384,7 @@ export default async function mount(el, ctx, params) {
     const started = edit && Date.now() >= view.startedAt;
     if (started && d.endAt < old.endAt) { err.textContent = '活動開始後，結束時間只能延長，不能提早（要提早請按「提早結束」）'; return; }
     if (d.type === 'hunt' || d.type === 'classwar') if (!await confirmBig(d.items)) return;
+    if (d.type === 'sports') if (!await confirmBig(d.stages.flatMap(s => s.items))) return;
     const id = edit || f.id, ev = normalizeEvent(id, d);
     if (!ev) { err.textContent = '這份資料學生端讀不進去，請檢查欄位'; return; }
     const sum = `${edit ? '修改' : '新增'}「${d.title}」（${TYPE_NAME[d.type]}）：${fmtT(d.startAt)} ～ ${fmtT(d.endAt)}，${d.cls.length ? d.cls.map(clsShort).join('、') : '全校'}`;
@@ -381,7 +393,7 @@ export default async function mount(el, ctx, params) {
     if (!await previewConfirm(evCard(ev), sum, edit ? '確認儲存' : '確認送出', warn)) return;
     busy = true;
     try {
-      if (started) await fb.update(db, P.event(id), Object.assign({ title: d.title, desc: d.desc, endAt: d.endAt }, d.items ? { items: d.items } : {}));
+      if (started) await fb.update(db, P.event(id), Object.assign({ title: d.title, desc: d.desc, endAt: d.endAt }, d.items ? { items: d.items } : {}, d.stages ? { stages: d.stages } : {}));
       else await fb.set(db, P.event(id), Object.assign({}, d, { t: (old && old.t) || Date.now() }, old && old.result ? { result: old.result } : {}));
     } catch (e) { err.textContent = '失敗：' + errText(e); busy = false; return; }
     await log(edit ? '修改活動' : '新增活動', id, sum);

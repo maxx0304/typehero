@@ -3,12 +3,13 @@
    接 Firestore 的 createEvents() 在 svc/events-io.js（它用 Date.now 與 Firestore，不能進 core）。
 
    mg_events/{ID} 文件欄位（ID 只能用英數、底線、連字號，因為會變成欄位路徑 nw.ev.{ID}.s）：
-     type      'boost' | 'hunt' | 'classwar' | 'ranking'
+     type      'boost' | 'hunt' | 'classwar' | 'ranking' | 'sports'
      title、desc、startAt、endAt（毫秒）、cls（班級陣列，空＝全校）
      boost：mul（倍數）、what（'exp' 獵人經驗｜'coins' 字元）
      hunt：mk、minStar、goal、items（獎勵，格式同信箱的 items）
      classwar：per、goalPct、mk、minStar、items、clsSize（{班級: 人數}，教師手動覆寫分母；沒填就讀 mg_config/class_sizes.sizes）
      ranking：metric（improve｜kills｜fastest｜acc）、mk、minStar、minRuns
+     sports（運動會）：stages［{ n 場數, items 獎勵 }…，n 由小到大］；mk 不填＝任何魔物任何區域，打贏一場算一場（菁英也算）；每階各領一次，已領的階存在學生進度 got（階的索引）
    學生個人進度：NW.ev[ID] = { e, t, n, done, cw, s, base, best, runs, accSum, gone }
      e＝活動結束時間（活動文件被刪了也能判斷何時清掉）、t＝標題（取消提示用）。 */
 import { MONSTERS } from '../../data/monsters.js';
@@ -16,12 +17,14 @@ import { EVENT_DEFAULTS, IMPROVE_SANE_MAX } from '../../data/events.js';
 import { FASTEST_FLOOR } from '../../data/std-secs.js';
 import { clsShort, displayName } from '../util/name.js';
 import { twDay } from '../util/time.js';
+import { sportsStages, sportsState } from './sports.js';
+export { sportsStages, sportsState };   // 運動會的階段與進度在 sports.js（教師頁從 teacher/nw.js 拿）
 
 export const GRACE_MS = 5 * 60 * 1000;        // 結束後 5 分鐘內打完的場次照算（SPEC §1.6）
 export const WINDOW_MS = 7 * 86400000;        // 讀活動時多撈「剛結束」7 天
 export const KEEP_MS = 30 * 86400000;         // NW.ev 結束超過 30 天就刪
 export const CACHE_MS = 60 * 1000;
-export const EV_TYPES = ['boost', 'hunt', 'classwar', 'ranking'];
+export const EV_TYPES = ['boost', 'hunt', 'classwar', 'ranking', 'sports'];
 export const RANK_METRICS = ['improve', 'kills', 'fastest', 'acc'];
 export const BOARD_SIZE = 10;
 
@@ -62,6 +65,10 @@ export function normalizeEvent(id, d) {
     if (!RANK_METRICS.includes(d.metric)) return null;
     ev.metric = d.metric; ev.minRuns = Math.max(1, Math.round(num(d.minRuns, D.ranking.minRuns)));
     if (ev.metric === 'improve' && !ev.mk) return null;   // 進步獎一定要指定魔物，否則「自己的紀錄」沒有意思
+  }
+  if (ev.type === 'sports') {
+    ev.stages = sportsStages(d.stages);
+    if (!ev.stages.length) return null;
   }
   return ev;
 }
@@ -143,6 +150,7 @@ export function applyRun(ev, st0, run, prevBest) {
   const n0 = st.n; st.n = n0 + 1;
   let reached = false;
   if (ev.type === 'hunt') { if (!st.done && st.n >= ev.goal) { reached = true; } }
+  else if (ev.type === 'sports') { reached = sportsState(ev, st).pending.length > 0; }
   else if (ev.type === 'classwar') { reached = n0 < ev.per && st.n >= ev.per; }
   else if (ev.type === 'ranking') {
     const secs = Math.round(run.secs * 10) / 10;
@@ -306,6 +314,7 @@ export function ruleLines(ev) {
   const mon = monText(ev);
   if (ev.type === 'boost') return [`活動期間打贏魔物，${ev.what === 'coins' ? '字元' : '獵人經驗'}會變成 ${ev.mul} 倍。`, '不用報名，打贏就自動加倍。', '只有打贏的場次有加倍。'];
   if (ev.type === 'hunt') return [`打倒 ${mon} ${ev.goal} 隻就達標。`, '只算打贏的場次。', ...(ev.items.length ? ['達標的時候，獎勵會自動送到你手上。一個人領一次。'] : [])];
+  if (ev.type === 'sports') return [`活動期間打贏魔物，${ev.mk ? mon : '任何魔物、任何區域都算'}，每打贏 1 場就加 1 場。`, '只算打贏的場次。菁英魔物也算，一場算一場。', ...ev.stages.map(s => `打贏 ${s.n} 場：領一份獎勵。`), '每一階的獎勵會自動送到你手上，一階只領一次。'];
   if (ev.type === 'classwar') return [`每個人打倒 ${mon} ${ev.per} 隻，就算「達標」。`, `全班有 ${ev.goalPct}% 的人達標，全班一起拿獎勵。`, '你自己至少要打倒 1 隻，才領得到喔。', '同年級只列出前 3 名的班級，不會列出最後一名。'];
   const by = {
     improve: [`打 ${mon}，比你自己以前的最快紀錄快越多越好。`, '分數是「進步了幾 %」。以前最快 10 秒、現在 8 秒，就是進步 20%。', '以前沒打過也沒關係，從活動中的第一場開始算。', '至少要打 2 場才有分數。'],

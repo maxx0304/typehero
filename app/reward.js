@@ -2,6 +2,7 @@
    要加新種類：這裡加一列，再到 teacher/gifts.js 加一列。 */
 import { GIFT_WEAPONS } from '../data/weapons.js';
 import { giveGear, giftGearOk } from '../core/gear/forge.js';
+import { gearboxReward } from './reward-gearbox.js';
 import { syncLegacy } from '../core/gear/legacy.js';
 import { addHrExp, hrNeed } from '../core/progress/hr.js';
 import { ITEM_DEFS } from '../data/shop.js';
@@ -113,6 +114,7 @@ export function installReward(X) {
       label: r => `🛡 ${(gearDef(r.key) || { name: '新裝備' }).name}${r.p ? ' +' + r.p : ''}${r.lv ? ' Lv' + gearShowLv(r) : ''}`,
       full: n => X.nw.gear.length + n > GEAR_MAX
     },
+    gearbox: gearboxReward(X),   // 隨機裝備箱（運動會）：app/reward-gearbox.js
     /* 直接升到某個獵人等級（只往上）。星星跟著等級走（addHrExp 每升一級給一顆）。
        主要給存檔被同學亂蓋、要補回進度的人用 */
     hr: {
