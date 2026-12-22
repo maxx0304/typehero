@@ -1,6 +1,7 @@
 /* 新世界預告頁 initNwPreview：還沒開放的建築與區域預覽、許願池投票。只讀資料表顯示，不寫存檔。 */ import { PX } from '../art/px.js'; import { lootOn } from '../core/gear/formula.js';
 import { VILLAGE } from '../data/village.js';
 import * as P from '../svc/paths.js';
+import { WEAPONS, REGIONS, MONSTERS } from '../data/preview-regions.js'; import { newsPage, soonPage, soonPages, previewMarkSeen } from './preview-news.js';
 
 const CATS = [
   { k: 'monster', icon: '👾', name: '魔物名字', ph: '例：火焰雞', max: 8, hint: '只寫魔物的名字' },
@@ -14,57 +15,23 @@ const NOM_MAX = 3;
 const VOTE_MAX = 3;
 const normText = t => String(t).toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
 
-const WEAPONS = [
-  { k: 'staff', n: '法杖', first: 1, t: '打對 5 題就能「詠唱」，把很長的咒語全部打對，傷害變 3 倍！' },
-  { k: 'bow', n: '長弓', first: 1, t: '打對會集滿力量，滿了就連打 3 題，傷害變 2 倍。' },
-  { k: 'dagger', n: '雙刀', first: 1, t: '每 5 題砍一次「連環斬」，打得越快越痛。' },
-  { k: 'crossbow', n: '連弩', first: 1, t: '打對一個字就裝一支箭，在輸入框空白時按 Enter，像機關槍一樣連發！' },
-  { k: 'book', n: '元素書', t: '打字前先選火、水或木，換著用還會有特別的效果。' },
-  { k: 'shield', n: '劍盾', t: '擋住攻擊就能反擊，趕快打完就是一記重擊。' },
-  { k: 'fist', n: '拳套', t: '躲開攻擊就會「爆氣」，打對一個字就揮一拳。' },
-  { k: 'great', n: '大劍', t: '力量條晃來晃去，在金色的地方按下去，傷害變 3 倍。' },
-  { k: 'bell', n: '召喚鈴', t: '打「衝啊」叫寵物攻擊，打「守護」叫牠幫你擋。' }
-];
-const REGIONS = [
-  { k: 'grass', n: '🌱 新芽草原', t: '最適合新手，沒有特別的麻煩。', open: 1 },
-  { k: 'forest', n: '🌲 迷霧森林', t: '木的招式變強，大霧一直飄。打贏草原 ★5 才能去。', open: 1 },
-  { k: 'coast', n: '🌊 珊瑚海岸', t: '水的招式變強，泡泡會飄上來。' },
-  { k: 'volcano', n: '🌋 熔岩火山', t: '火的招式變強，岩漿會發光。' },
-  { k: 'snow', n: '❄ 冰封雪原', t: '常常颳大風雪，題目會變模糊。' },
-  { k: 'sky', n: '☁ 天空遺跡', t: '光的招式變強，島浮在天空中。' },
-  { k: 'abyss', n: '🌑 深淵裂谷', t: '暗的招式變強，地上的裂縫透出紫光。' }
-];
-const MONSTERS = [
-  { k: 'coo', n: '咕咕鳥', e: '🌿', t: '啄得很快，但每下都不太痛，最適合新手。', open: 1 },
-  { k: 'frog', n: '泡泡蛙', e: '💧', t: '會吐泡泡，泡泡會擋住旁邊的注音小字。', open: 1 },
-  { k: 'shroom', n: '跳跳菇', e: '🌿', t: '會灑孢子，題目的字會變得很小。', open: 1 },
-  { k: 'wolf', n: '炎牙狼', e: '🔥', t: '生氣以後，攻擊會變兩倍快！', open: 1 },
-  { k: 'lava', n: '熔岩龜', e: '🔥', t: '殼關起來的時候，要全部打對才打得進去。' },
-  { k: 'ink', n: '墨鱗龍', e: '💧', t: '會噴墨水，墨水會蓋住一半的題目。' },
-  { k: 'crab', n: '機械蟹', e: '🔥', t: '會長出盾牌，要連續答對 3 題才打得破。' },
-  { k: 'octo', n: '海盜章魚', e: '💧', t: '八隻手一起來，一次出兩個短題目。' },
-  { k: 'qilin', n: '石麒麟', e: '☀', t: '打錯字會被石頭定住 2 秒。' },
-  { k: 'crane', n: '詩仙鶴', e: '☀', t: '10 秒還沒打完一題，牠就會偷偷回血。' },
-  { k: 'cat', n: '夜影貓', e: '🌙', t: '題目只亮 3 秒就消失，要先記起來再打。' },
-  { k: 'dragon', n: '混沌巨龍', e: '✨', t: '最後的大魔王！生氣就會換題目，共有 3 個階段。' }
-];
 const PLAY = [
   ['⏳ 倒數條', '魔物頭上有一條慢慢變滿的條，滿了牠就出招。', 1],
   lootOn() ? ['🔥 小心招式', '魔物會燒人、下毒、結冰。看準時機躲開或擋住。', 1] : ['🔥 怕什麼', '每隻魔物都有怕的東西，打中了傷害更大。小心被燒到、中毒或結冰。', 1],
-  ['🏆 榮譽碑', '看誰的獵人等級最高、誰打得最快、誰打得最準。', 0],
-  lootOn() ? ['🎒 掉裝備', '打贏魔物有機會掉新裝備，穿上去變更強。材料拿去強化，用不到的裝備可以分解。', 0] : ['⚒ 打造', '打贏會掉材料，到鐵匠鋪做新武器、新裝備。', 0],
-  ['👥 組隊', '自己開房間，最多 4 個人一起打大魔物。', 0],
+  ['🏆 榮譽碑', '看誰的獵人等級最高、誰打得最快、誰打得最準。', 1],
+  lootOn() ? ['🎒 掉裝備', '打贏魔物有機會掉新裝備，穿上去變更強。材料拿去強化，用不到的裝備可以分解。', 1] : ['⚒ 打造', '打贏會掉材料，到鐵匠鋪做新武器、新裝備。', 1],
+  ['👥 組隊', '自己開房間，最多 4 個人一起打大魔物。', 1],
   ['⭐ 星圖', '升級會拿到星星，點亮自己的特別能力。', 0]
 ];
 
 const GROUPS = [
-  ['story', '🌋 故事'], ['village', '🏘 獵人村'], ['board', '📜 委託板'], ['bag', '🎒 背包'], ['title', '🏅 稱號'],
+  ['news', '🆕 最新更新'], ['soon', '🛠 計畫中'], ['story', '🌋 故事'], ['village', '🏘 獵人村'], ['board', '📜 委託板'], ['bag', '🎒 背包'], ['title', '🏅 稱號'],
   ['battle', '⚔ 戰鬥'], ['monster', '👾 魔物'], ['weapon', '🗡 武器'], ['region', '🗺 地方'], ['play', '🧩 新玩法'], ['vote', '🗳 投票']
 ];
 
 const chunk = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
 const PAGES = [
-  { g: 'story' }, { g: 'village' }, { g: 'board' }, { g: 'bag' }, { g: 'title' }, { g: 'battle' },
+  { g: 'news' }, ...soonPages().map(items => ({ g: 'soon', items })), { g: 'story' }, { g: 'village' }, { g: 'board' }, { g: 'bag' }, { g: 'title' }, { g: 'battle' },
   ...chunk(MONSTERS, 4).map(items => ({ g: 'monster', items })),
   ...chunk(WEAPONS, 3).map(items => ({ g: 'weapon', items })),
   ...chunk(REGIONS, 4).map(items => ({ g: 'region', items })),
@@ -80,7 +47,7 @@ export function initNwPreview(C) {
   const adminFail = (e, msg) => { console.warn(msg, e); toast(e && e.message === 'admin-cancel' ? '要先用老師帳號登入' : '操作失敗，再試一次'); };
 
   const tag = (t, ok) => `<span class="nwp-tag ${ok ? 'ok' : ''}">${t}</span>`;
-  const openTag = o => tag(o ? '第一批開放' : '施工中', o);
+  const openTag = (o, wip) => tag(o ? '已開放' : wip || '施工中', o);
   const pic = (kind, key, hf, extra = '') => `<div class="nw-px nw-stage" data-k="${kind}:${key}" data-hf="${hf}" ${extra}></div>`;
   const rowsFor = n => Math.ceil(n / (innerWidth > 760 ? Math.min(n, 4) : 2));
   const hfFor = n => (0.55 / rowsFor(n)).toFixed(2);
@@ -92,6 +59,8 @@ export function initNwPreview(C) {
 
   function pageHTML(p) {
     switch (p.g) {
+      case 'news': return newsPage();
+      case 'soon': return soonPage(p.items);
       case 'story': return `
         <div class="nwp-cols">
           ${pic('portal', '-', .6)}
@@ -103,8 +72,8 @@ export function initNwPreview(C) {
           </div>
         </div>
         <div class="nwp-note">
-          <div><b>第一批開放：</b>${tag('📜 委託板', 1)} ${tag('🎒 背包', 1)} ${tag('🏅 稱號', 1)}</div>
-          <div class="nwp-sm mt-1">打造、商店、組隊、星圖都還在施工中。現在只有拿到老師「通關密語」的同學，能先進去玩。</div>
+          <div><b>已開放：</b>${tag('📜 委託板', 1)} ${tag('🎒 背包', 1)} ${tag('🏅 稱號', 1)} ${tag('⚒ 鐵匠鋪', 1)} ${tag('🛒 商店', 1)} ${tag('🏆 榮譽碑', 1)}</div>
+          <div class="nwp-sm mt-1">星圖還在施工中，其他的建築大多開了。老師說可以進去的時候，就能玩。</div>
         </div>
         <button class="nwp-cta" data-g="vote">🗳 你想在新世界看到什麼？去提名・投票</button>`;
       case 'village': return `
@@ -126,7 +95,7 @@ export function initNwPreview(C) {
             ${steps(['在木板上選一張<b>委託單</b>。單子上有星星（越多越難）、魔物名字和等級。',
               '右邊的<b>大地圖</b>會亮起來，告訴你魔物住在哪裡。',
               '按「<b>狩獵</b>」開一個房間，再按「出發」開始打。',
-              '上面的分頁可以看同學開的房間。一起打還在施工中。'])}
+              '上面的分頁可以看同學開的房間，也能開房間找同學一起打。'])}
             <p class="nwp-sm">打贏草原 ★5，就能去迷霧森林。</p>
           </div>
         </div>`;
@@ -169,8 +138,8 @@ export function initNwPreview(C) {
           </div>
         </div>`;
       case 'monster': return `<div class="nwp-grid">${p.items.map(m => card(`${m.n} ${m.e}`, 'monster', m.k, m.t, openTag(m.open), hfFor(p.items.length))).join('')}</div><p class="nwp-sm">點一下魔物，看牠生氣的樣子。</p>`;
-      case 'weapon': return `<div class="nwp-grid">${p.items.map(w => card(w.n, 'weapon', w.k, w.t, tag(w.first ? '第一批可選' : '施工中', w.first), hfFor(p.items.length))).join('')}</div><p class="nwp-sm">第一把武器從法杖、長弓、雙刀、連弩裡選，其他的要自己打造。</p>`;
-      case 'region': return `<div class="nwp-grid">${p.items.map(r => card(r.n, 'region', r.k, r.t, openTag(r.open), hfFor(p.items.length))).join('')}</div>`;
+      case 'weapon': return `<div class="nwp-grid">${p.items.map(w => card(w.n, 'weapon', w.k, w.t, tag(w.first ? '第一把可選' : '施工中', w.first), hfFor(p.items.length))).join('')}</div><p class="nwp-sm">第一把武器從法杖、長弓、雙刀、連弩裡選，其他的要自己打造。</p>`;
+      case 'region': return `<div class="nwp-grid">${p.items.map(r => card(r.n, 'region', r.k, r.t, openTag(r.open, '計畫中'), hfFor(p.items.length))).join('')}</div>`;
       case 'play': return `<h3>新玩法</h3><div class="nwp-grid">${PLAY.map(([h, t, o]) => `<div class="nwp-card"><div class="flex items-center justify-between gap-2"><b>${h}</b>${openTag(o)}</div><div class="nwp-sm mt-1">${t}</div></div>`).join('')}</div>`;
       case 'vote': return voteHTML();
     }
@@ -365,7 +334,7 @@ export function initNwPreview(C) {
   }
 
   function open() {
-    show('nw-modal', true);
+    show('nw-modal', true); previewMarkSeen();
     go(0);
     if (C.online() && !S.unsub) {
       S.unsub = C.fb.onSnap(C.db, path, snap => {

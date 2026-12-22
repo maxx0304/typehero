@@ -25,9 +25,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // 1. 預告：分頁、不捲動
   await p.click('#btn-nw'); await p.waitForTimeout(300);
   ok(await p.isVisible('#nw-modal'), '按鈕打得開預告頁');
-  ok((await p.$$('#nwp-nav .nwp-chip')).length === 11, '上面有 11 個關鍵字：故事、獵人村、委託板、背包、稱號、戰鬥、魔物、武器、地方、新玩法、投票');
+  ok((await p.$$('#nwp-nav .nwp-chip')).length === 13, '上面有 13 個關鍵字：最新更新、計畫中、故事、獵人村、委託板、背包、稱號、戰鬥、魔物、武器、地方、新玩法、投票');
   const total = +(await p.textContent('#nwp-count')).match(/\/ (\d+)/)[1];
-  ok(total === 16, '共 16 頁（魔物 3、武器 3、地方 2 各自分頁）');
+  ok(total === 19, '共 19 頁（最新更新 1、計畫中 2）（魔物 3、武器 3、地方 2 各自分頁）');
   ok(await p.$eval('#nw-modal', e => getComputedStyle(e).overflow) === 'hidden', '預告視窗不是捲動式');
   let allFit = true;
   for (let i = 0; i < total; i++) { if (!(await noScroll())) { allFit = false; console.log('  第', i + 1, '頁超出'); } if (i < total - 1) await p.click('#nwp-next'); }
@@ -198,7 +198,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // 9. 手機寬度：每一頁也不捲動
   await p.setViewportSize({ width: 390, height: 780 }); await p.waitForTimeout(300);
   let mobFit = true;
-  await goPage('story');
+  await goPage('news');
   for (let i = 0; i < total; i++) { if (!(await noScroll())) { mobFit = false; console.log('  手機第', i + 1, '頁超出'); } if (i < total - 1) await p.click('#nwp-next'); }
   ok(mobFit, '手機寬度：每一頁都在一個畫面內，沒有橫向或直向捲動');
   await p.screenshot({ path: OUT + '/nw-vote-mobile.png' });

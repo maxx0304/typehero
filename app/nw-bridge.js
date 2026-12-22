@@ -10,7 +10,7 @@ import { BALANCE } from '../oldworld/tuning.js';
 import { $, normSeat, show, toast, escHtml, setTxt, withTimeout } from '../oldworld/ui.js';
 import { LS } from '../svc/paths.js';
 import { fb } from '../svc/fb.js';
-import { APP_VERSION } from '../config/version.js'; import { isSandbox } from '../config/sandbox.js';
+import { PREVIEW_REV } from '../data/preview-soon.js'; import { APP_VERSION } from '../config/version.js'; import { isSandbox } from '../config/sandbox.js';
 
 function nwWho() {
   const cls = ME.className || ($('in-grade').value + $('in-class').value), seat = ME.seat || normSeat($('in-seat').value), name = (ME.name || $('in-name').value || '').trim();
@@ -18,12 +18,12 @@ function nwWho() {
 }
 export function initNw() {
   /* 新世界預告＋提名投票（screens/preview.js，31KB）第一次點才載，滑鼠移上去／focus 先偷抓；initNwPreview 自己也會綁 btn-nw，載好由它接手 */
-  const btn = $('btn-nw'); if (!btn) return;
+  const btn = $('btn-nw'); if (!btn) return; try { if (localStorage.getItem(LS.nwPreviewSeen) !== PREVIEW_REV) { btn.classList.add('lg-hot'); btn.insertAdjacentHTML('beforeend', '<b class="lg-newbadge">新</b>'); } } catch (e) { /* 讀不到就不標 */ }   // 沒看過這一版預告就放「新」色塊（記在本機 localStorage，不寫雲端），點開就當看過
   let started = false;
   const load = () => import('../screens/preview.js');
   btn.addEventListener('pointerenter', () => load().catch(() => {}), { once: true }); btn.addEventListener('focus', () => load().catch(() => {}), { once: true });
   btn.addEventListener('click', async () => {
-    if (started) return; started = true;
+    btn.classList.remove('lg-hot'); btn.querySelector('.lg-newbadge')?.remove(); if (started) return; started = true;
     try { (await load()).initNwPreview({ $, show, toast, escHtml, setTxt, db, fb, withTimeout, adminDb: ensureAdmin, online: () => S.ONLINE, who: nwWho, adminPw: '', adminPwOk }).open(); }
     catch (e) { started = false; toast('預告現在打不開，等一下再試一次！', 3200); }
   });

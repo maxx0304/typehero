@@ -7,7 +7,7 @@ import { HR_MAX } from '../data/balance.js';
 export function hudHtml(X) {
   const nw = X.nw, esc = X.escHtml, need = hrNeed(nw.hr), pct = nw.hr >= HR_MAX ? 100 : Math.min(100, nw.hrExp / need * 100);
   const matN = Object.values(nw.mats).reduce((a, b) => a + b, 0);
-  const dot = (attr, on) => `<i ${attr} style="display:${on ? 'block' : 'none'};position:absolute;top:-5px;right:-5px;width:14px;height:14px;background:#d83a3a;border:2px solid #0a0714"></i>`;
+  const dot = (attr, on, ch = '') => `<i ${attr} style="display:${on ? 'block' : 'none'};position:absolute;top:-5px;right:-5px;width:${ch ? 18 : 14}px;height:${ch ? 18 : 14}px;background:#d83a3a;border:2px solid #0a0714${ch ? ';color:#fff;font:900 12px/14px sans-serif;text-align:center;font-style:normal' : ''}">${ch}</i>`;
   const sec = (act, ico, lab) => `<button class="px-btn" data-act="${act}" title="${lab}">${ico}<span class="nwh-lab"> ${lab}</span></button>`;
   return `<div class="px-panel nwh-hud">
     <div class="px-img" data-hero="1"></div>
@@ -17,6 +17,6 @@ export function hudHtml(X) {
     <span class="nwh-sp"></span>
     <button class="px-btn gold" data-qopen="">📜 任務<kbd>J</kbd></button>
     <button class="px-btn gold" data-act="bagopen" style="position:relative">🎒 背包<kbd>B</kbd>${dot('data-bagdot', X.mailCount > 0)}</button>
-    <button class="px-btn" data-act="notice" style="position:relative">📢 佈告欄${dot('data-noticedot', X.nflags.any)}</button>
+    <button class="px-btn" data-act="notice" style="position:relative">📢 佈告欄${dot('data-noticedot', X.nflags.any, '！')}</button>
     <span class="nwh-sec">${sec('gift', '🎁', '序號')}${sec('book', '📓', '手冊')}${sec('bug', '🐛', '回報')}${sec('leave', '🚪', '舊世界')}</span></div>`;
 }

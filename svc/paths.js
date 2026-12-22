@@ -66,5 +66,5 @@ export const LS = Object.freeze({
   punctLearned: id => 'mg_pl_' + id,   // 標點挑戰學過的字
   nwSave: id => 'mg_nw_' + id,         // 新世界本機存檔（與雲端 mg_scores.nw 擇新）
   nwFast: 'mg_nw_fast', nwSound: id => 'mg_nw_snd_' + id,   // nwFast＝開發用跳過動畫；nwSound＝戰鬥音效開關（本機設定、預設關、依學生分鍵）
-  nwNoticeTab: 'mg_nw_ntab',           // 佈告欄上次停在哪一頁
+  nwNoticeTab: 'mg_nw_ntab', nwPreviewSeen: 'mg_nw_pvseen',   // 佈告欄上次停在哪一頁；新世界預告看到哪一版（登入畫面按鈕的「新」）
 });
