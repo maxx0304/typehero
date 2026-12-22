@@ -27,7 +27,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(await p.isVisible('#nw-modal'), '按鈕打得開預告頁');
   ok((await p.$$('#nwp-nav .nwp-chip')).length === 13, '上面有 13 個關鍵字：最新更新、計畫中、故事、獵人村、委託板、背包、稱號、戰鬥、魔物、武器、地方、新玩法、投票');
   const total = +(await p.textContent('#nwp-count')).match(/\/ (\d+)/)[1];
-  ok(total === 19, '共 19 頁（最新更新 1、計畫中 2）（魔物 3、武器 3、地方 2 各自分頁）');
+  ok(total === 20, '共 20 頁（最新更新 1、計畫中 3：升級版美術新舊對照 1＋其餘 2）（魔物 3、武器 3、地方 2 各自分頁）');
   ok(await p.$eval('#nw-modal', e => getComputedStyle(e).overflow) === 'hidden', '預告視窗不是捲動式');
   let allFit = true;
   for (let i = 0; i < total; i++) { if (!(await noScroll())) { allFit = false; console.log('  第', i + 1, '頁超出'); } if (i < total - 1) await p.click('#nwp-next'); }

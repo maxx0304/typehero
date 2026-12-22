@@ -1,7 +1,8 @@
 /* 新世界預告頁 initNwPreview：還沒開放的建築與區域預覽、許願池投票。只讀資料表顯示，不寫存檔。 */ import { PX } from '../art/px.js'; import { lootOn } from '../core/gear/formula.js';
 import { VILLAGE } from '../data/village.js';
 import * as P from '../svc/paths.js';
-import { WEAPONS, REGIONS, MONSTERS } from '../data/preview-regions.js'; import { newsPage, soonPage, soonPages, previewMarkSeen } from './preview-news.js';
+import { WEAPONS, REGIONS, MONSTERS } from '../data/preview-regions.js'; import { newsPage, soonPage, soonPages, previewMarkSeen, tagHtml, mountUpgrade } from './preview-news.js';
+import { emo } from '../art/preview-art.js'; import { injectPreviewCss, mountScene, flipIn } from '../art/preview-css.js';
 
 const CATS = [
   { k: 'monster', icon: '👾', name: '魔物名字', ph: '例：火焰雞', max: 8, hint: '只寫魔物的名字' },
@@ -46,7 +47,7 @@ export function initNwPreview(C) {
   const adminDbOf = async () => (C.adminDb ? await C.adminDb() : C.db);
   const adminFail = (e, msg) => { console.warn(msg, e); toast(e && e.message === 'admin-cancel' ? '要先用老師帳號登入' : '操作失敗，再試一次'); };
 
-  const tag = (t, ok) => `<span class="nwp-tag ${ok ? 'ok' : ''}">${t}</span>`;
+  const tag = (t, ok) => tagHtml(t, ok ? 'ok' : t === '計畫中' ? 'plan' : 'wip');
   const openTag = (o, wip) => tag(o ? '已開放' : wip || '施工中', o);
   const pic = (kind, key, hf, extra = '') => `<div class="nw-px nw-stage" data-k="${kind}:${key}" data-hf="${hf}" ${extra}></div>`;
   const rowsFor = n => Math.ceil(n / (innerWidth > 760 ? Math.min(n, 4) : 2));
@@ -66,7 +67,7 @@ export function initNwPreview(C) {
           ${pic('portal', '-', .6)}
           <div class="nwp-text">
             <h3>後山的石門亮了！</h3>
-            <p>村子後山有一扇很老很老的石門。有一天，石門突然發出紫色的光！門後面就是<b style="color:#c9a6ff">「新世界」</b>，那裡有好多沒看過的大魔物。</p>
+            <p>村子後山有一扇很老很老的石門。有一天，石門突然發出紫色的光！門後面就是<b style="color:#6a3ab0">「新世界」</b>，那裡有好多沒看過的大魔物。</p>
             <p>你是新世界的<b>獵人</b>。選一隻魔物，想一想牠怕什麼，什麼時候要躲、什麼時候要擋。打贏牠，就能拿到材料，做出自己的武器。</p>
             <p class="dim">舊世界練「打得快」，新世界練「怎麼打」。</p>
           </div>
@@ -166,7 +167,7 @@ export function initNwPreview(C) {
         <button id="nw-sort" class="nwp-mini">排序：${S.sort === 'votes' ? '票數' : '最新'}</button>
         <span id="nwp-vpage" class="nwp-sm"></span>
         <button class="nwp-mini" data-vp="-1">◀</button><button class="nwp-mini" data-vp="1">▶</button>
-        ${S.admin ? '<button id="nw-clearcat" class="nwp-mini" style="color:#e5705f">刪除這一類全部提名</button><button id="nw-clear" class="nwp-mini" style="color:#e5705f">清空所有投票</button>' : ''}
+        ${S.admin ? '<button id="nw-clearcat" class="nwp-mini" style="color:#a02818">刪除這一類全部提名</button><button id="nw-clear" class="nwp-mini" style="color:#a02818">清空所有投票</button>' : ''}
         <button id="nw-admin" class="nwp-mini dim">${S.admin ? '結束管理' : '老師管理'}</button>
       </div>
       <div id="nw-admin-box" class="nwp-adm ${S.adminBox ? '' : 'hidden'}"><input id="nw-admin-pw" type="password" placeholder="教師密碼"><button id="nw-admin-ok">確定</button></div>`;
@@ -175,7 +176,7 @@ export function initNwPreview(C) {
   function paintWho() {
     const box = $('nw-who'); if (!box) return;
     const w = C.who();
-    if (!C.online()) box.innerHTML = '<span style="color:#e5705f">目前連不上網路，沒辦法提名或投票。先看看預告吧！</span>';
+    if (!C.online()) box.innerHTML = '<span style="color:#a02818">目前連不上網路，沒辦法提名或投票。先看看預告吧！</span>';
     else if (w) box.innerHTML = `你是：<b>${escHtml(w.cls)}　${escHtml(w.seat)}號　${escHtml(w.name)}</b>　<b id="nw-quota" style="color:var(--gold)"></b>`;
     else box.innerHTML = '<span style="color:var(--gold)">要先在首頁填好班級、座號、姓名，才能提名和投票。</span>（只看不用填）';
     const can = C.online() && !!w;
@@ -194,15 +195,15 @@ export function initNwPreview(C) {
     const per = Math.max(2, Math.floor(el.clientHeight / 54));
     const pages = Math.max(1, Math.ceil(list.length / per));
     S.vp = Math.min(Math.max(0, S.vp), pages - 1);
-    el.innerHTML = list.length ? list.slice(S.vp * per, S.vp * per + per).map((n, i) => `
+    el.innerHTML = emo(list.length ? list.slice(S.vp * per, S.vp * per + per).map((n, i) => `
       <div class="nw-nom ${hidden.has(n.id) ? 'hid' : ''} ${now - n.t < 60000 ? 'fresh' : ''}">
         <b class="nwp-rank">${S.sort === 'votes' ? S.vp * per + i + 1 : ''}</b>
-        <div class="flex-1 min-w-0"><div class="font-bold nwp-ell">${escHtml(n.text)}${w && n.cls === w.cls && String(n.seat) === String(w.seat) ? ' <span class="text-xs" style="color:var(--gr)">（我提的）</span>' : ''}${now - n.t < 60000 ? ' <span class="text-xs" style="color:var(--gold)">新！</span>' : ''}${hidden.has(n.id) ? ' <span class="text-xs" style="color:#e5705f">（已隱藏）</span>' : ''}</div>
+        <div class="flex-1 min-w-0"><div class="font-bold nwp-ell">${escHtml(n.text)}${w && n.cls === w.cls && String(n.seat) === String(w.seat) ? ' <span class="text-xs" style="color:var(--gr)">（我提的）</span>' : ''}${now - n.t < 60000 ? ' <span class="text-xs" style="color:var(--gold)">新！</span>' : ''}${hidden.has(n.id) ? ' <span class="text-xs" style="color:#a02818">（已隱藏）</span>' : ''}</div>
           <div class="text-xs dim nwp-ell">${escHtml(n.cls)} ${escHtml(n.seat)}號 ${escHtml(n.name)}</div></div>
         <b style="color:var(--gold);min-width:2.2em;text-align:right">${votes(n)}</b>
         ${me && (S.data.v[n.id] || {})[me] ? `<button class="nw-vote done" data-id="${n.id}" title="點一下收回這一票">✓ 已投票</button>` : `<button class="nw-vote" data-id="${n.id}" ${can ? '' : 'disabled'}>👍 投一票</button>`}
-        ${S.admin ? `<button class="nw-hide nwp-mini" data-id="${n.id}" data-hid="${hidden.has(n.id) ? 1 : 0}">${hidden.has(n.id) ? '恢復' : '隱藏'}</button><select class="nw-mv nwp-mini" data-id="${n.id}" title="搬到別的分類"><option value="">搬到…</option>${CATS.filter(c => c.k !== n.cat).map(c => `<option value="${c.k}">${c.icon} ${c.name}</option>`).join('')}</select><button class="nw-del nwp-mini" data-id="${n.id}" style="color:#e5705f">刪除</button>` : ''}
-      </div>`).join('') : '<div class="dim" style="padding:14px 4px">還沒有人提名，你當第一個！</div>';
+        ${S.admin ? `<button class="nw-hide nwp-mini" data-id="${n.id}" data-hid="${hidden.has(n.id) ? 1 : 0}">${hidden.has(n.id) ? '恢復' : '隱藏'}</button><select class="nw-mv nwp-mini" data-id="${n.id}" title="搬到別的分類"><option value="">搬到…</option>${CATS.filter(c => c.k !== n.cat).map(c => `<option value="${c.k}">${c.icon} ${c.name}</option>`).join('')}</select><button class="nw-del nwp-mini" data-id="${n.id}" style="color:#a02818">刪除</button>` : ''}
+      </div>`).join('') : '<div class="dim" style="padding:14px 4px">還沒有人提名，你當第一個！</div>');
     setTxt('nwp-vpage', `共 ${list.length} 則・第 ${S.vp + 1}/${pages} 頁`);
   }
 
@@ -243,11 +244,11 @@ export function initNwPreview(C) {
 
   function render() {
     const p = PAGES[S.i];
-    $('nwp-page').innerHTML = pageHTML(p);
-    $('nwp-nav').innerHTML = GROUPS.map(([g, n]) => `<button class="nwp-chip" data-g="${g}" aria-pressed="${g === p.g}">${n}</button>`).join('');
+    $('nwp-page').innerHTML = emo(pageHTML(p)); flipIn($('nwp-page'));
+    $('nwp-nav').innerHTML = GROUPS.map(([g, n]) => `<button class="nwp-chip" data-g="${g}" aria-pressed="${g === p.g}">${emo(n)}</button>`).join('');
     setTxt('nwp-count', `第 ${S.i + 1} / ${PAGES.length} 頁`);
     $('nwp-prev').disabled = S.i === 0; $('nwp-next').disabled = S.i === PAGES.length - 1;
-    mountPx();
+    mountPx(); mountUpgrade($('nwp-page'));
     if (p.g === 'vote') { paintWho(); paintList(); }
   }
   const go = i => { S.i = Math.min(PAGES.length - 1, Math.max(0, i)); S.vp = 0; render(); };
@@ -334,7 +335,7 @@ export function initNwPreview(C) {
   }
 
   function open() {
-    show('nw-modal', true); previewMarkSeen();
+    injectPreviewCss(); mountScene($('nw-modal')); show('nw-modal', true); previewMarkSeen();
     go(0);
     if (C.online() && !S.unsub) {
       S.unsub = C.fb.onSnap(C.db, path, snap => {
@@ -354,7 +355,7 @@ export function initNwPreview(C) {
   $('nw-close').addEventListener('click', close);
   $('nwp-prev').addEventListener('click', () => go(S.i - 1));
   $('nwp-next').addEventListener('click', () => go(S.i + 1));
-  addEventListener('resize', () => { if (!$('nw-modal').classList.contains('hidden')) render(); });
+  addEventListener('resize', () => { if (!$('nw-modal').classList.contains('hidden')) { mountScene($('nw-modal')); render(); } });
   $('nw-modal').addEventListener('click', e => {
     const g = e.target.closest('[data-g]'); if (g) { go(PAGES.findIndex(p => p.g === g.dataset.g)); return; }
     const cat = e.target.closest('.nwp-cat'); if (cat) { S.cat = cat.dataset.cat; S.vp = 0; render(); return; }
