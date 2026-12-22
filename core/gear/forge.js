@@ -2,7 +2,7 @@ import { BP_PITY, BP_RATE } from '../../data/rewards.js'; import { lootOn } from
 import { CLOTH_BPS, GEAR_COLORS, GEAR_DEFS, GEAR_MAX, GEAR_MAX_P } from '../../data/gear.js';
 import { COLOR_NAME, MAT_INFO } from '../../data/mats.js';
 import { MONSTERS } from '../../data/monsters.js';
-import { defColors, equippedItem, gearDef, gearItem, itemPower } from './items.js';
+import { swapDelta } from './power-view.js'; import { defColors, equippedItem, gearDef, gearItem, itemPower } from './items.js';
 import { gearStats } from './stats.js';
 import { bpKnown, pickAny } from './materials.js';
 import { syncLegacy } from './legacy.js'; import { GIFT_LV_MAX } from '../../data/gear-loot.js';
@@ -98,7 +98,7 @@ export function doEquip(nw, id) {
  * @param {string} id
  * @returns {number}
  */
-export const powerGain = (nw, id) => { const it = gearItem(nw, id), d = it && gearDef(it.k); if (!d) return 0; const cur = equippedItem(nw, d.slot); return itemPower(it) - (cur ? itemPower(cur) : 0); };
+export const powerGain = (nw, id) => { const it = gearItem(nw, id); return it ? swapDelta(nw, it) : 0; };   // 換上去之後「總戰力」多（少）多少（含全部詞條與全身上限）
 /* 這個人的戰力（五格加總）；教師頁表格排序用 */
 /**
  * @param {NwSave} nw

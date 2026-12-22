@@ -100,7 +100,7 @@ export function installParty(X) {
         <div class="px-panel in text-center" style="background:#e8d8b0!important;color:#3a2814;min-width:170px">
           <div style="color:#9a2a1a;font-weight:900">${'★'.repeat(q.star)}<span style="color:#b8a888">${'☆'.repeat(5 - q.star)}</span></div>
           <div class="px-img" data-ink style="display:inline-block;margin:4px 0"></div>
-          <div style="font-weight:900;font-size:1.15em">${q.elite ? '👑 ' + escHtml(eliteName(q.mk)) : '討伐 ' + m.name}</div><div style="font-size:.85em">Lv ${q.lv}・${r.name}</div></div>
+          <div style="font-weight:900;font-size:1.15em">${q.elite ? '👑 ' + escHtml(eliteName(q.mk)) : '討伐 ' + m.name}</div><div style="font-size:.85em">Lv ${q.lv}・${r.name}</div><div data-room-power style="margin-top:6px;font-weight:900;border-top:2px dashed #b8a888;padding-top:4px">你 <b style="font-size:1.45em;color:#8a4a00">${gearPower(X.nw)}</b>／建議 <b>${recPower(q.lv || 1)}</b></div></div>
         <div class="flex-1" style="min-width:260px">
           <div class="label mb-2">隊伍（<span data-cnt>1</span>/${MAX} 人）</div>
           <div class="grid gap-2" data-slots style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
@@ -223,7 +223,7 @@ export function installParty(X) {
     return s.ok && now - s.at < STALE_MS;
   };
   const partyRooms = list => list.filter(r => r.me || (gradeOf(r.cls) === gradeOf(ME.className) && !(r.state === 'fighting' && (r.n || 1) <= 1) && roomLive(r)))
-    .map(r => Object.assign(r, { rec: recPower(r.lv || 1), low: !r.me && !powerOk(gearPower(X.nw), r.lv || 1) }));
+    .map(r => Object.assign(r, { rec: recPower(r.lv || 1), my: gearPower(X.nw), low: !r.me && !powerOk(gearPower(X.nw), r.lv || 1) }));
   /* 快速加入：不用開口拜託誰，幫他找一間還有位子、戰力夠、今天進得去的（人多的先，房間比較快湊滿） */
   function quickJoin(list) {
     const ok = (list || []).filter(r => !r.me && r.state === 'open' && r.n < MAX && !r.low && !newStarLocked(X.nw, r.rk, r.star, twDay(X.now())));

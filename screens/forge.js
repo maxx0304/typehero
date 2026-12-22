@@ -12,9 +12,9 @@ import {
   gearDef, gearItem, equippedItem, itemName, itemText, itemValue, itemPower, valueText, slotValue, colorRank,
   defColors
 } from '../core/gear/items.js';
-import { slotNote } from '../core/gear/stats.js';
+import { slotNote } from '../core/gear/stats.js'; import { powerLine, arrowOf } from '../core/gear/power-view.js'; import { arrowHtml, powerNumHtml } from './power-ui.js';
 import {
-  craftCheck, craftList, doCraft, upCheck, doUpgradeX, doEquip, powerGain, gearPower
+  craftCheck, craftList, doCraft, upCheck, doUpgradeX, doEquip, gearPower
 } from '../core/gear/forge.js';
 import { usedText } from '../core/gear/materials.js';
 import { plusHtml, itemNameHtml } from '../art/plus-tier.js'; import { mountSprites, darkDots } from '../art/card.js'; import { matIco } from './mat-icon.js';
@@ -159,7 +159,7 @@ export function openForge(ctx, opts = {}) {
       right = `<div class="px-panel in">
         <div class="fg-big" data-big>${sprite(e.key, slot === 'weapon' ? 5 : 6)}</div>
         <div class="px-title" style="font-size:1.35em">${esc(def.name)} <span style="font-size:.7em">${sq(c)} ${COLOR_NAME[c]}色</span> <small style="color:#aab0d8;font-size:.55em">${SLOT_NAME[slot]}</small></div>
-        <div class="px-text" style="font-weight:800">${specText(def, c, 0)}　戰力 +${itemPower({ c, p: 0 })}</div>
+        <div class="px-text" style="font-weight:800">${specText(def, c, 0)}　戰力 ${powerNumHtml(itemPower({ c, p: 0 }), 18)}</div>
         <div class="text-sm" style="color:#ffd98a;margin-top:2px">${esc(slotNote(slot))}</div>
         <div class="fg-mats">${matRows(ck)}</div>
         ${ck.rec.any ? swapChips(ck.any) : ''}
@@ -177,16 +177,15 @@ export function openForge(ctx, opts = {}) {
 
   function resultHtml() {
     const r = st.result, it = r.it, d = gearDef(it.k);
-    const gain = powerGain(NW(), it.id);
+    const pl = powerLine(NW(), it), gain = pl.deltaTotal;   // 穿上去之後總戰力的升降（紅變強、綠變弱）
     return `<div class="px-panel in text-center" data-result>
       <div class="px-title" style="font-size:1.6em">🎉 打造完成！</div>
       <div class="fg-big flash" style="margin:8px auto;max-width:240px">${sprite(it.k, d.slot === 'weapon' ? 5 : 6)}</div>
       <div class="px-title" style="font-size:1.3em">${itemNameHtml(it, esc)} ${sq(it.c)} <small style="color:#aab0d8">${lvTag(it)}</small></div>
-      <div class="px-text" style="font-weight:800">${esc(itemText(it))}　戰力 +${gearPowerOfItem(it)}</div>
-      <p class="px-text mt-2" style="font-size:1.05em">要穿上嗎？${gain > 0 ? `<br><span style="color:#ff6b5e">穿上戰力 ▲ +${gain}！</span>` : ''}</p>
+      <div class="px-text" style="font-weight:800">${esc(itemText(it))}　戰力 ${powerNumHtml(pl.power, 20)}</div>
+      <p class="px-text mt-2" style="font-size:1.05em" data-craft-pw>要穿上嗎？${pl.arrow ? `<br>穿上後總戰力 ${arrowHtml(pl.arrow, pl.text, 20)}${pl.arrow === 'up' ? '！' : '（比現在弱）'}` : ''}</p>
       <div class="flex gap-2 justify-center mt-3 flex-wrap"><button class="px-btn ${gain > 0 ? 'gold' : ''}" data-wear="${it.id}" style="padding:10px 26px">穿上</button><button class="px-btn" data-keep>先放背包</button></div></div>`;
   }
-  const gearPowerOfItem = it => itemPower(it);
 
   async function onCraft() {
     if (st.busy) return;
@@ -233,13 +232,14 @@ export function openForge(ctx, opts = {}) {
     let right = '<p class="px-text">還沒有裝備。</p>';
     if (it && d) {
       ensureEnhCss(); const maxed = it.p >= upMax(), pl0 = n => (n ? plusHtml(n) : '+0');
-      const nxt = maxed ? null : slotValue(d.slot, it.c, it.p + 1, d.fixed ? d.fixed.atk : null);
+      const nxt = maxed ? null : slotValue(d.slot, it.c, it.p + 1, d.fixed ? d.fixed.atk : null);      const pwA = itemPower(it), pwB = maxed ? pwA : itemPower(Object.assign({}, it, { p: it.p + 1 })), pwAr = arrowOf(pwA, pwB);   // 這件強化前後的戰力
       const cost = ck.cost;
       right = `<div class="px-panel in text-center">
         <div class="fg-big" data-big>${sprite(it.k, d.slot === 'weapon' ? 5 : 6)}</div>
         <div class="px-title" style="font-size:1.35em">${esc(d.name)} ${sq(it.c)}</div>
         <div class="px-title" style="font-size:1.6em" data-pl>${maxed ? `${pl0(it.p)}（最高）` : `${pl0(it.p)} → ${pl0(it.p + 1)}`}</div>
         <div class="px-text" style="font-weight:800">${maxed ? esc(itemText(it)) : `${esc(itemText(it))} → ${esc(valueText(d.slot, nxt).replace(/^[^\d+]*/, ''))} <b style="color:#ff6b5e">▲</b>`}</div>
+        <div class="px-text" data-up-power style="font-weight:900;font-size:1.15em">戰力 ${powerNumHtml(pwA, 20)}${maxed ? '' : ` → ${powerNumHtml(pwB, 20)} ${arrowHtml(pwAr.arrow, pwAr.text, 17)}`}</div>
         ${maxed ? `<p class="px-text mt-2">${upMax() > 5 ? '已經強化到最高 +10 了！' : '已經強化到最高了！+6 以上要等之後開放。'}</p>` : `
         <div class="fg-mats" style="text-align:left">
           <div class="fg-mrow ${nw.coins >= cost.coins ? '' : 'bad'}"><span>🪙 字元</span><b>${nw.coins}/${cost.coins} ${nw.coins >= cost.coins ? '✅' : '❌'}</b></div>
@@ -382,9 +382,9 @@ export function gearTab(ctx, sort, sel) {
     return `<button class="fg-cell gl-${g.c} ${worn.has(g.id) ? 'on' : ''} ${s && s.id === g.id ? 'sel' : ''} ${dark ? 'dark' : ''}" data-equip="${g.id}" data-gear-k="${g.k}" title="${esc(itemName(g))}：${esc(itemText(g))}（點一下穿上）" style="border-color:${COLOR_HEX[g.c]}">${sprite(g.k, 3)}${dark ? darkDots() : ''}<i class="fg-dot" style="background:${COLOR_HEX[g.c]}"></i><i class="fg-lv">${lvTag(g)}</i>${g.p ? `<i class="fg-up">${plusHtml(g.p)}</i>` : ''}${worn.has(g.id) ? '<span class="fg-wear">穿</span>' : ''}</button>`; }).join('');
   const empties = Array.from({ length: Math.max(0, GEAR_MAX - items.length) }, () => '<div class="fg-empty" aria-hidden="true"></div>').join('');
   const grid = `<div class="fg-wrap"><div class="fg-grid" data-gear-cells>${cells}${empties}</div></div>`;
-  /* 2b 還沒開放：只有武器，不顯示排序、戰力、說明（維持原本的樣子） */
-  if (!stageOpen('2b')) return { html: `<h3 class="text-lg mb-2">裝備背包</h3>${grid}`, current: s ? s.id : null };
-  return { html: `<h3 class="text-lg mb-2">裝備背包 <small style="color:#aab0d8;font-size:.6em">${items.length}/${GEAR_MAX} 件　戰力 ${gearPower(nw)}</small>${lootOn() && items.length >= nearFull(GEAR_MAX) ? '<small style="color:#ffd98a;font-size:.6em">　🎒 快滿了，去鐵匠鋪「分解」整理</small>' : ''}</h3>
+  /* 2b 還沒開放：只有武器，不顯示排序與說明；總戰力照樣顯示（老師 2026-12-22：戰力不受 2b 限制） */
+  if (!stageOpen('2b')) return { html: `<h3 class="text-lg mb-2">裝備背包 <small style="color:#aab0d8;font-size:.6em">總戰力 ${powerNumHtml(gearPower(nw), 18)}</small></h3>${grid}`, current: s ? s.id : null };
+  return { html: `<h3 class="text-lg mb-2">裝備背包 <small style="color:#aab0d8;font-size:.6em">${items.length}/${GEAR_MAX} 件　總戰力 ${powerNumHtml(gearPower(nw), 18)}</small>${lootOn() && items.length >= nearFull(GEAR_MAX) ? '<small style="color:#ffd98a;font-size:.6em">　🎒 快滿了，去鐵匠鋪「分解」整理</small>' : ''}</h3>
     <div class="flex gap-2 items-center mb-2 text-sm px-text" data-sorts>排序：${SORTS.map(([k, n]) => `<button class="fg-chip ${(sort || 'color') === k ? 'on' : ''}" data-sort="${k}">${n}</button>`).join('')}</div>
     ${grid}${items.length ? '' : '<p class="px-text mt-2">還沒有裝備。</p>'}`, current: s ? s.id : null };
 }

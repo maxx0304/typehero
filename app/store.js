@@ -4,7 +4,7 @@
 import { normalizeNw } from '../core/save/normalize.js';
 import { saveDelKeysOn } from '../core/util/flags.js';
 import { createSave } from '../svc/save.js';
-import { gearPower } from '../core/gear/forge.js'; import { gradeOf, levelStats } from '../core/ranking/rank-lv.js';
+import { gearPower } from '../core/gear/forge.js'; import { legacyTotalPower } from '../core/gear/power-view.js'; import { gradeOf, levelStats } from '../core/ranking/rank-lv.js';
 import * as P from '../svc/paths.js';
 import { checkWords } from '../core/progress/words.js';
 import { createEvents } from '../svc/events-io.js';
@@ -28,7 +28,7 @@ export function installStore(X) {
     await checkName();
     checkWords(X.nw);
     X.flushRuns();   // 上次沒寫進去的場次紀錄（離線、逾時）進村時補寫
-    if (C.setTitle) C.setTitle(X.nw.title || '', (X.nw.titleParts || []).length);
+    if (C.setTitle) C.setTitle(X.nw.title || '', (X.nw.titleParts || []).length); if (gearPower(X.nw) !== legacyTotalPower(X.nw)) saveNw();   // 戰力新算法（2026-12-22）：新舊不同就照既有存檔流程重存一次，榜單 nwPw 才會跟著換；沒變的人不寫
   }
 
   /* ── 伺服器時間（mg_clock）：學生改電腦時間也領不到還沒到期的東西 ──

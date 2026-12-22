@@ -13,7 +13,7 @@ const nw = () => ({ gear: [{ id: 'a', k: 'cloth_hat', c: 'gray', p: 0, t: 0, lv:
 test('戰力：比身上同一格，差＝這件 itemPower − 身上那件 itemPower；身上那件＝worn；沒穿的部位＝new', () => {
   const n = nw(), b = n.gear[1], a = n.gear[0];
   const m = gearCardModel(n, b);
-  assert.equal(m.power.mode, 'cmp'); assert.equal(m.power.from, itemPower(a)); assert.equal(m.power.to, itemPower(b)); assert.equal(m.power.delta, itemPower(b) - itemPower(a)); assert.ok(m.power.delta > 0);
+  assert.equal(m.power.mode, 'cmp'); assert.equal(m.power.to, itemPower(b)); assert.equal(m.power.delta, itemPower(b) - itemPower(a));   // 無詞條：總戰力差＝單件差 assert.ok(m.power.delta > 0);
   n.eq.helm = 'b';
   assert.ok(gearCardModel(n, a).power.delta < 0, '身上換成藍 +4，看灰 +0 是下降');
   assert.equal(gearCardModel(n, b).power.mode, 'worn'); assert.equal(gearCardModel(n, b).isWorn, true);

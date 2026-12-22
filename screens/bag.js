@@ -9,7 +9,7 @@ import { titleBadgeHtml, tierOf, CARD_CSS, equipSlotHtml, flowText, EQUIP_LEFT, 
 import { PX } from '../art/px.js';
 import { wordById, WORDS, wordOpen, setTitleParts } from '../core/progress/words.js';
 import { WORD_GROUPS } from '../data/words.js';
-import { doEquip } from '../core/gear/forge.js'; import { mountGearTip, openGearCard } from './gear-card.js'; import { lootOn } from '../core/gear/formula.js'; import './gear-manual.js'; import { buildingOpen } from '../core/progress/unlocks.js'; import { VILLAGE } from '../data/village.js';
+import { doEquip, gearPower } from '../core/gear/forge.js'; import { mountGearTip, openGearCard } from './gear-card.js'; import { lootOn } from '../core/gear/formula.js'; import './gear-manual.js'; import { buildingOpen } from '../core/progress/unlocks.js'; import { VILLAGE } from '../data/village.js';
 import { dexInfoHtml } from './dex-info.js'; import { dexProgressText } from '../core/progress/dex.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
@@ -121,11 +121,11 @@ export function installBag(X) {
         ${X.cards() > 0 ? `<button class="px-btn mt-1" data-name-edit style="display:block;width:100%" title="名字會顯示在抓蟲榜上">✏ 改名字　用 1 張改名卡（有 ${X.cards()} 張）</button>`
           : '<p class="text-xs mt-1" style="color:#8a86b0">名字已經設定好了。想換名字，要用「改名卡」。</p>'}
         <button class="bp-title mt-1" data-title-edit title="點一下編輯稱號">${titleLine()}</button>
-        ${flowText(X.nw) ? `<div class="px-text text-sm mt-1" data-bag-flow style="color:#8ec96b">裝備打法：${flowText(X.nw)}</div>` : ''}
+        <div class="text-center mt-1" data-bag-power style="background:#0a0714;border:3px solid #3a3070;padding:3px 6px;font-weight:900;color:#ffe9a8">總戰力 <b style="color:#ffd24a;font-size:1.7em;text-shadow:2px 2px 0 #000;letter-spacing:1px">${gearPower(X.nw)}</b></div>${flowText(X.nw) ? `<div class="px-text text-sm mt-1" data-bag-flow style="color:#8ec96b">裝備打法：${flowText(X.nw)}</div>` : ''}
         <div class="flex items-center justify-between gap-1 mt-3" style="padding-bottom:34px">
-          <div class="flex flex-col" style="gap:40px">${EQUIP_LEFT.map(([k, n]) => slot(k, n)).join('')}</div>
+          <div class="flex flex-col" style="gap:52px">${EQUIP_LEFT.map(([k, n]) => slot(k, n)).join('')}</div>
           <div class="px-img" data-hero style="background:#0e0b16;padding:6px;border:3px solid #0a0714"></div>
-          <div class="flex flex-col" style="gap:40px;align-self:flex-start">${EQUIP_RIGHT.map(([k, n]) => slot(k, n)).join('')}</div>
+          <div class="flex flex-col" style="gap:52px;align-self:flex-start">${EQUIP_RIGHT.map(([k, n]) => slot(k, n)).join('')}</div>
         </div>
         <div class="flex gap-2 mt-2 flex-wrap justify-center"><button class="px-btn" data-bag-act="creator">💇 改造型</button>${lootOn() ? '<button class="px-btn" data-open-manual>📖 裝備手冊</button>' : ''}</div>
         <p class="text-xs mt-2" style="color:#aab0d8">${lootOn() ? '打贏魔物會掉裝備，穿上去角色會跟著變。' : stageOpen('2b') ? '到鐵匠鋪打造裝備，穿上去角色會跟著變。' : '頭盔、盔甲、護手、護腳要等鐵匠鋪開張才能穿，穿上去角色會跟著變。'}</p>`;

@@ -1,5 +1,5 @@
 /* 委託板主畫面 mountBoard：區域分頁、委託卡、房間分頁的組裝。地圖與分頁細節拆在 board-map／board-tabs，這裡只負責掛載與事件接線。 */ import { MONSTERS, ELEM, STATUS } from '../data/monsters.js';
-import { REGIONS } from '../data/regions.js';
+import { REGIONS } from '../data/regions.js'; import { gearPower } from '../core/gear/forge.js'; import { powerNumHtml } from './power-ui.js';
 import { COLOR_HEX, COLOR_NAME } from '../data/mats.js';
 import { BIGMAP } from '../data/bigmap.js';
 import { BOARD } from '../data/board.js';
@@ -127,7 +127,7 @@ export function mountBoard(host, env) {
         <div class="nwbd-mapbox"><canvas id="nwbd-cv"></canvas></div>
         <div class="nwbd-info px-text" id="nwbd-info"></div>
         <div class="px-text" id="nwbd-bell" style="display:none;margin-bottom:6px;color:#ffd98a">⏰ 快下課了，這場可能打不完喔！打不完也會照打掉的血給獎勵。</div>
-        <button class="px-btn gold" style="width:100%;padding:12px;font-size:1.15em" data-go disabled>⚔ 狩獵</button>
+        ${env.NW ? `<div class="px-text" data-my-power style="margin-bottom:6px;font-weight:900;text-align:center;background:#0a0714;border:3px solid #3a3070;padding:3px 6px">你的戰力 ${powerNumHtml(gearPower(env.NW), 24)}</div>` : ''}<button class="px-btn gold" style="width:100%;padding:12px;font-size:1.15em" data-go disabled>⚔ 狩獵</button>
       </div>
     </div>`;
   const list = host.querySelector('#nwbd-list'), info = host.querySelector('#nwbd-info'), go = host.querySelector('[data-go]');
@@ -205,7 +205,7 @@ export function mountBoard(host, env) {
       const m = MONSTERS[r.mk], row = document.createElement('div');
       row.className = 'nwbd-room' + (r.me ? ' me' : ''); row.style.cssText = `transform:rotate(${((rnd(hash(r.id), 1) - .5) * 2).toFixed(1)}deg)`;
       row.innerHTML = `<canvas width="60" height="48" style="width:60px;height:48px;image-rendering:pixelated;flex:none"></canvas>
-        <div style="flex:1;min-width:0;overflow-wrap:anywhere"><div class="nwbd-ell">討伐 ${m.name} ${'★'.repeat(r.star)}</div><div class="nwbd-ell nwbd-sub">房主：${esc(r.host)}${r.title ? ` ${PX.badge(Math.min(3, Math.max(1, +r.tn || 1)), 1)}<b>${esc(r.title)}</b>` : ''}</div><div class="nwbd-sub">${esc(r.cls)}・${r.n}/4 人・${r.state === 'fighting' ? '狩獵中' : '等待中'}${r.me ? '・你的房間' : ''}</div>${r.rec ? `<div class="nwbd-sub">建議戰力 ${r.rec}${r.low ? '（你的戰力不夠）' : ''}</div>` : ''}</div>
+        <div style="flex:1;min-width:0;overflow-wrap:anywhere"><div class="nwbd-ell">討伐 ${m.name} ${'★'.repeat(r.star)}</div><div class="nwbd-ell nwbd-sub">房主：${esc(r.host)}${r.title ? ` ${PX.badge(Math.min(3, Math.max(1, +r.tn || 1)), 1)}<b>${esc(r.title)}</b>` : ''}</div><div class="nwbd-sub">${esc(r.cls)}・${r.n}/4 人・${r.state === 'fighting' ? '狩獵中' : '等待中'}${r.me ? '・你的房間' : ''}</div>${r.rec ? `<div class="nwbd-sub" data-room-power>你 <b style="color:#8a4a00;font-size:1.25em">${r.my == null ? '' : r.my}</b>／建議 ${r.rec}${r.low ? '（你的戰力不夠）' : ''}</div>` : ''}</div>
         ${r.me ? '<span class="px-chip" style="color:#5a4128;border-color:#5a4128;background:transparent">你</span>' : env.onJoin ? (r.state !== 'open' || r.n >= 4 || r.low ? `<span class="px-chip" data-nojoin style="color:#5a4128;border-color:#5a4128;background:transparent;flex:none;white-space:nowrap">${r.state !== 'open' ? '打怪中' : r.n >= 4 ? '滿了' : '戰力不夠'}</span>` : '<button class="px-btn gold" data-join style="flex:none">加入</button>') : `<span class="px-chip" style="color:#5a4128;border-color:#5a4128;background:transparent;flex:none;white-space:nowrap">${esc((env.joinNote && env.joinNote()) || '組隊施工中')}</span>`}`;
       const c = row.querySelector('canvas'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(ink(r.mk, 1), 10, 8, 40, 32); const jb = row.querySelector('[data-join]'); if (jb) jb.onclick = () => env.onJoin(r);
       list.appendChild(row);

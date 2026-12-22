@@ -1,11 +1,11 @@
 /* 裝備卡（老師 2026-12-21 定案 A+C：A 的星列／框／分段上色＋C 的圖示白話＋戰力升降）要顯示的資料，全部是純函式。
    畫面（screens/gear-card.js）只管怎麼畫；這裡決定「要寫什麼數字」，node 測得到（tools/unit/core-gear-card.test.mjs）。
    不新增任何數值規則：
-   - 戰力＝既有的 itemPower（gearPowerOf：品質底數＋強化加成，跟背包標題「戰力」、人物卡戰力同一個數）。
+   - 戰力＝itemPower（品質底數×等級係數＋全部詞條，core/gear/power.js）；升降＝powerLine 的 deltaTotal（總戰力差）。
    - 基底＝同一件 +0 時的數字（itemValue 帶 p:0），強化＝現在的數字減基底；都是 itemValue 現有算法。
    - 詞條槽數依品質（橙 4、紫 3、藍 2、綠 1、灰 0；金比照橙），只是顯示；分子＝存檔 af 實際有幾條。
      詞條還沒有任何效果（core/save/types.js 的 af 註解），所以卡片上的空槽一律寫「尚未開放」。 */
-import { equippedItem, gearDef, itemPower, itemValue, valueText } from './items.js';
+import { equippedItem, gearDef, itemValue, valueText } from './items.js'; import { powerLine } from './power-view.js';
 import { affixOn } from './affix-flag.js'; import { affixModel } from './affix-card.js'; import { defOf } from './def2.js';
 import { gearShowLv } from './show-lv.js'; import { upMax } from '../../data/enhance.js';
 /** @typedef {import('../save/types.js').NwSave} NwSave */
@@ -57,8 +57,7 @@ export function gearCardModel(nw, it) {
   const d = gearDef(it.k); if (!d) return null;
   const slot = d.slot, worn = equippedItem(nw, slot), isWorn = !!(worn && worn.id === it.id);
   const total = itemValue(it), base = itemValue(Object.assign({}, it, { p: 0 }));
-  const pw = itemPower(it), from = worn && !isWorn ? itemPower(worn) : null;
-  const power = isWorn ? { mode: 'worn', to: pw } : worn ? { mode: 'cmp', from, to: pw, delta: pw - /** @type {number} */ (from), worn } : { mode: 'new', to: pw };
+  const pl = powerLine(nw, it), power = { mode: isWorn ? 'worn' : worn ? 'cmp' : 'new', to: pl.power, delta: pl.deltaTotal, arrow: pl.arrow, text: pl.text, worn };   // 升降＝換上去之後的總戰力 − 現在的總戰力（含全部詞條，power-view.js）
   return {
     name: d.name, p: it.p | 0, c: it.c, slot, slotName: SLOT_NAME[slot] || '', lv: gearShowLv(it), stars: cardStars(it.p), upMax: upMax(),
     stat: { text: valueText(slot, total), label: affixOn() && slot === 'armor' ? '防禦' : STAT_LABEL[slot] || '', def: affixOn() && slot !== 'weapon' && slot !== 'armor' ? defOf(slot, it) : null, total: statNum(slot, total), base: statNum(slot, base), enh: fmt(slot, rnd(slot, total) - rnd(slot, base)) },

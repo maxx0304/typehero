@@ -1,9 +1,9 @@
 /* 裝備卡（老師 2026-12-21 定案 A+C，設計稿 mock/gear-ui 的 ?v=AC、?v=ACworn）：全遊戲「一件裝備的詳情」都畫這一張，不要各畫各的。
    用在：背包格子滑鼠移上去（說明面板，沒有按鈕）、背包人物欄點一格（跳出卡片，有「穿上」「強化」）。
    要寫什麼數字在 core/gear/card.js（純函式、有單元測試）；這支只管畫。
-   戰力升降：比身上同一格那件，全遊戲統一紅升綠降（變好紅 ▲、變差綠 ▼；SPEC-GEAR-LOOP §2.6，老師 2026-12-22 確認）。
+   戰力放在圖示右邊資訊欄（金色大字）；升降＝換上去之後的總戰力差，全遊戲統一紅升綠降（變強紅 ▲、變弱綠 ▼；SPEC-GEAR-LOOP §2.6，老師 2026-12-22 確認）。
    詞條還沒有效果：槽數依品質顯示，空槽畫暗色虛線「尚未開放」。 */
-import { gearCardModel, affixText, slotLvText } from '../core/gear/card.js';
+import { gearCardModel, affixText } from '../core/gear/card.js';
 import { gearDef, gearItem } from '../core/gear/items.js';
 import { COLOR_NAME } from '../data/mats.js';
 import { gearIcon, gearStars } from '../art/gear-icons.js'; import { plusHtml } from '../art/plus-tier.js';
@@ -19,10 +19,9 @@ export const GEAR_CARD_CSS = `
 ${Object.entries(Q).map(([k, [hi, md, dk, tx, bg]]) => `.gq-${k}{--hi:${hi};--md:${md};--dk:${dk};--tx:${tx};--bg1:${bg}}`).join('')}
 .gc{position:relative;width:340px;max-width:100%;background:var(--bg1);color:#f0eee8;border:4px solid #0a0714;box-shadow:inset 0 0 0 3px var(--md),inset 3px 3px 0 3px var(--hi),inset -3px -3px 0 3px var(--dk),0 4px 0 rgba(0,0,0,.5);padding:12px 13px;text-align:left;font-size:14px}
 .gc svg{display:inline-block;vertical-align:middle;flex:none}
-.gc-pw{margin:0 0 9px;background:#0a0714;border:3px solid #0a0714;box-shadow:inset 0 0 0 2px #3a3070;padding:5px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.gc-pw .l{font-size:12px;color:#b8b4d8;font-weight:700;line-height:1.35}
-.gc-pw .big{font-size:24px;font-weight:900;white-space:nowrap}
-.gc-pw.up .big{color:#ff6b5e}.gc-pw.dn .big{color:#6fcf6f}.gc-pw.eq .big{color:#aab0d8}.gc-pw.worn .big{color:#ffe9a8;font-size:18px}
+.gc-pwr{margin-top:5px;display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;border-top:2px dashed var(--dk);padding-top:4px}
+.gc-pwr .lb{font-size:14px;font-weight:900;color:#ffe9a8}.gc-pwr .big{font-size:28px;line-height:1;font-weight:900;color:#ffd24a;text-shadow:2px 2px 0 #000;letter-spacing:1px}
+.gc-pwr .ar{font-size:17px;font-weight:900;white-space:nowrap}.gc-pwr.up .ar{color:#ff6b5e}.gc-pwr.dn .ar{color:#6fcf6f}.gc-pwr .on{font-size:12px;color:#b8b4d8;font-weight:700}
 .gc-stars{display:flex;gap:2px;justify-content:center;margin-bottom:6px}
 .gc-nm{text-align:center;font-weight:900;font-size:18px;color:var(--tx);text-shadow:2px 2px 0 #000}
 .gc-sub{text-align:center;font-size:12px;color:var(--hi);margin:2px 0 8px}
@@ -52,12 +51,10 @@ export function ensureGearCardCss() {
 }
 
 const ICON_OF = { weapon: 'atk', helm: 'hp', armor: 'def', gloves: 'def', boots: 'dodge' };
-const powerHtml = (m, esc) => {
-  const pw = m.power;
-  if (pw.mode === 'worn') return `<div class="gc-pw worn" data-gc-power="worn"><div class="l">目前穿在身上<br>這件的戰力</div><div class="big">${pw.to}</div></div>`;
-  if (pw.mode === 'new') return `<div class="gc-pw up" data-gc-power="new"><div class="l">新部位（${m.slotName}還沒穿）<br>戰力 0 → ${pw.to}</div><div class="big">▲ +${pw.to}</div></div>`;
-  const d = pw.delta, cls = d > 0 ? 'up' : d < 0 ? 'dn' : 'eq';
-  return `<div class="gc-pw ${cls}" data-gc-power="${cls}"><div class="l">身上：${esc((gearDef(pw.worn.k) || { name: '' }).name)} ${slotLvText(pw.worn)}<br>戰力 ${pw.from} → ${pw.to}</div><div class="big">${d > 0 ? '▲ +' + d : d < 0 ? '▼ −' + -d : '＝ 0'}</div></div>`;
+/* 戰力放在圖示右邊資訊欄：金色大字＋升降箭頭（紅變強、綠變弱，持平不畫）；穿在身上的那件寫「（穿著中）」不畫箭頭 */
+const powerHtml = m => {
+  const pw = m.power, cls = pw.mode === 'worn' ? 'worn' : pw.arrow === 'down' ? 'dn' : pw.arrow || 'eq';
+  return `<div class="gc-pwr ${cls}" data-gc-power="${cls}"><span class="lb">戰力</span><span class="big" data-gc-pw>${pw.to}</span>${pw.mode === 'worn' ? '<span class="on">（穿著中）</span>' : pw.arrow ? `<span class="ar" data-gc-arrow="${pw.arrow}">${pw.text}</span>` : ''}</div>`;
 };
 const affixBlk = (b, kind, name, esc) => {
   const on = affixOn(), rows = (on ? Array.from({ length: Math.max(b.slots, b.list.length) }, (_, i) => i) : [0, 1]).map(i => { const a = b.list[i];
@@ -80,12 +77,11 @@ export function gearCardHtml(nw, it, esc, opts = {}) {
   const af = m.affix, st = m.stat;
   const btns = opts.buttons ? `<div class="gc-btns"><button class="px-btn ${m.isWorn ? '' : 'gold'}" data-gc-wear="${esc(it.id)}" ${m.isWorn ? 'disabled' : ''}>${m.isWorn ? '已穿上' : '穿上'}</button><button class="px-btn" data-gc-up="${esc(it.id)}" ${opts.canUp ? '' : `disabled title="${esc(opts.upNote || '')}"`}>強化</button></div>` : '';
   return `<div class="gc gq-${m.c}" data-gear-card="${esc(it.id)}">
-  ${powerHtml(m, esc)}
   <div class="gc-stars" data-gc-stars="${m.stars}" aria-label="強化 ${m.p}">${gearStars(m.stars)}</div>
   <div class="gc-nm">${esc(m.name)}${m.p ? ` (${plusHtml(m.p)})` : ''}</div>
   <div class="gc-sub">（${COLOR_NAME[m.c] || ''}色裝備・${m.slotName}）<span class="gc-cap" data-gc-cap>詞條 ${af.have}/${af.cap}</span></div>
   <div class="gc-top"><div class="gc-slot"><span class="px-img" data-sprite="${spriteOf(it.k, 4)}"></span></div>
-   <div class="gc-req"><div>裝備等級 <b data-gc-lv>Lv ${m.lv}</b></div><div>部位　<b>${m.slotName}</b></div><div>強化　<b>${m.p}/${m.upMax}</b></div></div></div>
+   <div class="gc-req"><div>裝備等級 <b data-gc-lv>Lv ${m.lv}</b></div><div>部位　<b>${m.slotName}</b></div><div>強化　<b>${m.p}/${m.upMax}</b></div>${powerHtml(m)}</div></div>
   <div class="gc-blk"><div class="gc-vrow"><span class="gc-chip base">基底</span><span class="v">${gearIcon(ICON_OF[m.slot] || 'atk', 2)} ${st.label} <b data-gc-total>${st.total}</b></span></div>
    <div class="gc-vrow"><span class="bs">基底 <b>${st.base}</b></span><span><span class="gc-chip enh">強化</span> <span class="en">+${st.enh}</span></span></div>
    ${st.def != null ? `<div class="gc-vrow" data-gc-def><span class="bs">防禦</span><span class="v"><b>${st.def}</b></span></div>` : ''}</div>
