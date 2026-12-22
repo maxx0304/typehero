@@ -76,6 +76,7 @@ export function build(root = ROOT) {
   L.push(`> 由 \`node tools/architecture/module-index.mjs\`（\`npm run docs:index\`）從檔頭註解、實際 import／export、\`tools/architecture/map.json\` 產生；共 ${files.length} 個檔。`);
   L.push('> 改了檔就重跑一次；`npm run docs:index -- --check` 會在索引過期時失敗。**說明不對，請改該檔的檔頭註解，不要改這份。**');
   L.push('> 用法：先在這裡找職責，只開列出的檔；大檔不要整個讀，用 `grep -n` 找函式。改完用 `node tools/architecture/impact.mjs <檔>` 查該跑的測試。', '');
+  L.push('> **數值、公式、經濟先看：[公式總表 FORMULAS.md](../FORMULAS.md)（數字怎麼算）、[經濟總覽 ECONOMY.md](../ECONOMY.md)（流向與倍率）。** 改數值要同步更新這兩份。', '');
   L.push('目錄：' + layers.map(l => `[${l}](#${anchor(l)})`).join('　'), '');
   for (const layer of layers) {
     L.push(`## ${layer}`, '');

@@ -2,6 +2,7 @@
 
 > **統一入口：先讀 [`docs/development/AI-CONTEXT.md`](docs/development/AI-CONTEXT.md)**（專案概觀、先讀哪些、模組索引、測試方式、禁區、常見任務對應檔案）。下面的規定照舊，一條都沒刪。
 > **提到經濟／掉落／素材／字元／商店先看 [`docs/ECONOMY.md`](docs/ECONOMY.md)**（來源、貨幣、消耗出口、倍率、保底、計畫中項目，每個數字附出處）。
+> **改任何數值（血量、傷害、防禦、裝備、詞條、強化、掉落、獎勵、倍率）前，先讀 [`docs/FORMULAS.md`](docs/FORMULAS.md)（公式總表）與 [`docs/ECONOMY.md`](docs/ECONOMY.md)；改了公式或倍率，要同步更新這兩份。**
 
 給之後接手的人（含 Claude）。開工前先讀 `docs/HANDOFF.md`。在只讀得到 GitHub 的雲端接手：先讀 `docs/HANDOFF-CLOUD.md`（提示詞在 `docs/PROMPT-CLOUD.md`）。
 

@@ -4,6 +4,8 @@
 > 改了檔就重跑一次；`npm run docs:index -- --check` 會在索引過期時失敗。**說明不對，請改該檔的檔頭註解，不要改這份。**
 > 用法：先在這裡找職責，只開列出的檔；大檔不要整個讀，用 `grep -n` 找函式。改完用 `node tools/architecture/impact.mjs <檔>` 查該跑的測試。
 
+> **數值、公式、經濟先看：[公式總表 FORMULAS.md](../FORMULAS.md)（數字怎麼算）、[經濟總覽 ECONOMY.md](../ECONOMY.md)（流向與倍率）。** 改數值要同步更新這兩份。
+
 目錄：[入口 html](#入口-html)　[config](#config)　[data](#data)　[core/board](#coreboard)　[core/combat](#corecombat)　[core/economy](#coreeconomy)　[core/gear](#coregear)　[core/progress](#coreprogress)　[core/ranking](#coreranking)　[core/save](#coresave)　[core/util](#coreutil)　[svc](#svc)　[oldworld](#oldworld)　[app](#app)　[screens](#screens)　[teacher](#teacher)　[根目錄轉接檔（舊檔名）](#根目錄轉接檔舊檔名)
 
 ## 入口 html

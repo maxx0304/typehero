@@ -1,7 +1,7 @@
 # AI 接手入口（打字勇者／TypeHero）
 
 > 給 AI 與新接手的人：先讀這頁（約 2 分鐘），再依任務只開需要的檔。更新 2026-12-04（架構重建完成）。
-> **提到經濟／掉落／素材／字元／商店先看 [`../ECONOMY.md`](../ECONOMY.md)。**
+> **提到經濟／掉落／素材／字元／商店先看 [`../ECONOMY.md`](../ECONOMY.md)；改任何數值前先讀 [`../FORMULAS.md`](../FORMULAS.md)（公式總表）與 ECONOMY，改了公式或倍率要同步更新這兩份。**
 > 想找「某功能在哪個檔」：先看 [`../architecture/MODULE-INDEX.md`](../architecture/MODULE-INDEX.md)（自動產生），**不要整個讀大檔**。
 
 ## 1. 專案一句話
@@ -90,3 +90,10 @@ npm run release:check                      # 發版前總檢查
 
 ## 8. 已知問題與後續
 見 [`../HANDOFF.md`](../HANDOFF.md) 最上面「2026-12-04 架構重建完成」的「後續」。`mg_scores` 規則（任何登入者可寫任何學生存檔）是已知取捨，另案評估。
+
+## 9. 派子代理的提示範本（短片段，派數值相關工作時整段貼進派工提示）
+```
+【數值規則】先讀 docs/FORMULAS.md（公式總表）與 docs/ECONOMY.md（流向與倍率）；用公式算（F1／F2／F4／F7、HARD-LINE），
+老師沒要求就不跑模擬、不另寫一套公式。改了公式、倍率、上限或掉落／消耗，要同步更新 FORMULAS.md 與 ECONOMY.md
+（含狀態標記、程式位置、測試名）。不准 git stash／checkout／reset；不 push、不連 Firebase。只改指定的檔，測試只跑改到的。
+```

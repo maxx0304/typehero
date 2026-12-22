@@ -39,7 +39,7 @@ grep -n "OPEN_STAGES\|__NW_STAGES__" -r config tools/browser-test | head   # 旗
 | **旗標與階段** | 動到 `config/flags.js` 的 `OPEN_STAGES`、`BOARD_ROT`、`SIDE_ON`、`ELITE_ON`、`LV_GATE`、`SAVE_DELKEYS` 嗎？（沒有老師同意不能動；新行為用旗標包、預設＝舊行為） |
 | **手抄的資料** | 這個資料有別處手抄嗎？（禮物種類 `app/reward.js` 的 `REWARD`↔`teacher/gifts.js`；`tools/nw-sim/` 應 import `data/`，不要抄） |
 | **教師頁** | 學生端函式改了，`teacher/nw.js` re-export 的名字還在嗎？教師頁讀的欄位（`mg_scores.nw.*`）有變嗎？ |
-| **數值** | 動到平衡數字嗎？用 `tools/nw-sim/` 重算、跑黃金輸出；不憑感覺調 |
+| **數值** | 動到數值／掉落／消耗嗎？**[`FORMULAS.md`](../FORMULAS.md)、[`ECONOMY.md`](../ECONOMY.md) 是否已同步更新？**（發版檢查表必問）用 `tools/nw-sim/` 重算、跑黃金輸出；不憑感覺調 |
 | **測試** | 相關測試跑過了嗎（`TESTING-GUIDE.md §4`）？有新行為就有新測試嗎？ |
 | **文字與美術** | 給學生看的字是白話嗎？新畫面用 `px-*`、`PX` 嗎？手機 390 寬不橫向捲動？ |
 | **文件** | 規格／GDD／HANDOFF／`map.json` 要同步嗎？`npm run docs:index` 重產了嗎（`--check` 會擋過期）？發版要做 `CLAUDE.md` 的清單嗎？ |
