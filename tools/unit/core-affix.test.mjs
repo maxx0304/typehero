@@ -15,8 +15,8 @@ const { gearCardModel } = await import('../../core/gear/card.js');
 const SLOTS = ['weapon', 'helm', 'armor', 'gloves', 'boots'];
 const rng = seed => seededRng('t' + seed);
 
-test('詞條表：31 條、鍵齊全、T 階 4 段、經濟類武器不出', () => {
-  assert.equal(Object.keys(AFFIX).length, 31);
+test('詞條表：32 條、鍵齊全、T 階 4 段、經濟類武器不出', () => {
+  assert.equal(Object.keys(AFFIX).length, 32);
   for (const [k, a] of Object.entries(AFFIX)) { assert.equal(a.t.length, 4, k); assert.ok(a.cap > 0 && a.slots.length, k); }
   for (const k of ['coin', 'drop', 'exp']) assert.ok(!AFFIX[k].slots.includes('weapon'), k);
 });

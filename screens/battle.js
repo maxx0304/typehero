@@ -13,7 +13,7 @@ import {
 import { gearStats, gearMul } from '../core/gear/stats.js'; import { cutOf } from '../core/gear/def2.js';
 import { RANK_MIN_ACC, SUS } from '../data/rank.js';
 import { qBand } from '../core/ranking/sus.js';
-import { strikeDamage } from '../core/combat/damage.js'; import { newFx, attackFx, laneFx, avoidHit, onHurt, clearPlayer, downRestOf, cleanseMul, tickFx } from '../core/combat/affix-fx.js';
+import { strikeDamage } from '../core/combat/damage.js'; import { twoLayer } from '../core/combat/defend.js'; import { newFx, attackFx, laneFx, avoidHit, onHurt, clearPlayer, downRestOf, cleanseMul, tickFx } from '../core/combat/affix-fx.js';
 import { laneStep, laneRelease } from '../core/combat/lane-keys.js';
 import { NW_V2, v2On, stageOpen, hardTempoOn, hardComboOn } from '../core/util/flags.js'; import { hardActive, monLv, hardMuls, hardCastDur, hardInterval, pickCombo, comboStrikes } from '../core/combat/tempo.js';
 import { starFx } from '../core/progress/starchart.js';
@@ -41,7 +41,7 @@ export function startBattle(env, cfg, done) {
   const flow = V2 && FLOWS[cfg.flow] ? cfg.flow : 'normal', FD = FLOWS[flow] || null;
   const wkey = curWeapon(NW) || 'staff', weapon = weaponBase(wkey), wmod = GIFT_WEAPONS[wkey] || null, CE = (wmod && wmod.chantEvery) || BAL.chantEvery;
   /* 裝備（2b）：攻擊力、屬性、生命、減傷、舉盾秒數、紅線預警。測試在 localhost 可以用 window.__NW_GEAR__ 直接指定（gearStats 的格式） */
-  const GS = (location.hostname === 'localhost' && window.__NW_GEAR__) || gearStats(NW); if (GS.def != null) GS.cut = cutOf(GS.def, lv); const AF = GS.af || null, FX = newFx(), BOSS = !!cfg.elite;   // AF＝詞條加總（旗標關或測試指定裝備時 null＝沒有詞條效果）；FX＝詞條戰鬥狀態（core/combat/affix-fx.js）   // 旗標開：減傷＝防禦÷(防禦＋30×魔物原等級＋100)，上限 18%
+  const GS = (location.hostname === 'localhost' && window.__NW_GEAR__) || gearStats(NW); if (GS.def != null) GS.cut = cutOf(GS.def, lv); const AF = GS.af || null, FX = newFx(), BOSS = !!cfg.elite;   // AF＝詞條加總（旗標關或測試指定裝備時 null＝沒有詞條效果）；FX＝詞條戰鬥狀態（core/combat/affix-fx.js）   // 旗標開（GS.def 有值）：走 twoLayer 兩層防禦；GS.cut 只給 GS.def 沒有時的舊分支
   const NQ = (STD > 11 ? (STD - 11) / 5 : 30) * DIFF.hpMul * (EL ? EL.hm : 1), SFX = starFx(NW, stageOpen('5'));   // NQ＝一場約幾題打倒（GEAR-SPEC §5.5a），反擊傷害用   // 星圖台效果（段 '5' 未開＝全 0，行為不變）
   const mode = 'hanzi';
   const nowS = () => performance.now() / 1000;
@@ -394,11 +394,11 @@ export function startBattle(env, cfg, done) {
     S.mon.lungeAt = T; S.laneFlash.push({ lane: st.lane, t0: T });
     if (S.me.down) return;
     const shielded = S.shieldUntil > T;
-    let dmg = strikeDamage(c.base, st.mul, st.slam, GS.cut);   // 盔甲只減魔物招式，亂打反擊、燃燒、中毒不減
+    let dmg = GS.def == null ? strikeDamage(c.base, st.mul, st.slam, GS.cut) : 0;   // 盔甲只減魔物招式，亂打反擊、燃燒、中毒不減（舊分支：只有 cut）
     /* 重壓三條線同時閃光，但沒擋住只扣一次（slamHit 記第一條已經扣過） */
     if (st.slam) { if (shielded) c.blocked = true; if (shielded || c.slamHit) return; c.slamHit = true; }
-    else if (S.lane !== st.lane) return;
-    else if (shielded) { c.blocked = true; dmg = Math.ceil(dmg / 2); banner('盾只擋了一部分…', '#ffd24a', true); }
+    else if (S.lane !== st.lane) return;   if (GS.def != null) dmg = twoLayer({ raw: strikeDamage(c.base, st.mul, st.slam, 0), def: GS.def, dmgMul: HM.dmgMul, dr: (AF && AF.cap.dr) || 0, rnd: Math.random });   // 兩層防禦：先固定扣除再乘減傷詞條（core/combat/defend.js）
+    if (!st.slam && shielded) { c.blocked = true; dmg = Math.ceil(dmg / 2); banner('盾只擋了一部分…', '#ffd24a', true); }
     if (AF && avoidHit(AF, Math.random)) { floatText('見招拆招！', 80, 50, '#8ec96b', true); return; } c.hurt = true;
     hurt(dmg, statusOf(c.atk, cfg.rk, !!EL));
   }
