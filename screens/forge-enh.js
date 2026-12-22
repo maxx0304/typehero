@@ -24,7 +24,7 @@ export function enhPanel(nw, ck, st, esc) {
   if (!(c.r < 1)) return '<p class="text-xs mt-2" style="color:#aab0d8">強化一定會成功，不會壞掉、不會掉等級。</p>';
   const pct = Math.round(c.r * 100), have = ck.stoneHave | 0;
   const result = c.drop > 0 ? '沒成功的話，有一半機會掉一級（最低 +6）。' : '沒成功也不會變差，還是原來的等級。';
-  const stone = c.drop > 0 ? `<div style="margin-top:6px"><button class="fg-chip ${stoneOn(st, have) ? 'on' : ''}" data-stone-toggle aria-pressed="${stoneOn(st, have)}" ${have ? '' : 'disabled'}>🛡 使用保護石（有 ${have} 顆）</button>
+  const stone = c.drop > 0 ? `<div style="margin-top:6px"><button class="fg-chip ${stoneOn(st, have) ? 'on' : ''}" data-stone-toggle aria-pressed="${stoneOn(st, have)}" ${have ? '' : 'disabled'}><span class="px-img" data-sprite="item:protectStone:2" style="display:inline-flex;vertical-align:middle;margin-right:4px"></span>使用保護石 × 1（有 ${have} 顆）</button>
       <p class="text-xs" style="color:#aab0d8">${have ? '只有真的要掉級的時候，才會用掉 1 顆。' : '保護石：商店、每週任務、菁英魔物有機會拿到。'}</p></div>` : '';
   const left = c.hi ? `<p class="text-xs" style="color:#aab0d8" data-hi-left>今天還能挑戰 ${ck.hiLeft} 次（+8 以上每天最多 ${ENH.hiDay} 次）</p>` : '';
   const weak = GEAR_SLOTS.some(([s]) => { const w = equippedItem(nw, s); return w && w.p < 5; }) ? '<p class="text-xs" style="color:#ffd98a">先把其他裝備強化到 +5 比較划算喔。</p>' : '';

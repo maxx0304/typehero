@@ -72,7 +72,7 @@ const seed = () => Object.fromEntries([
       const t = await T(p, `[data-slot="${k}"]`);
       ok(t.includes('＋') && t.includes(n) && await p.$(`[data-slot="${k}"] canvas`) === null, `${n}沒裝備：暗色「＋」與部位名稱`);
     }
-    ok(/^Lv\d+/.test(await T(p, '[data-slot="weapon"] .bp-cap')) && (await T(p, '[data-slot="weapon"] .bp-cap')).includes('測試者之刃'), '武器格下面寫「Lv＋強化」與裝備名（2026-12-21 定案 A+C）');
+    ok(/^Lv\d+/.test(await T(p, '[data-slot="weapon"] .fg-lv')) && /^戰力 \d+$/.test(await T(p, '[data-slot="weapon"] [data-slot-power]')) && (await T(p, '[data-slot="weapon"] .bp-cap')).includes('測試者之刃'), '武器格：Lv 在左下、強化在右上（格內），格子下寫裝備名與戰力（老師 2026-12-22）');
     const side = await p.$$eval('[data-slot]', es => es.map(e => [e.dataset.slot, Math.round(e.getBoundingClientRect().left)]));
     const hx = await p.$eval('[data-pc-fig]', e => Math.round(e.getBoundingClientRect().left));
     ok(['helm', 'armor', 'boots'].every(k => side.find(s => s[0] === k)[1] < hx) && ['weapon', 'gloves'].every(k => side.find(s => s[0] === k)[1] > hx), '左邊頭盔／盔甲／護腳，右邊武器／護手');

@@ -17,7 +17,7 @@ import {
   craftCheck, craftList, doCraft, upCheck, doUpgradeX, doEquip, gearPower
 } from '../core/gear/forge.js';
 import { usedText } from '../core/gear/materials.js';
-import { plusHtml, itemNameHtml } from '../art/plus-tier.js'; import { mountSprites, darkDots } from '../art/card.js'; import { matIco } from './mat-icon.js';
+import { plusHtml, itemNameHtml } from '../art/plus-tier.js'; import { mountSprites, darkDots } from '../art/card.js'; import { matIco } from './mat-icon.js'; import { UST_ID } from '../data/ust.js'; const COIN_IC = '<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#ffd24a;border:2px solid #c8901c;box-sizing:border-box"></span>';
 
 const CSS = `
 #nw-forge{background:rgba(9,8,18,.92)}
@@ -43,7 +43,7 @@ const CSS = `
 @keyframes fgGold{0%,100%{background:#0e0b16}25%,75%{background:#ffe27a}50%{background:#fff}}
 .fg-mats{display:grid;gap:4px;margin:8px 0}
 .fg-mrow{display:flex;justify-content:space-between;gap:8px;padding:3px 8px;background:#141030;border:2px solid #2a2450;font-weight:800}
-.fg-mrow.bad{border-color:#d85a4a;color:#ffb0a0}
+.fg-mrow>span{display:flex;align-items:center;gap:6px}.fg-mrow.bad{border-color:#d85a4a;color:#ffb0a0}
 .fg-chip{display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;background:#0a0714;border:2px solid #6a5ab0;color:#fff;font-weight:800;cursor:pointer;font-family:inherit}
 .fg-chip.on{border-color:#ffd24a}
 .fg-tab[aria-pressed="true"]{outline:3px solid #ffd24a}
@@ -52,8 +52,8 @@ const CSS = `
 .fg-cell canvas{max-width:80%;max-height:80%;width:auto!important;height:auto!important}
 .fg-cell.on{box-shadow:0 0 0 3px #ffd24a}
 .fg-cell.dim{opacity:.4;filter:grayscale(1)}
-.fg-cell .fg-dot{position:absolute;right:3px;top:3px;width:10px;height:10px;border:2px solid #0a0714}.fg-cell .fg-lv{position:absolute;left:3px;bottom:1px;font-style:normal;font-weight:900;font-size:11px;color:#e8e8f0;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
-.fg-cell .fg-up{position:absolute;right:3px;bottom:1px;font-weight:900;font-size:12px;color:#f0eee8;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;font-style:normal}
+.fg-cell .fg-dot{position:absolute;right:3px;bottom:3px;width:10px;height:10px;border:2px solid #0a0714}.fg-cell .fg-lv{position:absolute;left:3px;bottom:1px;font-style:normal;font-weight:900;font-size:11px;color:#e8e8f0;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+.fg-cell .fg-up{position:absolute;right:3px;top:1px;font-weight:900;font-size:12px;color:#f0eee8;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;font-style:normal}
 .fg-cell .fg-wear{position:absolute;left:3px;top:1px;font-size:11px;font-weight:900;color:#8ec96b;text-shadow:1px 1px 0 #000}
 .fg-cell.dark{overflow:visible}
 /* 背包格子（傳統 RPG）：固定欄數、每格正方形，空格也畫出來。欄數 10 或 6 都能整除 60 格，最後一列一定是滿的；
@@ -242,8 +242,8 @@ export function openForge(ctx, opts = {}) {
         <div class="px-text" data-up-power style="font-weight:900;font-size:1.15em">戰力 ${powerNumHtml(pwA, 20)}${maxed ? '' : ` → ${powerNumHtml(pwB, 20)} ${arrowHtml(pwAr.arrow, pwAr.text, 17)}`}</div>
         ${maxed ? `<p class="px-text mt-2">${upMax() > 5 ? '已經強化到最高 +10 了！' : '已經強化到最高了！+6 以上要等之後開放。'}</p>` : `
         <div class="fg-mats" style="text-align:left">
-          <div class="fg-mrow ${nw.coins >= cost.coins ? '' : 'bad'}"><span>🪙 字元</span><b>${nw.coins}/${cost.coins} ${nw.coins >= cost.coins ? '✅' : '❌'}</b></div>
-          <div class="fg-mrow ${ck.any.have + ck.ust.n >= cost.mats ? '' : 'bad'}"><span>${sq(it.c)} ${ck.any.label ? esc(ck.any.label) : COLOR_NAME[it.c] + '色以上的任意材料'}</span><b>${ck.any.have}/${cost.mats} ${ck.any.ok ? '✅' : ck.any.have + ck.ust.n >= cost.mats ? '＋通用材料' : '❌'}</b></div>${ck.ust.max ? `<div class="fg-mrow" data-ust><span>${sq(ck.ust.color)} 通用材料（${COLOR_NAME[ck.ust.color]}色以上）：最多代替 ${ck.ust.max} 個</span><b>有 ${ck.ust.have}${ck.ust.n ? `・這次用 ${ck.ust.n}` : ''}</b></div>` : `<div class="fg-mrow" data-ust style="opacity:.7"><span>通用材料這一級不能代替，要打${ck.any.label ? '到「' + esc(ck.any.label) + '」' : '魔物'}</span></div>`}</div>
+          <div class="fg-mrow ${nw.coins >= cost.coins ? '' : 'bad'}"><span>${COIN_IC} 字元 × ${cost.coins}</span><b>有 ${nw.coins} ${nw.coins >= cost.coins ? '✅' : '❌'}</b></div>
+          <div class="fg-mrow ${ck.any.have + ck.ust.n >= cost.mats ? '' : 'bad'}"><span>${ck.any.id ? matIco(ck.any.id, (MAT_INFO[ck.any.id] || [0, it.c])[1]) : matIco(UST_ID[it.c] || '', it.c)} ${ck.any.label ? esc(ck.any.label) : COLOR_NAME[it.c] + '色以上的任意材料'} × ${cost.mats}</span><b>有 ${ck.any.have} ${ck.any.ok ? '✅' : ck.any.have + ck.ust.n >= cost.mats ? '＋通用材料' : '❌'}</b></div>${ck.ust.max ? `<div class="fg-mrow" data-ust><span>${matIco(UST_ID[ck.ust.color] || '', ck.ust.color)} 通用材料（${COLOR_NAME[ck.ust.color]}色以上）：最多代替 ${ck.ust.max} 個</span><b>有 ${ck.ust.have}${ck.ust.n ? `・這次用 ${ck.ust.n}` : ''}</b></div>` : `<div class="fg-mrow" data-ust style="opacity:.7"><span>通用材料這一級不能代替，要打${ck.any.label ? '到「' + esc(ck.any.label) + '」' : '魔物'}</span></div>`}</div>
         ${swapChips(ck.any)}
         <div style="margin-top:8px"><button class="px-btn gold" data-do-up style="padding:12px 28px;font-size:1.1em" ${ck.ok ? '' : 'disabled'}>${ck.ok ? '✨ 強化！' : ck.limit ? esc(ck.why) : esc(lackText(ck))}</button></div>
         ${enhPanel(nw, ck, st, esc)}`}
