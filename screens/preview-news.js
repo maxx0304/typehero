@@ -14,9 +14,11 @@ export const previewIsNew = (seen, rev = PREVIEW_REV) => seen !== rev;
 export function previewHasNew() { try { return previewIsNew(localStorage.getItem(LS.nwPreviewSeen)); } catch (e) { return false; } }
 export function previewMarkSeen() { try { localStorage.setItem(LS.nwPreviewSeen, PREVIEW_REV); } catch (e) { /* 私密視窗寫不進去就算了 */ } }
 
+/** 公告一行：標題與第一句相同（或第一句以標題開頭）時只顯示一次 */
+export const recentLine = n => { const t = n.title || '', f = n.items[0] || ''; return !f || f === t || f.startsWith(t + '：') || f.startsWith(t + ':') ? `<b>${esc(f || t)}</b>` : `<b>${esc(t)}：</b><span>${esc(f)}</span>`; };
 /** 第一頁：最新更新（置頂高亮）＋已開放 */
 export function newsPage() {
-  const recent = NOTICES.slice(0, 3).map(n => `<li><b>${esc(n.title)}：</b><span>${esc(n.items[0] || '')}</span></li>`).join('');
+  const recent = NOTICES.slice(0, 3).map(n => `<li>${recentLine(n)}</li>`).join('');
   return `<div class="nwp-latest"><h3>🆕 最新更新 <span class="nwp-new">新</span></h3><ul class="nwp-ul">${recent}</ul>
       <p class="nwp-sm">更多公告在村子裡的「📢 佈告欄」。</p></div>
     <h3 class="nwp-h3">${tagOf('open')} 已經可以玩的</h3>

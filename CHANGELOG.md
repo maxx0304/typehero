@@ -10,7 +10,10 @@
 - 防禦改兩層（`docs/GEAR-SPEC.md` §3b）：固定扣除 `min(一招×50%, 0.03×難度傷害倍率×防禦)`，再乘 `1－min(50%, 減傷詞條%)`，小數以機率進位、最低 1 點。純函式在 `core/combat/defend.js`（`twoLayer`），係數在 `data/gear-def2.js`（`FLAT_K／FLAT_MAX／PCT_MAX`）；`resolveStrike` 在 `GS.def` 有值時用它，`GS.def == null`（旗標關、測試只給 cut）仍走舊的 `strikeDamage(..., GS.cut)`。
 - 新詞條 `dr`「減傷」（前綴、R2、T1～T4＝1～1.5／1.5～2.5／2.5～3.5／3.5～5%、防具四件、全身上限 50%），詞條共 32 條；舊裝備不補，之後掉落／重新補骰才可能出現。
 - 新世界預告改版（`screens/preview-news.js`）：加「最新更新／計畫中」頁、已開放標示；登入畫面按鈕亮「新」，佈告欄按鈕有新消息顯示「！」。測試 `tools/unit/preview-news.test.mjs`。
-- 公告 `2026-12-22-5`「防禦算法調整了」、`2026-12-22-6`「新世界預告更新了」。單元測試 `tools/unit/core-defend.test.mjs`。
+- 預告重畫成像素風冒險手札（`art/preview-art.js`、`art/preview-css.js`、`art/hd-blade.js`）：夜空營地背景、木框羊皮紙、書籤與徽章；計畫中第一頁放升級版美術（炎牙刀）新舊對照。
+- 詞條說明窗（`screens/affix-tip.js`、`core/gear/affix-view.js`）：裝備卡詞條一行一條，指到才跳出說明（滑鼠、觸控、鍵盤；背包預覽卡可把滑鼠移進去，離開延遲 250ms）；「詞條說明」從預告計畫中移到已開放。
+- 預告最新更新頁：公告標題與第一句相同時只顯示一次。
+- 公告 `2026-12-22-5`「防禦算法調整了」、`2026-12-22-6`「新世界預告更新了」、`2026-12-22-7`「詞條可以指著看」。單元測試 `tools/unit/core-defend.test.mjs`。
 
 ---
 
