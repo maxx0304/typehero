@@ -1,6 +1,7 @@
 # 打字勇者：開發指引
 
 > **統一入口：先讀 [`docs/development/AI-CONTEXT.md`](docs/development/AI-CONTEXT.md)**（專案概觀、先讀哪些、模組索引、測試方式、禁區、常見任務對應檔案）。下面的規定照舊，一條都沒刪。
+> **提到經濟／掉落／素材／字元／商店先看 [`docs/ECONOMY.md`](docs/ECONOMY.md)**（來源、貨幣、消耗出口、倍率、保底、計畫中項目，每個數字附出處）。
 
 給之後接手的人（含 Claude）。開工前先讀 `docs/HANDOFF.md`。在只讀得到 GitHub 的雲端接手：先讀 `docs/HANDOFF-CLOUD.md`（提示詞在 `docs/PROMPT-CLOUD.md`）。
 
@@ -45,4 +46,4 @@
 ## 開發環境
 
 - 雲端連不到 CDN，瀏覽器測試用 `tools/browser-test/` 的假 Firebase。
-- 試玩數值用 `tools/nw-sim/`（依真實學生手速模擬），不要憑感覺調。
+- 數值不要憑感覺調。**平衡／強度／數值先查 `docs/research/FORMULAS-BALANCE.md` 與 `tools/nw-sim/loot-formula.mjs` 的公式庫，用公式算（F1 裝備強度、F2 g_ref、F4 打贏秒數、F7 受傷速率）；老師沒叫你模擬、也沒指定特別值，就不要跑模擬、不要另寫一套公式。** `tools/nw-sim/` 的逐場模擬只在老師要求、或最後驗收時用。新文件算數值要寫引用哪幾條 F。（2026-12-22 老師規範）

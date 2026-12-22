@@ -5,6 +5,7 @@ description: 打字勇者（TypeHero）倉庫導覽。任何程式碼修改、�
 
 # typehero-map：先看地圖，再開檔
 
+**提到經濟／掉落／素材／字元／商店先看 `docs/ECONOMY.md`。**
 詳細規則在 `docs/development/AI-CONTEXT.md`（先讀它）與 `CLAUDE.md`（發版清單、文字與美術規範，必守）；分工、何時請教 advisor、測哪些在 `docs/development/WORKFLOW.md`。這裡只放最常用的導覽，不重複內容。
 
 ## 鐵則
@@ -30,7 +31,12 @@ description: 打字勇者（TypeHero）倉庫導覽。任何程式碼修改、�
 | 想改 | 開這些檔 | 測試 |
 |---|---|---|
 | 武器、裝備、魔物、區域、任務、商店品項 | `data/*.js` ＋ 圖 `art/weapons.js`、`art/monsters.js`、`art/regions.js`（食譜見 `docs/development/FEATURE-GUIDE.md`） | `node tools/architecture/validate-data.mjs`、`npm run unit`、`bash tools/golden/check.sh`、`impact.mjs` 列的 |
-| 數值、公式（傷害、打造、獎勵、排名） | `core/<領域>/`；參數在 `data/` | `npm run unit`、golden、`tools/nw-sim/` 模擬 |
+| 數值、公式（傷害、打造、獎勵、排名） | **先查 `docs/research/FORMULAS-BALANCE.md`＋`tools/nw-sim/loot-formula.mjs` 用公式算；沒要求不要跑模擬、不要另寫公式**；程式在 `core/<領域>/`，參數在 `data/` | `npm run unit`、golden（逐場模擬只在老師要求或最後驗收） |
+| 經濟（掉落、素材、字元、商店、強化費用、保底） | `docs/ECONOMY.md`（總表）；`data/enhance.js`、`data/shop.js`、`data/ust.js`、`data/ust-drop.js`、`data/difficulty.js`、`data/gear-loot.js`、`data/loot-pity.js`、`core/gear/loot.js`、`core/gear/salvage.js`、`core/economy/rewards.js` | `npm run unit`、`nw12 nw26 nw28`、golden |
+| 裝備詞條（骰詞條、上限、卡片顯示、戰鬥效果、財富／求知／幸運） | `data/affixes.js`、`core/gear/affix-roll.js`、`affix-sum.js`、`affix-card.js`、`affix-view.js`、`affix-migrate.js`、`affix-eco.js`、`affix-flag.js`、`core/combat/affix-fx.js`、`screens/gear-card-affix.js`；規格 `docs/GEAR-SPEC.md` | `npm run unit`（`core-affix`、`core-affix-fx`）、`nw12 nw18 t4`（舊值表測試強制關詞條旗標） |
+| 困難模式節奏（Lv+10、間隔、血傷、草原連擊） | `data/hard-tempo.js`、`core/combat/tempo.js`、`data/difficulty.js`、`config/flags.js`（`HARD_TEMPO_ON／HARD_COMBO_ON`）、`screens/battle.js`；規格 `docs/SPEC-HARD-TEMPO.md`、公式 `tools/nw-sim/hard-line.mjs` | `npm run unit`（`core-tempo`）、`nw2 nw14 nw15` |
+| 運動會活動（打怪場數發裝備箱） | `data/events.js`、`core/ranking/sports.js`、`core/gear/gearbox.js`、`screens/sports-bar.js`、`screens/sports-ui.js`、`teacher/ev-sports.js` | `npm run unit`（`core-sports`）、`sports1`、`t3`（教師活動頁） |
+| 測試版（沙盒）帳號 | `config/sandbox.js`、`app/sandbox.js`、`app/sandbox-seed.js`、`app/sandbox-helpers.js`、`svc/sandbox-gate.js`；說明 `docs/TEACHER-SANDBOX.md` | `npm run unit`（`sandbox`） |
 | 戰鬥畫面、特殊技 | `screens/battle.js`、`core/combat/` | `nw2 nw14 nw15 nw19～nw23 nw29` |
 | 鐵匠鋪、商店、委託板、背包、村莊 | `screens/forge.js`、`screens/shop.js`、`screens/board.js`、`screens/bag.js`、`screens/village.js` | `nw12 nw26 nw28 nw32 nw24 nw25 nw10` |
 | 存檔、換電腦、雲端寫入 | `svc/save.js`、`app/store.js`、`core/save/normalize.js`、`core/save/migrations.js`（先讀 `docs/architecture/FIREBASE-DATA.md`） | `npm run unit`、`nw13 nw36 nw7`、`node tools/browser-test/writes-baseline.mjs --check` |

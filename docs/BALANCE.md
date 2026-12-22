@@ -1,6 +1,8 @@
 # 數值平衡總表（BALANCE）
 
-> **這份文件是血量、傷害、經驗、等級、難度層級的唯一規格書。**
+> ⚠️ **舊世界已被取代：本文件是舊世界（`oldworld/`）的數值規格。** §7 的 `ctk0／slope` 層級曲線新世界 V2 已不用（一律 B 層、程式裡沒有 ctk0）。**新世界的血量、傷害、標準秒、裝備強度看 `docs/research/FORMULAS-BALANCE.md`＋`tools/nw-sim/loot-formula.mjs`（用公式算，沒要求不要模擬）與 `data/balance.js`；困難看 `docs/SPEC-HARD-TEMPO.md`；經濟看 `docs/ECONOMY.md`。** 下面「唯一規格書」只限舊世界。
+
+> **這份文件是（舊世界的）血量、傷害、經驗、等級、難度層級的唯一規格書。**
 > 程式裡只有一個 `BALANCE` 物件（在 `oldworld/tuning.js`，搜 `const BALANCE`），
 > 數字只能從這裡改；改完請回來更新這份文件與 `CHANGELOG.md`。
 >

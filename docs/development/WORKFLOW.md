@@ -33,6 +33,14 @@
 6. 同步文件（[`CHANGE-IMPACT.md`](CHANGE-IMPACT.md) §3 檢查表），需要時請教 advisor。
 7. 回報：做了什麼、測了哪幾支與結果、沒驗證什麼。commit／推送照 `CLAUDE.md`，推 main 要老師明說。
 
+### 數值／平衡設計檢查表（動到血量、傷害、防禦、裝備強度、詞條上限、難度、掉落時）
+1. 先讀 `docs/research/FORMULAS-BALANCE.md`「公式一覽」，列出這次用到哪幾條 F；經濟類另看 [`../ECONOMY.md`](../ECONOMY.md)。
+2. 用 `node tools/nw-sim/loot-formula.mjs table|hp` 或公式本身算；中位手速取中間值。**沒有被叫去模擬、也沒被指定特別值，就不要跑模擬、不要另寫一套公式。**
+3. 規格文件開頭寫「引用公式：F? F? …；沒引用 F? 的原因」。
+4. 最後才用 `tools/nw-sim/` 驗收（驗收不等於設計；老師要求才跑）。
+5. 文件註明哪些防禦／血量數字是估算（例：`docs/research/HARD-LINE.md`），等真實學生數據再換。
+來由：`docs/research/RETRO-BALANCE-FORMULA.md`（第一次算詞條數值沒用到公式庫的回顧）。
+
 ## 4. 測試：只測改到的節點
 
 1. `npm run check`。

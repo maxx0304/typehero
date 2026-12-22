@@ -1,6 +1,7 @@
 # AI 接手入口（打字勇者／TypeHero）
 
 > 給 AI 與新接手的人：先讀這頁（約 2 分鐘），再依任務只開需要的檔。更新 2026-12-04（架構重建完成）。
+> **提到經濟／掉落／素材／字元／商店先看 [`../ECONOMY.md`](../ECONOMY.md)。**
 > 想找「某功能在哪個檔」：先看 [`../architecture/MODULE-INDEX.md`](../architecture/MODULE-INDEX.md)（自動產生），**不要整個讀大檔**。
 
 ## 1. 專案一句話
@@ -13,7 +14,7 @@
 - **文字**：給學生看的字用國小生看得懂的白話（用詞表 `GDD-NEWWORLD.md §2.3`；公告先讀 `ANNOUNCEMENT-GUIDE.md`）。
 - **美術**：只用像素（`art/px.js` 的 `PX`），不放圖檔；新畫面用 `px-panel／px-btn／px-bar`（`UI-ART-SPEC.md`）。
 - **存檔**：merge 寫入，不 `delete` 存檔的鍵（歸 0；真要消失走 `svc/save.js` 的刪鍵 diff）；Firestore 不收 `undefined` 與陣列裡的陣列。
-- **數值**：不憑感覺調，用 `tools/nw-sim/` 模擬、`tools/golden/check.sh` 比對。
+- **數值**：不憑感覺調。**平衡／強度／數值先查 `docs/research/FORMULAS-BALANCE.md` 與 `tools/nw-sim/loot-formula.mjs` 的公式庫，用公式算（F1 裝備強度、F2 g_ref、F4 打贏秒數、F7 受傷速率）；老師沒叫你模擬、也沒指定特別值，就不要跑模擬、不要另寫一套公式。** `tools/nw-sim/` 的逐場模擬只在老師要求、或最後驗收時用。新文件算數值要寫引用哪幾條 F。`tools/golden/check.sh` 比對。派子代理做數值工作，prompt 要寫明「以 FORMULAS-BALANCE 的 F1／F2／F4／F7 為基礎、不跑模擬」。
 - **註解**寫「為什麼」；新增 export 先上線一版，下一版才讓別的檔 import（Pages 快取 R6），不刪舊 export。
 
 
