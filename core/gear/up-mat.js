@@ -10,7 +10,7 @@ import { lootOn } from './formula.js';
  * @param {any} nw
  * @param {{ k: string, p: number }} it
  * @param {number} n  要幾個
- * @returns {{ ok: boolean, use: Record<string, number>, need: number, have: number, short: number, cand: any[], label: string } | null}
+ * @returns {{ id: string, ok: boolean, use: Record<string, number>, need: number, have: number, short: number, cand: any[], label: string } | null}
  */
 export function upMaterial(nw, it, n) {
   const d = lootOn() ? LOOT_TABLE[it.k] : null, m = d && MONSTERS[d.mk], drop = m && m.drops && (m.drops[it.p === 4 ? 1 : 0] || m.drops[0]);
