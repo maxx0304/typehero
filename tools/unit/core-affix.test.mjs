@@ -104,3 +104,15 @@ test('其餘匯出：卡片詞條模型、戰力加成、補骰入口、舉盾�
   const s = withAffixes({ atk: 100, hp: 10, shield: 1.5, def: 50 }, [{ af: [{ k: 'atk', v: 4 }, { k: 'def', v: 5 }, { k: 'hp', v: 3 }, { k: 'barrier', v: 6 }] }]);
   assert.deepEqual([s.atk, s.def, s.hp, s.barrier], [104, 55, 13, 6]);
 });
+test('說明窗內容：有機率／冷卻才有 facts、範圍與目前值同階、藥師標還沒開放、空槽一句話', async () => {
+  const { affixTip, emptyTip, affixView } = await import('../../core/gear/affix-view.js'), { FXC } = await import('../../core/combat/affix-fx.js');
+  const f = affixTip({ k: 'freeze', v: 9 }, 10);
+  assert.equal(f.tier, 4); assert.equal(f.range, '8～10%'); assert.equal(f.cur, '9%'); assert.ok(f.desc.includes('9%') && !f.desc.includes('25 秒'));
+  assert.ok(f.facts.some(x => x.includes(String(FXC.ccCd))) && f.facts.some(x => x.includes(String(FXC.freezeSecs))) && !f.pending);
+  const a = affixTip({ k: 'atk', v: 3 }, 10); assert.deepEqual(a.facts, []); assert.equal(a.cur, '+3'); assert.equal(a.range, '+3～4');
+  const p = affixTip({ k: 'potion', v: 9 }, 10); assert.equal(p.pending, true); assert.equal(p.facts.length, 0);
+  assert.ok(affixTip({ k: 'dr', v: 3 }, 10).desc.length < 24); assert.equal(affixTip({ k: 'shield', v: 0.11 }, 10).cur, '+0.11 秒');
+  assert.equal(affixView({ k: 'freeze', v: 9 }, 10).short, '9%');
+  assert.ok(emptyTip('pre').includes('前綴') && emptyTip('suf').includes('後綴') && emptyTip('closed').includes('還沒開放'));
+  for (const k of Object.keys(AFFIX)) { const d = AFFIX[k], t = affixTip({ k, v: d.t[3][1] }, 10); assert.ok(t.desc && !t.desc.includes('{') && t.range, k); }
+});

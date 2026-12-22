@@ -7,7 +7,7 @@ import { gearCardModel, affixText, slotLvText } from '../core/gear/card.js';
 import { gearDef, gearItem } from '../core/gear/items.js';
 import { COLOR_NAME } from '../data/mats.js';
 import { gearIcon, gearStars } from '../art/gear-icons.js'; import { plusHtml } from '../art/plus-tier.js';
-import { spriteOf } from './forge.js'; import { affixOn } from '../core/gear/affix-flag.js'; import { affixRowHtml, GC_AFFIX_CSS } from './gear-card-affix.js';
+import { spriteOf } from './forge.js'; import { affixOn } from '../core/gear/affix-flag.js'; import { affixRowHtml, emptyRowHtml, GC_AFFIX_CSS } from './gear-card-affix.js'; import { mountAffixTips } from './affix-tip.js';
 
 /* 品質色亮、中、暗三階（中＝data/mats.js 的 COLOR_HEX）；bg 是卡片底（深色，不用純白） */
 const Q = {
@@ -47,6 +47,7 @@ ${Object.entries(Q).map(([k, [hi, md, dk, tx, bg]]) => `.gq-${k}{--hi:${hi};--md
 /** 只注入一次 */
 export function ensureGearCardCss() {
   if (typeof document === 'undefined' || document.getElementById('nw-gear-card-css')) return;
+  mountAffixTips();
   const st = document.createElement('style'); st.id = 'nw-gear-card-css'; st.textContent = GEAR_CARD_CSS; document.head.appendChild(st);
 }
 
@@ -61,7 +62,7 @@ const powerHtml = (m, esc) => {
 const affixBlk = (b, kind, name, esc) => {
   const on = affixOn(), rows = (on ? Array.from({ length: Math.max(b.slots, b.list.length) }, (_, i) => i) : [0, 1]).map(i => { const a = b.list[i];
     if (a && on) return affixRowHtml(a, esc);
-    return a ? `<div class="gc-ln">${gearIcon('combo', 2)}<div class="t">${esc(affixText(a))}<small>之後開放效果</small></div></div>` : `<div class="gc-ln em">${on ? '空槽' : '尚未開放'}</div>`; }).join('');
+    return a ? `<div class="gc-ln">${gearIcon('combo', 2)}<div class="t">${esc(affixText(a))}<small>之後開放效果</small></div></div>` : emptyRowHtml(on ? kind : 'closed', on ? '空槽' : '尚未開放'); }).join('');
   return `<div class="gc-blk" data-gc-${kind}><span class="gc-chip ${kind}">${name} ${b.have}/${b.slots}</span>${rows}</div>`;
 };
 
