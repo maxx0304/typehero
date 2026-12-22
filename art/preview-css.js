@@ -115,7 +115,7 @@ export function previewCss() {
   .nwp-cols{flex-direction:column;align-items:stretch;gap:8px}
   .nwp-cols>.nw-px,.nwp-cols>.nwp-wood,.nwp-cols>.nwp-doll,.nwp-cols>.nwp-badges{flex:0 0 auto}
   .nwp-text{font-size:14px;line-height:1.4}.nwp-text h3,.nwp-page>h3{font-size:19px;margin:0}.nwp-text p{margin:2px 0}.nwp-steps{gap:3px;margin:3px 0}
-  .nwp-grid{grid-template-columns:1fr 1fr;gap:8px}.nwp-card{padding:4px 6px}.nwp-card.soon,.nwp-card.open{padding-left:10px}
+  .nwp-grid{grid-template-columns:1fr 1fr;gap:8px}.nwp-soonG .nwp-card:only-child{grid-column:1/-1}.nwp-card{padding:4px 6px}.nwp-card.soon,.nwp-card.open{padding-left:10px}
   .nwp-vbanner{padding:3px 6px}.nwp-vh{font-size:16px}.nwp-vbanner .nwp-steps{font-size:12.5px}
   .nwp-input input{padding:5px 6px;font-size:16px}.nwp-cat{padding:3px 2px;font-size:13px;min-width:46%}
   .nwp-bigico{display:inline;margin-right:4px}.nwp-open .nwp-sm{font-size:12.5px;line-height:1.35}.nwp-latest{padding:4px 8px}.nwp-ul{font-size:13.5px}.nwp-bigico .nwp-ico{width:24px;height:24px}.nwp-soonG .nwp-card b{font-size:16px}.nwp-cmp{grid-template-columns:1fr 1fr}.nwp-cmp figure:nth-child(3){grid-column:1/3}.nwp-arth{font-size:17px}.nwp-artt{font-size:14px}
