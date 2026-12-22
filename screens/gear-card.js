@@ -120,21 +120,24 @@ export function openGearCard(o) {
  */
 export function mountGearTip(sheet, getNw, esc, mount) {
   const tip = document.createElement('div'); tip.setAttribute('data-gear-tip', ''); tip.hidden = true;
-  tip.style.cssText = 'position:fixed;z-index:120;pointer-events:none';
+  tip.style.cssText = 'position:fixed;z-index:120';   // 滑鼠可以移進卡片（指詞條看說明），所以不是 pointer-events:none
   sheet.appendChild(tip);
-  const hide = () => { tip.hidden = true; };
+  /** @type {any} */ let timer = 0;
+  const hide = () => { clearTimeout(timer); tip.hidden = true; };
+  const later = () => { clearTimeout(timer); timer = setTimeout(hide, 250); };   // 離開格子與卡片 250 毫秒後才收，路上不會閃掉
   const show = cell => {
+    clearTimeout(timer);
     const nw = getNw(), it = gearItem(nw, cell.dataset.equip); if (!it || !gearDef(it.k)) { hide(); return; }
     tip.innerHTML = gearCardHtml(nw, it, esc); mount(tip); tip.hidden = false;
     const r = cell.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-    const right = r.right + 8 + w <= innerWidth;   // 卡片比較高：優先放格子右邊（放不下放左邊），上下對齊到看得到
-    tip.style.left = (right ? r.right + 8 : Math.max(4, r.left - w - 8)) + 'px';
+    const right = r.right + w <= innerWidth;   // 卡片比較高：優先貼在格子右邊（放不下貼左邊），不留縫，滑鼠一移就進得去卡片
+    tip.style.left = (right ? r.right : Math.max(4, r.left - w)) + 'px';
     tip.style.top = Math.max(4, Math.min(innerHeight - h - 4, r.top)) + 'px';
   };
   const cellOf = e => e.target instanceof Element ? e.target.closest('[data-equip]') : null;
-  sheet.addEventListener('mouseover', e => { const c = cellOf(e); if (c) show(c); else hide(); });
-  sheet.addEventListener('mouseleave', hide);
-  sheet.addEventListener('focusin', e => { const c = cellOf(e); if (c) show(c); else hide(); });
-  sheet.addEventListener('focusout', hide);
-  sheet.addEventListener('click', hide);
+  sheet.addEventListener('mouseover', e => { const c = cellOf(e); if (c) show(c); else if (e.target instanceof Element && tip.contains(e.target)) clearTimeout(timer); else later(); });
+  sheet.addEventListener('mouseleave', later);
+  sheet.addEventListener('focusin', e => { const c = cellOf(e); if (c) show(c); else if (!(e.target instanceof Element && tip.contains(e.target))) hide(); });
+  sheet.addEventListener('focusout', e => { if (!(e.relatedTarget instanceof Element && (tip.contains(e.relatedTarget) || e.relatedTarget.closest('[data-equip]')))) hide(); });
+  sheet.addEventListener('click', e => { if (!(e.target instanceof Element && tip.contains(e.target))) hide(); });
 }
