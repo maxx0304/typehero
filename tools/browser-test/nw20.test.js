@@ -72,8 +72,8 @@ const castTiming = p => p.evaluate(() => new Promise(res => {
   /* ── 純函式：血量 ── */
   const hpOf = (mk, lv, on) => TIERS.map(t => D.nwMaxHp(mk, lv, t, 1, on));
   ok([['coo', 1], ['coo', 12], ['frog', 7], ['shroom', 7], ['shroom', 12], ['wolf', 10], ['wolf', 16], ['wolf', 22]].every(([mk, lv]) => new Set(hpOf(mk, lv, true)).size === 1), 'V2：同一隻魔物 A、B、C、D 層血量相同');
-  const want = { 'coo,1': 157, 'frog,7': 232, 'coo,12': 231, 'shroom,12': 272, 'wolf,10': 294, 'wolf,16': 350, 'wolf,22': 405 };
-  ok(Object.entries(want).every(([k, v]) => { const [mk, lv] = k.split(','); return hpOf(mk, +lv, true).every(h => h === v); }), '血量照規格 v2.2 §1.1（k＝0.4）：咕咕鳥★1 157、泡泡蛙★3 232、咕咕鳥★5 231、跳跳菇★5 272、炎牙狼★1／★3／★5 294／350／405');
+  const want = { 'coo,1': 157, 'frog,7': 232, 'coo,12': 231, 'shroom,12': 272, 'wolf,10': 294, 'wolf,16': 350, 'wolf,22': 445 };   /* 炎牙狼★5＝森林 ★5：規格 §1.1 的 405 ×1.10（data/loot-balance.js FOREST5_HP_LOOT；__NW_LOOT__ 已預設開，37b09e4）＝445 */
+  ok(Object.entries(want).every(([k, v]) => { const [mk, lv] = k.split(','); return hpOf(mk, +lv, true).every(h => h === v); }), '血量照規格 v2.2 §1.1（k＝0.4）：咕咕鳥★1 157、泡泡蛙★3 232、咕咕鳥★5 231、跳跳菇★5 272、炎牙狼★1／★3／★5 294／350／445（森林★5 再 ×1.10，原 405）');
   ok(hpOf('coo', 1, false).join() === '137,196,274,665', `旗標關：舊的層級倍率照舊（A／B／C／D＝${hpOf('coo', 1, false)}，規格 §1.1 的舊欄 137／196／274／665）`);
   ok(D.nwMaxHp('coo', 1, undefined, 1, true) === 157 && D.nwMaxHp('coo', 1, 'X', 1, true) === 157, 'V2：沒有層級或亂寫的層級也一樣');
   ok(D.nwMaxHp('coo', 1, 'B', 2, true) === Math.round(D.monMaxHp('coo', 1, 'B', 2) * 0.8), '人數倍率（組隊）照舊還是乘上去');
@@ -111,9 +111,10 @@ const castTiming = p => p.evaluate(() => new Promise(res => {
   ok(Math.abs(xa - xd) < 1e-9 && Math.abs((100 - xa) * 157 / 100 - 17) < .6, `V2：同一下，A 層、D 層血條掉的一樣多（${(100 - xa).toFixed(2)}%＝${((100 - xa) * 157 / 100).toFixed(1)} 點，最大血量 157）`);
 
   /* ── 預警秒數：從招式出現到紅線出現（蓄力時間 − 預警）。V2 兩層都是 12 − 3.0 = 9.0 秒；旗標關 A 層 15 − 3.0＝12.0、D 層 7.5 − 2.0＝5.5（草原咕咕鳥沒有「啄得很快」，蓄力不打 75 折）── */
+  /* 四頁同時量、rAF 輪詢會被拖慢，實測會差 0.3～0.6 秒（曾量到 9.53）；各格理論值相差 ≥3 秒，容許 ±0.8 仍分得出來 */
   const [ta1, td1, ta0, td0] = await Promise.all([a1, d1, a0, d0].map(castTiming));
-  ok(Math.abs(ta1.warn - 9.0) < .5 && Math.abs(td1.warn - 9.0) < .5, `V2：A 層 ${ta1.warn.toFixed(2)} 秒、D 層 ${td1.warn.toFixed(2)} 秒（都是 12.0 − 3.0 ＝ 9.0）`);
-  ok(Math.abs(ta0.warn - 12.0) < .5 && Math.abs(td0.warn - 5.5) < .5, `旗標關：A 層 ${ta0.warn.toFixed(2)} 秒（15 − 3.0）、D 層 ${td0.warn.toFixed(2)} 秒（7.5 − 2.0），跟 V2 之前一樣`);
+  ok(Math.abs(ta1.warn - 9.0) < .8 && Math.abs(td1.warn - 9.0) < .8, `V2：A 層 ${ta1.warn.toFixed(2)} 秒、D 層 ${td1.warn.toFixed(2)} 秒（都是 12.0 − 3.0 ＝ 9.0）`);
+  ok(Math.abs(ta0.warn - 12.0) < .8 && Math.abs(td0.warn - 5.5) < .8, `旗標關：A 層 ${ta0.warn.toFixed(2)} 秒（15 − 3.0）、D 層 ${td0.warn.toFixed(2)} 秒（7.5 − 2.0），跟 V2 之前一樣`);
   const errs = [a1, d1, a0, d0].flatMap(p => p.errs);
   ok(errs.length === 0, '沒有 JS 錯誤 ' + errs.join('|'));
   await Promise.all([a1, d1, a0, d0].map(p => p.close()));
