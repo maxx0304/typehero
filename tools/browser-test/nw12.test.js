@@ -170,9 +170,9 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
   ok((await p.textContent('#nw-bag')).includes('裝備背包') && (await p.$$('#nw-bag [data-equip]')).length === 2, `裝備背包分頁：兩件（小刀、布帽）：實際 ${(await p.$$('#nw-bag [data-equip]')).length}`);
   await p.screenshot({ path: SHOT('bag') });
   await p.click('#nw-bag [data-bag-tab="mats"]'); await p.waitForTimeout(250);
-  await p.click('#nw-bag [data-mat="coo_feather"]'); await p.waitForTimeout(200);
-  const md = await p.textContent('#nw-bag [data-body]');
-  ok(md.includes('哪裡掉：新芽草原') && md.includes('咕咕鳥') && md.includes('可以做') && md.includes('咕咕帽'), `材料分頁：點咕咕羽毛 → 哪裡掉、可以做什麼`);
+  await p.hover('#nw-bag [data-mat="coo_feather"]'); await p.waitForTimeout(200);
+  const md = await p.textContent('#nw-bag [data-mat-info]');
+  ok(md.includes('哪裡掉：新芽草原') && md.includes('咕咕鳥') && md.includes('可以做') && md.includes('咕咕帽'), `材料分頁：指著咕咕羽毛 → 哪裡掉、可以做什麼`);
   await p.screenshot({ path: SHOT('mats') });
   await p.click('#nw-bag [data-bag-tab="bp"]'); await p.waitForTimeout(250);
   const bpt = await p.textContent('#nw-bag [data-body]');

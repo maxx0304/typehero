@@ -55,7 +55,7 @@ const openItems = async p => { await p.click('[data-act="bagopen"]'); await p.wa
       cells: [...g.querySelectorAll('button.fg-cell')].map(c => ({ id: c.dataset.item, qty: c.querySelector('.fg-up').textContent, cv: !!c.querySelector('canvas') })) };
   });
   ok(info.cls === 'fg-grid' && info.disp === 'grid', '道具頁是方格（fg-grid，跟裝備背包同一套）');
-  ok(info.cells.length === 3 && info.empty === 17, `三種道具各一格，其餘補空格（${info.cells.length} 格、${info.empty} 空格）`);
+  ok(info.cells.length === 3 && info.empty === 57, `三種道具各一格，其餘補空格（${info.cells.length} 格、${info.empty} 空格）`);
   ok(Math.abs(info.w - info.h) < 2, `格子是正方形（${info.w.toFixed(0)}×${info.h.toFixed(0)}）`);
   const q = Object.fromEntries(info.cells.map(c => [c.id, c.qty]));
   ok(q.renameCard === '×1' && q.weaponVoucher === '×2' && q.potion === '×3', '數量顯示在格子右下角：' + JSON.stringify(q));
@@ -63,7 +63,7 @@ const openItems = async p => { await p.click('[data-act="bagopen"]'); await p.wa
   await p.screenshot({ path: path.join(OUT, 'items.png') });
   ok(!(await p.$('button.px-btn[data-voucher]')), '沒有舊的長條「兌換」按鈕');
 
-  await p.click('[data-item="potion"]'); await p.waitForTimeout(150);
+  await p.hover('[data-item="potion"]'); await p.waitForTimeout(150);
   const t1 = await p.textContent('[data-item-info]'), t2 = await p.textContent('[data-body]');
   ok(t1.includes('回復藥') && t1.includes('還不能用') && !t2.includes('商店'), '回復藥：顯示「現在還不能用」、畫面沒提商店：' + t1);
   ok(!(await p.$('#nw-rename')) && !(await p.$('#nw-voucher')), '點回復藥不會開視窗');

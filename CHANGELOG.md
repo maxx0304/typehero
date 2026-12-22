@@ -5,6 +5,11 @@
 
 ---
 
+## v3.18.43 — 2026-12-22 — 測試版帳號裝備跟本地全開存檔一致
+
+- `app/sandbox-seed.js`：每部位灰～金各一件、強化 +0～+10、詞條載入時自動補；背包放 50 件，留 10 格給掉落。
+- 背包說明框（`screens/gear-card.js` `mountGearTip`）：指到就出、跟著游標、移開立刻消失、不吃滑鼠（不擋格子），裝備格右鍵開固定卡看詞條說明；材料、道具分頁改用同一套格子與說明框（`screens/bag-cards.js`）。
+
 ## v3.18.42 — 2026-12-22 — 防禦算法調整：兩層防禦與新詞條「減傷」
 
 - 防禦改兩層（`docs/GEAR-SPEC.md` §3b）：固定扣除 `min(一招×50%, 0.03×難度傷害倍率×防禦)`，再乘 `1－min(50%, 減傷詞條%)`，小數以機率進位、最低 1 點。純函式在 `core/combat/defend.js`（`twoLayer`），係數在 `data/gear-def2.js`（`FLAT_K／FLAT_MAX／PCT_MAX`）；`resolveStrike` 在 `GS.def` 有值時用它，`GS.def == null`（旗標關、測試只給 cut）仍走舊的 `strikeDamage(..., GS.cut)`。

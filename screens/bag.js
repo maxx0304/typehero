@@ -1,5 +1,5 @@
 /* 背包視窗：裝備、道具、材料、圖紙、圖鑑分頁，以及稱號編輯。按 B 開關背包的鍵盤監聽也在這裡。 */
-import { gearTab, matsTab, bpTab } from './forge.js';
+import { gearTab, bpTab } from './forge.js'; import { matsTabHtml, itemsTabHtml, bagTipHtml } from './bag-cards.js';
 import { stageOpen } from '../core/util/flags.js';
 import { ITEM_DEFS } from '../data/shop.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -17,31 +17,13 @@ export function installBag(X) {
   const { C, toast, escHtml, ME } = X;
   let bagSort = 'color';
   let bagSel = null;
-  let bagMat = null;
   let bagDex = '';
-  let bagItem = null;
   function bagBody(tab) {
     if (tab === 'equip') {
       const gt = gearTab(X.forgeCtx(), bagSort, bagSel); bagSel = gt.current;
       return gt.html;   // 格子下面本來有「裝備說明」和「現在的武器」，老師 2026-12-17 說不需要了；之後要放別的東西從這裡接
     }
-    if (tab === 'items') {
-      /* 道具跟商店沒關係：有就顯示、點了就用，不看商店開了沒、獵人等級幾級。格子沿用裝備背包的 fg-cell／fg-grid（樣式在 nw-forge.js 的 css()，
-         背包直接開在道具頁時還沒人注入，所以先呼叫一次 gearTab 讓它補上，回傳值不用） */
-      gearTab(X.forgeCtx(), bagSort, bagSel);
-      const list = Object.entries(X.nw.items).filter(([, n]) => n > 0 && Number.isFinite(+n));
-      if (!(bagItem && list.some(([id]) => id === bagItem))) bagItem = list.length ? list[0][0] : null;
-      const cells = list.map(([id, n]) => { const d = ITEM_DEFS[id] || { name: id, icon: '📦' };
-        return `<button class="fg-cell ${bagItem === id ? 'sel' : ''}" data-item="${escHtml(id)}"${id === 'weaponVoucher' ? ' data-voucher' : ''} title="${escHtml(d.name)}：${escHtml(d.desc || '')}" style="border-color:#6a5ab0">${d.pixel ? `<span class="px-img" data-sprite="item:${d.pixel}:3"></span>` : `<span style="font-size:30px;line-height:1">${d.icon}</span>`}<i class="fg-up">×${n}</i></button>`; }).join('');
-      const empties = Array.from({ length: Math.max(0, 20 - list.length) }, () => '<div class="fg-empty" aria-hidden="true"></div>').join('');
-      const sel = bagItem && (ITEM_DEFS[bagItem] || { name: bagItem, desc: '' });
-      const usable = bagItem === 'renameCard' || bagItem === 'weaponVoucher';
-      return `<h3 class="text-lg mb-2">道具</h3><div class="fg-wrap"><div class="fg-grid" data-item-cells>${cells}${empties}</div></div>
-        ${list.length ? '' : '<p class="px-text mt-2">還沒有道具。</p>'}
-        ${sel ? `<div class="px-panel in mt-3" data-item-info><b class="px-title">${escHtml(sel.name)}</b> <span class="px-chip">×${X.nw.items[bagItem]}</span><br><span class="px-text" style="font-weight:800">${escHtml(sel.desc || '')}</span></div>` : ''}
-        <p class="text-xs mt-3" style="color:#aab0d8">${usable || !list.length ? '點一格道具就能使用。' : '這個道具現在還不能用，先幫你存著。'}</p>`;
-    }
-    if (tab === 'mats') return matsTab(X.forgeCtx(), bagMat);
+    if (tab === 'items' || tab === 'mats') { gearTab(X.forgeCtx(), bagSort, bagSel); return (tab === 'items' ? itemsTabHtml : matsTabHtml)(X.nw, escHtml); }   // 同一套格子；gearTab 只為了注入格子樣式
     if (tab === 'bp') return bpTab(X.forgeCtx());
     const mons = Object.entries(MONSTERS).filter(([, m]) => !m.wip).map(([k, m]) =>   /* wip 暫代魔物不進圖鑑（不然多 8 格？？？） */ `<div class="px-panel in text-center" data-dex="${(X.nw.dex[k] || 0) ? k : ''}" style="padding:6px;${(X.nw.dex[k] || 0) ? 'cursor:pointer;' : ''}${bagDex === k ? 'outline:3px solid #e8b64c' : ''}"><div class="px-img" data-sprite="monster:${k}:3" style="${(X.nw.dex[k] || 0) ? '' : 'filter:grayscale(1) brightness(.35)'}"></div>
       <div class="text-sm font-bold">${(X.nw.dex[k] || 0) ? m.name : '？？？'}</div><div class="text-xs" style="color:#aab0d8">${dexProgressText(X.nw.dex[k] || 0)}</div></div>`).join('');
@@ -149,21 +131,19 @@ export function installBag(X) {
       if (e.target.closest('[data-title-edit]')) { openTitleEditor(renderCard); return; }
       const so = e.target.closest('[data-sort]');
       if (so) { bagSort = so.dataset.sort; render('equip'); return; }
-      const mt = e.target.closest('[data-mat]');
-      if (mt) { bagMat = mt.dataset.mat; render('mats'); return; }
       const eq = e.target.closest('[data-equip]'); if (eq) { wear(eq.dataset.equip); if (e.detail === 0) { const nb = sheet.querySelector(`[data-equip="${bagSel}"]`); if (nb) nb.focus(); } return; }   // 鍵盤操作（Enter／空白鍵）重畫後把焦點放回同一格，不然要從頭 Tab
       const ws = e.target.closest('[data-card] .bp-slot.on'); if (ws && X.nw.eq[ws.dataset.slot]) { const fo = buildingOpen(X.nw, VILLAGE.buildings.find(b => b.id === 'forge')); openGearCard({ nw: X.nw, id: X.nw.eq[ws.dataset.slot], esc: escHtml, mount: X.mountSprites, canUp: fo, upNote: '鐵匠鋪還沒開', onWear: wear, onUp: id => { closeBag(); X.openForgeUI({ upId: id }); } }); return; }   // 人物欄點一格：跳出那件的裝備卡（老師 2026-12-21 定案 A+C）；強化＝到鐵匠鋪的強化頁、選好這件
       const it = e.target.closest('[data-item]');
-      if (it) {
-        bagItem = it.dataset.item;
-        if (bagItem === 'renameCard') { render('items'); X.openRename(() => { renderCard(); render('items'); }); return; }
-        if (bagItem === 'weaponVoucher') { render('items'); X.openVoucher(() => render('items')); return; }
-        render('items'); return;   // 不能直接用的道具：只換選中格，下面顯示白話說明
+      if (it) {   // 只有改名卡、兌換券能用；其他道具指著看說明
+        if (it.dataset.item === 'renameCard') X.openRename(() => { renderCard(); render('items'); });
+        else if (it.dataset.item === 'weaponVoucher') X.openVoucher(() => render('items'));
+        return;
       }
       const a = e.target.closest('[data-bag-act]');
       if (a) { closeBag(); X.viewCreator(false); }
     });
-    mountGearTip(sheet, () => X.nw, escHtml, X.mountSprites); document.body.appendChild(sheet);
+    mountGearTip(sheet, () => X.nw, escHtml, X.mountSprites, c => bagTipHtml(X.nw, c, escHtml)); document.body.appendChild(sheet);
+    sheet.addEventListener('contextmenu', e => { const c = e.target instanceof Element && e.target.closest('[data-equip]'); if (!c) return; e.preventDefault(); const t = sheet.querySelector('[data-gear-tip]'); if (t) t.hidden = true; const fo = buildingOpen(X.nw, VILLAGE.buildings.find(b => b.id === 'forge')); openGearCard({ nw: X.nw, id: c.dataset.equip, esc: escHtml, mount: X.mountSprites, canUp: fo, upNote: '鐵匠鋪還沒開', onWear: wear, onUp: id => { closeBag(); X.openForgeUI({ upId: id }); } }); });   // 右鍵：固定的裝備卡（詞條可以指著看）
     renderCard();
     render(tab || 'equip');
     X.introOnce('bag');

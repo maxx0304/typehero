@@ -113,27 +113,34 @@ export function openGearCard(o) {
  * @param {() => any} getNw
  * @param {(s: string) => string} esc
  * @param {(el: HTMLElement) => void} mount
+ * @param {(cell: HTMLElement) => string|null} [other]  材料／道具格子的內容
  */
-export function mountGearTip(sheet, getNw, esc, mount) {
+export function mountGearTip(sheet, getNw, esc, mount, other) {
   const tip = document.createElement('div'); tip.setAttribute('data-gear-tip', ''); tip.hidden = true;
-  tip.style.cssText = 'position:fixed;z-index:120';   // 滑鼠可以移進卡片（指詞條看說明），所以不是 pointer-events:none
+  // 不吃滑鼠：蓋到的格子照樣指得到、點得到。跟著游標走（老師 2026-12-22「我要絲滑的手感」，做法同 Minecraft 的道具說明）
+  tip.style.cssText = 'position:fixed;left:0;top:0;z-index:120;pointer-events:none;will-change:transform';
   sheet.appendChild(tip);
-  /** @type {any} */ let timer = 0;
-  const hide = () => { clearTimeout(timer); tip.hidden = true; };
-  const later = () => { clearTimeout(timer); timer = setTimeout(hide, 250); };   // 離開格子與卡片 250 毫秒後才收，路上不會閃掉
-  const show = cell => {
-    clearTimeout(timer);
-    const nw = getNw(), it = gearItem(nw, cell.dataset.equip); if (!it || !gearDef(it.k)) { hide(); return; }
-    tip.innerHTML = gearCardHtml(nw, it, esc); mount(tip); tip.hidden = false;
-    const r = cell.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-    const right = r.right + w <= innerWidth;   // 卡片比較高：優先貼在格子右邊（放不下貼左邊），不留縫，滑鼠一移就進得去卡片
-    tip.style.left = (right ? r.right : Math.max(4, r.left - w)) + 'px';
-    tip.style.top = Math.max(4, Math.min(innerHeight - h - 4, r.top)) + 'px';
+  /** @type {Element|null} */ let cur = null; let w = 0, h = 0;
+  const hide = () => { tip.hidden = true; cur = null; };
+  /* 優先放游標左邊（右邊還沒看的格子不會被蓋住），放不下才放右邊 */
+  const place = (x, y) => {
+    const left = x - w - 18 >= 4 ? x - w - 18 : Math.max(4, Math.min(innerWidth - w - 4, x + 18));
+    tip.style.transform = `translate3d(${Math.round(left)}px,${Math.round(Math.max(4, Math.min(innerHeight - h - 4, y - 40)))}px,0)`;
   };
-  const cellOf = e => e.target instanceof Element ? e.target.closest('[data-equip]') : null;
-  sheet.addEventListener('mouseover', e => { const c = cellOf(e); if (c) show(c); else if (e.target instanceof Element && tip.contains(e.target)) clearTimeout(timer); else later(); });
-  sheet.addEventListener('mouseleave', later);
-  sheet.addEventListener('focusin', e => { const c = cellOf(e); if (c) show(c); else if (!(e.target instanceof Element && tip.contains(e.target))) hide(); });
-  sheet.addEventListener('focusout', e => { if (!(e.relatedTarget instanceof Element && (tip.contains(e.relatedTarget) || e.relatedTarget.closest('[data-equip]')))) hide(); });
-  sheet.addEventListener('click', e => { if (!(e.target instanceof Element && tip.contains(e.target))) hide(); });
+  const show = (cell, x, y) => {
+    if (cell !== cur) {   // 同一格不重畫
+      const nw = getNw(); let html = other ? other(cell) : null;
+      if (html == null) { const it = gearItem(nw, cell.dataset.equip); if (!it || !gearDef(it.k)) { hide(); return; } html = gearCardHtml(nw, it, esc) + '<div style="margin-top:4px;padding:3px 8px;background:#12081e;border:2px solid #aab0d8;color:#e8ecff;font-size:12px;font-weight:900;text-align:center">按右鍵：固定這張卡，看詞條說明</div>'; }
+      tip.innerHTML = html; tip.hidden = false; mount(tip); cur = cell; w = tip.offsetWidth; h = tip.offsetHeight;
+    }
+    place(x, y);
+  };
+  const cellOf = e => e.target instanceof Element ? e.target.closest('[data-equip],[data-mat],[data-item]') : null;
+  const gap = e => e.target instanceof Element && e.target.matches('.fg-grid');   // 格子之間的小縫：框留著，不閃
+  sheet.addEventListener('mousemove', e => { const c = cellOf(e); if (c) show(c, e.clientX, e.clientY); else if (cur && gap(e)) place(e.clientX, e.clientY); else hide(); });
+  sheet.addEventListener('mouseleave', hide);
+  sheet.addEventListener('focusin', e => { const c = cellOf(e); if (c && c.matches(':focus-visible')) { const r = c.getBoundingClientRect(); show(c, r.left, r.top + 40); } else hide(); });
+  sheet.addEventListener('focusout', hide);
+  sheet.addEventListener('wheel', hide, { passive: true });
+  sheet.addEventListener('click', hide);
 }
