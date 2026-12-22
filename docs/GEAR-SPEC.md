@@ -224,7 +224,7 @@ if (GS.def == null) {                      // 舊存檔／未啟用新公式：�
 | atk_pct | **強襲** | 前 | R2 | 武器攻擊力 +v% | .5-1 | 1-1.5 | 1.5-2 | 2-3 | 武器 | +4%（之後仍受 gearMul 區域上限，頂規幾乎吃不到） | POE Increased Physical Damage %／D4 +Damage % |
 | execute | **終結** | 前 | R2 | 魔物生氣（血量 ≤ 50%）後傷害 +v% | 1-1.5 | 1.5-2.5 | 2.5-3.5 | 3.5-5 | 武器、頭盔 | +5%（群組） | D4 Damage to Injured Enemies |
 | def_pct | **厚甲** | 前 | R2 | 整身防禦 +v% | 1-2 | 2-3 | 3-4 | 4-5 | 4 件防具 | +8%（與堅固合計 ≤ +22 點） | POE Armour %／泰拉瑞亞 Warding |
-| dr | **減傷** | 前 | R2 | 受到的傷害 −v%（在固定防禦扣除之後再乘；與見招拆招相乘、獨立） | 1-1.5 | 1.5-2.5 | 2.5-3.5 | 3.5-5 | 4 件防具 | 50%（安全閥；4 件各 1 條 T4 最多約 20%） | D4 Damage Reduction／楓之谷 傷害減少／POE additional Physical Damage Reduction（老師 2026-12-22 新增百分比減傷層） |
+| dr | **減傷**（T1～T4 名稱以 `data/affixes.js` 為準：庇護／屏障／護佑／不壞） | 前 | R2 | 受到的傷害 −v%（在固定防禦扣除之後再乘；與見招拆招相乘、獨立） | 1-1.5 | 1.5-2.5 | 2.5-3.5 | 3.5-5 | 4 件防具 | 50%（安全閥；4 件各 1 條 T4 最多約 20%） | D4 Damage Reduction／楓之谷 傷害減少／POE additional Physical Damage Reduction（老師 2026-12-22 新增百分比減傷層） |
 | hp_pct | **壯碩** | 前 | R2 | 最大生命 +v% | .5-1 | 1-1.5 | 1.5-2 | 2-3 | 4 件防具 | +6%（與強健、護盾合計 ≤ +16 點） | D4 Maximum Life %／POE Maximum Life % |
 | barrier | **護盾** | 前 | R3 | 每場開始獲得 v 點護盾（先吸收傷害、不回復） | 1-2 | 2-3 | 3-4 | 4-6 | 頭盔、盔甲 | 10 點（生存群組） | D4 Barrier／POE Energy Shield |
 | recover | **復原** | 後 | R3 | 倒下後起身等待 −v 秒（基礎 10 秒） | .3-.5 | .5-.8 | .8-1.1 | 1.1-1.5 | 頭盔、盔甲 | −2 秒（10→8） | POE Stun and Block Recovery（類比） |
