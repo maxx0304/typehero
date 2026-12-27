@@ -44,7 +44,7 @@ async function lookupHistory() {
   let cloud = null, cloudName = null, cloudNw = null, cloudTitle = '';
   if (S.ONLINE) {
     try {
-      const snap = await withTimeout(fb.get(db, P.scoreDoc(id)), 5000, '讀取逾時');
+      const snap = await withTimeout(fb.get(S.ACCT ? S.ACCT.lobbyDb() : db, P.scoreDoc(id)), 5000, '讀取逾時');   // 登入前：預設 app 可能還沒登入
       if (snap.exists()) { cloud = histFromDoc(snap.data()); cloudName = cloud.name || ''; NW_TITLE_BY_ID[id] = snap.data().nwTitle || ''; NW_TITLEN_BY_ID[id] = snap.data().nwTitleN || 0; cloudNw = snap.data().nw || null; cloudTitle = snap.data().nwTitle || ''; }
     } catch (e) { console.warn('讀取歷史成績失敗', e); }
   }
@@ -97,6 +97,7 @@ export async function doLogin(toNw) {
   const cloudName = (S.ONLINE && LOOKUP_ID === docId && S.LOOKUP_CLOUD_NAME) || '';
   const base = cloudName || (localH && localH.name) || name;   // 雲端 > 本機 > 這次填的（第一次）
 
+  if (S.ACCT) { LOGIN_BUSY = true; const pass = await S.ACCT.gate({ docId, className: grade + cls, seat, online: () => S.ONLINE }).finally(() => { LOGIN_BUSY = false; }); if (!pass) return; }   // 密碼關卡要在設定 ME、補寫姓名之前：打錯密碼的人不可以碰到這個座號
   ME.className = grade + cls;
   ME.seat = seat;
   ME.name = base;               // 畫面、榜單、所有成績存檔都用基準名字
@@ -145,8 +146,7 @@ export async function doLogin(toNw) {
   NW_AFTER_LOGIN = false;
 }
 
-/* 回登入畫面：同一台電腦換下一個同學用。
-   ME 一定要清掉，不然老師按開始比賽時，這台會用上一個人的身分開打。 */
+/* 回登入畫面：同一台電腦換下一個同學用。ME 一定要清掉，不然老師按開始比賽時，這台會用上一個人的身分開打。 */
 export function gotoLogin() {
   if (S.G && S.G.timer) clearInterval(S.G.timer);
   S.G = null;

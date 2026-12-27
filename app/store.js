@@ -15,13 +15,13 @@ export function installStore(X) {
   const { C, toast, ME } = X;
   let clockSkew = 0;
   let evChecking = false;
-  let boardAt = 0;
+  let boardAt = 0, loadedFor = '';
   /* 刪鍵 diff 的旗標每次存檔才讀（測試會在頁面載入後才改 window.__NW_DELKEYS__） */
   const save = createSave({ fb: C.fb, db: C.db, me: () => ME, online: C.online, withTimeout: C.withTimeout,
-    storage: localStorage, normalize: normalizeNw, delKeys: saveDelKeysOn, extra: (nw, m) => Object.assign({ nwGrade: gradeOf(m.className) || '', nwPw: gearPower(nw) }, levelStats(nw)) });
+    storage: localStorage, normalize: normalizeNw, delKeys: saveDelKeysOn, onDenied: () => { if (C.acct) C.acct.onDenied(); }, extra: (nw, m) => Object.assign({ nwGrade: gradeOf(m.className) || '', nwPw: gearPower(nw) }, levelStats(nw)) });
 
   async function loadNw() {
-    X.nw = await save.load();
+    X.nw = await save.load(); loadedFor = ME.docId;
     X.mailList = []; X.mailAt = 0; X.mailCount = 0;
     /* 時差、抓蟲榜、換名判斷各讀一份文件，一起等；網路慢時最多等 5 秒，不卡進村 */
     await Promise.all([syncClock(), syncBoard(true)]);
@@ -101,8 +101,8 @@ export function installStore(X) {
     X.nameBase = X.nw.name0 || cur;
   }
   /* 領信、領獎這種「領了就不能反悔」的事用 saveNwNow：不等 800ms 的延遲，關掉分頁前先寫進雲端，另一個分頁才領不到第二次 */
-  const saveNw = () => save.save();
-  const saveNwNow = () => save.saveNow();
+  const saveNw = () => save.save(), saveNwNow = () => save.saveNow();
 
+  if (C.acct) C.acct.setFlush(() => (X.nw && loadedFor === ME.docId ? save.saveNow() : Promise.resolve({ ok: true })));   // 登出前送最後一次進度；只送「這位」載入過的
   Object.assign(X, { save, loadNw, now, EV, eventsCheck, wordNotes, syncBoard, saveNw, saveNwNow });
 }

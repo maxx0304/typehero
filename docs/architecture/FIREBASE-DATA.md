@@ -28,6 +28,10 @@
 | `mg_admins/{uid}` | 老師 uid | `ok` | 只能從主控台建 | 本人 get | 🔒 |
 | `mg_admin_log/{id}` | — | 操作紀錄 | 老師 create | 🔒 | 🔒 |
 | `competition/*`、`scores/*` | 舊站 | — | — | — | 🔴 `:40-46`（舊站遺留） |
+| `mg_accounts/{班級_座號}` | 學生密碼的歸屬（`SPEC-ACCOUNT.md` §4） | `v uid h ruid rh qs code t rt` | 學生（設定碼對才能建；復原帳號改 `uid h rt`） | 登入者可 get、老師可 list | 🟡 建立比對設定碼；改只限復原帳號；刪只限老師 |
+| `mg_account_codes/{班級_座號}` | 設定碼 | `code t` | 老師 | 老師 | 🔒 |
+
+`mg_config/settings.acctEnforce` 開著時，有歸屬文件的座號只有本人與老師能寫 `mg_scores`；沒開＝跟以前一樣。
 
 ## 2. 存檔版本與相容（`nw` 欄位內）
 

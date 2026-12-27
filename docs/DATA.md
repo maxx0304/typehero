@@ -107,6 +107,14 @@
 
 ---
 
+**學生密碼（旗標 `ACCOUNT_ON`，`SPEC-ACCOUNT.md`）**
+
+| 文件 | 誰寫 | 內容 |
+|---|---|---|
+| `mg_accounts/{班級_座號}` | 學生（建立要設定碼；之後只有他的復原帳號能改 `uid／h／rt`）、老師可刪 | `{ v, uid, h, ruid, rh, qs, code, t, rt? }`。不放密碼、答案或它們的雜湊 |
+| `mg_account_codes/{班級_座號}` | 老師 | `{ code, t }`，學生讀不到 |
+| `mg_config/settings` 新欄位 | 老師（merge） | `acctClasses`（開放的班，`['*']`＝全校）、`acctEnforce`（規則收緊開關） |
+
 ## 2. Firestore 規則（v3.14.0 起是**正式版**，逐集合權限）
 
 以前這裡寫「規則不用改」，因為 `mg_scores` 是 `allow read, write: if request.auth != null`，

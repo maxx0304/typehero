@@ -24,7 +24,7 @@ export function initNw() {
   btn.addEventListener('pointerenter', () => load().catch(() => {}), { once: true }); btn.addEventListener('focus', () => load().catch(() => {}), { once: true });
   btn.addEventListener('click', async () => {
     btn.classList.remove('lg-hot'); btn.querySelector('.lg-newbadge')?.remove(); if (started) return; started = true;
-    try { (await load()).initNwPreview({ $, show, toast, escHtml, setTxt, db, fb, withTimeout, adminDb: ensureAdmin, online: () => S.ONLINE, who: nwWho, adminPw: '', adminPwOk }).open(); }
+    try { (await load()).initNwPreview({ $, show, toast, escHtml, setTxt, db: S.ACCT ? S.ACCT.lobbyDb() : db, fb, withTimeout, adminDb: ensureAdmin, online: () => S.ONLINE, who: nwWho, adminPw: '', adminPwOk }).open(); }
     catch (e) { started = false; toast('預告現在打不開，等一下再試一次！', 3200); }
   });
 }
@@ -34,7 +34,7 @@ export function initNwBridge() {
   S.NWG = initNewWorld({
     $, show, toast, escHtml, ME, db, fb, withTimeout, gotoLobby,
     adminDb: ensureAdmin,
-    online: () => S.ONLINE,
+    online: () => S.ONLINE, acct: S.ACCT || null,
     /* 每場紀錄（mg_nw_runs）要帶匿名登入的 uid 與程式版本 */
     uid: () => (auth.currentUser && auth.currentUser.uid) || '',
     appVersion: APP_VERSION,

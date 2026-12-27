@@ -3,8 +3,7 @@
    網路狀態、逾時、儲存空間、計時器、時間、normalize）都由 createSave(deps) 明確傳入，所以用假的 fb 就能在 node 單元測試
    （tools/unit/save.test.mjs），不用開瀏覽器。
 
-   【尚未接進 newworld.js】G 包正在拆那個檔；G 合併後照檔尾「接線計畫」一個函式一個函式換，寫入與讀取的路徑、欄位、
-   merge 語意與舊版逐字相同（唯一新增行為：刪鍵 diff，旗標 SAVE_DELKEYS 預設開，見下）。
+   【尚未接進 newworld.js】G 包正在拆那個檔；G 合併後照檔尾「接線計畫」一個函式一個函式換，寫入與讀取的路徑、欄位、merge 語意與舊版逐字相同（唯一新增行為：刪鍵 diff，旗標 SAVE_DELKEYS 預設開，見下）。
 
    ── 取代 newworld.js（v3.18.0）的這些東西（對照用，舊函式已刪）──
      lkey()（L106）                  → save.localKey()
@@ -17,7 +16,6 @@
      syncGear() 讀雲端的那段（L679）  → const c = await save.readCloud(4000, 'nw-gear-sync'); if (c && newer) NW = save.adopt(c)
      其他 C.getDoc(docRef()) 讀 nw 的地方：信件 L1672、禮包 L1835、兌換券 L1892 → save.readCloud(ms, tag)
      giftPending() 讀本機存檔（L2448） → save.readLocal()
-
    ── 刪鍵 diff（修「本機刪鍵、雲端留舊值」那一類 bug）──
    Firestore 的 setDoc(…, { merge: true }) 會把 map 往下合併：本機 delete 了 nw.mats.x，雲端的 x 還在，
    換電腦或雲端較新時 x 又回來。做法：記住「這份文件上次確定在雲端的鍵集合」（載入時是雲端那份、成功送出後是送出的那份），
@@ -96,6 +94,7 @@ export function deletedPaths(cur, prev, base = '') {
  * @property {(h: any) => void} [clearTimer]
  * @property {number} [delayMs]  save() 的合併寫入延遲，預設 800（跟舊版一樣）
  * @property {(...a: any[]) => void} [warn]
+ * @property {() => void} [onDenied]  雲端規則拒收（學生要看得到提示）
  */
 /**
  * @param {SaveDeps} deps
@@ -153,16 +152,16 @@ export function createSave(deps) {
     return NW;
   }
 
-  /** 寫雲端（merge）。回傳的 Promise 一定成功解決（失敗只 warn），跟舊版 pushCloud 一樣。 */
+  /** 寫雲端（merge）。回傳的 Promise 一定成功解決（失敗只 warn）；結果放在回傳值 { ok, code }：登出要確定存到了才能清本機。 */
   function push() {
-    if (!online() || !NW) return Promise.resolve();
+    if (!NW || !online()) return Promise.resolve({ ok: !NW, code: 'offline' });
     const m = me(), id = m.docId, seq = ++seqSent;
     const sent = keyTree(NW);   // 送出當下的鍵集合（之後 NW 還會變，成功後才記下來）
     const k = known.get(id);
     const nw = (delKeysOn() && k) ? withDeletes(NW, k.tree, () => fb.deleteField()) : NW;
     return withTimeout(fb.set(db, path(), Object.assign({ className: m.className, seat: m.seat, name: m.name, nwTitle: NW.title || '', nwTitleN: (NW.titleParts || []).length, nwCls: m.className, nwEvDone: NW.evDone || [], nwNick: m.name || '', nw }, extra ? extra(NW, m) : {}), { merge: true }), 6000, 'nw-save')
-      .then(() => setKnown(id, sent, seq))
-      .catch(e => warn('新世界存檔失敗', e));
+      .then(() => { setKnown(id, sent, seq); return { ok: true }; })
+      .catch(e => { warn('新世界存檔失敗', e); const code = (e && e.code) || 'timeout'; if (code === 'permission-denied' && deps.onDenied) deps.onDenied(); return { ok: false, code }; });
   }
 
   /** 一般存檔：寫本機、800ms 後合併寫雲端。 */

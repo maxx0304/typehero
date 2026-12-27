@@ -1,6 +1,6 @@
 /* 舊世界啟動點：綁定畫面事件，然後 boot()。 */ import { isSandbox } from '../config/sandbox.js';   // 放第一個：測試版帳號要在別的模組碰 localStorage 前換成記憶體版
 import { doAdminLogin, closeAdminLogin, switchTab, startRound, stopRound, resetRound, previewResult, saveConfig, tgAdd, tgDel } from '../oldworld/admin.js';
-import { registerCache } from '../svc/cache.js';
+import { registerCache } from '../svc/cache.js'; import * as FLAGS from '../config/flags.js';   // 整包 import：舊快取的 flags.js 沒有 ACCOUNT_ON 只是 undefined，不會整頁掛掉
 import { doLogin, scheduleHistoryLookup, gotoLogin, onLoginEvent } from '../oldworld/auth.js';
 import { onInput, submitAttack, skipQuestion } from '../oldworld/battle.js';
 import { fitMonsterArt } from '../oldworld/battledraw.js';
@@ -128,7 +128,7 @@ export function wireEvents() {
   $('btn-teacher-game').addEventListener('click', openAuth);
   $('btn-teacher-lobby').addEventListener('click', openAuth);
   const hashAuth = () => { if (location.hash === '#teacher') openAuth(); }; hashAuth(); window.addEventListener('hashchange', hashAuth);   // 登入頁沒教師按鈕：網址加 #teacher 開驗證視窗
-  $('btn-relogin').addEventListener('click', gotoLogin);
+  $('btn-relogin').addEventListener('click', () => (S.ACCT ? S.ACCT.relogin(gotoLogin) : gotoLogin()));
   $('auth-cancel').addEventListener('click', () => show('auth-modal', false));
   $('auth-pw').addEventListener('keydown', e => { if (e.key === 'Enter') tryAuth(); });
   $('auth-ok').addEventListener('click', tryAuth);
@@ -181,5 +181,5 @@ export function wireEvents() {
   });
 }
 
-registerCache();   // 旗標 CACHE_ON 預設關，關著時什麼都不做（svc/cache.js）
-boot(isSandbox() ? cfg => import('./sandbox.js').then(m => m.startSandbox(cfg)) : undefined);   // 測試版帳號（docs/TEACHER-SANDBOX.md）
+registerCache(); const start = () => boot(isSandbox() ? cfg => import('./sandbox.js').then(m => m.startSandbox(cfg)) : undefined);   // 快取旗標 CACHE_ON 預設關（svc/cache.js）；測試版帳號見 docs/TEACHER-SANDBOX.md
+if (!isSandbox() && FLAGS.flag('__NW_ACCOUNT__', !!FLAGS.ACCOUNT_ON)) import('./account.js').then(m => { S.ACCT = m.installAccount({ $, toast }); start(); }); else start();   // 學生密碼（docs/SPEC-ACCOUNT.md）：旗標關著不載入、啟動順序跟原本一樣

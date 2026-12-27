@@ -38,7 +38,8 @@ const num = v => (v && typeof v === 'object' && typeof v.__ts === 'number') ? v.
 
 /* ── 規則（摘要版，正式內容以 firestore-rules.txt 與 tools/rules-test 為準）── */
 const deny = (op, path) => { const e = new Error(`Missing or insufficient permissions. (${op} ${path})`); e.code = 'permission-denied'; throw e; };
-const userOf = db => (db && db.app && db.app.name === 'admin') ? (window.__AUTHS_ADMIN && window.__AUTHS_ADMIN()) : { uid: 'u1' };
+/* 學生密碼測試（__MOCK_ACCOUNTS）：每個 app 看自己登入的是誰，沒登入就擋 */
+const userOf = db => (db && db.app && db.app.name === 'admin') ? (window.__AUTHS_ADMIN && window.__AUTHS_ADMIN()) : window.__MOCK_ACCOUNTS ? window.__AUTH_USER((db && db.app && db.app.name) || '[DEFAULT]') : { uid: 'u1' };
 function teacherOf(db) {
   if (!db || !db.app || db.app.name !== 'admin') return false;
   const u = window.__AUTHS_ADMIN && window.__AUTHS_ADMIN();
@@ -47,7 +48,7 @@ function teacherOf(db) {
 function authedOf(db) {
   if (!db || !db.app) return true;
   if (db.app.name === 'admin') return !!(window.__AUTHS_ADMIN && window.__AUTHS_ADMIN());
-  return true;
+  return !window.__MOCK_ACCOUNTS || !!userOf(db);
 }
 function ruleCheck(db, op, path, data, exists) {
   if (op === 'get' || op === 'list') (window.__READS || (window.__READS = [])).push({ op, path, by: (db && db.app && db.app.name) || '[DEFAULT]' });
@@ -69,7 +70,21 @@ function ruleCheck(db, op, path, data, exists) {
     if (op === 'update' && same(data, FS[path])) return;
     deny(op, path);
   }
-  if (col === 'mg_scores') { if (op === 'delete') deny(op, path); return; }
+  /* 學生密碼（firestore-rules.txt 的 mine()、mg_accounts、mg_account_codes） */
+  if (col === 'mg_scores') {
+    if (op === 'delete') deny(op, path);
+    const acct = FS['mg_accounts/' + id];
+    if (!read && (FS['mg_config/settings'] || {}).acctEnforce === true && acct && acct.uid !== (userOf(db) || {}).uid) deny(op, path);
+    return;
+  }
+  if (col === 'mg_accounts') {
+    const u = userOf(db) || {};
+    if (op === 'get') return;
+    if (op === 'create' && u.email && data.uid === u.uid && data.ruid !== u.uid && data.code === (FS['mg_account_codes/' + id] || {}).code
+      && Object.keys(data).every(k => ['v', 'uid', 'h', 'ruid', 'rh', 'qs', 'code', 't'].includes(k))) return;
+    if (op === 'update' && u.uid === FS[path].ruid && Object.keys(data).every(k => ['uid', 'h', 'rt'].includes(k)) && data.uid !== FS[path].ruid) return;
+    deny(op, path);
+  }
   /* 場次紀錄（firestore-rules.txt）：學生只能新增，欄位白名單、ts 要是伺服器時間、ID＝文件ID_毫秒；不能讀、不能改、不能刪 */
   if (col === 'mg_nw_runs') {
     if (op !== 'create') deny(op, path);
@@ -103,6 +118,7 @@ function ruleCheck(db, op, path, data, exists) {
   deny(op, path);
 }
 
+export async function waitForPendingWrites() { if (window.__PENDING_STUCK) return new Promise(() => {}); }
 export function getFirestore(app) { return { app: app || { name: '[DEFAULT]' } }; }
 export function collection(base, name) { return { path: name, col: true, db: base && base.db ? base.db : base }; }
 export function doc(base, ...seg) { const col = base && base.col; return { path: (col ? [base.path, ...seg] : seg).join('/'), db: base && base.db ? base.db : base }; }

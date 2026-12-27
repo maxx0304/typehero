@@ -7,7 +7,7 @@ import { loadScores, loadBoard, loadFlags, loadMails, loadClassSizes, invalidate
 import { clsShort, MONSTERS, REGIONS, MAIN_QUESTS, currentQuest, qText, unlockedNames, wordById, twDay, MAT_INFO, normName, gearPower } from './nw.js';
 import { ownedSummary } from './gifts.js'; import { plusHtml } from '../art/plus-tier.js'; import { enhLine } from './enh-line.js';
 import { awardTitle } from './title-ui.js';
-import { openPersonCard } from './pc.js';
+import { openPersonCard } from './pc.js'; import { acctStudents } from './acct.js';
 import { $, esc, fmtT, relT, log, modal, toast, errText, ask, matchStudent, helpBox } from './util.js';
 
 const COLS = [
@@ -26,6 +26,7 @@ const label = s => `${clsShort(s.className)}・${s.seat}號${s.name ? ' ' + s.na
 export default async function mount(el, ctx, params) {
   let scores = await loadScores(true), board = await loadBoard(true), sizes = {};
   try { sizes = await loadClassSizes(); } catch (e) { console.warn('讀班級人數失敗', e); }
+  const acc = await acctStudents(), cols = acc ? COLS.concat([acc.col]) : COLS;   // 密碼欄只在旗標開時出現
   const sel = new Set(), f = { grade: '', cls: '', played: !!params.played, kw: '', quick: params.today ? 'today' : '' };
   let sort = { key: 'cls', dir: 1 };
 
@@ -35,18 +36,18 @@ export default async function mount(el, ctx, params) {
     const sh = nw && nw.shop;
     if (!sh || !(sh.n > 0)) return '';
     const today = sh.day === twDay(Date.now()) ? Object.entries(sh.buy || {}).filter(([, v]) => v > 0).map(([k, v]) => `${esc(k === 'renameCard' ? '改名卡' : (MAT_INFO[k] || [k])[0])} ${v}`).join('、') : '';
-    return `<b>🏪 商店</b><span data-own="shop">總共花 ${sh.spent || 0} 字元、買 ${sh.n} 次；今天買了：${today || '沒有'}</span>`;
+    return `<b>🏪 商店</b><span data-own="shop">總共花 ${esc(sh.spent || 0)} 字元、買 ${esc(sh.n)} 次；今天買了：${today || '沒有'}</span>`;
   };
   const sortVal = {
     cls: s => clsShort(s.className), seat: s => s.seat, name: s => s.name, nick: s => s.nick, hr: s => s.hr, coins: s => s.coins,
-    weapon: s => s.weapon, power: s => s.power, quest: s => s.nw ? s.nw.quest.done.length : -1, hunts: s => s.hunts, wins: s => s.wins, last: s => s.last, rep: s => +bd(s).n || 0
+    weapon: s => s.weapon, power: s => s.power, quest: s => s.nw ? s.nw.quest.done.length : -1, hunts: s => s.hunts, wins: s => s.wins, last: s => s.last, rep: s => +bd(s).n || 0, pw: s => acc.sortVal(s)
   };
   const quickPass = (s, k, now) => !k || (k === 'online' ? s.last && now - s.last <= ONLINE_MS : k === 'today' ? s.last && twDay(s.last) === twDay(now) : k === 'notToday' ? !(s.last && twDay(s.last) === twDay(now))
     : k === 'unplayed' ? !s.played : k === 'lowwin' ? lowWin(s) : true);
   const shown = () => {
     const now = Date.now();
     const list = scores.filter(s => (!f.grade || gradeOf(s.className) === f.grade) && (!f.cls || s.className === f.cls) && (!f.played || s.played)
-      && quickPass(s, f.quick, now) && matchStudent(s, f.kw));
+      && quickPass(s, f.quick, now) && (f.quick !== 'nopw' || !acc.has(s)) && matchStudent(s, f.kw));
     const g = sortVal[sort.key];
     return list.sort((a, b) => { const x = g(a), y = g(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir || byClsSeat(a, b); });
   };
@@ -72,7 +73,7 @@ export default async function mount(el, ctx, params) {
         <select class="inp" data-f="grade"><option value="">全部年級</option>${grades().map(g => `<option ${f.grade === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
         <select class="inp" data-f="cls"><option value="">全部班級</option>${classes().map(c => `<option value="${esc(c)}" ${f.cls === c ? 'selected' : ''}>${esc(clsShort(c))}（${esc(c)}）</option>`).join('')}</select>
         <input class="inp" data-f="kw" placeholder="姓名／暱稱／503 5" value="${esc(f.kw)}" style="width:170px">
-        <select class="inp" data-f="quick" aria-label="快速篩選">${QUICK.map(([v, t]) => `<option value="${v}" ${f.quick === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <select class="inp" data-f="quick" aria-label="快速篩選">${(acc ? QUICK.concat([acc.quick]) : QUICK).map(([v, t]) => `<option value="${v}" ${f.quick === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <label class="chk"><input type="checkbox" data-f="played" ${f.played ? 'checked' : ''}> 玩過新世界</label>
         <span class="dim" data-count>${countText(list)}</span>
         <button class="px-btn gold sm" data-mailsel ${sel.size ? '' : 'disabled'} style="margin-left:auto">✉ 寄信給勾選的 ${sel.size} 人</button>
@@ -80,13 +81,12 @@ export default async function mount(el, ctx, params) {
       <div data-quickbar>${quickHtml()}</div>
       <div class="tscroll" style="max-height:70vh"><table class="tbl" data-table><thead><tr>
         <th><input type="checkbox" data-all aria-label="全選目前列出的人"></th>
-        ${COLS.map(([k, t]) => `<th data-sort="${k}">${t}${sort.key === k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+        ${cols.map(([k, t]) => `<th data-sort="${k}">${t}${sort.key === k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
         <tbody data-tbody>${bodyHtml(list)}</tbody></table></div>`;
     const all = $('[data-all]', el); if (all) all.checked = list.length > 0 && list.every(s => sel.has(s.id));
   }
-  const bodyHtml = list => list.map(row).join('') || `<tr><td colspan="${COLS.length + 1}" class="dim">沒有符合的學生。把篩選放寬一點，或清掉搜尋的字再看看。</td></tr>`;
-  /* 打字搜尋、勾選時只換表格內容，不重畫輸入框：重畫會讓注音輸入法打到一半的字被打斷 */
-  function update() {
+  const bodyHtml = list => list.map(row).join('') || `<tr><td colspan="${cols.length + 1}" class="dim">沒有符合的學生。把篩選放寬一點，或清掉搜尋的字再看看。</td></tr>`;
+  function update() {   /* 打字搜尋、勾選時只換表格內容，不重畫輸入框：重畫會讓注音輸入法打到一半的字被打斷 */
     const list = shown();
     $('[data-count]', el).textContent = countText(list);
     $('[data-tbody]', el).innerHTML = bodyHtml(list);
@@ -100,9 +100,9 @@ export default async function mount(el, ctx, params) {
       <td>${esc(clsShort(s.className))}</td><td>${s.seat}</td>
       <td><span class="pc-open" data-pc="${esc(s.id)}" title="看人物卡">${esc(s.name || '（沒有姓名）')}</span></td>
       <td>${s.played ? esc(s.nick || '（沒有名字）') : '<span class="dim">—</span>'}${b.hideNick ? ' <span class="chip warn">已隱藏</span>' : ''}</td>
-      <td>${s.played ? s.hr : '—'}</td><td>${s.played ? s.coins : '—'}</td><td>${esc(s.weapon || '—')}</td><td data-power>${s.played ? s.power : '—'}</td><td class="wrap" style="min-width:130px">${esc(questText(s))}</td><td>${s.played ? s.hunts : '—'}</td>
-      <td>${s.played ? `${s.wins}／${s.fails}` : '—'}${lowWin(s) ? ' <span class="chip warn" title="打 5 場以上、勝率低於 4 成">卡關？</span>' : ''}</td><td title="${esc(fmtT(s.last))}">${esc(relT(s.last))}</td>
-      <td>${(+b.n || 0)}／${s.sent}${b.score ? ` <span class="dim">（${b.score} 分）</span>` : ''}</td></tr>`;
+      <td>${s.played ? esc(s.hr) : '—'}</td><td>${s.played ? esc(s.coins) : '—'}</td><td>${esc(s.weapon || '—')}</td><td data-power>${s.played ? esc(s.power) : '—'}</td><td class="wrap" style="min-width:130px">${esc(questText(s))}</td><td>${s.played ? esc(s.hunts) : '—'}</td>
+      <td>${s.played ? `${esc(s.wins)}／${esc(s.fails)}` : '—'}${lowWin(s) ? ' <span class="chip warn" title="打 5 場以上、勝率低於 4 成">卡關？</span>' : ''}</td><td title="${esc(fmtT(s.last))}">${esc(relT(s.last))}</td>
+      <td>${(+b.n || 0)}／${esc(s.sent)}${b.score ? ` <span class="dim">（${esc(b.score)} 分）</span>` : ''}</td>${acc ? acc.cell(s) : ''}</tr>`;
   }
 
   /* 注音輸入法：打字的過程中（isComposing）不搜尋，選好字（compositionend）才更新一次 */
@@ -143,8 +143,7 @@ export default async function mount(el, ctx, params) {
     } catch (er) { toast('失敗：' + errText(er), true); }
   } });
 
-  /* ── 學生卡 ── */
-  async function openCard(id) {
+  async function openCard(id) {   /* ── 學生卡 ── */
     const s = scores.find(x => x.id === id); if (!s) return;
     const [flags, mails] = await Promise.all([loadFlags(true).catch(() => []), loadMails().catch(() => [])]);
     const draw = box => {
@@ -156,13 +155,13 @@ export default async function mount(el, ctx, params) {
         const q = currentQuest(nw), words = (nw.words || []).map(w => (wordById(w) || { w }).w), own = ownedSummary(nw);
         nwHtml = `<div class="kv">
           <b>稱號</b><span>${esc(nw.title || '（沒有）')}　<span class="dim">詞條 ${words.length} 個</span></span>
-          <b>獵人</b><span>HR ${nw.hr}・字元 ${nw.coins}・狩獵 ${nw.hunts} 場・勝 ${nw.stat.wins}／敗 ${nw.stat.fails}</span>
-          <b>區域進度</b><span>${Object.keys(REGIONS).filter(k => !REGIONS[k].wip).map(k => `${REGIONS[k].icon}${esc(REGIONS[k].name)} ★${(nw.zone || {})[k] || 0}`).join('　')}</span>
-          <b>圖鑑</b><span>${Object.keys(nw.dex || {}).map(k => `${esc((MONSTERS[k] || { name: k }).name)}×${nw.dex[k]}`).join('　') || '—'}</span>
+          <b>獵人</b><span>HR ${esc(nw.hr)}・字元 ${esc(nw.coins)}・狩獵 ${esc(nw.hunts)} 場・勝 ${esc(nw.stat.wins)}／敗 ${esc(nw.stat.fails)}</span>
+          <b>區域進度</b><span>${Object.keys(REGIONS).filter(k => !REGIONS[k].wip).map(k => `${REGIONS[k].icon}${esc(REGIONS[k].name)} ★${esc((nw.zone || {})[k] || 0)}`).join('　')}</span>
+          <b>圖鑑</b><span>${Object.keys(nw.dex || {}).map(k => `${esc((MONSTERS[k] || { name: k }).name)}×${esc(nw.dex[k])}`).join('　') || '—'}</span>
           <b>稱號詞條</b><span data-own="words">${own.words.map(g => `${esc(g.g)}：${g.names.length ? esc(g.names.join('、')) : '—'}`).join('<br>')}</span>
           <b>武器</b><span data-own="weapons">${esc(own.weapons.join('、')) || '—'}</span>
           <b>裝備</b><span data-own="gears">${esc(own.gears.join('、')) || '—'}</span>
-          <b>戰力</b><span data-own="power">${gearPower(nw)}　<span class="dim">做過 ${(nw.forge || {}).made || 0} 件・最高 ${plusHtml(Math.max(0, ...(nw.gear || []).map(g => g.p || 0))) || '+0'}</span></span>
+          <b>戰力</b><span data-own="power">${gearPower(nw)}　<span class="dim">做過 ${esc((nw.forge || {}).made || 0)} 件・最高 ${plusHtml(Math.max(0, ...(nw.gear || []).map(g => g.p || 0))) || '+0'}</span></span>
           ${enhLine(nw)}
           <b>道具</b><span data-own="items">${esc(own.items.join('　')) || '—'}</span>
           <b>材料</b><span data-own="mats">${esc(own.mats.join('　')) || '—'}</span>
@@ -177,7 +176,7 @@ export default async function mount(el, ctx, params) {
           <b>姓名</b><span>${esc(s.name)}</span>
           <b>榜上名字</b><span>${esc(s.nick || '（沒有名字）')}${b.hideNick ? ' <span class="chip warn">已隱藏（榜上顯示「神秘獵人」）</span>' : ''}</span>
           <b>最後上線</b><span>${esc(relT(s.last))}　<span class="dim">${esc(fmtT(s.last))}</span></span>
-          <b>抓蟲</b><span>${b.score || 0} 分・確認 ${b.n || 0} 個・送出 ${s.sent} 個${b.bonus ? `・手動加分 ${b.bonus}` : ''}</span></div>
+          <b>抓蟲</b><span>${esc(b.score || 0)} 分・確認 ${esc(b.n || 0)} 個・送出 ${esc(s.sent)} 個${b.bonus ? `・手動加分 ${esc(b.bonus)}` : ''}</span>${acc ? acc.kv(s) : ''}</div>
         ${mine.length ? `<div class="note" data-namechg><b>舊的換名紀錄</b>　<span class="dim">以前要老師確認的版本留下的，現在改名不用確認，名字都已經生效。${mine.map(x => `${esc(fmtT(x.t))} ${esc(x.oldName || '')}→${esc(x.name || '')}`).join('；')}</span></div>` : ''}
         ${nw && (nw.nameLog || []).length ? `<div class="note" data-namelog><b>改過名字</b>　<span class="dim">${nw.nameLog.map(x => `${esc(fmtT(x.t))} ${esc(x.from || '')}→${esc(x.to)}${x.via === 'teacher' ? '（老師改的）' : x.card ? '（用改名卡）' : '（第一次進新世界）'}`).join('；')}</span></div>` : ''}
         <h3 style="margin-top:12px">新世界</h3>${nwHtml}
@@ -186,7 +185,7 @@ export default async function mount(el, ctx, params) {
           <button class="px-btn gold" data-act="gift">🎁 給東西</button>
           <button class="px-btn" data-act="title">🏷 頒稱號</button>
           <button class="px-btn" data-act="hide">${b.hideNick ? '恢復暱稱' : '隱藏暱稱'}</button>
-          <button class="px-btn" data-act="rename">✏ 改名字</button></div>`;
+          <button class="px-btn" data-act="rename">✏ 改名字</button>${acc ? acc.btn(s) : ''}</div>`;
     };
     let box;
     const p = modal({ title: `學生卡：${label(s)}`, html: '', wide: true, buttons: [{ id: 'close', label: '關閉' }], onOpen: bx => {
@@ -198,6 +197,7 @@ export default async function mount(el, ctx, params) {
           if (a.dataset.act === 'mail') { $('[data-modal]').remove(); ctx.go('mail', { aud: ['id:' + id] }); return; }
           if (a.dataset.act === 'gift') { $('[data-modal]').remove(); ctx.go('mail', { aud: ['id:' + id], gift: true }); return; }
           if (a.dataset.act === 'title') { await awardTitle(s); draw(box); a.disabled = false; return; }
+          if (a.dataset.act === 'pwreset') { await acc.reset(s); draw(box); paint(); a.disabled = false; return; }
           if (a.dataset.act === 'hide' && !(await toggleHide(s))) { a.disabled = false; return; }
           if (a.dataset.act === 'rename' && !(await renameStudent(s))) { a.disabled = false; return; }
           draw(box); paint();

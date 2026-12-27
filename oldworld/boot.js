@@ -43,7 +43,7 @@ export async function boot(sandbox) {   // sandbox：測試版帳號的啟動（
   hydrateIcons();
   paintVerlogButton();
 
-  if (sandbox) return sandbox(applyConfig); try { await signInAnonymously(auth); }
+  if (sandbox) return sandbox(applyConfig); if (S.ACCT) return S.ACCT.boot({ onSettings: d => { S.ONLINE = true; applyConfig(d); }, onRound: applyRound, setOffline, reason: fbReason }); try { await signInAnonymously(auth); }   // S.ACCT＝學生密碼（app/account.js）：匿名登入在另一個 app，預設 app 留給登入的學生
   catch (e) { console.error(e); setOffline('無法登入 Firebase，請檢查網路'); return; }
 
   onAuthStateChanged(auth, user => {

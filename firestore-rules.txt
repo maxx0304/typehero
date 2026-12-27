@@ -74,11 +74,50 @@ service cloud.firestore {
       allow write: if isTeacher();
     }
 
+    // ── 學生密碼（docs/SPEC-ACCOUNT.md §9）──
+    // mg_config/settings.acctEnforce 沒開（或沒有這份文件）＝跟以前一樣，登入者都能寫任何成績。
+    // 開了之後：有歸屬文件（學生設了密碼）的座號，只有那個帳號與老師能寫。
+    // 退回順序：先把 acctEnforce 關掉，再清開放班級／關程式旗標；反過來做，設了密碼的學生會存不了檔。
+    function acct(id) { return /databases/$(database)/documents/mg_accounts/$(id); }
+    function enforce() {
+      return exists(/databases/$(database)/documents/mg_config/settings)
+        && get(/databases/$(database)/documents/mg_config/settings).data.get('acctEnforce', false) == true;
+    }
+    function mine(id) {
+      return isTeacher() || !enforce() || !exists(acct(id)) || get(acct(id)).data.uid == request.auth.uid;
+    }
+
     // ── 成績（文件 ID = 班級_座號）：刪除只有老師 ──
     match /mg_scores/{doc} {
       allow read: if signedIn();
-      allow create, update: if signedIn();
+      allow create, update: if signedIn() && mine(doc);
       allow delete: if isTeacher();
+    }
+
+    // 設定碼：只有老師看得到；學生建歸屬文件時由規則拿來比對
+    match /mg_account_codes/{id} {
+      allow read, write: if isTeacher();
+    }
+    // 歸屬文件（座號是誰的）：登入者可以單獨讀一份，不能列出全部。不放密碼、答案或它們的雜湊
+    match /mg_accounts/{id} {
+      allow get: if signedIn();
+      allow list, delete: if isTeacher();
+      // 建立：用密碼帳號登入、設定碼對、uid 是自己。文件已經在了就變成 update，下面會擋
+      allow create: if signedIn() && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.resource.data.keys().hasOnly(['v', 'uid', 'h', 'ruid', 'rh', 'qs', 'code', 't'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.ruid is string && request.resource.data.ruid != request.auth.uid
+        && request.resource.data.h is string && request.resource.data.h.size() <= 32
+        && request.resource.data.rh is string && request.resource.data.rh.size() <= 32
+        && request.resource.data.qs is list && request.resource.data.qs.size() == 3
+        && request.resource.data.t == request.time
+        && request.resource.data.code == get(/databases/$(database)/documents/mg_account_codes/$(id)).data.code;
+      // 重設密碼：只有當初建的復原帳號，而且只能換主帳號（uid、h、rt）
+      allow update: if signedIn() && request.auth.uid == resource.data.ruid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'h', 'rt'])
+        && request.resource.data.uid is string && request.resource.data.uid != resource.data.ruid
+        && request.resource.data.h is string && request.resource.data.h.size() <= 32
+        && request.resource.data.rt == request.time;
     }
 
     // ── 組隊房間（文件 ID = 班級_座號）與成員 ──

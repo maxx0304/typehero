@@ -15,10 +15,10 @@
    where、orderBy、limit、documentId 是查詢條件，也掛在 fb 上（teacher 檔案還有單獨 import）。 */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import { getAuth, signInAnonymously as sdkAnon, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence,
-         browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+         browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, createUserWithEmailAndPassword, updateCurrentUser } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { getFirestore, doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc,
          onSnapshot, query as sdkQuery, orderBy, where, serverTimestamp,
-         increment, arrayUnion, arrayRemove, deleteField, documentId, limit, getCountFromServer, writeBatch }
+         increment, arrayUnion, arrayRemove, deleteField, documentId, limit, getCountFromServer, writeBatch, waitForPendingWrites }
   from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { firebaseConfig, ADMIN_APP_NAME } from '../config/firebase.js'; import * as SB from './sandbox-gate.js';   // 測試版帳號：SB.on() 時寫入全擋、讀取只放白名單（docs/TEACHER-SANDBOX.md）
 
@@ -40,15 +40,15 @@ export { firebaseConfig };
 export const ref = (db, path) => doc(db, path);
 export const col = (db, path) => collection(db, path);
 export const get = (db, path) => (SB.on() && !SB.readOk(path) ? Promise.resolve(SB.emptyDoc(path)) : getDoc(doc(db, path)));
-export const set = (db, path, data, opt) => SB.on() ? SB.noop('set', path) : (opt === undefined ? setDoc(doc(db, path), data) : setDoc(doc(db, path), data, opt));
-export const update = (db, path, data) => (SB.on() ? SB.noop('update', path) : updateDoc(doc(db, path), data));
-export const del = (db, path) => (SB.on() ? SB.noop('del', path) : deleteDoc(doc(db, path)));
+export const set = (db, path, data, opt) => held(db) ? skip() : SB.on() ? SB.noop('set', path) : (opt === undefined ? setDoc(doc(db, path), data) : setDoc(doc(db, path), data, opt));
+export const update = (db, path, data) => (held(db) ? skip() : SB.on() ? SB.noop('update', path) : updateDoc(doc(db, path), data));
+export const del = (db, path) => (held(db) ? skip() : SB.on() ? SB.noop('del', path) : deleteDoc(doc(db, path)));
 /* 沒給限制時也包一層 query：SDK 與假資料庫都認，而且回傳型別一致 */
 export const query = (db, colPath, ...cons) => SB.tagQuery(sdkQuery(collection(db, colPath), ...cons), colPath);
 export const list = (db, colPath, ...cons) => SB.on() && !SB.readOk(colPath) ? Promise.resolve(SB.emptyList()) : getDocs(sdkQuery(collection(db, colPath), ...cons));
 export const count = (db, colPath, ...cons) => SB.on() && !SB.readOk(colPath) ? Promise.resolve(SB.emptyCount()) : getCountFromServer(sdkQuery(collection(db, colPath), ...cons));
 export function batch(db) {
-  if (SB.on()) return SB.batchNoop(); const b = writeBatch(db);
+  if (SB.on() || held(db)) return SB.batchNoop(); const b = writeBatch(db);
   const w = {
     set(path, data, opt) { if (opt === undefined) b.set(doc(db, path), data); else b.set(doc(db, path), data, opt); return w; },
     update(path, data) { b.update(doc(db, path), data); return w; },
@@ -69,13 +69,13 @@ export async function commitAll(db, ops) {
 /** @param {any} target 字串＝文件路徑；物件＝query()／col() 的結果 */
 export const onSnap = (db, target, next, err) => SB.on() && !SB.readOk(SB.pathOf(target)) ? SB.emptySnap(target, next) : onSnapshot(typeof target === 'string' ? doc(db, target) : target, next, err);
 export const now = () => Date.now(); export const signInAnonymously = a => (SB.on() ? Promise.reject(new Error('sandbox: 測試版帳號不做匿名登入')) : sdkAnon(a));
-export const serverTs = () => serverTimestamp();
+export const serverTs = () => serverTimestamp(); let FROZEN = false; const held = db => FROZEN && !(db && db.app && db.app.name === ADMIN_APP_NAME), skip = () => Promise.resolve();   // 離線「練習」整頁不寫雲端（Firestore 離線寫入會排隊、連上才送，只能在呼叫端擋）；老師的 admin 連線不受影響
 export { deleteField, where, orderBy, limit, documentId };
 
 /** 存檔層（svc/save.js）與測試共用的介面型別；假的 fb 只要實作這幾個就能代替。
  * @typedef {{ get: Function, set: Function, deleteField: () => any, serverTs: () => any, now: () => number }} FbPort */
 /** @type {FbPort & Record<string, any>} */
-export const fb = { get, set, update, del, query, list, count, batch, onSnap, now, serverTs, deleteField, ref, col, commitAll, where, orderBy, limit, documentId, increment, arrayUnion, arrayRemove };
+export const fb = { get, set, update, del, query, list, count, batch, onSnap, now, serverTs, deleteField, ref, col, commitAll, where, orderBy, limit, documentId, increment, arrayUnion, arrayRemove, sdk: { studentApp, appOf, authOf, dbOf, sbOn: SB.on, onAuthStateChanged, sdkAnon, updateCurrentUser, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, browserSessionPersistence, inMemoryPersistence, waitForPendingWrites, freeze: () => { FROZEN = true; } } };   // 學生密碼（svc/account.js）：掛在 fb 上而不新增具名匯出，舊快取的分頁才不會整頁掛掉（R6）
 
 /* 登入相關 SDK 函式：auth 不屬於「讀寫介面」，登入畫面與教師頁照原樣用 */
 export { onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence };
