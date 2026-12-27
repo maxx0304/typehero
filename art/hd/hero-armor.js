@@ -10,9 +10,11 @@ export function mantle(s, C, cx, y, w, back) {
   if (C.L.armorKind) return;
   const m = C.cape || C.mantle;
   if (back) {
-    s.poly([[cx - w, y], [cx - 4, y - 3], [cx + 4, y - 3], [cx + w, y], [cx + w + 1, y + 8], [cx + 4, y + 9], [cx - 4, y + 9], [cx - w - 1, y + 8]], { m, bevel: 4, id: 'mantle' });
-    s.tube([[cx - w - 1, y + 7, .8], [cx - 4, y + 8, .9], [cx + 4, y + 8, .9], [cx + w + 1, y + 7, .8]], { m, id: 'mantlet', bias: .24, straight: true });
-    [-1, 1].forEach(k => s.tube([[cx + k * 3, y + 1, .4], [cx + k * 4.5, y + 7, .9]], { m, id: 'mantle', bias: -.28, straight: true }));
+    // 背後只做一個重點：短披風＋中間的菱形徽章
+    s.poly([[cx - w, y], [cx - 4, y - 3], [cx + 4, y - 3], [cx + w, y], [cx + w + 2, y + 15], [cx + 5, y + 14], [cx + 2, y + 20], [cx - 3, y + 15], [cx - w - 1, y + 17]], { m, bevel: 3, id: 'mantle' });
+    s.poly([[cx - 2, y + 1], [cx - 4, y + 16], [cx - 6, y + 3]], { m, id: 'mantle', bias: -.22, flat: 1 });
+    s.poly([[cx + 4, y + 1], [cx + 8, y + 14], [cx + 3, y + 8]], { m, id: 'mantle', bias: -.22, flat: 1 });
+    s.poly([[cx, y + 4], [cx + 3.5, y + 8], [cx, y + 12], [cx - 3.5, y + 8]], { m: C.trim, id: 'crest', bevel: 2 }); s.dot(cx - 1, y + 7, '#ffffff', 0);
   } else {
     [-1, 1].forEach(k => {
       s.poly([[cx + k * 3, y - 3], [cx + k * w, y - 1], [cx + k * (w + 2), y + 6], [cx + k * 6, y + 7], [cx + k * 1, y + 1]], { m, bevel: 3, id: 'mantle' + k });

@@ -8,15 +8,15 @@ import { mantle, armorOver, armorPads } from './hero-armor.js';
 
 /* 左側手的位置與武器角度 */
 const HOLD = {
-  staff: { hand: [11, 52], a: -91 }, bow: { hand: [11.5, 51], a: 180 }, crossbow: { hand: [15, 53], a: -92 },
-  dagger: { hand: [13, 52], a: -112 }, sword: { hand: [14, 52], a: 97 }, testblade: { hand: [14, 52], a: 99 }
+  staff: { hand: [12, 52], a: -91 }, bow: { hand: [12.5, 51], a: 180 }, crossbow: { hand: [20, 54], a: -154 },
+  dagger: { hand: [14, 52], a: -112 }, sword: { hand: [15, 52], a: 97 }, testblade: { hand: [15, 52], a: 99 }
 };
 
 export function heroFront(look) {
   const C = colors(look), { L, skin, armor, pants, trim, boots, hands } = C, f = L.body === 'f', s = sprite(64, 80), cx = 32;
-  const aw = f ? 3 : 3.5, sw = f ? 8 : 10, hx = cx + 1, w = HOLD[L.weapon] ? L.weapon : 'staff', H = HOLD[w];
+  const aw = f ? 2.5 : 2.9, sw = f ? 8 : 10, hx = cx + 1, w = HOLD[L.weapon] ? L.weapon : 'staff', H = HOLD[w];
   const limb = (pts, m, id, o = {}) => s.tube(pts, { m, id, straight: true, ...o });
-  const hand = (p, id) => s.ell(p[0], p[1], 3, 3, { m: hands, id, flat: .3 });
+  const hand = (p, id) => s.ell(p[0], p[1], 2.7, 2.7, { m: hands, id, flat: .3 });
 
   // ── 身後
   if (C.cape) s.poly([[cx - sw, 41], [cx + sw, 41], [cx + sw + 8, 68], [cx + 8, 65], [cx, 69], [cx - 8, 65], [cx - sw - 6, 66]], { m: C.cape, bevel: 6, id: 'cape', bias: -.2 });
@@ -58,12 +58,13 @@ export function heroFront(look) {
   const A = [cx - sw + .5, 42], h = [H.hand[0] + (f ? 1 : 0), H.hand[1]];
   if (w === 'bow') weapon(s, C, 'bow', ...h, H.a);
   if (w === 'staff') weapon(s, C, 'staff', ...h, H.a);
-  arm(A, h, elbow(A, h, 9, -.6), 'al');
-  if (w !== 'bow' && w !== 'staff') weapon(s, C, w, ...h, H.a, { id: 'bl' });
+  arm(A, h, elbow(A, h, 8, -.6), 'al');
+  if (w === 'crossbow') weapon(s, C, w, h[0] + 8, h[1] + 3, H.a);
+  else if (w !== 'bow' && w !== 'staff') weapon(s, C, w, ...h, H.a, { id: 'bl' });
   hand(h, 'hl');
-  /* 叉腰：手肘往外頂，手停在腰帶上 */
-  const B = [cx + sw - .5, 41], hip = [hx + (f ? 8 : 10), 52];
-  arm(B, hip, [cx + sw + (f ? 8 : 9), 47], 'ar');
+  /* 叉腰：手肘往外頂，手停在腰帶上。端連弩時這隻手改去扣扳機 */
+  const B = [cx + sw - .5, 41], hip = w === 'crossbow' ? [h[0] + 13, h[1] + 4] : [hx + (f ? 7 : 9), 52];
+  arm(B, hip, [cx + sw + (f ? 6 : 7), 47], 'ar');
   /* 雙刀的第二把反握在叉腰那隻手上 */
   if (w === 'dagger') weapon(s, C, 'dagger', ...hip, 62, { id: 'br' });
   hand(hip, 'hr');

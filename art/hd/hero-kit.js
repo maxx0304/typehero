@@ -47,14 +47,14 @@ export function shift(s, dx, dy) {
 const INK = '#2a1626';
 /* 眼睛正面背面同一支，兩張圖才像同一個人。(x,y)＝3×4 眼睛左上角，out＝外眼角方向 */
 export function eye(s, x, y, out, f, state = 'open') {
-  if (state === 'closed') return s.dots([[x, y + 2], [x + 1, y + 2], [x + 2, y + 2], [out < 0 ? x - 1 : x + 3, y + 1]], INK, 0);
-  if (state === 'happy') return s.dots([[x - 1, y + 2], [x, y + 1], [x + 1, y + 1], [x + 2, y + 2]], INK, 0);
+  if (state === 'closed') return s.dots([[x, y + 2], [x + 1, y + 3], [x + 2, y + 2], [out < 0 ? x - 1 : x + 3, y + 1]], INK, 0);
+  if (state === 'happy') return s.dots([[x - 1, y + 3], [x, y + 2], [x + 1, y + 1], [x + 2, y + 2], [x + 3, y + 3]], INK, 0);
   const l = [];
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) if (!(r === 3 && c !== 1)) l.push([x + c, y + r]);
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (!(r === 4 && c !== 1)) l.push([x + c, y + r]);
   s.dots(l, INK, 0);
-  s.dots([[x + 1, y + 3], [x + 2, y + 2]], '#8a5a82', 0); s.dot(x, y, '#ffffff', 0); s.dot(x, y + 1, '#ffffff', 0);
-  /* 女生睫毛往外翹；男生只有一條平的上眼瞼 */
-  if (f) s.dots(out < 0 ? [[x - 1, y], [x - 2, y - 1]] : [[x + 3, y], [x + 4, y - 1]], INK, 0);
+  /* 左上大高光＋下緣虹膜反光：眼睛才有神 */
+  s.dots([[x, y + 3], [x + 1, y + 4], [x + 2, y + 3]], '#8a5a92', 0); s.dots([[x, y + 1], [x + 1, y + 1]], '#ffffff', 0); s.dot(x + 2, y + 3, '#d8b8e8', 0);
+  if (f) s.dot(out < 0 ? x - 1 : x + 3, y, INK, 0);
 }
 
 /* 兩節手臂：上臂、前臂固定長度，只給手的位置就解出手肘（bend 決定往哪邊彎） */
@@ -86,6 +86,10 @@ export function hat(s, C, cx, cy, r, back) {
     else {
       /* 兩側布料一路垂到頸下收成披肩，只停在耳朵會像耳罩 */
       [-1, 1].forEach(k => s.tube([[cx + k * r, cy - 4, 3], [cx + k * (r - .5), cy + 8, 2.8], [cx + k * 7, cy + 15, 2.6], [cx + k * 2, cy + 17, 1.6]], m));
+      /* 帽簷往前蓋住額頭，底下的臉壓暗一階，才看得出是戴著兜帽不是包頭巾 */
+      s.shade(cx - r, cy - 3, cx + r, cy + 4, () => -.32);
+      s.tube([[cx - r, cy + 2, 1.6], [cx - r * .55, cy - 2, 2], [cx, cy - 3.5, 2.2], [cx + r * .55, cy - 2, 2], [cx + r, cy + 2, 1.6]], { m: ramp, id: 'hoodbrim', bias: .12 });
+      s.tube([[cx - r + 1, cy + 2.5, .5], [cx - r * .5, cy - .6, .5], [cx, cy - 1.8, .5], [cx + r * .5, cy - .6, .5], [cx + r - 1, cy + 2.5, .5]], { m: ramp, id: 'hoodbrim', bias: -.4 });
     }
   }
   if (L.helm === 'helm' || L.helm === 'horn') {
