@@ -1,7 +1,7 @@
 // HD-2D 場景第一批：新芽草原（早晨）、迷霧森林。DEFS 給樣品頁用（含打光設定與粒子），HS 給看圖工具用。
-import { sprite, noise, rng, TEX } from './core.js';
-import { W, H, HZ, hex, mix, clamp, layer, put, paint, over, blur, haze, blit, ground, project, scatter, glow, rays, pick, grad, render } from './scene.js';
-import { lit, foliage, tree, bush, rock, shrooms, tuft, flower, ridge, band, row, shade, lip } from './scenes-props.js';
+import { rng, TEX } from './core.js';
+import { noise, W, H, HZ, hex, mix, clamp, layer, put, paint, over, blur, haze, blit, ground, project, scatter, glow, rays, pick, grad, render } from './scene.js';
+import { sprite, lit, foliage, tree, bush, rock, shrooms, tuft, flower, ridge, band, row, shade, lip, mound } from './scenes-props.js';
 
 const P = list => list.map(hex);
 
@@ -69,8 +69,9 @@ const grass = {
       else c = pick(G, t + (pd < 1.25 ? .14 : 0), x, y);
       return mix(c, hex('#c8dcc0'), clamp((150 - y) / 34) * .75);
     });
-    band(back, look, [pal.leaf], row(19, 34, 120, 5, 17, [215, 285]), 300, '#c4dcc8', .42);
-    band(back, look, [pal.leaf], row(23, 9, 125, 8, 20, [130, 340]), 330, '#c4dcc8', .34, 1);
+    const roll = x => 119 - 11 * Math.exp(-(((x - 118) / 46) ** 2)) - 7 * Math.exp(-(((x - 196) / 22) ** 2)) - 9 * Math.exp(-(((x - 318) / 52) ** 2)) - 5 * Math.exp(-(((x - 470) / 40) ** 2)) + Math.sin(x * .09) * 1.5 + (noise(x * .2, 4) - .5) * 3;
+    mound(back, roll, x => 126 + noise(x * .03, 2) * 14, ['#4f8a66', '#6aa25e', '#86b866', '#a8d076'], { fog: '#cfe4d4', fogK: .3 });
+    band(back, look, [pal.leaf], row(19, 16, 117, 7, 15, [222, 272]), 300, '#b8d6b4', .34, 1);
     scatter(2600, 21, (sx, sy, s, R, wx, wz) => {
       if (Math.abs(wx - path(wz)) < 34 || s < .34) return;
       const sun = 1.15 - Math.hypot((sx - 225) / 210, (sy - 196) / 72), a = sun > .45 ? ['#4f9444', '#7dbc46', '#c4e262'] : ['#2c6240', '#468a42', '#7db84a'];
@@ -158,6 +159,7 @@ const forest = {
       const pd = Math.abs(wx - Math.sin(wz * .01) * 50) / 52 + (m - .5) * 1.3 + (n - .5);
       return mix(pick(pd < .8 ? D : G, t, x, y), hex('#8fc0a8'), clamp((156 - y) / 38) * .72);
     });
+    mound(back, x => 118 - 9 * noise(x * .035, 7) - 5 * noise(x * .11, 3) - 6 * Math.exp(-(((x - 150) / 40) ** 2)), x => 124 + noise(x * .04, 9) * 16, ['#2c5a58', '#3c6e60', '#528668', '#74a478'], { fog: '#86bca8', fogK: .34 });
     band(back, look, [deep], row(33, 34, 119, 5, 24, [225, 240]), 400, '#86bca8', .55, 2);
     band(back, look, [deep, leaf], row(37, 11, 130, 10, 24, [120, 345]), 430, '#6fa898', .26);
     mist(132, 10, .4, 21);

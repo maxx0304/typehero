@@ -1,26 +1,8 @@
-// HD-2D 場景第二批：珊瑚海岸、熔岩火山、冰封雪原、天空遺跡、深淵裂谷。格式同 scenes-a.js。
-import { sprite, noise, rng, TEX } from './core.js';
-import { W, H, HZ, hex, mix, clamp, layer, put, paint, over, blur, haze, blit, ground, project, scatter, glow, rays, pick, grad, render } from './scene.js';
-import { lit, rock, tuft, ridge, shade, lip } from './scenes-props.js';
-
-const P = list => list.map(hex);
-const sky = (L, cols, h = 108) => { const C = P(cols); paint(L, (x, y) => grad(C, y / h), 0, HZ + 6); };
-/* 雲：上緣受光、下緣轉暗 */
-function cloud(L, cx, cy, rx, ry, cols, a = 1, k = 1) {
-  const C = P(cols);
-  paint(L, (x, y) => {
-    const u = (x - cx) / rx, v = (y - cy) / ry, n = noise(x * .08 + k * 7, y * .13) * .8 + noise(x * .23, y * .28) * .35, d = 1.25 - u * u - (v > 0 ? v * v * 2.6 : v * v) - n * 1.1;
-    return d <= 0 ? null : [...pick(C, clamp(v * .7 + .45 + u * .18 - n * .35), x, y), clamp(d * 4) * a];
-  }, cy - ry * 2 | 0, cy + ry * 2);
-}
-const spr = (w, h, look, f) => { const s = sprite(w, h); f(s); return lit(s, look); };
-/* 一根水晶（可發光） */
-function crystal(s, x, base, h, w, lean, m, glowing) {
-  const tx = x + lean, top = base - h;
-  s.poly([[x - w, base], [x - w * .8 + lean * .6, top + w * 1.6], [tx, top], [x, base]], { m, bevel: 2, glow: glowing * .7, bias: .1, spec: .8 });
-  s.poly([[x, base], [tx, top], [x + w * .8 + lean * .6, top + w * 1.4], [x + w, base]], { m, bevel: 2, glow: glowing * .35, bias: -.2 });
-  s.tube([[tx, top + 1, .6], [x - w * .1 + lean * .2, base - h * .45, .8], [x, base - 1, .5]], { m: [m[0], m[0], m[0], m[1], m[2], m[3]], glow: .8, straight: true });
-}
+// HD-2D 場景第二批：珊瑚海岸、熔岩火山、冰封雪原（天空、深淵在 scenes-c.js，一起從這裡匯出）。
+import { rng, TEX } from './core.js';
+import { noise, W, H, HZ, hex, mix, clamp, layer, put, paint, over, blur, haze, blit, ground, project, scatter, glow, rays, pick, grad, render } from './scene.js';
+import { sprite, lit, rock, tuft, ridge, shade, lip, mound, P, sky, cloud, spr, crystal } from './scenes-props.js';
+import { DEFS as C } from './scenes-c.js';
 
 /* ───────── 珊瑚海岸（正午的藍綠海） ───────── */
 const coast = {
@@ -49,6 +31,10 @@ const coast = {
       if (Math.abs(x - 404) < 16 + (y - HZ) && noise(x * .35, y * 1.3) > .66) return hex('#f4fff0');
       return y < HZ + 2 ? mix(c, hex('#c8eee8'), .55) : c;
     }, HZ, 190);
+    const cape = layer();
+    ridge(cape, x => 123 - 21 * Math.exp(-(((x - 14) / 34) ** 2)) - 13 * Math.exp(-(((x - 62) / 20) ** 2)) - 4 * noise(x * .12, 5) + (x > 84 ? (x - 84) * .5 : 0), 127, ['#2c5c70', '#3c7c78', '#5a9c84', '#8cbc90'], { lightK: -1.2, rough: 1.6 });
+    haze(cape, '#c4e8e8', .2); over(back, cape);
+    paint(back, (x, y) => x < 96 && noise(x * .2, y) > .5 ? [234, 255, 248, .8] : null, 126, 129);
     /* 沙灘與浪花 */
     const SAND = P(['#8a6a74', '#b4886c', '#d6ac78', '#eccb8c', '#f8e2a8', '#fff4cc']);
     paint(back, (x, y) => {
@@ -136,13 +122,14 @@ const volcano = {
     ground(back, (wx, wz, x, y) => {
       const rv = river(wx, wz) + (noise(wx * .08, wz * .05) - .5) * 16, [edge, id] = cell(wx / 30 + noise(wz * .05, wx * .05) * .5, wz / 26), n = noise(wx * .2, wz * .12);
       let c;
-      const far = clamp((172 - y) / 40), calm = clamp(1.3 - Math.hypot((x - 240) / 105, (y - 194) / 40));
-      if (rv < 16) c = pick(LV, 1 - rv / 19 + (noise(wx * .1, wz * .07) - .5) * .9, x, y);
-      else if (edge < .07 * (1 - far) * (1 - calm) && noise(wx * .02 + 4, wz * .012) > .4) c = pick(LV, .7 - edge * 6 - (Math.abs(x - 240) < 90 && y > 170 ? .25 : 0), x, y);
+      const far = clamp((172 - y) / 40), calm = clamp(1.55 - Math.hypot((x - 240) / 120, (y - 194) / 50));
+      if (rv < 16) c = pick(LV, .86 - rv / 20 + (noise(wx * .1, wz * .07) - .5) * .8, x, y);
+      else if (edge < .07 * (1 - far) * (1 - calm) && noise(wx * .02 + 4, wz * .012) > .4) c = pick(LV, .46 - edge * 5 - calm * .2, x, y);
       else c = pick(G, .34 + (id - .5) * .45 + (n - .5) * .4 - calm * .2 + (edge < .16 ? -.22 : edge < .24 ? .2 : 0) * (1 - far) + clamp(1 - Math.hypot((x - 240) / 170, (y - 204) / 60)) * .2 + clamp(1 - (rv - 16) / 26) * .42, x, y);
-      return mix(mix(c, hex('#200c22'), rv >= 16 ? calm * clamp((y - 165) / 30) * .28 : 0), hex('#c8542c'), clamp((150 - y) / 32) * .65);
+      return mix(mix(c, hex('#200c22'), rv >= 16 ? calm * clamp((y - 150) / 40) * .52 : 0), hex('#c8542c'), clamp((150 - y) / 32) * .65);
     });
-    for (let y = 126; y < 252; y += 6) { const z = 14400 / (y - HZ); for (const wx of [Math.sin(z * .02) * 38 + (z - 100) * .1 - 108, 138 + Math.sin(z * .016 + 2) * 46]) { const [sx] = project(wx, z); glow(add, sx, y, 8 + (y - HZ) * .24, 3 + (y - HZ) * .09, '#ff5a1e', .15); } }
+    mound(back, x => 117 - 13 * noise(x * .03, 2) - 7 * noise(x * .13, 8) - 10 * Math.exp(-(((x - 70) / 40) ** 2)) + 9 * Math.exp(-(((x - 240) / 50) ** 2)), x => 123 + noise(x * .05, 4) * 14, ['#22102a', '#3a1a30', '#582834', '#7c3a38'], { fog: '#c8542c', fogK: .28 });
+    for (let y = 126; y < 252; y += 6) { const z = 14400 / (y - HZ); for (const wx of [Math.sin(z * .02) * 38 + (z - 100) * .1 - 108, 138 + Math.sin(z * .016 + 2) * 46]) { const [sx] = project(wx, z); glow(add, sx, y, 8 + (y - HZ) * .2, 3 + (y - HZ) * .07, '#ff5a1e', .1); } }
     /* 黑岩柱與火晶 */
     const bs = ['#f0a070', '#9c5450', '#643648', '#42243c', '#2a1630', '#180c20'], fire = ['#fffbd0', '#ffd94a', '#ff9626', '#ee4f1e', '#a3241f', '#54162a'];
     const spire = (seed, w, h) => spr(w, h, look, s => { const R = rng(seed); [[w * .28, h * .62, w * .2], [w * .72, h * .5, w * .18], [w * .5, h * .96, w * .24]].forEach(([x, hh, r]) => { s.poly([[x - r * 1.3, h - 1], [x - r * .7, h - hh * .7], [x - r * .1 + R() * 4, h - hh], [x + r * .7, h - hh * .55], [x + r * 1.3, h - 1]], { m: bs, bevel: r, tex: TEX.rock(1.4) }); }); s.shade(0, h - 14, w, h, (x, y) => (y - h + 14) * .022); });
@@ -171,9 +158,16 @@ const snow = {
     for (let i = 0; i < 90; i++) { const x = R() * 480, y = R() * 60; put(back, x, y, [230, 240, 255], .3 + R() * .6); }
     for (const [y0, amp, a, ph, col] of [[36, 13, .9, 0, '#5affc0'], [56, 9, .6, 2.4, '#8ab8ff']]) paint(add, (x, y) => { const base = y0 + Math.sin(x * .016 + ph) * amp + Math.sin(x * .047 + ph) * 4, d = base - y; if (d < -4 || d > 36) return null; const k = a * (d < 0 ? 1 + d / 4 : 1 - d / 36) * (.35 + noise(x * .13 + ph, 1) * .9) * clamp(noise(x * .01 + ph, 3) * 2 - .3); return [...hex(col).map(v => v * k), k]; }, 0, 80);
     const peaks = (base, list, cols, snowC, fog, k) => {
-      const L = layer(), top = x => Math.min(base, ...list.map(([px, py, s]) => py + Math.abs(x - px) * s + (noise(x * .11, px) - .5) * 7));
+      const L = layer(), top = x => Math.min(base, ...list.map(([px, py, s]) => py + Math.abs(x - px) * s + (noise(x * .11, px) - .5) * 9 + (noise(x * .31, py) - .5) * 5));
       ridge(L, top, HZ + 6, cols, { lightK: .7, rough: 1.3 });
       paint(L, (x, y) => { if (!L[(y * W + x) * 4 + 3]) return null; const t = top(x), lim = t + 10 + noise(x * .13, y * .05) * 18 + Math.sin(x * .5) * 3; return y < lim && y < base - 6 ? hex(snowC[top(x - 4) > top(x + 4) ? 0 : 1]) : null; }, 0, HZ);
+      /* 岩層：順著山勢斜下來的稜與一層層的岩帶，切開左亮右暗那條直線 */
+      paint(L, (x, y) => {
+        if (!L[(y * W + x) * 4 + 3]) return null; const t = top(x), [px] = list.reduce((a, p) => Math.abs(x - p[0]) * p[2] + p[1] < Math.abs(x - a[0]) * a[2] + a[1] ? p : a);
+        const rib = noise((x - px) / (y - t + 14) * 4 + px, y * .04), band = noise(x * .035 + px, (y + Math.abs(x - px) * .35) * .22);
+        if (y > t + 2 && rib > .66) return [40, 52, 108, .34]; if (y > t + 4 && rib < .3) return [236, 214, 236, .24];
+        return band > .7 && y > t + 12 ? [52, 60, 120, .3] : null;
+      }, 30, HZ + 4);
       haze(L, fog, (x, y) => clamp((y - 80) / 40) * k); over(back, L);
     };
     peaks(108, [[60, 54, .72], [150, 76, .62], [330, 46, .8], [430, 66, .7]], ['#47508e', '#57609e', '#6a72ae', '#8288c0'], ['#ffd8d0', '#8c98d8'], '#d8a4c4', .7);
@@ -187,6 +181,7 @@ const snow = {
       if (lake < 1.12) t -= .2;
       return mix(pick(SN, t + (noise(x * .9, y * .9) > .86 ? .14 : 0), x, y), hex('#c8b0d4'), clamp((148 - y) / 32) * .75);
     });
+    mound(back, x => 119 - 8 * noise(x * .028, 11) - 3 * noise(x * .1, 1) - 6 * Math.exp(-(((x - 130) / 44) ** 2)) - 5 * Math.exp(-(((x - 420) / 36) ** 2)), x => 124 + noise(x * .045, 6) * 15, ['#8c94c4', '#b0b8e0', '#d0d8f0', '#f4f0f8'], { fog: '#c8b0d4', fogK: .3, rim: '#fff4ee' });
     /* 腳印 */
     for (let i = 0; i < 11; i++) { const z = 100 + i * 17, [sx, sy] = project(-34 - Math.sin(i * .5) * 18 + (i % 2) * 11, z), r = 430 / z; paint(back, (x, y) => { const d = Math.hypot((x - sx) / (r * 1.6), (y - sy) / (r * .7)); return d < 1 ? (y > sy + r * .2 ? [240, 244, 255] : [96, 112, 176, .75]) : null; }, sy - 3, sy + 4); }
     const needle = ['#b4e0d0', '#6ab0a4', '#3a7c84', '#265a70', '#1a3c5a', '#112440'], white = ['#ffffff', '#eef6ff', '#cddcf6', '#a4b8e4', '#7a8cc4', '#525e98'];
@@ -227,118 +222,5 @@ const snow = {
   }
 };
 
-/* ───────── 天空遺跡（雲海上的白石平台） ───────── */
-const ruins = {
-  name: '天空遺跡', shade: '#4a4a9c', vignette: .34,
-  look: { dir: [-.55, -.72, .42], amb: .38, dif: .78, rim: '#fff0b0', rimDir: [.8, -.4], tint: '#fff0d0', shadow: '#34408c' },
-  fx: [{ type: 'twinkle', n: 34, c: ['#ffffff', '#ffe9a0'], box: [20, 40, 440, 190], seed: 14 }, { type: 'fall', n: 7, c: ['#ffffff', '#fff0c8'], box: [0, 0, 480, 250], seed: 2 }],
-  build({ back, add, front }) {
-    const look = ruins.look, mar = ['#fffef2', '#f4ead0', '#d8cab8', '#aa9ca8', '#77709a', '#48467a'], gold = 'gold';
-    sky(back, ['#2c5cc0', '#4c8ce0', '#8cc0f0', '#d4e8f8', '#ffeed0'], 150);
-    glow(add, 96, 20, 100, 80, '#fff0b8', .55); glow(add, 96, 20, 16, 16, '#ffffff', 1.2);
-    /* 雲海：三層，越近越大朵 */
-    const CL = ['#ffffff', '#f8eee8', '#ccd8f4', '#98aade'];
-    [[116, 14, 36, 8, 1], [132, 20, 58, 15, 2], [160, 25, 82, 20, 3]].forEach(([y, n, rx, ry, k]) => { const L = layer(), R = rng(k * 9); for (let i = 0; i < 480 / rx + 3; i++) cloud(L, i * rx - 10 + R() * 14, y + R() * 8 - (k > 1 && i % 3 === 0 ? 7 : 0), rx * (.8 + R() * .5), ry * (.8 + R() * .5), CL, 1, i + k * 11); paint(L, (x, yy) => yy > y + 4 ? hex(k === 3 ? '#8c9cd8' : '#b4c4ec') : null, y + 4, H); over(back, blur(L, k === 3 ? 0 : 1)); });
-    /* 浮島 */
-    const isle = (w, h, seed, ruin) => spr(w, h, look, s => {
-      const R = rng(seed), top = h * .42;
-      s.poly([[2, top], [w - 2, top], [w * .78, h * .66], [w * .62, h * .7], [w * .52, h - 1], [w * .4, h * .74], [w * .2, h * .66]], { m: ['#e8c8a8', '#b8948c', '#86687c', '#5e4a6c', '#423458', '#2a2244'], bevel: w * .18, tex: TEX.rock(1.6) });
-      s.ell(w / 2, top, w / 2 - 1, h * .08, { m: 'green', tex: TEX.fur(1.4) });
-      for (let i = 0; i < w / 7; i++) s.ell(4 + R() * (w - 8), top + 2 + R() * 3, 3, 3 + R() * 2, { m: 'leaf', tex: TEX.fur(1.4) });
-      if (ruin) { for (const [x, k] of [[.3, 1], [.46, .72], [.66, 1]]) s.poly([[w * x - 2, top], [w * x - 2, top - h * .28 * k], [w * x + 2, top - h * .3 * k], [w * x + 2, top]], { m: mar, bevel: 2 }); s.poly([[w * .26, top - h * .28], [w * .7, top - h * .3], [w * .7, top - h * .36], [w * .26, top - h * .34]], { m: mar, bevel: 2 }); }
-    });
-    [[58, 92, 66, 64, 3, 1, .22, 1], [400, 70, 92, 84, 8, 1, .1, 0], [176, 52, 34, 30, 5, 0, .4, 1], [306, 96, 24, 22, 6, 0, .45, 1]].forEach(([x, y, w, h, s, r, k, b]) => { const L = layer(); blit(L, isle(w, h, s, r), x, y + h / 2); haze(L, '#c4dcf8', k); over(back, blur(L, b)); });
-    const temple = spr(96, 74, look, s => {
-      s.poly([[4, 46], [92, 46], [70, 60], [58, 62], [48, 73], [40, 64], [22, 58]], { m: ['#e8c8a8', '#b8948c', '#86687c', '#5e4a6c', '#423458', '#2a2244'], bevel: 10, tex: TEX.rock(1.6) }); s.ell(48, 46, 45, 4, { m: 'green', tex: TEX.fur(1.4) });
-      s.poly([[18, 45], [18, 40], [78, 40], [78, 45]], { m: mar, bevel: 2 }); for (let i = 0; i < 6; i++) s.poly([[22 + i * 10, 40], [22 + i * 10, 22], [26 + i * 10, 22], [26 + i * 10, 40]], { m: mar, bevel: 2 });
-      s.poly([[18, 22], [18, 17], [78, 17], [78, 22]], { m: mar, bevel: 2 }); s.poly([[20, 17], [48, 4], [76, 17]], { m: mar, bevel: 4 }); s.ell(48, 13, 3, 3, { m: gold, glow: .7 });
-    });
-    const TL = layer(); blit(TL, temple, 236, 118); haze(TL, '#b4d4f8', .34); over(back, TL); glow(add, 236, 58, 22, 18, '#fff0a0', .5);
-    for (let y = 92; y < 134; y++) for (let i = -3; i <= 3; i++) put(back, 420 + i * (1 + (y - 92) / 60) + Math.sin(y * .2), y, hex(noise(i * 2.3, y * .25) > .5 ? '#ffffff' : '#7cb0f0'), (1.3 - (y - 92) / 40) * (1 - Math.abs(i) / 5));
-    /* 白石平台：方磚、金色法陣、破裂缺口 */
-    const M = P(['#565490', '#7c78a8', '#a49cb8', '#ccc0c0', '#e8dcc4', '#faf0d4', '#fffcec']), rimZ = x => 143 + (noise(x * .06, 2) > .58 ? 4 : 0) + noise(x * .2, 7) * 2 + 5 * clamp((Math.abs(x - 240) - 120) / 90);
-    paint(back, (x, y) => {
-      if (y < rimZ(x)) return null;
-      const z = 14400 / (y - HZ), wx = (x - 240) * z / 240, row = Math.floor(z / 26), u = wx / 40 + (row % 2) * .5, col = Math.floor(u), fu = u - col, fv = z / 26 - row, id = noise(col * 7.7, row * 5.3), m = noise(wx * .09, z * .07);
-      const gap = fu < 1.3 / 40 * (z / 150) + .012 || fv < .07, hi = fu < .08 || fv > .88;
-      const ring = Math.hypot(wx + 2, (z - 160) * 1.05), sun = clamp(1.15 - Math.hypot((x - 215) / 250, (y - 195) / 82));
-      let t = .36 + sun * .34 + (id - .5) * .3 + (m - .5) * .24 + (hi ? .14 : 0) - (gap ? .34 : 0) + (noise(x * .7, y * .7) > .84 ? .08 : 0);
-      if (noise(wx * .04 + 8, z * .03) > .72 && gap) return pick(P(['#3c7a50', '#6aaa50', '#a8d468']), sun, x, y);
-      if (Math.abs(ring - 62) < 2.6 || Math.abs(ring - 46) < 1.4 || (ring > 46 && ring < 62 && Math.abs(Math.sin(Math.atan2(z - 160, wx) * 8)) < .12)) return pick(P(['#a8743c', '#d8a444', '#f8d060', '#fff0a8']), sun + (m - .5), x, y);
-      return mix(pick(M, t, x, y), hex('#dce4f8'), clamp((168 - y) / 30) * .55);
-    }, 140, H);
-    paint(back, (x, y) => { const e = rimZ(x), d = y - e; return d >= -2 && d < 1 ? hex(d < -1 ? '#fffdf0' : '#e8dcc4') : null; }, 140, 154);
-    /* 石柱與拱門 */
-    const column = (h, broken, seed) => spr(38, h + 4, look, s => {
-      const flute = (u, v, x) => (x % 5 === 0 ? -1 : x % 5 === 1 ? .7 : 0), top = broken ? 12 : 10;
-      s.poly([[9, h - 6], [10, top], [28, top], [29, h - 6]], { m: mar, bevel: 7, tex: flute });
-      s.poly([[4, h + 3], [5, h - 3], [33, h - 3], [34, h + 3]], { m: mar, bevel: 3 }); s.poly([[7, h - 3], [8, h - 8], [30, h - 8], [31, h - 3]], { m: gold, bevel: 2 });
-      if (broken) s.poly([[10, 13], [11, 4], [16, 9], [21, 1], [24, 8], [28, 5], [28, 13]], { m: mar, bevel: 3, tex: TEX.rock(1) });
-      else { s.poly([[6, 11], [6, 7], [32, 7], [32, 11]], { m: gold, bevel: 2 }); s.poly([[3, 7], [3, 1], [35, 1], [35, 7]], { m: mar, bevel: 3 }); }
-      const R = rng(seed); for (let i = 0; i < 70; i++) { const t = R() ** .6, y = h * (.45 + t * .55), side = seed % 4 < 2 ? 10 : 28; s.ell(side + (R() - .5) * (4 + t * 11), y, 1.6 + R() * 1.4, 1.4 + R(), { m: 'leaf', bias: R() * .2 - .1 }); }
-    });
-    [[54, 208, 132, 0, 3], [116, 172, 66, 1, 5], [382, 168, 74, 0, 7], [446, 214, 100, 1, 9]].forEach(([x, y, h, b, s]) => { shade(back, x + 18, y, 34, 5, [52, 56, 130], .5); blit(back, column(h, b, s), x, y + 2); });
-    const block = (seed, w, h) => spr(w, h, look, s => { s.poly([[1, h - 1], [2, h * .3], [w * .68, h * .12], [w * .72, h - 1]], { m: mar, bevel: 3, tex: TEX.rock(.8) }); s.poly([[w * .72, h - 1], [w * .68, h * .12], [w - 2, h * .42], [w - 1, h - 1]], { m: mar, bevel: 2, bias: -.2 }); s.tube([[5, h * .55, 1], [w * .55, h * .48, 1]], { m: gold }); });
-    [[404, 224, 30, 18], [424, 232, 17, 11], [92, 222, 24, 14], [150, 156, 18, 11]].forEach(([x, y, w, h]) => { shade(back, x + 5, y, w * .7, 4, [52, 56, 130], .45); blit(back, block(x, w, h), x, y); });
-    const RG = rng(9); [[132, 210], [346, 230], [24, 222], [420, 168], [176, 147], [300, 148]].forEach(([x, y]) => tuft(back, x, y, 8, ['#2f6a54', '#5a9c50', '#c4dc70'], RG, 10));
-    lip(back, x => 248 + (noise(x * .05, 9) > .6 ? 4 : 0) + noise(x * .2, 3) * 2, ['#fffcec', '#d8ccc0'], ['#aa9ca8', '#d8cab8', '#f4ead0'], ['#28245c', '#3c3870', '#565490', '#7c78a8', '#a49cb8'], 3);
-    paint(back, (x, y) => y > 253 && (x % 34 < 1 || y === 260) ? [40, 36, 96, .7] : null, 253);
-    rays(add, 70, -20, [[34, 4, .2], [48, 2.6, .24], [62, 6, .18], [84, 3, .12]], '#fff4c0', 400); glow(add, 220, 196, 180, 62, '#fff0b0', .1);
-    const R = rng(5); for (let i = 0; i < 2; i++) cloud(front, i ? 488 : -6, 272, 90, 30, ['#ffffff', '#f0ecfc', '#c4d0f4', '#8c9cd8'], .94, i + 30);
-    const vine = spr(96, 110, look, s => { for (const [x, h] of [[70, 100], [84, 62], [52, 46], [92, 80]]) for (let y = 0; y < h; y += 3) { const px = x + Math.sin(y * .09 + x) * 5; s.tube([[px, y, .8], [x + Math.sin((y + 3) * .09 + x) * 5, y + 3, .8]], { m: 'leaf' }); if (R() > .25) s.ell(px + (y % 6 ? 4 : -4), y, 4, 2.8, { m: 'leaf', rot: y % 6 ? 30 : -30, bias: -.05 }); } });
-    blit(front, vine, 484, -8, { ax: 1, ay: 0 });
-    blur(front, 2);
-  }
-};
-
-/* ───────── 深淵裂谷（紫黑虛空與發光水晶） ───────── */
-const abyss = {
-  name: '深淵裂谷', shade: '#10062c', vignette: .55,
-  look: { dir: [-.45, -.68, .5], amb: .3, dif: .76, rim: '#d888ff', rimDir: [.8, -.3], tint: '#c8c0ff', shadow: '#1c0c48' },
-  fx: [{ type: 'rise', n: 34, c: ['#d8a0ff', '#8ce8ff'], box: [0, 60, 480, 200], seed: 15 }, { type: 'twinkle', n: 30, c: ['#ffffff', '#c8a0ff'], box: [0, 0, 480, 100], seed: 4 }],
-  build({ back, add, front }) {
-    const look = abyss.look, R = rng(77), rk = ['#c8a8e8', '#80689c', '#54426e', '#382a54', '#22183c', '#130c28'];
-    const vio = ['#ffffff', '#ecc4ff', '#c078f8', '#8444d4', '#542494', '#32145c'], cy = ['#ffffff', '#c4fcff', '#5ce4f4', '#2498c8', '#1c5494', '#14285c'];
-    sky(back, ['#07041a', '#120830', '#261050', '#4c1c74', '#8c3c9c'], 124);
-    for (let i = 0; i < 110; i++) put(back, R() * 480, R() * 90, [220, 200, 255], .2 + R() * .6);
-    paint(back, (x, y) => { const n = noise(x * .012, y * .03) * .7 + noise(x * .045, y * .08) * .3; return n > .52 ? [150, 70, 200, (n - .52) * 1.5] : null; }, 0, 100);
-    /* 天上的裂縫 */
-    const rift = y => 236 + (noise(y * .09, 1) - .5) * 26 + (noise(y * .3, 2) - .5) * 8;
-    paint(back, (x, y) => { const w = Math.sin(clamp((y - 6) / 112) * Math.PI) * (7 + noise(y * .2, 8) * 7), d = Math.abs(x - rift(y)); return y > 6 && d < w ? d > w * .72 ? hex('#c078f8') : d > w * .45 ? hex('#3c1468') : pick(P(['#1c0838', '#5c28a0', '#ecc4ff', '#ffffff']), 1 - d / w * 2 + (noise(x * .3, y * .12) - .5), x, y) : null; }, 0, HZ);
-    for (let y = 14; y < 110; y += 8) glow(add, rift(y), y, 34, 20, '#a04cf0', .2);
-    /* 遠方石峰 */
-    const spikes = (base, sp, amp, cols, fog, k, bl) => { const L = layer(); ridge(L, x => base - Math.abs(Math.sin(x * sp) * Math.sin(x * sp * .37 + 2)) * amp - noise(x * .08, sp * 90) * 12 + (Math.abs(x - 236) < 46 ? 14 : 0), HZ + 4, cols, { lightK: .9, rough: 1.4, rim: '#8c50c8' }); haze(L, fog, (x, y) => clamp((y - 80) / 40) * k); over(back, blur(L, bl)); };
-    spikes(106, .034, 66, ['#241048', '#32185c', '#46246c'], '#9c48b0', .8, 2);
-    spikes(120, .052, 46, ['#130a2c', '#1e103c', '#2e1a50'], '#70309c', .65, 1);
-    /* 浮石 */
-    const float = (w, h, s) => spr(w, h, look, g => { g.poly([[1, h * .32], [w * .28, h * .12], [w * .74, h * .16], [w - 1, h * .36], [w * .66, h * .66], [w * .5, h - 1], [w * .3, h * .62]], { m: rk, bevel: w * .26, tex: TEX.rock(1.4) }); crystal(g, w * .5, h * .24, h * .22, w * .08, 2, s % 2 ? cy : vio, 1); });
-    [[132, 66, 34, 36, 1, .1], [352, 50, 46, 48, 2, 0], [180, 30, 18, 20, 3, .35], [424, 92, 22, 24, 4, .3], [300, 82, 12, 14, 5, .45]].forEach(([x, y, w, h, s, k]) => { const L = layer(); blit(L, float(w, h, s), x, y + h / 2); haze(L, '#58288c', k); over(back, blur(L, k > .2 ? 1 : 0)); glow(add, x, y - h * .25, w * .6, h * .4, s % 2 ? '#40c8f0' : '#c060ff', .35); });
-    const arch = spr(150, 52, look, s => { s.tube([[4, 51, 7], [20, 22, 5], [62, 8, 4], [110, 14, 5], [138, 34, 5.5], [146, 51, 7]], { m: rk, tex: TEX.rock(1.6) }); for (const [x, y, h] of [[42, 14, 12], [84, 12, 17], [104, 15, 9]]) crystal(s, x, y + h, -1 * -h, 2.6, 1, vio, 1); });
-    const AL = layer(); blit(AL, arch, 130, 121); haze(AL, '#6c2c9c', .3); over(back, blur(AL, 1));
-    /* 裂開的地面 */
-    const G = P(['#0c0720', '#170e32', '#261a48', '#3a2a62', '#54427e', '#74609c']), GL = P(['#4c1c8c', '#8c3cd8', '#c87cff', '#f0d0ff']);
-    ground(back, (wx, wz, x, y) => {
-      const far = clamp((168 - y) / 40), n = noise(wx * .025, wz * .018), m = noise(wx * .13, wz * .09), calm = clamp(1.3 - Math.hypot((x - 240) / 130, (y - 202) / 48));
-      const crack = Math.abs(noise(wx * .017 + noise(wz * .04, 3) * .5, wz * .012) - .5), fine = Math.abs(noise(wx * .06 + 5, wz * .045) - .5);
-      if (crack < .026 * (1 - calm * .85) * (1 - far) * clamp((244 - y) / 22)) return pick(GL, 1 - crack / .03 - far * .4, x, y);
-      const t = .28 + (n - .5) * .6 + (m - .5) * .4 + calm * .24 + (crack < .06 ? .22 * (1 - far) : 0) - (fine < .022 ? .28 : fine < .045 ? -.1 : 0) * (1 - far);
-      return mix(pick(G, t, x, y), hex('#8c3c9c'), far * .7);
-    });
-    /* 符文石碑 */
-    const stele = (h, seed) => spr(26, h + 4, look, s => { s.poly([[4, h + 3], [6, 7], [13, 1], [20, 6], [22, h + 3]], { m: rk, bevel: 6, tex: TEX.rock(1.2) }); const r = rng(seed); for (let y = 11; y < h - 4; y += 7) for (let k = 0; k < 5; k++) { const x = 9 + Math.floor(r() * 7), dy = Math.floor(r() * 5); s.dots([[x, y + dy], [x + 1, y + dy], [x, y + dy + 1]], '#bff4ff', 1); } });
-    for (const [x, y, h, sd] of [[168, 162, 46, 3], [318, 170, 54, 8]]) { shade(back, x, y, 18, 4, [6, 2, 20], .6); blit(back, stele(h, sd), x, y + 1); glow(add, x, y - h * .5, 20, h * .6, '#50c8ff', .3); }
-    glow(add, 232, 204, 92, 26, '#a890ff', .2);
-    /* 水晶叢與黑石 */
-    const cluster = (m, k, seed) => spr(Math.round(62 * k), Math.round(72 * k), look, s => { const r = rng(seed), b = 68 * k; crystal(s, 14 * k, b, 34 * k, 6 * k, -10 * k, m, .55); crystal(s, 48 * k, b, 30 * k, 5.6 * k, 10 * k, m, .55); crystal(s, 28 * k, b, 64 * k, 8 * k, -2 * k, m, .6); crystal(s, 40 * k, b, 44 * k, 5.6 * k, 6 * k, m, .5); s.ell(31 * k, b, 24 * k, 4.6 * k, { m: rk, tex: TEX.rock(1) }); for (let i = 0; i < 3; i++) crystal(s, (10 + r() * 42) * k, b + 2 * k, (9 + r() * 8) * k, 2.6 * k, (r() - .5) * 8 * k, m, .7); });
-    [[58, 200, 1.5, vio], [436, 188, 1.24, cy], [120, 160, .62, cy], [366, 150, .5, vio], [92, 232, .66, vio], [404, 228, .55, cy], [184, 134, .28, vio]].forEach(([x, y, k, m], i) => { const col = m === cy ? '#38c8f0' : '#b450ff'; shade(back, x, y, 36 * k, 7 * k, [6, 2, 20], .6); glow(add, x, y - 2, 56 * k, 15 * k, col, .45); blit(back, cluster(m, k, i), x, y + 3); glow(add, x, y - 34 * k, 48 * k, 52 * k, col, .3); });
-    [[24, 214, 44, 30], [462, 208, 40, 34], [356, 214, 22, 15], [146, 228, 20, 12]].forEach(([x, y, w, h]) => blit(back, rock(look, rk, x, w, h), x, y));
-    lip(back, x => 248 + Math.sin(x * .03) * 4 + noise(x * .09, 4) * 7, ['#a878d8', '#54427e'], ['#22183c', '#382a54', '#54426e'], ['#030108', '#080414', '#0f0822', '#191034', '#2a1c4c'], 8);
-    paint(back, (x, y) => [180, 90, 220, .34 * clamp(1 - Math.abs(y - 124) / 18) * (.4 + noise(x * .02, y * .1))], 104, 142);
-    glow(add, 236, 122, 150, 34, '#c060f0', .3); rays(add, 236, -30, [[90, 4.5, .18], [78, 2, .12], [103, 2.4, .1]], '#b878ff', 300);
-    blit(front, cluster(vio, 1.3, 21), 4, 290); blit(front, cluster(cy, 1.05, 22), 478, 288);
-    blur(front, 2);
-  }
-};
-
-export const DEFS = { coast, volcano, snow, sky: ruins, abyss };
+export const DEFS = { coast, volcano, snow, ...C };
 export const HS = Object.fromEntries(Object.entries(DEFS).map(([k, d]) => [k, () => render(d)]));

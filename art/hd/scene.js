@@ -1,8 +1,19 @@
 // HD-2D 場景引擎（480×270）：分層算出 RGBA，不碰 DOM，node 也能跑。靜態層只算一次，粒子另外用 particles() 每格算。
-import { light, noise, rng } from './core.js';
+import { light, rng } from './core.js';
+
+/* 跟 core.js 的 noise 同一個公式，只把格點雜湊記下來：建場景時呼叫幾百萬次，Math.sin 是大宗 */
+const G = 1024, lattice = new Float64Array(G * G).fill(-1);
+const h2 = (x, y) => {
+  const k = x >= -512 && x < 512 && y >= -512 && y < 512 ? (y + 512) * G + x + 512 : -1;
+  if (k >= 0 && lattice[k] >= 0) return lattice[k];
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453, v = s - Math.floor(s); if (k >= 0) lattice[k] = v; return v;
+};
+export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h2(i, j) * (1 - a) + h2(i + 1, j) * a) * (1 - b) + (h2(i, j + 1) * (1 - a) + h2(i + 1, j + 1) * a) * b; };
 
 export const W = 480, H = 270, HZ = 118, FOOT = { x: 240, y: 208 };
-export const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const HEX = new Map();
+/** 回傳的陣列是共用的，不要改裡面的值 */
+export const hex = c => { let v = HEX.get(c); if (!v) HEX.set(c, v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))); return v; };
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -21,11 +32,25 @@ export function put(L, x, y, c, a = 1) {
 /** 整層逐格填：f(x,y) → [r,g,b] 或 [r,g,b,a] 或 null */
 export function paint(L, f, y0 = 0, y1 = H) { for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) for (let x = 0; x < W; x++) { const c = f(x, y); if (c) put(L, x, y, c, c[3] ?? 1); } return L; }
 export function over(d, s) { for (let i = 0; i < d.length; i += 4) { const k = 1 - s[i + 3]; if (k === 1 && !s[i] && !s[i + 1] && !s[i + 2]) continue; for (let j = 0; j < 4; j++) d[i + j] = s[i + j] + d[i + j] * k; } return d; }
-/** 方框模糊兩次（景深用） */
+/** 方框模糊兩次（景深用）。只算有圖的範圍；直向那趟一列一列掃，才吃得到快取 */
 export function blur(L, r) {
-  if (r < 1) return L; const t = new Float32Array(L.length);
-  const pass = (a, b, n, m, step, line) => { for (let l = 0; l < m; l++) { const o = l * line; for (let c = 0; c < 4; c++) { let s = 0; const at = i => a[o + clamp(i, 0, n - 1) * step + c]; for (let i = -r; i <= r; i++) s += at(i); for (let i = 0; i < n; i++) { b[o + i * step + c] = s / (2 * r + 1); s += at(i + r + 1) - at(i - r); } } } };
-  for (let k = 0; k < 2; k++) { pass(L, t, W, H, 4, W * 4); pass(t, L, H, W, W * 4, 4); }
+  if (r < 1) return L;
+  let y0 = H, y1 = -1; for (let i = 0; i < L.length; i++) if (L[i] !== 0) { const y = i / (W * 4) | 0; if (y < y0) y0 = y; y1 = y; }
+  if (y1 < 0) return L;
+  const t = new Float32Array(L.length), d = 2 * r + 1, row = W * 4, sum = new Float64Array(row);
+  for (let k = 0; k < 2; k++) {
+    for (let y = y0; y <= y1; y++) for (let c = 0; c < 4; c++) {
+      const o = y * row + c, end = o + (W - 1) * 4; let s = 0;
+      for (let i = -r; i <= r; i++) s += L[i < 0 ? o : o + i * 4];
+      for (let i = 0, j = o; i < W; i++, j += 4) { t[j] = s / d; const hi = i + r + 1, lo = i - r; s += L[hi < W ? o + hi * 4 : end] - L[lo > 0 ? o + lo * 4 : o]; }
+    }
+    y0 = Math.max(0, y0 - r); y1 = Math.min(H - 1, y1 + r); sum.fill(0);
+    for (let i = y0 - r; i <= y0 + r; i++) { const o = clamp(i, 0, H - 1) * row; for (let c = 0; c < row; c++) sum[c] += t[o + c]; }
+    for (let y = y0; y <= y1; y++) {
+      const j = y * row, hi = Math.min(H - 1, y + r + 1) * row, lo = Math.max(0, y - r) * row;
+      for (let c = 0; c < row; c++) { L[j + c] = sum[c] / d; sum[c] += t[hi + c] - t[lo + c]; }
+    }
+  }
   return L;
 }
 /** 空氣透視：有圖的地方往霧色靠，k 可以是數字或 (x,y)→數字 */
@@ -63,7 +88,8 @@ export function glow(A, cx, cy, rx, ry, col, k = .5) {
 export function rays(A, ox, oy, beams, col, len = 320) {
   const c = hex(col);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const d = Math.hypot(x - ox, y - oy), t = Math.atan2(y - oy, x - ox) * 180 / Math.PI; let s = 0;
+    const d = Math.hypot(x - ox, y - oy); if (d >= len || d === 0) continue;
+    const t = Math.atan2(y - oy, x - ox) * 180 / Math.PI; let s = 0;
     for (const [a, w, k] of beams) { const u = Math.abs(t - a) / w; if (u < 1) s += (1 - u * u) * k; }
     if (!s) continue; s *= clamp(1 - d / len) * clamp(d / 60) * (.65 + noise(t * .9, d * .012) * .7);
     const i = (y * W + x) * 4; for (let j = 0; j < 3; j++) A[i + j] += c[j] * s; A[i + 3] += s;

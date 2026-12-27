@@ -15,6 +15,7 @@
   #scene{display:block;image-rendering:pixelated;width:100%;height:auto}
   #wait{position:absolute;inset:0;display:grid;place-items:center;background:#0b0d17cc;font-size:16px}
   #wait[hidden]{display:none}
+  .bar[hidden]{display:none}
   .bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
   button{font:inherit;font-size:14px;color:#f0e6d0;background:#2a2e48;border:2px solid #0b0d17;box-shadow:inset 0 0 0 1px #575d86;padding:5px 12px;cursor:pointer}
   button[aria-pressed="true"]{background:#8a5a2a;box-shadow:inset 0 0 0 2px #ffd56a}
@@ -26,27 +27,36 @@
   .pair canvas{image-rendering:pixelated;display:block;margin:0 auto;max-width:100%;height:auto}
   .name{font-size:14px;margin-top:4px}
   .todo{border:2px dashed #6b6f96;color:#b9b4cc;padding:14px 22px;font-size:14px}
-  footer{position:fixed;right:8px;bottom:6px;font-size:11px;color:#c9c2dc;background:#0b0d17bb;padding:2px 8px;pointer-events:none}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+  header small{font-size:12px;color:#c9c2dc}
+  #hots button{position:absolute;padding:0;background:transparent;border:0;box-shadow:none}
+  #hots button span{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);white-space:nowrap;font-size:12px;line-height:1.3;padding:0 6px;background:#0b0d17cc;border:1px solid #e8b64c;pointer-events:none}
+  #hots button:hover,#hots button:focus-visible,.show #hots button{outline:2px dashed #ffd98a;outline-offset:-2px}
+  @media (max-width:640px){#hots button span{font-size:9px;padding:0 2px}}
+  #hint{text-align:center;min-height:21px}
 </style>
 </head>
 <body>
 <main>
-  <h1>新美術樣品：立體光影的像素場景</h1>
-  <p>這一頁只是樣品，還沒放進遊戲。點下面的按鈕可以換地方、換魔物。</p>
+  <header><h1>新美術樣品：立體光影的像素場景</h1><small>made by 資訊老師黃博胤</small></header>
+  <p>這一頁只是樣品，還沒放進遊戲。點下面的按鈕可以換畫面、換魔物；村莊和地圖上的地方可以點。</p>
   <div class="stage" id="stage">
     <canvas id="scene" width="480" height="270" role="img" aria-label="戰鬥場景"></canvas>
+    <div id="hots"></div>
     <div id="wait">畫場景中…</div>
   </div>
   <div class="bar" id="regions" aria-label="換地方"></div>
   <div class="bar" id="monsters" aria-label="換魔物"></div>
+  <p id="hint"></p>
   <h2>圖鑑：魔物（左邊舊圖，右邊新圖）</h2><div class="grid" id="g-mon"></div>
   <h2>圖鑑：裝備</h2><div class="grid" id="g-gear"></div>
   <h2>圖鑑：素材</h2><div class="grid" id="g-mat"></div>
 </main>
-<footer>made by 資訊老師黃博胤</footer>
 <script type="module">
 import { buildScene, compose, particles } from '../../art/hd/scene.js';
 import { light, toCanvas } from '../../art/hd/core.js';
+import * as VIL from '../../art/hd/scenes-village.js';
+import * as MAP from '../../art/hd/scenes-world.js';
 
 /* 別的檔可能還在做：載不到就當作沒有，不讓整頁壞掉 */
 const load = (path, name) => import(path).then(m => m[name] || {}).catch(() => ({}));
@@ -58,32 +68,56 @@ const [A, B, HA, HB, HG, HT, PX, MON, GEAR, MATS] = await Promise.all([
   load('../../data/gear.js', 'GEAR_DEFS'), load('../../data/mats.js', 'MAT_INFO')
 ]);
 const OLD = await load('../../art/grid.js', 'GRIDS');
-const DEFS = { ...A, ...B }, HM = { ...HA, ...HB };
+const DEFS = { ...A, ...B, ...VIL.DEFS, ...MAP.DEFS }, HOTS = { village: VIL.HOTS, world: MAP.HOTS }, HM = { ...HA, ...HB };
 const NAMES = { coo: '咕咕鳥', frog: '泡泡蛙', shroom: '跳跳菇', wolf: '炎牙狼', cat: '爪貓', qilin: '麒麟王', crab: '機械蟹', octo: '章魚船長', lava: '熔岩龜', crane: '雪羽鶴', dragon: '天空龍', ink: '墨鱗龍' };
 const monName = k => MON[k]?.name || NAMES[k] || k;
 const HOME = { grass: 'coo', forest: 'shroom', coast: 'crab', volcano: 'lava', snow: 'crane', sky: 'dragon', abyss: 'ink' };
 
 const $ = id => document.getElementById(id), cv = $('scene'), g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)');
-const built = new Map(), frames = new Map(), halos = new Map();
+const built = new Map(), pending = new Map(), frames = new Map(), halos = new Map();
 const state = { region: Object.keys(DEFS)[0], mon: null, picked: false };
 const perf = window.__hd = { buildMs: {}, frameMs: 0, ready: false };
 let base = null, specs = [], job = 0, visible = true;
 
-function draw() {
-  const key = state.region + '/' + state.mon, mine = ++job;
-  const ready = () => { base = frames.get(key); specs = DEFS[state.region].fx || []; $('wait').hidden = true; perf.ready = true; tick(performance.now(), true); };
-  if (frames.has(key)) return ready();
-  $('wait').hidden = false; perf.ready = false;
+/* 靜態層丟給 Worker 算；瀏覽器不支援或 Worker 掛掉就退回主畫面自己算 */
+let worker = null;
+try {
+  worker = new Worker('../../art/hd/scene-worker.js', { type: 'module' });
+  worker.onmessage = ({ data }) => { const p = pending.get(data.id); pending.delete(data.id); if (p) data.error ? (console.warn(data.error), local(p)) : done(p, toCanvas(data), data.ms); };
+  worker.onerror = () => { worker = null; pending.forEach(local); pending.clear(); };
+} catch { worker = null; }
+function local(p) {
   setTimeout(() => {
-    if (mine !== job) return;
     const t0 = performance.now();
-    if (!built.has(state.region)) built.set(state.region, buildScene(DEFS[state.region]));
-    let mon = null; try { mon = HM[state.mon]?.() || null; } catch (e) { console.warn('這隻魔物還畫不出來', state.mon, e); }
-    frames.set(key, toCanvas(compose(built.get(state.region), mon)));
-    perf.buildMs[key] = Math.round(performance.now() - t0);
-    ready();
+    if (!built.has(p.region)) built.set(p.region, buildScene(DEFS[p.region]));
+    let mon = null; try { mon = HM[p.mon]?.() || null; } catch (e) { console.warn('這隻魔物還畫不出來', p.mon, e); }
+    done(p, toCanvas(compose(built.get(p.region), mon)), Math.round(performance.now() - t0));
   }, 30);
 }
+function done(p, canvas, ms) { frames.set(p.key, canvas); perf.buildMs[p.key] = ms; if (p.id === job) ready(p); }
+function ready(p) { base = frames.get(p.key); specs = DEFS[p.region].fx || []; $('wait').hidden = true; perf.ready = true; hots(p.region); tick(performance.now()); }
+function draw() {
+  const mon = HOTS[state.region] ? null : state.mon, p = { id: ++job, region: state.region, mon, key: state.region + '/' + mon };
+  if (frames.has(p.key)) return ready(p);
+  $('wait').hidden = false; $('hots').replaceChildren(); perf.ready = false;
+  if (worker) { pending.set(p.id, p); worker.postMessage({ id: p.id, region: p.region, mon }); } else local(p);
+}
+/* 村莊與地圖的點擊範圍：地圖點了就進那一區，村莊的傳送門回地圖 */
+function hots(region) {
+  $('hint').textContent = '';
+  $('hots').replaceChildren(...(HOTS[region] || []).map(h => {
+    const b = document.createElement('button'), t = document.createElement('span');
+    b.type = 'button'; b.dataset.hot = h.id; b.setAttribute('aria-label', h.name); t.textContent = h.name; b.append(t);
+    if (h.top) t.style.cssText = 'top:2px;bottom:auto';
+    Object.assign(b.style, { left: h.x / 4.8 + '%', top: h.y / 2.7 + '%', width: h.w / 4.8 + '%', height: h.h / 2.7 + '%' });
+    b.onclick = () => {
+      const to = region === 'world' && DEFS[h.id] ? h.id : region === 'world' && h.id === 'village' ? 'village' : h.id === 'gate' ? 'world' : null;
+      if (to) go(to); else $('hint').textContent = '你點了「' + h.name + '」';
+    };
+    return b;
+  }));
+}
+function go(k) { state.region = k; if (!state.picked) state.mon = homeMon(k); menus(); draw(); }
 
 function halo(color) {
   if (!halos.has(color)) {
@@ -131,7 +165,8 @@ function buttons(box, list, current, onPick) {
   }));
 }
 function menus() {
-  buttons($('regions'), Object.entries(DEFS).map(([k, d]) => [k, d.name]), state.region, k => { state.region = k; if (!state.picked) state.mon = homeMon(k); menus(); draw(); });
+  buttons($('regions'), Object.entries(DEFS).map(([k, d]) => [k, d.name]), state.region, go);
+  $('monsters').hidden = !!HOTS[state.region];
   const mons = Object.keys(HM).map(k => [k, monName(k)]);
   buttons($('monsters'), [['', '不放魔物'], ...mons, ...(mons.length ? [] : [['todo', '魔物製作中', true]])], state.mon || '', k => { state.mon = k || null; state.picked = true; menus(); draw(); });
 }

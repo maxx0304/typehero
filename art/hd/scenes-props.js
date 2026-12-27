@@ -1,6 +1,40 @@
 // HD-2D 場景的立體道具（樹、草叢、石頭、蘑菇、樹幹…）：用 core.js 疊零件，再依場景的光打光。
-import { sprite, light, noise, rng, TEX } from './core.js';
-import { hex, put, clamp, layer, blit, haze, blur, over, paint, pick } from './scene.js';
+import { sprite as coreSprite, light, rng, TEX } from './core.js';
+import { noise, hex, put, clamp, layer, blit, haze, blur, over, paint, pick, mix, grad, HZ } from './scene.js';
+
+/* core.js 的 tube 對外框裡每一格都掃全部線段，大樹幹佔掉建場景一半以上的時間。
+   這裡改成每段只掃自己附近的格子，取捨規則相同，畫出來逐格一樣。 */
+function tube(S, pts, o = {}) {
+  const P = [], n = pts.length;
+  let lx = Infinity, hx = -Infinity, ly = Infinity, hy = -Infinity, R = 0;
+  const add = (x, y, r) => { P.push(x, y, r); if (x < lx) lx = x; if (x > hx) hx = x; if (y < ly) ly = y; if (y > hy) hy = y; if (r > R) R = r; };
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)], k = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 1.5));
+    const at = (a, t) => o.straight ? p1[a] + (p2[a] - p1[a]) * t : .5 * (2 * p1[a] + (p2[a] - p0[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t * t + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * t * t * t);
+    for (let j = 0; j < k; j++) { const t = j / k; add(at(0, t), at(1, t), at(2, t)); }
+  }
+  add(pts[n - 1][0], pts[n - 1][1], pts[n - 1][2]); R += 1;
+  const x0 = Math.max(0, Math.floor(lx - R)), x1 = Math.min(S.w - 1, Math.ceil(hx + R)), y0 = Math.max(0, Math.floor(ly - R)), y1 = Math.min(S.h - 1, Math.ceil(hy + R));
+  if (x1 < x0 || y1 < y0) return S.part(0, 0, 0, 0, () => null, o);
+  const W = x1 - x0 + 1, N = W * (y1 - y0 + 1), segs = P.length / 3 - 1, bd = new Float64Array(N).fill(1), si = new Int32Array(N).fill(-1), st = new Float64Array(N);
+  for (let i = 0; i < segs; i++) {
+    const ax = P[i * 3], ay = P[i * 3 + 1], ar = P[i * 3 + 2], bx = P[i * 3 + 3], by = P[i * 3 + 4], br = P[i * 3 + 5], vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1, m = Math.max(.35, ar, br) + 1;
+    const ya = Math.max(y0, Math.floor(Math.min(ay, by) - m)), yb = Math.min(y1, Math.ceil(Math.max(ay, by) + m)), xa = Math.max(x0, Math.floor(Math.min(ax, bx) - m)), xb = Math.min(x1, Math.ceil(Math.max(ax, bx) + m));
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      const px = x + .5, py = y + .5, u = ((px - ax) * vx + (py - ay) * vy) / L, t = u < 0 ? 0 : u > 1 ? 1 : u, r0 = ar + (br - ar) * t, r = r0 > .35 ? r0 : .35, dx = px - ax - vx * t, dy = py - ay - vy * t;
+      if (dx * dx + dy * dy > r * r * 1.000001) continue;
+      const d = Math.hypot(dx, dy) / r, q = (y - y0) * W + x - x0;
+      if (d <= bd[q]) { bd[q] = d; si[q] = i; st[q] = t; }
+    }
+  }
+  return S.part(x0, y0, x1, y1, (x, y) => {
+    const q = (y - .5 - y0) * W + x - .5 - x0, i = si[q]; if (i < 0) return null;
+    const ax = P[i * 3], ay = P[i * 3 + 1], ar = P[i * 3 + 2], vx = P[i * 3 + 3] - ax, vy = P[i * 3 + 4] - ay, t = st[q], r = Math.max(.35, ar + (P[i * 3 + 5] - ar) * t), dx = x - ax - vx * t, dy = y - ay - vy * t, d = bd[q];
+    return { n: [dx / r, dy / r, Math.sqrt(Math.max(0, 1 - d * d))], u: (i + t) / segs, v: (dx * -vy + dy * vx) / Math.sqrt(vx * vx + vy * vy || 1) / r };
+  }, o);
+}
+/** 場景道具用的畫布：跟 core.js 的 sprite 一樣，只換掉較快的 tube */
+export function sprite(w, h) { const s = coreSprite(w, h); s.tube = (pts, o) => tube(s, pts, o); return s; }
 
 export const lit = (s, look, extra) => light(s, { ...look, ...extra });
 
@@ -111,4 +145,37 @@ export function lip(L, edge, top, fringe, soil, drop = 7) {
     const d = y - e; if (d < 2 + noise(x * .45, 1) * drop) return pick(F, 1 - d / 8, x, y);
     return pick(S, .68 - d / 30 + (noise(x * .12, y * .17) * .7 + noise(x * .4, y * .4) * .3 - .5) * 1.2, x, y);
   }, 232);
+}
+
+export const P = list => list.map(hex);
+export const sky = (L, cols, h = 108) => { const C = P(cols); paint(L, (x, y) => grad(C, y / h), 0, HZ + 6); };
+/* 雲：上緣受光、下緣轉暗 */
+export function cloud(L, cx, cy, rx, ry, cols, a = 1, k = 1) {
+  const C = P(cols);
+  paint(L, (x, y) => {
+    const u = (x - cx) / rx, v = (y - cy) / ry; if (u * u + (v > 0 ? v * v * 2.6 : v * v) >= 1.25) return null;
+    const n = noise(x * .08 + k * 7, y * .13) * .8 + noise(x * .23, y * .28) * .35, d = 1.25 - u * u - (v > 0 ? v * v * 2.6 : v * v) - n * 1.1;
+    return d <= 0 ? null : [...pick(C, clamp(v * .7 + .45 + u * .18 - n * .35), x, y), clamp(d * 4) * a];
+  }, cy - ry * 2 | 0, cy + ry * 2);
+}
+export const spr = (w, h, look, f) => { const s = sprite(w, h); f(s); return lit(s, look); };
+/* 一根水晶（可發光） */
+export function crystal(s, x, base, h, w, lean, m, glowing) {
+  const tx = x + lean, top = base - h;
+  s.poly([[x - w, base], [x - w * .8 + lean * .6, top + w * 1.6], [tx, top], [x, base]], { m, bevel: 2, glow: glowing * .7, bias: .1, spec: .8 });
+  s.poly([[x, base], [tx, top], [x + w * .8 + lean * .6, top + w * 1.4], [x + w, base]], { m, bevel: 2, glow: glowing * .35, bias: -.2 });
+  s.tube([[tx, top + 1, .6], [x - w * .1 + lean * .2, base - h * .45, .8], [x, base - 1, .5]], { m: [m[0], m[0], m[0], m[1], m[2], m[3]], glow: .8, straight: true });
+}
+
+/** 地平線上的起伏：上緣是稜線、下緣參差淡出，把天地交界的直線蓋掉。top/bot 是 x → y */
+export function mound(L, top, bot, cols, { fog, fogK = 0, rim, a = 1 } = {}) {
+  const C = cols.map(hex), F = fog && hex(fog), Rm = rim && hex(rim);
+  for (let x = 0; x < 480; x++) {
+    const t0 = Math.round(top(x)), b = bot(x), sl = (top(x - 4) - top(x + 4)) / 8;
+    for (let y = t0; y < b; y++) {
+      const d = (y - t0) / Math.max(1, b - t0), t = clamp(.55 + sl * .7 - d * .45 + (noise(x * .11 + y * .05, y * .2) - .5) * .8);
+      let c = y === t0 && Rm ? Rm : pick(C, t, x, y); if (F) c = mix(c, F, fogK);
+      put(L, x, y, c, a * (d > .55 ? clamp((1 - d) / .45) : 1));
+    }
+  }
 }

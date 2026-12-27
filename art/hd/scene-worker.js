@@ -1,0 +1,20 @@
+// HD-2D 場景在背景算：建靜態層要幾百毫秒，放在 Worker 主畫面就不會卡。收 {id, region, mon}，回 {id, w, h, data, ms}。
+import { buildScene, compose } from './scene.js';
+
+/* 別的檔可能還在做：載不到就少那幾樣，不讓整個 Worker 掛掉 */
+const load = (path, name) => import(path).then(m => m[name] || {}).catch(() => ({}));
+const tables = Promise.all([
+  ...['a', 'b', 'village', 'world'].map(k => load(`./scenes-${k}.js`, 'DEFS')),
+  load('./monsters-a.js', 'HM_A'), load('./monsters-b.js', 'HM_B')
+]).then(([a, b, v, w, ha, hb]) => ({ defs: { ...a, ...b, ...v, ...w }, mons: { ...ha, ...hb } }));
+const built = new Map();
+
+onmessage = async ({ data: { id, region, mon } }) => {
+  try {
+    const { defs, mons } = await tables, t0 = performance.now();
+    if (!built.has(region)) built.set(region, buildScene(defs[region]));
+    let s = null; try { s = mons[mon]?.() || null; } catch (e) { console.warn('這隻魔物還畫不出來', mon, e); }
+    const img = compose(built.get(region), s);
+    postMessage({ id, w: img.w, h: img.h, data: img.data, ms: Math.round(performance.now() - t0) }, [img.data.buffer]);
+  } catch (e) { postMessage({ id, error: String(e) }); }
+};
