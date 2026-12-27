@@ -79,11 +79,12 @@
 1. 按「重新打磨」：`await ctx.sync()` → `reforgeCheck` 再驗一次。
 2. `doReforge` **一次改完**：扣字元、扣材料、次數 +1、累計 +1、寫入待選 `rp`（`it.af` 不動）。
 3. 立刻 `ctx.save(); ctx.saveNow()`，**之後**才播動畫和顯示結果。
-4. 選擇：`await ctx.sync()` → `chooseReforge(nw, keepNew)` → 換的話改 `it.af[i]`，`rp=null` → `save`＋`saveNow`＋`ctx.after()`（戰力、榜單更新）。
+4. 選擇：`await ctx.sync()` → `chooseReforge(nw, keepNew, seen)` → 換的話改 `it.af[i]`，`rp=null` → `save`＋`saveNow`＋`ctx.after()`（戰力、榜單更新）。
 
 - **沒選就關掉／Esc／重整／斷線**：`rp` 留著，不自動替換。再開鐵匠鋪的這一頁直接顯示它；選完之前不能打磨任何裝備。沒有時間限制，也不會再扣一次。
 - **重整刷不了**：亂數用 `seededRng(\`${it.id}:rf:${i}:${rt}\`)`（`rt`＝累計次數）。就算離線時雲端沒收到、換電腦回到打磨前（費用也一起回來），**同一件同一條**重做結果一樣；改抽別件或別條，結果會不同。
 - **不會扣了沒結果**：扣費與 `rp` 在同一個物件、同一次寫入。
+- `seen`＝畫面上那一筆的 `pendingKey(nw)`，不是同一筆就不動。要打磨哪一件、哪一條在 `sync` 之前就固定，`sync` 後不同就不扣。
 - 另一個分頁已經選過：`sync` 後 `rp` 是空的，`chooseReforge` 回 `null`，重畫並寫「已經在別的地方選好了」。
 - 有 `rp` 的那件：**不能分解**（清單不列、`doSalvage` 也擋）；可以穿脫、強化（詞條不受影響）。
 
@@ -118,8 +119,8 @@
 | 檔 | 內容 |
 |---|---|
 | `data/reforge.js`（新） | `REFORGE = { coinBase: 30, perDay: 3, mat: { green:'gray', blue:'gray', purple:'green', orange:'green', gold:'green' } }` |
-| `core/gear/reforge.js`（新） | `reforgeOn`、`canReforge(it)`、`reforgeCost(it)`、`usedToday(nw, now)`、`reforgeTable(it, i)`、`reforgeOdds(it, i)`、`reforgeCheck(nw, id, i, now)`、`doReforge(nw, id, i, {now, rnd})`、`pendingOf(nw)`、`chooseReforge(nw, keepNew)`；純函式 |
-| `core/gear/affix-roll.js` | 抽出 `affixPool(slot, c, keep)`（回 `[k, def, 權重]`），`rollAffixes` 改呼叫它。**亂數呼叫次數與順序不可變**（補詞條靠確定性）。`on` 的過濾只在 reforge 端做 |
+| `core/gear/reforge.js`（新） | `reforgeOn`、`canReforge(it)`、`reforgeCost(it)`、`usedToday(nw, now)`、`reforgeTable(it, i)`、`reforgeOdds(it, i)`、`reforgeCheck(nw, id, i, now)`、`doReforge(nw, id, i, {now, rnd})`、`pendingOf(nw)`、`chooseReforge(nw, keepNew, seen)`；純函式 |
+| `core/gear/affix-pool.js`（新；舊檔加新 export 會撞快取規則 R6） | 從 `affix-roll.js` 抽出 `affixPool(slot, c, keep)`（回 `[k, def, 權重]`），`rollAffixes` 改呼叫它。**亂數呼叫次數與順序不可變**（補詞條靠確定性）。`on` 的過濾只在 reforge 端做 |
 | `screens/reforge.js`（新） | `renderReforge({host, head, ctx, st, spriteOf})`，照 `screens/salvage.js`；CSS 自帶 |
 | `screens/forge.js` | `head()` 加分頁鈕、`render()` 分派、旗標關時 `tab` 退回；只加幾行（有行數上限） |
 | `core/gear/salvage.js` `doSalvage` | 待選中的 id 放進 `skipped` |

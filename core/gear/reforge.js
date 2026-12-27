@@ -5,15 +5,17 @@ import { REFORGE } from '../../data/reforge.js';
 import { AFFIX, TIER_P } from '../../data/affixes.js';
 import { COLOR_MUL } from '../../data/gear.js';
 import { UST_COLORS, UST_ID, UST_NAME } from '../../data/ust.js';
-import { REFORGE_ON, flag } from '../../config/flags.js';
+import * as FLAGS from '../../config/flags.js';
 import { affixOn } from './affix-flag.js';
-import { affixPool, seededRng, SLOTS_BY_COLOR } from './affix-roll.js';
+import { affixPool } from './affix-pool.js';
+import { seededRng, SLOTS_BY_COLOR } from './affix-roll.js';
 import { maxTier, tierOf } from './affix-sum.js';
 import { gearDef, gearItem } from './items.js';
 import { twDay } from '../util/time.js';
 /** @typedef {import('../save/types.js').NwSave} NwSave */
 
-export const reforgeOn = () => flag('__NW_REFORGE__', REFORGE_ON) && affixOn();
+/* 用 FLAGS.xxx 讀而不是具名 import：快取裡的舊 flags.js 沒有這個名稱時當關的，不會整頁掛掉（R6） */
+export const reforgeOn = () => /** @type {any} */ (FLAGS).REFORGE_ON !== undefined && FLAGS.flag('__NW_REFORGE__', /** @type {any} */ (FLAGS).REFORGE_ON) && affixOn();
 
 /**
  * 這件裝備能不能打磨。老師送的特別武器（fixed／gift）數字固定，跟 backfillAffixes 用同一個條件。
@@ -38,7 +40,7 @@ function pickMat(/** @type {any} */ nw, /** @type {string} */ base) {
   return { id: null, color: base, have: 0 };
 }
 /** 這個台灣日已經打磨幾次（全部裝備合計）。 @param {any} nw @param {number} now */
-export const usedToday = (nw, now) => { const f = nw.forge || {}; return f.rd === twDay(now) ? (f.rn | 0) : 0; };
+export const usedToday = (nw, now) => { const f = nw.forge || {}; return f.rd === twDay(now) ? Math.max(0, f.rn | 0) : 0; };
 
 /**
  * 換掉第 i 條時每一個可能的結果與機會（加起來 1，已拿掉和原本一模一樣的那一個）。
@@ -142,13 +144,16 @@ export function doReforge(nw, id, i, { now, rnd }) {
   Object.assign(f, { rd: twDay(now), rn: used + 1, rt: rt + 1, rp: { id: it.id, i, k0: cur.k, v0: cur.v, k: pick.k, v: pick.v } });
   return f.rp;
 }
+/** 一次待選的識別字串（含累計次數）：畫面記下來，選的時候比對。沒有待選＝''。 @param {any} nw */
+export function pendingKey(nw) { const r = pendingOf(nw); return r ? [nw.forge.rt | 0, r.id, r.i, r.k0, r.v0, r.k, r.v].join('|') : ''; }
 /**
- * 學生選好了：keepNew 換成新的那一條（位置不變），否則原樣。沒有待選（已經在別的地方選好）回 null。
- * @param {any} nw @param {boolean} keepNew
+ * 學生選好了：keepNew 換成新的那一條（位置不變），否則原樣。
+ * seen＝學生畫面上那一筆的 pendingKey：沒有待選、或已經是另一筆（別的分頁選完又打磨）回 null、什麼都不動。
+ * @param {any} nw @param {boolean} keepNew @param {string} [seen]
  */
-export function chooseReforge(nw, keepNew) {
+export function chooseReforge(nw, keepNew, seen) {
   const r = pendingOf(nw);
-  if (!r) return null;
+  if (!r || seen !== pendingKey(nw)) return null;
   const it = /** @type {any} */ (gearItem(nw, r.id));
   if (keepNew) it.af[r.i] = { k: r.k, v: r.v };
   nw.forge.rp = null;

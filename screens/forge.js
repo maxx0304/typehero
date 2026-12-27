@@ -69,6 +69,10 @@ const CSS = `
 .fg-grid .fg-cell.on{box-shadow:0 0 0 2px #8ec96b,inset 0 0 0 2px #0a0714}
 .fg-grid .fg-cell.on.sel{box-shadow:0 0 0 2px #8ec96b,inset 0 0 0 2px #fff}
 .fg-empty{aspect-ratio:1;background:#0a0814;border:3px solid #1d1840;box-shadow:inset 0 3px 0 rgba(0,0,0,.45)}
+@media (max-width:720px){#nw-forge .fg-top .px-btn{min-height:44px}}
+/* 窄手機：第一行標題、字元、手冊、關閉，第二行分頁（::after 強迫換行），不然標題列會折成四行 */
+@media (max-width:480px){#nw-forge .fg-top{gap:4px}#nw-forge .fg-top .px-btn{padding:4px 8px;font-size:14px}#nw-forge .fg-top .px-title{font-size:1.15em!important}#nw-forge .fg-top .px-text{font-size:14px;white-space:nowrap}
+#nw-forge .fg-top .fg-tab{order:2}.fg-top::after{content:'';order:1;flex-basis:100%}.fg-top .fg-more{display:none}}
 @media (prefers-reduced-motion:reduce){.fg-big.hit,.fg-big.flash,.fg-big.gold,.fg-row .fg-spark{animation:none}}
 `;
 function css() {
@@ -112,8 +116,12 @@ export function openForge(ctx, opts = {}) {
       ${lootOn() ? '' : `<button class="px-btn fg-tab" data-tab="make" aria-pressed="${st.tab === 'make'}">⚒ 打造</button>`}
       <button class="px-btn fg-tab" data-tab="up" aria-pressed="${st.tab === 'up'}">✨ 強化</button>${reforgeOn() ? `<button class="px-btn fg-tab" data-tab="reforge" aria-pressed="${st.tab === 'reforge'}">💎 重新打磨</button>` : ''}${lootOn() ? `<button class="px-btn fg-tab" data-tab="salvage" aria-pressed="${st.tab === 'salvage'}">♻ 分解</button>` : ''}
       <span class="px-text" style="margin-left:auto;font-weight:900">🪙 <b data-coins>${nw.coins.toLocaleString()}</b> 字元</span>
-      ${lootOn() ? '<button class="px-btn" data-open-manual>📖 裝備手冊</button>' : ''}<button class="px-btn" data-forge-close>關閉</button></div>`;
+      ${lootOn() ? '<button class="px-btn" data-open-manual aria-label="裝備手冊">📖<span class="fg-more"> 裝備手冊</span></button>' : ''}<button class="px-btn" data-forge-close>關閉</button></div>`;
   }
+
+  /* 等雲端或動畫的時候學生可能切了分頁：做完只在還停在原分頁時重畫，不然會蓋掉別頁；上方字元一律更新 */
+  const paint = (tab, draw) => { if (st.tab === tab) return draw(); const b = host.querySelector('[data-coins]'); if (b) b.textContent = NW().coins.toLocaleString(); };
+  const say = (tab, m) => { if (st.tab === tab) st.msg = m; };
 
   /* ── 打造 ── */
   function matRows(ck) {
@@ -196,18 +204,18 @@ export function openForge(ctx, opts = {}) {
       const list = entries(), e = curEntry(list);
       if (!e) return;
       const ck = craftCheck(NW(), e.key, e.c, st.prefer);
-      if (!ck.ok) { st.msg = '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。'; renderMake(); return; }
-      st.msg = '';
+      if (!ck.ok) { say('make', '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。'); paint('make', renderMake); return; }
+      say('make', '');
       const big = host.querySelector('[data-big]');
       if (big && !ctx.fast) { big.classList.add('hit'); await new Promise(r => setTimeout(r, 900)); }
       const it = doCraft(NW(), e.key, e.c, st.prefer, ctx.now ? ctx.now() : Date.now());
-      if (!it) { renderMake(); return; }
+      if (!it) { paint('make', renderMake); return; }
       ctx.save(); ctx.saveNow();
       st.prefer = [];
       st.result = { it };
       if (ctx.event) ctx.event('craft', { k: it.k });
       const fx = ctx.after ? ctx.after() : null;
-      renderMake();
+      paint('make', renderMake);
       if (fx && fx.note) ctx.toast(fx.note, 3600);
     } finally { st.busy = false; }
   }
@@ -256,19 +264,20 @@ export function openForge(ctx, opts = {}) {
   async function onUp() {
     if (st.busy) return;
     st.busy = true;
+    const id = st.upId, prefer = st.prefer.slice(), useStone = st.useStone;   // 按下的是哪一件、用什麼材料，在等雲端之前就定下來
     try {
       await ctx.sync();
-      const nw = NW(), it0 = gearItem(nw, st.upId);
-      if (!it0) { renderUp(); return; }
-      const ck = upCheck(nw, it0.id, st.prefer);
-      if (!ck.ok) { st.msg = '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。'; renderUp(); return; }
-      st.msg = '';
-      const r = doUpgradeX(nw, it0.id, st.prefer, { useStone: stoneOn(st, ck.stoneHave | 0), now: ctx.now ? ctx.now() : Date.now() }), it = r.it;
+      const nw = NW(), it0 = gearItem(nw, id);
+      if (!it0) { paint('up', renderUp); return; }
+      const ck = upCheck(nw, it0.id, prefer);
+      if (!ck.ok) { say('up', '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。'); paint('up', renderUp); return; }
+      say('up', '');
+      const r = doUpgradeX(nw, it0.id, prefer, { useStone: stoneOn({ useStone }, ck.stoneHave | 0), now: ctx.now ? ctx.now() : Date.now() }), it = r.it;
       ctx.save(); ctx.saveNow(); st.prefer = [];   // 先存、之後才播動畫：重整不能重擲
       if (ctx.event) ctx.event('up', { p: it.p });
       const fx = ctx.after ? ctx.after() : null;
-      renderUp();
-      const big = host.querySelector('[data-big]');
+      paint('up', renderUp);
+      const big = st.tab === 'up' && host.querySelector('[data-big]');
       const er = enhResult(r);
       if (big && !ctx.fast) big.classList.add(er.cls);
       ctx.toast(r.out === 'ok' ? (it.p === 5 ? `${itemName(it)}！花邊變成金色，閃閃發亮！` : `${er.text} ${itemText(it)}`) : er.text, 2800);

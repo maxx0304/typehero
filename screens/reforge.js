@@ -1,7 +1,7 @@
 /* 鐵匠鋪的「重新打磨」分頁（docs/SPEC-REFORGE.md §7）：選裝備→點一條詞條→看費用和機會→打磨→新舊自己選。
    旗標 REFORGE_ON 開了才有分頁鈕（forge.js）。扣東西和抽結果都在 core/gear/reforge.js，這裡先存檔、才播動畫和顯示結果。
    按鈕一律用 data-rf-*：forge.js 外層也在聽點擊，名字重複會被它接走。 */
-import { canReforge, reforgeCheck, reforgeOdds, doReforge, pendingOf, chooseReforge } from '../core/gear/reforge.js';
+import { canReforge, reforgeCheck, reforgeOdds, doReforge, pendingOf, pendingKey, chooseReforge } from '../core/gear/reforge.js';
 import { affixTip } from '../core/gear/affix-view.js';
 import { AFFIX, TIER_COLOR } from '../data/affixes.js';
 import { gearDef, gearItem, itemName, itemText, itemPower, equippedItem } from '../core/gear/items.js'; import { lvTag } from '../core/gear/show-lv.js';
@@ -11,6 +11,7 @@ import { mountSprites } from '../art/card.js'; import { plusHtml } from '../art/
 
 const CSS = `
 .rf-body>*{min-width:0}
+.rf-wait{pointer-events:none;opacity:.7}
 .rf-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-align:left}
 .fg-shell .rf-top .fg-big{width:64px;height:64px;min-height:0;margin:0;flex:none}.rf-top canvas{max-width:56px;max-height:56px;width:auto!important;height:auto!important}
 .rf-affs{display:grid;gap:4px;margin:6px 0;text-align:left}
@@ -28,7 +29,7 @@ const CSS = `
 .rf-col{min-width:0;padding:8px 10px;background:#141030;border:3px solid #3a3070;font-weight:800;overflow-wrap:anywhere}
 .rf-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .rf-pick .px-btn{min-height:48px;width:100%}
-@media (max-width:720px){.fg-shell .rf-left .fg-cells{max-height:30vh}.rf-pending .rf-left{display:none}.fg-shell .fg-top .px-btn{min-height:44px}.fg-shell .rf-body .px-btn{min-height:44px}}
+@media (max-width:720px){.fg-shell .rf-left .fg-cells{max-height:30vh}.rf-pending .rf-left{display:none}.fg-shell .rf-body .px-btn{min-height:44px}}
 @media (max-width:480px){.rf-two{grid-template-columns:1fr}}
 `;
 function css() {
@@ -73,9 +74,17 @@ export function renderReforge(o) {
   const msg = st.msg ? `<p class="text-sm mt-2" style="color:#ffb0a0" data-rf-msg>${esc(st.msg)}</p>` : '';
   const right = !it ? `<div class="px-panel in text-center"><p class="px-text">沒有可以打磨的裝備。有詞條的綠色以上裝備才能打磨。</p>${msg}</div>`
     : pend ? resultHtml(nw, it, pend, worn.has(it.id), esc, sprite, msg) : pickHtml(o, nw, it, now, sprite, msg);
-  host.innerHTML = head() + `<div class="fg-body rf-body ${pend ? 'rf-pending' : ''}"><div class="rf-left"><div class="label mb-1 px-text">選一件裝備（有「穿」的是現在穿著的）</div><div class="fg-cells" data-list>${cells}</div></div><div data-right>${right}</div></div>`;
+  host.innerHTML = head() + `<div class="fg-body rf-body ${pend ? 'rf-pending' : ''} ${st.rfWait ? 'rf-wait' : ''}"><div class="rf-left"><div class="label mb-1 px-text">選一件裝備（有「穿」的是現在穿著的）</div><div class="fg-cells" data-list>${cells}</div></div><div data-right>${right}</div></div>`;
   mountSprites(ctx.PX, host);
+  if (st.rfWait) lock(host);
   if (!host.dataset.rf) { host.dataset.rf = '1'; host.addEventListener('click', e => onClick(o, e)); }
+}
+
+/* 等雲端的時候整塊鎖住（含鍵盤）：不然改點別條會讓學生以為磨的是後來點的那條 */
+function lock(host) {
+  host.querySelectorAll('.rf-body button').forEach(b => { /** @type {HTMLButtonElement} */ (b).disabled = true; });
+  const at = host.querySelector('[data-rf-go]') || host.querySelector('.rf-pick');
+  if (at) at.matches('button') ? at.textContent = '處理中…' : at.insertAdjacentHTML('afterend', '<p class="px-text mt-2">處理中…</p>');
 }
 
 /* 圖、名稱、攻擊力、戰力排一列：大圖太高會把詞條和按鈕擠出 1366×768 的畫面 */
@@ -93,15 +102,16 @@ function pickHtml(o, nw, it, now, sprite, msg) {
   let act = '<p class="px-text mt-2">點一條想換掉的詞條。</p>';
   if (sel != null) {
     const ck = reforgeCheck(nw, it.id, sel, now), { cost, mat } = ck, okC = nw.coins >= cost.coins, matName = /** @type {any} */ (UST_NAME)[mat.color];
+    st.rfSeen = { id: it.id, i: sel, k: it.af[sel].k, v: it.af[sel].v, coins: cost.coins, mat: mat.id };   // 學生看到什麼，按下去就只做那個
     const odds = reforgeOdds(it, sel).map(g => `<div class="rf-odd" data-rf-odd="${g.k}"><div class="rf-head"><span>${esc(/** @type {any} */ (AFFIX)[g.k].name)}</span><b>機會 <span data-rf-pct>${pctText(g.pct)}</span></b></div><span class="rf-sub" style="color:#fff">${esc(rangeDesc(g.k, g.min, g.max, lv))}</span>${g.tiers.map(t => `<span class="rf-tier" style="color:${TIER_COLOR[t.t - 1]}">抽到這種時，${esc(tierName(g.k, t.t))}（${t.min === t.max ? t.min : `${t.min}～${t.max}`}）：${pctText(t.pct)}</span>`).join('')}</div>`).join('');
-    act = `<div class="rf-cost">
+    act = `${msg}<div class="rf-cost">
         <div class="fg-mrow ${okC ? '' : 'bad'}" data-rf-cost="coins"><span>🪙 字元 × ${cost.coins}</span><b>有 ${nw.coins} ${okC ? '✅' : '❌'}</b></div>
         <div class="fg-mrow ${mat.id ? '' : 'bad'}" data-rf-cost="mat"><span>${matIco(/** @type {any} */ (UST_ID)[mat.color], mat.color)} ${matName} × 1${mat.id ? '' : '（更高顏色也可以）'}</span><b>有 ${mat.have} ${mat.id ? '✅' : '❌'}</b></div></div>
       <div class="rf-act"><div><div class="px-text" data-rf-left style="font-weight:800">今天還可以打磨 ${ck.left} 次</div><p class="text-xs" style="color:#ffd98a">不管要不要換，都會用掉字元和材料</p></div>
       <button class="px-btn gold" data-rf-go style="padding:10px 28px;font-size:1.1em;min-height:44px" ${ck.ok ? '' : 'disabled'}>${ck.ok ? '💎 重新打磨' : esc(ck.why)}</button></div>${hint}
       ${odds ? `<details class="rf-odds" data-rf-odds ${st.rfClosed ? '' : 'open'}><summary>可能抽到（不會抽到和原本一模一樣的）</summary>${odds}</details>` : ''}`;
   }
-  return `<div class="px-panel in text-center">${title}<div class="rf-affs">${affs}</div>${act}${msg}</div>`;
+  return `<div class="px-panel in text-center">${title}<div class="rf-affs">${affs}</div>${act}${sel == null ? msg : ''}</div>`;
 }
 
 function resultHtml(nw, it, pend, isWorn, esc, sprite, msg) {
@@ -112,7 +122,7 @@ function resultHtml(nw, it, pend, isWorn, esc, sprite, msg) {
     const C = totalPower(nw), D = totalPower(nw, { [gearDef(it.k).slot]: next }), at = arrowOf(C, D);
     total = `<div class="px-text" data-rf-total style="font-weight:900">總戰力 ${powerNumHtml(C, 18)} → <span data-rf-d>${powerNumHtml(D, 18)}</span> ${arrowHtml(at.arrow, at.text, 16)}</div>${B > A && C === D ? '<p class="text-xs" style="color:#ffd98a">全身已經到上限，多的不算</p>' : ''}`;
   }
-  return `<div class="px-panel in text-center" data-rf-result>
+  return `<div class="px-panel in text-center" data-rf-result data-rf-key="${esc(pendingKey(nw))}">
     ${topHtml(it, esc, sprite)}
     <div class="rf-two"><div class="rf-col" data-rf-old><div class="px-text">目前的</div>${affHtml(it.af[pend.i], lv, esc)}</div><div class="rf-col" data-rf-next><div class="px-text">打磨後</div>${affHtml({ k: pend.k, v: pend.v }, lv, esc)}</div></div>
     <div class="px-text" style="font-weight:900">這件戰力 ${powerNumHtml(A, 18)} → ${powerNumHtml(B, 18)} ${arrowHtml(ar.arrow, ar.text, 16)}</div>${total}
@@ -120,37 +130,51 @@ function resultHtml(nw, it, pend, isWorn, esc, sprite, msg) {
 }
 
 async function onClick(o, e) {
-  const { host, ctx, st } = o;
+  const { st } = o;
   if (st.tab !== 'reforge' || !(e.target instanceof Element)) return;
   const t = /** @type {Element} */ (e.target);
   if (t.closest('[data-rf-odds] summary')) { st.rfClosed = /** @type {HTMLDetailsElement} */ (t.closest('details')).open; return; }
+  if (st.busy) return;
   const item = t.closest('[data-rf-item]');
   if (item) { st.rfId = /** @type {HTMLElement} */ (item).dataset.rfItem; st.rfI = null; st.msg = ''; renderReforge(o); return; }
   const aff = t.closest('[data-rf-aff]');
   if (aff) { st.rfI = +(/** @type {HTMLElement} */ (aff).dataset.rfAff || 0); st.msg = ''; renderReforge(o); return; }
-  const go = t.closest('[data-rf-go]'), keep = t.closest('[data-rf-keep]'), take = t.closest('[data-rf-new]');
-  if (!(go || keep || take) || st.busy) return;
-  st.busy = true;
-  try {
-    await ctx.sync();
-    const nw = ctx.NW(), now = ctx.now ? ctx.now() : Date.now();
-    st.msg = '';
-    if (go) {
-      const r = doReforge(nw, st.rfId, st.rfI, { now });
-      if (!r) { st.msg = reforgeCheck(nw, st.rfId, st.rfI, now).why; renderReforge(o); return; }
-      ctx.save(); ctx.saveNow();   // 先存、之後才給看：重整不能重抽，也不會扣了沒結果
-      const big = host.querySelector('[data-big]');
-      if (big && !ctx.fast) { big.classList.add('hit'); await new Promise(res => setTimeout(res, 900)); }
-    } else {
-      const r = chooseReforge(nw, !!take);
-      if (!r) st.msg = '已經在別的地方選好了';
-      else {
-        ctx.save(); ctx.saveNow();
-        const fx = ctx.after ? ctx.after() : null;
-        ctx.toast(r.changed ? '換好了！' : '留下原本的詞條。', 2400);
-        if (fx && fx.note) setTimeout(() => ctx.toast(fx.note, 3600), 2500);
-      }
-    }
-    if (st.tab === 'reforge') renderReforge(o);   // 等動畫的時候可能已經切到別頁
-  } finally { st.busy = false; }
+  const go = t.closest('[data-rf-go]'), take = t.closest('[data-rf-new]');
+  if (!(go || take || t.closest('[data-rf-keep]'))) return;
+  /* 要做哪一件、哪一條、選哪一筆，在等雲端之前就定下來 */
+  const want = st.rfSeen, seen = /** @type {HTMLElement | null} */ (t.closest('[data-rf-result]'))?.dataset.rfKey;
+  st.busy = true; st.rfWait = true; st.msg = '';
+  renderReforge(o);
+  try { await (go ? polish(o, want) : choose(o, !!take, seen)); }
+  finally {
+    st.busy = false; st.rfWait = false;
+    if (st.tab === 'reforge') { renderReforge(o); o.host.querySelector('[data-rf-msg]')?.scrollIntoView({ block: 'nearest' }); }   // 沒做成的原因要讓學生看到
+    else coinsNow(o);   // 等的時候切到別頁了：不蓋掉那一頁，只更新上方字元
+  }
+}
+const coinsNow = o => { const b = o.host.querySelector('[data-coins]'); if (b) b.textContent = o.ctx.NW().coins.toLocaleString(); };
+/* 訊息只留給打磨分頁，切走了就不要出現在別頁 */
+const say = (st, m) => { if (st.tab === 'reforge') st.msg = m; };
+
+async function polish(o, want) {
+  const { host, ctx, st } = o;
+  await ctx.sync();
+  const nw = ctx.NW(), now = ctx.now ? ctx.now() : Date.now();
+  const ck = reforgeCheck(nw, want.id, want.i, now), a = ck.it && ck.it.af && ck.it.af[want.i];
+  if (pendingOf(nw)) { say(st, ck.why); return; }
+  if (!a || a.k !== want.k || a.v !== want.v || ck.cost.coins !== want.coins || ck.mat.id !== want.mat) { say(st, '裝備或材料剛剛有變動，沒有扣字元和材料。請看清楚，再確認一次。'); return; }
+  if (!doReforge(nw, want.id, want.i, { now })) { say(st, ck.why); return; }
+  ctx.save(); ctx.saveNow();   // 先存、之後才給看：重整不能重抽，也不會扣了沒結果
+  const big = st.tab === 'reforge' && host.querySelector('[data-big]');
+  if (big && !ctx.fast) { big.classList.add('hit'); await new Promise(res => setTimeout(res, 900)); }
+}
+async function choose(o, take, seen) {
+  const { ctx, st } = o;
+  await ctx.sync();
+  const r = chooseReforge(ctx.NW(), take, seen);
+  if (!r) { say(st, '已經在別的地方選好了'); return; }
+  ctx.save(); ctx.saveNow();
+  const fx = ctx.after ? ctx.after() : null;
+  ctx.toast(r.changed ? '換好了！' : '留下原本的詞條。', 2400);
+  if (fx && fx.note) setTimeout(() => ctx.toast(fx.note, 3600), 2500);
 }

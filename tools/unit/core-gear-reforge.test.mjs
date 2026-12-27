@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_REFORGE__: true };
 const { AFFIX, PER_SIDE } = await import('../../data/affixes.js');
 const { REFORGE } = await import('../../data/reforge.js');
-const { rollAffixes, seededRng, affixPool, SLOTS_BY_COLOR } = await import('../../core/gear/affix-roll.js');
+const { rollAffixes, seededRng, SLOTS_BY_COLOR } = await import('../../core/gear/affix-roll.js'), { affixPool } = await import('../../core/gear/affix-pool.js');
 const { maxTier, tierOf } = await import('../../core/gear/affix-sum.js');
 const R = await import('../../core/gear/reforge.js');
 const { doSalvage } = await import('../../core/gear/salvage.js');
@@ -65,7 +65,7 @@ test('驗收 3：只改被選的那一條，其他 k、v、順序、總條數不
       const r = R.doReforge(nw, 'a', i, { now: NOW });
       if (!r) return;
       assert.deepEqual(nw.gear[0].af, before);
-      R.chooseReforge(nw, true);
+      R.chooseReforge(nw, true, R.pendingKey(nw));
       const after = nw.gear[0].af;
       assert.equal(after.length, before.length);
       after.forEach((a, j) => { if (j !== i) assert.deepEqual(a, before[j]); });
@@ -168,7 +168,7 @@ test('驗收 8、9：不夠或次數用完什麼都不扣；第 4 次不行，�
   assert.equal(R.doReforge(poor, 'a', 0, { now: NOW }), null); assert.deepEqual(poor, b);
   const nw = save([orange()]);
   const lastMin = 20500 * DAY + 15 * 3600000 + 59 * 60000;   // 台灣 23:59
-  for (let n = 0; n < REFORGE.perDay; n++) { assert.ok(R.doReforge(nw, 'a', 0, { now: lastMin })); R.chooseReforge(nw, false); }
+  for (let n = 0; n < REFORGE.perDay; n++) { assert.ok(R.doReforge(nw, 'a', 0, { now: lastMin })); R.chooseReforge(nw, false, R.pendingKey(nw)); }
   const before = clone(nw);
   assert.equal(R.reforgeCheck(nw, 'a', 0, lastMin).why, '今天打磨完了，明天再來');
   assert.equal(R.doReforge(nw, 'a', 0, { now: lastMin }), null); assert.deepEqual(nw, before);
@@ -189,11 +189,11 @@ test('驗收 13、14：留下／換成新的；重複選回 null；待選時不�
   assert.equal(R.reforgeCheck(nw, 'h', 0, NOW).why, '先選好上一次打磨的結果');
   assert.equal(R.doReforge(nw, 'h', 0, { now: NOW }), null);
   assert.deepEqual(doSalvage(clone(nw), ['a']).skipped, ['a']);
-  assert.ok(R.chooseReforge(nw, false));
+  assert.ok(R.chooseReforge(nw, false, R.pendingKey(nw)));
   assert.equal(JSON.stringify(nw.gear[0].af), before); assert.equal(nw.forge.rp, null);
-  assert.equal(R.chooseReforge(nw, true), null);
+  assert.equal(R.chooseReforge(nw, true, R.pendingKey(nw)), null);
   R.doReforge(nw, 'a', 1, { now: NOW });
-  const rp = clone(nw.forge.rp); R.chooseReforge(nw, true);
+  const rp = clone(nw.forge.rp); R.chooseReforge(nw, true, R.pendingKey(nw));
   const was = JSON.parse(before);
   nw.gear[0].af.forEach((x, j) => assert.deepEqual(x, j === 1 ? { k: rp.k, v: rp.v } : was[j]));
   assert.equal(nw.forge.rp, null);
@@ -214,7 +214,7 @@ test('待選結果對不上就作廢；不認得的詞條原樣保留、那一�
   for (const bad of [{ id: 'zz' }, { k0: 'hp' }, { v0: 99 }, { k: 'zzz' }, { i: 9 }]) { nw.forge.rp = { ...ok, ...bad }; assert.equal(R.pendingOf(nw), null, JSON.stringify(bad)); }
   const u = save([item('weapon', 'orange', 10, 'a', [{ k: 'zzz', v: 7 }, { k: 'atk', v: 1 }])]);
   assert.equal(R.reforgeCheck(u, 'a', 0, NOW).why, '這一條不能打磨');
-  assert.ok(R.doReforge(u, 'a', 1, { now: NOW })); R.chooseReforge(u, true);
+  assert.ok(R.doReforge(u, 'a', 1, { now: NOW })); R.chooseReforge(u, true, R.pendingKey(u));
   assert.deepEqual(u.gear[0].af[0], { k: 'zzz', v: 7 });
 });
 
@@ -226,11 +226,36 @@ test('驗收 16：舊存檔沒有新鍵也正常；帶 rp 的存檔經 normalize
   const again = normalizeNw(clone(old));
   assert.deepEqual(again.forge, old.forge);
   assert.ok(R.pendingOf(again));
-  R.chooseReforge(again, false);
+  R.chooseReforge(again, false, R.pendingKey(again));
   assert.equal(normalizeNw(clone(again)).forge.rp, null);
 });
 
 test('名稱：每一種可抽的詞條都有各階名稱可用', () => {
   for (const [k, a] of Object.entries(AFFIX)) assert.ok(!a.tn || a.tn.length === 4, k);
   assert.equal(Object.keys(SLOTS_BY_COLOR).length, 6);
+});
+
+test('退回 1：畫面上那一筆跟存檔不同（別的分頁選完又打磨了），不動任何東西', () => {
+  const nw = save([orange(), item('helm', 'blue', 10, 'h')]);
+  R.doReforge(nw, 'a', 0, { now: NOW });
+  const seen = R.pendingKey(nw);
+  R.chooseReforge(nw, false, seen);
+  R.doReforge(nw, 'a', 1, { now: NOW });
+  const before = clone(nw);
+  assert.equal(R.chooseReforge(nw, true, seen), null);
+  assert.equal(R.chooseReforge(nw, true), null, '沒帶畫面上那一筆也不能選');
+  assert.deepEqual(nw, before);
+  assert.ok(R.chooseReforge(nw, true, R.pendingKey(nw)));
+});
+
+test('退回 7：rn 是負數當 0', () => {
+  const nw = save([orange()]); Object.assign(nw.forge, { rd: Math.floor((NOW + 8 * 3600000) / DAY), rn: -5 });
+  assert.equal(R.usedToday(nw, NOW), 0);
+  assert.equal(R.reforgeCheck(nw, 'a', 0, NOW).left, REFORGE.perDay);
+});
+
+test('退回 6：幸運詞條的說明用小朋友看得懂的話', async () => {
+  const { affixTip } = await import('../../core/gear/affix-view.js');
+  const d = affixTip({ k: 'drop', v: 3 }, 10).desc;
+  assert.ok(!/起點|×|機率/.test(d), d);
 });

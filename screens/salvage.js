@@ -23,22 +23,22 @@ export function renderSalvage(o) {
   host.innerHTML = head() + `<div class="fg-body"><div><div class="label mb-1 px-text">選要分解的裝備</div><div class="fg-cells" data-list>${cells || '<p class="px-text">沒有可以分解的裝備。</p>'}</div></div>
     <div><div class="px-panel in text-center"><div class="px-title" style="font-size:1.3em">♻ 分解</div><p class="px-text mt-2" data-salv-gain>${gain}</p>
     <div style="margin-top:8px"><button class="px-btn gold" data-do-salv style="padding:12px 28px;font-size:1.1em" ${pick.size ? '' : 'disabled'}>${pick.size ? `♻ 分解 ${pick.size} 件` : '先選裝備'}</button></div>
-    <p class="text-xs mt-2" style="color:#aab0d8">分解了就拿不回來，要想清楚。</p>${st.msg ? `<p class="text-sm mt-2" style="color:#ffb0a0">${esc(st.msg)}</p>` : ''}</div></div></div>`;
+    <p class="text-xs mt-2" style="color:#aab0d8">分解了就拿不回來，要想清楚。</p>${held ? '<p class="text-xs mt-2" style="color:#ffd98a">有 1 件在等你選打磨結果，現在不能分解。到「重新打磨」選好就可以了。</p>' : ''}${st.msg ? `<p class="text-sm mt-2" style="color:#ffb0a0">${esc(st.msg)}</p>` : ''}</div></div></div>`;
   mountSprites(ctx.PX, host);
   function sq(/** @type {string} */ k) { return matIco(k, (MAT_INFO[k] || [k, 'gray'])[1]); }
   if (!host.dataset.salv) {
     host.dataset.salv = '1';
     host.addEventListener('click', async e => {
-      if (st.tab !== 'salvage' || !(e.target instanceof Element)) return;
+      if (st.tab !== 'salvage' || st.busy || !(e.target instanceof Element)) return;
       const p = e.target.closest('[data-salv-pick]');
       if (p) { const id = /** @type {HTMLElement} */ (p).dataset.salvPick || ''; st.salv = st.salv.includes(id) ? st.salv.filter(x => x !== id) : [...st.salv, id]; st.msg = ''; renderSalvage(o); return; }
-      if (!e.target.closest('[data-do-salv]') || st.busy || !st.salv.length) return;
-      st.busy = true;
+      if (!e.target.closest('[data-do-salv]') || !st.salv.length) return;
+      st.busy = true; const ids = [...st.salv];   // 要分解哪幾件，在等雲端之前就定下來
       try {
         await ctx.sync();
-        const r = doSalvage(ctx.NW(), st.salv); st.salv = [];
-        if (!r.done.length) { st.msg = '那些裝備已經不在了，再看一下。'; } else { st.msg = ''; ctx.save(); ctx.saveNow(); if (ctx.after) ctx.after(); ctx.toast(`分解了 ${r.done.length} 件，拿到 ${r.coins} 字元${Object.keys(r.mats).length ? '和材料' : ''}！`, 2800); }
-        renderSalvage(o);
+        const wait = reforgeOn() ? pendingOf(ctx.NW())?.id : null, r = doSalvage(ctx.NW(), ids), why = r.skipped.includes(wait) ? '有 1 件在等你選打磨結果，沒有分解。先到「重新打磨」選好。' : r.done.length ? '' : '那些裝備已經不在了，再看一下。'; st.salv = [];
+        if (r.done.length) { ctx.save(); ctx.saveNow(); if (ctx.after) ctx.after(); ctx.toast(`分解了 ${r.done.length} 件，拿到 ${r.coins} 字元${Object.keys(r.mats).length ? '和材料' : ''}！`, 2800); }
+        if (st.tab === 'salvage') { st.msg = why; renderSalvage(o); } else { const c = host.querySelector('[data-coins]'); if (c) c.textContent = ctx.NW().coins.toLocaleString(); if (why) ctx.toast(why, 3600); }
       } finally { st.busy = false; }
     });
   }
