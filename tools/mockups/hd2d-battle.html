@@ -26,7 +26,11 @@
   .zy-syms{grid-column:1;display:flex;flex-direction:column;align-items:center}
   .zy-tone{grid-column:2;align-self:end;padding-left:.06em;line-height:1;font-weight:700}.zy-light{line-height:.8}
   #nwb-root .st-correct .zy-han{color:#a8e884}#nwb-root .st-wrong .zy-han{color:#ffa898}
-  #nwb-root .nwb2-q{margin-top:8px;min-height:2em}
+  #nwb-root .nwb2-q{margin-top:4px;min-height:0;align-content:flex-start}
+  /* 操作區只留需要的高度，多出來的都給場景 */
+  #nwb-root .nwb3-dock{align-items:end;padding:6px 16px!important}#nwb-root #nwb-fb{min-height:1.3em;margin-top:2px}#nwb-root .nwb-stance{margin-top:2px;padding:2px 8px 4px}#nwb-root #nwb-in{margin-top:4px;padding:6px 12px}
+  @media (min-width:761px){#nwb-root #nwb-hint{display:none}}
+  .hdb-row{display:flex;gap:4px}.hdb-row .px-btn{font-size:13px;padding:3px 8px}
   .st-pending .zy-han{color:#f0ead8}.st-pending .zy-bpmf{color:#cfc6e4}
   .st-current{background:rgba(255,213,106,.22);box-shadow:0 0 0 3px var(--gold)}
   .st-correct .zy-han,.st-correct .zy-bpmf{color:#a8e884}
@@ -39,8 +43,6 @@
   #nwb-in::placeholder{color:#a8a0c4}
   /* 寬螢幕的讀條放在魔物右邊，魔物和頭上的火焰才不會被蓋住 */
   @media (min-width:1100px){#nwb-root .nwb2-cast{left:calc(50% + 235px);transform:none;top:104px;min-width:0;width:min(410px,calc(50% - 250px))}}
-  /* 矮螢幕把底部操作區收緊，多留高度給場景（右欄已有同樣的操作說明） */
-  @media (min-width:761px) and (max-height:850px){#nwb-root #nwb-hint{display:none}#nwb-root .nwb3-dock{padding:6px 16px!important}#nwb-root .nwb-stance{margin-top:2px;padding:2px 8px 4px}#nwb-root #nwb-in{margin-top:4px;padding:6px 12px}}
   @media (max-width:560px){#nwb-root{font-size:14px}#nwb-root .nwb2-cast{top:66px;font-size:.9em}#nwb-root #nwb-hint,#nwb-root .nwb2-cast small{font-size:12px}#nwb-root #nwb-hint{padding-bottom:14px}#nwb-root .nwb3-hud .px-btn{padding:4px 6px!important}#nwb-std{font-size:12px}#nwb-in{font-size:18px}}
 </style>
 </head>

@@ -9,8 +9,13 @@ const tables = Promise.all([
 ]).then(([a, b, v, w, ha, hb]) => ({ defs: { ...a, ...b, ...v, ...w }, mons: { ...ha, ...hb } }));
 const built = new Map();
 
-onmessage = async ({ data: { id, region, mon, split, frames } }) => {
+onmessage = async ({ data: { id, region, mon, split, frames, hero } }) => {
   try {
+    /* 主角動作格：一格一次完整打光，一樣放背景算 */
+    if (hero) {
+      const v = (await import('./hero-battle.js')).renderHero(hero);
+      return postMessage({ id, v }, Object.values(v).flat().map(f => f.data.buffer));
+    }
     const { defs, mons } = await tables, t0 = performance.now();
     /* 魔物動作格一格要幾十毫秒，也在這裡算；anim.js 別人在改，用到才載 */
     if (frames) {
