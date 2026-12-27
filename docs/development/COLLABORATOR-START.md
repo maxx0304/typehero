@@ -4,7 +4,7 @@
 
 ## 1. 先讀（約 10 分鐘）
 1. [`AI-CONTEXT.md`](AI-CONTEXT.md)：專案概觀、目錄分層、必守規則。
-2. [`WORKFLOW.md`](WORKFLOW.md)：一個任務怎麼做、怎麼測。
+2. [`WORKFLOW.md`](WORKFLOW.md)：一個任務怎麼做、怎麼測。協作者等於一個外包部門：照規格做、走 PR，由總負責人整合、測試部驗收、老師決定合併（§6）。
 3. 要找「某功能在哪個檔」：[`../architecture/MODULE-INDEX.md`](../architecture/MODULE-INDEX.md)。
 
 ## 2. 第一次設定

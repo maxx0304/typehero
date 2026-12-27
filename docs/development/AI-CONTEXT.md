@@ -80,7 +80,7 @@ npm run release:check                      # 發版前總檢查
 ## 7. 想做事先看哪
 | 任務 | 文件 |
 |---|---|
-| **開工前**：怎麼分工、何時請教 advisor、測哪些、何時開子代理 | [`WORKFLOW.md`](WORKFLOW.md) |
+| **開工前**：總負責人與五個部門怎麼分工、八步流程、派工單、測哪些 | [`WORKFLOW.md`](WORKFLOW.md) |
 | 新增武器／魔物／區域／任務／商店／禮物／公告／發版（要改哪些表、圖、測試） | [`FEATURE-GUIDE.md`](FEATURE-GUIDE.md) |
 | 找模組、export、被誰用、對應測試 | [`../architecture/MODULE-INDEX.md`](../architecture/MODULE-INDEX.md) |
 | 改完要檢查什麼、牽動誰 | [`CHANGE-IMPACT.md`](CHANGE-IMPACT.md) |
@@ -93,7 +93,7 @@ npm run release:check                      # 發版前總檢查
 ## 8. 已知問題與後續
 見 [`../HANDOFF.md`](../HANDOFF.md) 最上面「2026-12-04 架構重建完成」的「後續」。`mg_scores` 規則（任何登入者可寫任何學生存檔）是已知取捨，另案評估。
 
-## 9. 派子代理的提示範本（短片段，派數值相關工作時整段貼進派工提示）
+## 9. 派子代理的提示範本（短片段；`.claude/agents/` 的部門已內建，用其他代理做數值工作時才要整段貼）
 ```
 【數值規則】先讀 docs/FORMULAS.md（公式總表）與 docs/ECONOMY.md（流向與倍率）；用公式算（F1／F2／F4／F7、HARD-LINE），
 老師沒要求就不跑模擬、不另寫一套公式。改了公式、倍率、上限或掉落／消耗，要同步更新 FORMULAS.md 與 ECONOMY.md

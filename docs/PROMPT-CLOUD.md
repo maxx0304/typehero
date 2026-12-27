@@ -14,7 +14,7 @@
 1. 不要改 `OPEN_STAGES`、不要自己決定開放某一段、不要發對外公告（`NOTICES`、`VERSION_LOG`、pcclass）。
 2. 不要推 `main`。用分支（`claude/…`）加 PR；連分支都推不了，就把改動寫成補丁或清楚的修改清單交給老師。
 3. 學生姓名、座號、通關密語、金鑰不進 repo；`data-public/` 只放已去識別化的檔案。
-4. 不要憑感覺改遊戲數值；老師說平衡先不調，要驗證就用 `tools/nw-sim/`。
+4. 不要憑感覺改遊戲數值；先讀 `docs/FORMULAS.md`、`docs/ECONOMY.md` 用公式算，老師沒要求就不跑模擬。
 
 **必守的做法**：給學生看的字用國小生看得懂的白話；美術用 `pixel.js` 的 `PX`（像素風），畫面用 `px-panel`／`px-btn`／`px-bar`；署名 `made by 資訊老師黃博胤` 不能掉；程式註解寫「為什麼」；既有檔多半是 CRLF，保持原檔換行；改完跑相關測試（`tools/browser-test/`，說明見 README，埠號 8765 寫死），全過才算完成；改了規格以外的做法，記在 `docs/SPEC-STAGE2.md` §10 或 `docs/HANDOFF.md`。Firestore 不能存陣列裡的陣列，也不能有 undefined，假資料庫不會幫你擋，自己檢查。
 

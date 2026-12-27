@@ -2,7 +2,7 @@
 
 > **在別的雲端（只讀得到 GitHub）接手的 Claude，先讀 [HANDOFF-CLOUD.md](HANDOFF-CLOUD.md)，提示詞在 [PROMPT-CLOUD.md](PROMPT-CLOUD.md)。**
 
-## 2026-12-27 現況（v3.18.43，已在 main）
+## 現況（每次收工覆寫這一節；2026-12-27，v3.18.43 已在 main）
 
 > 這一節由 `CHANGELOG.md`、`config/flags.js` 與分支狀態整理；細節看 `CHANGELOG.md`。下面各節是當時的紀錄，狀態以這節為準。
 
@@ -13,6 +13,7 @@
 - **待修（學生看得到，跟下一版一起發）**：
   - 困難說明寫經驗、字元 ×1.5（`data/preview-soon.js`、`screens/guild-diff-help.js`），但單人草原、森林的一般魔物已改成 Lv+10、倍率 ×1.0（`data/hard-tempo.js`）。材料 ×1.5 沒錯。
   - 預告寫「詞條重鑄」，用詞表規定寫「重新打磨」（`GDD-NEWWORLD.md` §2.3）。
+- **分工改制**：`WORKFLOW.md` 改成總負責人＋五個部門（`.claude/agents/`）。**還沒用真的任務跑過**，建議拿上面兩條待修當第一個試跑，跑完再調整。
 - **缺檔**：`SPEC-SINKS-SHOP`、`SPEC-DROP-POOL`、`RESOURCE-MAP` 被 `ECONOMY.md` 引用，但 GitHub 上沒有檔案也沒有對應分支，要請老師從自己的電腦找。
 - **沒確認**：pcclass 入口頁的 `TYPEHERO_UPDATES` 有沒有跟上（這次沒有權限看）。
 - 文件：`CLAUDE.md`、`AI-CONTEXT.md`、`WORKFLOW.md` 在 `3fc806d` 變成新舊兩份接在一起，已各合成一份；數值規則以「用公式算、沒叫就不模擬」為準。
