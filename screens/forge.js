@@ -2,7 +2,7 @@
    這支只管畫面與按鈕；怎麼扣材料、強化成本、戰力都在 nw-data.js（純函式，node 測得到）。
    跟 newworld.js 的關係：newworld.js 傳進來 ctx（存檔、提示、同步雲端存檔、任務檢查），這裡不碰全域狀態。
    ctx：{ PX, NW(), save(), saveNow(), toast, esc, sync(), after(), fast } */
-import { stageOpen } from '../core/util/flags.js'; import { ensureGlowCss } from '../art/gear-glow.js'; import { lootOn } from '../core/gear/formula.js'; import { renderSalvage } from './salvage.js'; import { isUst } from '../core/gear/ust.js';
+import { stageOpen } from '../core/util/flags.js'; import { ensureGlowCss } from '../art/gear-glow.js'; import { lootOn } from '../core/gear/formula.js'; import { renderSalvage } from './salvage.js'; import { renderReforge } from './reforge.js'; import { reforgeOn } from '../core/gear/reforge.js'; import { isUst } from '../core/gear/ust.js';
 import { MONSTERS } from '../data/monsters.js'; import { lvTag } from '../core/gear/show-lv.js';
 import { REGIONS } from '../data/regions.js';
 import { COLOR_NAME, COLOR_HEX, MAT_INFO } from '../data/mats.js';
@@ -93,6 +93,7 @@ export function openForge(ctx, opts = {}) {
   const old = document.getElementById('nw-forge'); if (old) old.remove();
   const { PX, esc } = ctx;
   const st = { tab: opts.tab || (lootOn() ? 'up' : 'make'), pick: null, prefer: [], upId: opts.upId || null, busy: false, msg: '' };
+  if (st.tab === 'reforge' && !reforgeOn()) st.tab = 'up';
   const NW = () => ctx.NW();
   const sheet = document.createElement('div');
   sheet.id = 'nw-forge'; sheet.className = 'nw-sheet fixed inset-0 overflow-y-auto'; sheet.style.zIndex = 88;
@@ -109,7 +110,7 @@ export function openForge(ctx, opts = {}) {
     return `<div class="fg-top">
       <div class="px-title" style="font-size:1.6em">⚒ 鐵匠鋪</div>
       ${lootOn() ? '' : `<button class="px-btn fg-tab" data-tab="make" aria-pressed="${st.tab === 'make'}">⚒ 打造</button>`}
-      <button class="px-btn fg-tab" data-tab="up" aria-pressed="${st.tab === 'up'}">✨ 強化</button>${lootOn() ? `<button class="px-btn fg-tab" data-tab="salvage" aria-pressed="${st.tab === 'salvage'}">♻ 分解</button>` : ''}
+      <button class="px-btn fg-tab" data-tab="up" aria-pressed="${st.tab === 'up'}">✨ 強化</button>${reforgeOn() ? `<button class="px-btn fg-tab" data-tab="reforge" aria-pressed="${st.tab === 'reforge'}">💎 重新打磨</button>` : ''}${lootOn() ? `<button class="px-btn fg-tab" data-tab="salvage" aria-pressed="${st.tab === 'salvage'}">♻ 分解</button>` : ''}
       <span class="px-text" style="margin-left:auto;font-weight:900">🪙 <b data-coins>${nw.coins.toLocaleString()}</b> 字元</span>
       ${lootOn() ? '<button class="px-btn" data-open-manual>📖 裝備手冊</button>' : ''}<button class="px-btn" data-forge-close>關閉</button></div>`;
   }
@@ -275,7 +276,7 @@ export function openForge(ctx, opts = {}) {
     } finally { st.busy = false; }
   }
 
-  const render = () => (st.tab === 'up' ? renderUp() : st.tab === 'salvage' ? renderSalvage({ host, head, ctx, st, spriteOf }) : renderMake());
+  const render = () => (st.tab === 'up' ? renderUp() : st.tab === 'reforge' ? renderReforge({ host, head, ctx, st, spriteOf }) : st.tab === 'salvage' ? renderSalvage({ host, head, ctx, st, spriteOf }) : renderMake());
   sheet.addEventListener('click', e => {
     if (e.target === sheet || e.target.closest('[data-forge-close]')) { close(); return; }
     const t = e.target.closest('[data-tab]'); if (t) { st.tab = t.dataset.tab; st.result = null; st.prefer = []; st.msg = ''; render(); return; }

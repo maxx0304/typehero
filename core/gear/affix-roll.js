@@ -7,22 +7,33 @@ const rd = (/** @type {number} */ v, /** @type {number} */ d) => { const m = 10 
 const col = (/** @type {string} */ c) => c === 'gold' ? 'orange' : c;
 function pickTier(/** @type {string} */ c, /** @type {number} */ lv, /** @type {() => number} */ rnd) { const m = maxTier(lv), [a, b] = /** @type {any} */ (TIER_P)[col(c)] || TIER_P.green, x = rnd(); return Math.max(1, x < a ? m : x < a + b ? m - 1 : m - 2); }
 /**
+ * 這一格現在可以抽到哪些詞條：回 [k, 定義, 權重]。部位、不重複、前後綴上限、幸運類、品質門檻都在這裡；
+ * 補骰／掉落（rollAffixes）與重新打磨（reforge.js）共用同一個池，限制只寫一份。順序照 AFFIX 的鍵順序（抽樣靠它）。
+ * @param {string} slot @param {string} c 品質 @param {{ k: string, v: number }[]} [keep] 這件其他已經有的詞條
+ * @returns {[string, any, number][]}
+ */
+export function affixPool(slot, c, keep = []) {
+  const used = new Set(keep.map(a => a.k)), cnt = { P: 0, S: 0 }, wc = col(c);
+  let luck = 0; for (const a of keep) { const d = /** @type {any} */ (AFFIX)[a.k]; if (d) { cnt[/** @type {'P'|'S'} */ (d.g)]++; if (d.luck) luck = 1; } }
+  const wt = (/** @type {any} */ a) => /** @type {any} */ (RARITY_W)[a.r][wc] || 0;
+  return /** @type {[string, any, number][]} */ (Object.entries(AFFIX)
+    .filter(([k, a]) => /** @type {string[]} */ (a.slots).includes(slot) && !used.has(k) && cnt[/** @type {'P'|'S'} */ (a.g)] < PER_SIDE && !(/** @type {any} */ (a).luck && luck) && wt(a) > 0)
+    .map(([k, a]) => [k, a, wt(a)]));
+}
+/**
  * 骰一件裝備的詞條。keep＝已經有的詞條（補骰用）：算進槽數、前後綴數與不重複，只補不足的。
  * @param {string} slot @param {string} c 品質 @param {number} lv 裝備等級
  * @param {() => number} rnd @param {{ k: string, v: number }[]} [keep]
  * @returns {{ k: string, v: number }[]} 新骰出來的（不含 keep）
  */
 export function rollAffixes(slot, c, lv, rnd, keep = []) {
-  const n = (/** @type {any} */ (SLOTS_BY_COLOR))[c] || 0, out = [], used = new Set(keep.map(a => a.k)), cnt = { P: 0, S: 0 };
-  let luck = 0; for (const a of keep) { const d = /** @type {any} */ (AFFIX)[a.k]; if (d) { cnt[/** @type {'P'|'S'} */ (d.g)]++; if (d.luck) luck = 1; } }
-  const wc = col(c);
+  const n = (/** @type {any} */ (SLOTS_BY_COLOR))[c] || 0, out = /** @type {{ k: string, v: number }[]} */ ([]);
   for (let i = keep.length; i < n; i++) {
-    const pool = Object.entries(AFFIX).filter(([k, a]) => /** @type {string[]} */ (a.slots).includes(slot) && !used.has(k) && cnt[/** @type {'P'|'S'} */ (a.g)] < PER_SIDE && !(/** @type {any} */ (a).luck && luck) && ((/** @type {any} */ (RARITY_W))[a.r][wc] || 0) > 0);
+    const pool = affixPool(slot, c, keep.concat(out));
     if (!pool.length) break;
-    const wt = (/** @type {any} */ a) => /** @type {any} */ (RARITY_W)[a.r][wc], tot = pool.reduce((s, [, a]) => s + wt(a), 0);
-    let x = rnd() * tot, pick = pool[pool.length - 1]; for (const p of pool) { x -= wt(p[1]); if (x < 0) { pick = p; break; } }
+    let x = rnd() * pool.reduce((s, p) => s + p[2], 0), pick = pool[pool.length - 1]; for (const p of pool) { x -= p[2]; if (x < 0) { pick = p; break; } }
     const [k, a] = pick, T = pickTier(c, lv, rnd), [lo, hi] = /** @type {number[]} */ (a.t[T - 1]);
-    out.push({ k, v: /** @type {any} */ (a).int ? lo : rd(lo + (hi - lo) * rnd(), a.dec) }); used.add(k); cnt[/** @type {'P'|'S'} */ (a.g)]++; if (/** @type {any} */ (a).luck) luck = 1;
+    out.push({ k, v: a.int ? lo : rd(lo + (hi - lo) * rnd(), a.dec) });
   }
   return out;
 }

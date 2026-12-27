@@ -4,7 +4,7 @@
    正在穿的不能拆（呼叫端也要擋，這裡再擋一次）。還沒有畫面（鐵匠鋪的拆解分頁等老師決定與旗標 __NW_LOOT__ 開了才做）。 */
 import { GEAR_COLORS } from '../../data/gear.js';
 import { MONSTERS } from '../../data/monsters.js';
-import { LOOT_TABLE } from './loot.js'; import { ustSalvage } from './ust.js'; import { salvageRefund } from './salvage-refund.js';
+import { pendingOf, reforgeOn } from './reforge.js'; import { LOOT_TABLE } from './loot.js'; import { ustSalvage } from './ust.js'; import { salvageRefund } from './salvage-refund.js';
 /** @typedef {import('../save/types.js').NwSave} NwSave */
 
 export const SALVAGE_MATS_BASE = 1, SALVAGE_COINS_BASE = 15, SALVAGE_COINS_PER = 15;
@@ -25,10 +25,10 @@ export function salvageGain(it) {
  * @returns {{ done: string[], skipped: string[], mats: Record<string, number>, coins: number }}
  */
 export function doSalvage(nw, ids) {
-  const worn = new Set(Object.values(nw.eq || {}).filter(Boolean)), out = { done: [], skipped: [], mats: {}, coins: 0 };
+  const worn = new Set(Object.values(nw.eq || {}).filter(Boolean)), out = { done: [], skipped: [], mats: {}, coins: 0 }, held = reforgeOn() ? pendingOf(nw)?.id : null;   // held＝打磨結果還沒選的那件，先不能拆
   for (const id of new Set(ids)) {
     const i = nw.gear.findIndex(g => g.id === id);
-    if (i < 0 || worn.has(id) || nw.gear[i].s) { out.skipped.push(id); continue; }   // s＝初心武器，換不回來
+    if (i < 0 || worn.has(id) || id === held || nw.gear[i].s) { out.skipped.push(id); continue; }   // s＝初心武器，換不回來
     const g = nw.gear.splice(i, 1)[0], r = salvageGain(g);
     for (const [k, n] of Object.entries(r.mats)) { nw.mats[k] = (nw.mats[k] || 0) + n; out.mats[k] = (out.mats[k] || 0) + n; }
     nw.coins += r.coins; out.coins += r.coins; out.done.push(id);

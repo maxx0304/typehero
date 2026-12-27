@@ -1,7 +1,7 @@
 /* 鐵匠鋪的「拆解」分頁（SPEC-GEAR-LOOP §5）：勾幾件不要的裝備，換成那隻魔物的材料加字元，騰出背包位子。
    只有旗標 __NW_LOOT__ 開了才出現（forge.js 的分頁鈕）。穿著的、初心武器不能勾；不自動拆，一定要學生自己勾、再按一次確認（按鈕就是確認，不能反悔所以先列出會拿到什麼）。
    獨立一檔：forge.js 是行數只准降不准升的舊大檔。 */
-import { doSalvage, salvageGain } from '../core/gear/salvage.js';
+import { doSalvage, salvageGain } from '../core/gear/salvage.js'; import { pendingOf, reforgeOn } from '../core/gear/reforge.js';
 import { itemName, itemText } from '../core/gear/items.js'; import { lvTag } from '../core/gear/show-lv.js';
 import { COLOR_HEX, COLOR_NAME, MAT_INFO } from '../data/mats.js';
 import { mountSprites } from '../art/card.js'; import { matIco } from './mat-icon.js';
@@ -13,7 +13,7 @@ import { mountSprites } from '../art/card.js'; import { matIco } from './mat-ico
 export function renderSalvage(o) {
   const { host, head, ctx, st, spriteOf } = o;
   const nw = ctx.NW(), esc = ctx.esc, worn = new Set(Object.values(nw.eq || {}).filter(Boolean));
-  const list = nw.gear.filter(g => !worn.has(g.id) && !g.s);
+  const held = reforgeOn() ? pendingOf(nw)?.id : null, list = nw.gear.filter(g => !worn.has(g.id) && !g.s && g.id !== held);
   st.salv = (st.salv || []).filter(id => list.some(g => g.id === id));
   const pick = new Set(st.salv);
   const cells = list.map(g => `<button class="fg-cell ${pick.has(g.id) ? 'on' : ''}" data-salv-pick="${g.id}" aria-pressed="${pick.has(g.id)}" title="${esc(itemName(g))}：${esc(itemText(g))}" style="border-color:${COLOR_HEX[g.c]}"><span class="px-img" data-sprite="${spriteOf(g.k, 3)}"></span><i class="fg-lv">${lvTag(g)}</i></button>`).join('');

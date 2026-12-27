@@ -55,6 +55,7 @@
 | 保護石與高段上限 | 要掉級時保護石碎掉、擋住掉級；+8～+10（`hi`）一人一天合計 3 次（`ENH.hiDay`） | `ENH.hiDay 3`；保護石 id `protectStone` | `data/enhance.js`；`core/gear/enhance.js`:`hiUsed` | SPEC-ENHANCE-10 | `core-enhance` | 現行 3.18.41 |
 | 強化材料種類 | +1～+4 用該魔物第 1 種材料、+5 節點用第 2 種（稀有一點）；通用材料最多補一半（`UST_CAP 0.5`，無條件捨去），+5 那一級不能補 | `UST_CAP` | `core/gear/up-mat.js`:`upMaterial`；`data/ust.js`；`core/gear/ust.js` | SPEC-GEAR-LOOP §4 | `core-gear-ust` | 現行 3.18.41 |
 | 分解所得 | 材料 `1+q`、字元 `15+15×q + 強化退款`，`q`＝顏色序（灰 0、綠 1、藍 2、紫 3、橙 4、金 5）；退款＝已投入強化字元（每級 `upCost` 加總，不含失敗重衝）×0.8 無條件捨去；綠以上另掉低一階通用材料（紫以上給藍） | `SALVAGE_MATS_BASE 1`、`SALVAGE_COINS_BASE 15`、`SALVAGE_COINS_PER 15`、`SALVAGE_REFUND 0.8` | `core/gear/salvage.js`:`salvageGain`；`core/gear/salvage-refund.js` | 老師 2026-12-21（8 折） | `core-gear-salvage`、`core-ust-drop-refund` | 現行 3.18.41 |
+| 詞條重新打磨（程式已做、旗標 `REFORGE_ON` 關、數字等老師確認） | 字元＝`30 × COLOR_MUL[顏色]`（綠 60／藍 90／紫 120／橙 150／金 180）＋通用材料 1 顆（綠藍最低灰、紫橙金最低綠，同色以上代替、先用低色）；一天合計 3 次。機會＝權重 `RARITY_W` ÷ 池總和 × 階機率 `TIER_P` × 該階區間四捨五入後各值（兩端值是中間值的一半），拿掉和原本相同的 `k`＋`v` 後換算成 100% | `REFORGE { coinBase 30, perDay 3, mat }`；`on≠1` 的詞條不進池 | `data/reforge.js`；`core/gear/reforge.js`:`reforgeTable`、`reforgeCheck`、`doReforge`；`core/gear/affix-roll.js`:`affixPool` | `docs/SPEC-REFORGE.md` | `core-gear-reforge` | 旗標關 |
 | 商店通用材料 | 灰 60 字元、綠 250 字元，各一天 1 顆 | `UST_SHOP` | `data/ust.js` | `docs/ECONOMY.md` §4.2 | `core-gear-ust` | 現行 3.18.41 |
 
 ## 4. 防禦
@@ -146,7 +147,7 @@
 | 名稱 | 內容 | 出處 | 狀態 |
 |---|---|---|---|
 | 通用掉落池（能量／額度） | 每場打贏產生掉落能量（★1～5＝3／4／6／8／10，菁英 ×2，困難 ×1.5，準確度最多 +20%），抽池；結餘上限 40；防農第 11～30 場 ×0.6、30 場後 ×0.3；藍通用材料連 30 場沒出、保護石連 25 場沒出的硬保底 | 分支 spec/drop-pool 的 docs/SPEC-DROP-POOL.md（提案、未實作） | 計畫中 |
-| 商店改版、藥水、重鑄、指定打造 | 水槽擴充 | `docs/ECONOMY.md` §4.5 | 計畫中 |
+| 商店改版、藥水、指定打造 | 水槽擴充 | `docs/ECONOMY.md` §4.5 | 計畫中 |
 
 ## 10. 找不到的東西（誠實清單）
 
