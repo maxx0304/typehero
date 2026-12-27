@@ -11,10 +11,15 @@ import { mountSprites } from '../art/card.js'; import { plusHtml } from '../art/
 
 const CSS = `
 .rf-body>*{min-width:0}
-.rf-affs{display:grid;gap:6px;margin:8px 0;text-align:left}
-.rf-aff{display:block;width:100%;min-height:44px;padding:6px 10px;background:#141030;border:3px solid #3a3070;color:#fff;font:inherit;font-weight:800;text-align:left;cursor:pointer}
+.rf-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-align:left}
+.fg-shell .rf-top .fg-big{width:64px;height:64px;min-height:0;margin:0;flex:none}.rf-top canvas{max-width:56px;max-height:56px;width:auto!important;height:auto!important}
+.rf-affs{display:grid;gap:4px;margin:6px 0;text-align:left}
+.rf-aff{display:block;width:100%;min-height:44px;padding:3px 10px;line-height:1.35;background:#141030;border:3px solid #3a3070;color:#fff;font:inherit;font-weight:800;text-align:left;cursor:pointer}
 .rf-aff.on{border-color:#ffd24a;background:#231d55}.rf-aff:disabled{opacity:.55;cursor:default}
 .rf-sub{display:block;font-size:.85em;font-weight:700;color:#aab0d8}
+.rf-line{display:block}.rf-line>span{margin-left:8px;font-size:.9em}
+.rf-cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px;margin:4px 0;text-align:left}
+.rf-act{display:flex;align-items:center;justify-content:center;gap:4px 16px;flex-wrap:wrap}
 .rf-odds{margin-top:8px;text-align:left}.rf-odds summary{cursor:pointer;font-weight:900;min-height:44px;padding:10px 0;line-height:1.5}
 .rf-odd{padding:6px 10px;margin-bottom:6px;background:#141030;border:2px solid #2a2450;font-weight:800}
 .rf-head{display:flex;justify-content:space-between;gap:8px}
@@ -45,7 +50,8 @@ const ECON = ['coin', 'exp', 'drop'];
 function affHtml(a, lv, esc) {
   if (!/** @type {any} */ (AFFIX)[a.k]) return `<span>${esc(a.k)}</span><span class="rf-sub">這一條不能打磨</span>`;
   const t = affixTip(a, lv);
-  return `<span style="color:${t.color}">◆ ${esc(t.name)}</span><span class="rf-sub" style="color:#fff">${esc(plain(t.desc))}</span><span class="rf-sub">數值 ${esc(t.cur)}（這一階 ${esc(t.range)}）</span>${t.facts.length ? `<span class="rf-sub">${esc(plain(t.facts.join('・')))}</span>` : ''}${ECON.includes(a.k) ? '<span class="rf-sub" style="color:#ffd98a">戰力看不出全部好處</span>' : ''}`;
+  const more = [`數值 ${t.cur}（這一階 ${t.range}）`, ...t.facts].map(plain).join('・');
+  return `<span class="rf-line"><b style="color:${t.color}">◆ ${esc(t.name)}</b><span>${esc(plain(t.desc))}</span></span><span class="rf-sub">${esc(more)}${ECON.includes(a.k) ? '<b style="color:#ffd98a">・戰力看不出全部好處</b>' : ''}</span>`;
 }
 
 /**
@@ -72,8 +78,13 @@ export function renderReforge(o) {
   if (!host.dataset.rf) { host.dataset.rf = '1'; host.addEventListener('click', e => onClick(o, e)); }
 }
 
+/* 圖、名稱、攻擊力、戰力排一列：大圖太高會把詞條和按鈕擠出 1366×768 的畫面 */
+function topHtml(it, esc, sprite) {
+  return `<div class="rf-top"><div class="fg-big" data-big>${sprite(it, gearDef(it.k).slot === 'weapon' ? 3 : 4)}</div><div class="px-title" style="font-size:1.3em">${esc(itemName(it))}</div><div class="px-text" style="font-weight:800">${esc(itemText(it))}　戰力 ${powerNumHtml(itemPower(it), 18)}</div></div>`;
+}
+
 function pickHtml(o, nw, it, now, sprite, msg) {
-  const { ctx, st } = o, esc = ctx.esc, lv = it.lv || 1, title = `<div class="fg-big" data-big>${sprite(it, gearDef(it.k).slot === 'weapon' ? 5 : 6)}</div><div class="px-title" style="font-size:1.35em">${esc(itemName(it))}</div><div class="px-text" style="font-weight:800">${esc(itemText(it))}　戰力 ${powerNumHtml(itemPower(it), 18)}</div>`;
+  const { ctx, st } = o, esc = ctx.esc, lv = it.lv || 1, title = topHtml(it, esc, sprite);
   const can = canReforge(it);
   if (!can.ok) return `<div class="px-panel in text-center">${title}<p class="px-text mt-2">${esc(can.why)}</p>${msg}</div>`;
   const affs = it.af.map((a, i) => `<button class="rf-aff ${st.rfI === i ? 'on' : ''}" data-rf-aff="${i}" aria-pressed="${st.rfI === i}" ${/** @type {any} */ (AFFIX)[a.k] ? '' : 'disabled'}>${affHtml(a, lv, esc)}</button>`).join('');
@@ -83,12 +94,11 @@ function pickHtml(o, nw, it, now, sprite, msg) {
   if (sel != null) {
     const ck = reforgeCheck(nw, it.id, sel, now), { cost, mat } = ck, okC = nw.coins >= cost.coins, matName = /** @type {any} */ (UST_NAME)[mat.color];
     const odds = reforgeOdds(it, sel).map(g => `<div class="rf-odd" data-rf-odd="${g.k}"><div class="rf-head"><span>${esc(/** @type {any} */ (AFFIX)[g.k].name)}</span><b>機會 <span data-rf-pct>${pctText(g.pct)}</span></b></div><span class="rf-sub" style="color:#fff">${esc(rangeDesc(g.k, g.min, g.max, lv))}</span>${g.tiers.map(t => `<span class="rf-tier" style="color:${TIER_COLOR[t.t - 1]}">抽到這種時，${esc(tierName(g.k, t.t))}（${t.min === t.max ? t.min : `${t.min}～${t.max}`}）：${pctText(t.pct)}</span>`).join('')}</div>`).join('');
-    act = `<div class="fg-mats" style="text-align:left">
+    act = `<div class="rf-cost">
         <div class="fg-mrow ${okC ? '' : 'bad'}" data-rf-cost="coins"><span>🪙 字元 × ${cost.coins}</span><b>有 ${nw.coins} ${okC ? '✅' : '❌'}</b></div>
         <div class="fg-mrow ${mat.id ? '' : 'bad'}" data-rf-cost="mat"><span>${matIco(/** @type {any} */ (UST_ID)[mat.color], mat.color)} ${matName} × 1${mat.id ? '' : '（更高顏色也可以）'}</span><b>有 ${mat.have} ${mat.id ? '✅' : '❌'}</b></div></div>
-      <div class="px-text" data-rf-left style="font-weight:800">今天還可以打磨 ${ck.left} 次</div>
-      <p class="text-xs mt-1" style="color:#ffd98a">不管要不要換，都會用掉字元和材料</p>
-      <div style="margin-top:8px"><button class="px-btn gold" data-rf-go style="padding:12px 28px;font-size:1.1em;min-height:44px" ${ck.ok ? '' : 'disabled'}>${ck.ok ? '💎 重新打磨' : esc(ck.why)}</button></div>${hint}
+      <div class="rf-act"><div><div class="px-text" data-rf-left style="font-weight:800">今天還可以打磨 ${ck.left} 次</div><p class="text-xs" style="color:#ffd98a">不管要不要換，都會用掉字元和材料</p></div>
+      <button class="px-btn gold" data-rf-go style="padding:10px 28px;font-size:1.1em;min-height:44px" ${ck.ok ? '' : 'disabled'}>${ck.ok ? '💎 重新打磨' : esc(ck.why)}</button></div>${hint}
       ${odds ? `<details class="rf-odds" data-rf-odds ${st.rfClosed ? '' : 'open'}><summary>可能抽到（不會抽到和原本一模一樣的）</summary>${odds}</details>` : ''}`;
   }
   return `<div class="px-panel in text-center">${title}<div class="rf-affs">${affs}</div>${act}${msg}</div>`;
@@ -103,9 +113,8 @@ function resultHtml(nw, it, pend, isWorn, esc, sprite, msg) {
     total = `<div class="px-text" data-rf-total style="font-weight:900">總戰力 ${powerNumHtml(C, 18)} → <span data-rf-d>${powerNumHtml(D, 18)}</span> ${arrowHtml(at.arrow, at.text, 16)}</div>${B > A && C === D ? '<p class="text-xs" style="color:#ffd98a">全身已經到上限，多的不算</p>' : ''}`;
   }
   return `<div class="px-panel in text-center" data-rf-result>
-    <div class="fg-big" data-big>${sprite(it, gearDef(it.k).slot === 'weapon' ? 5 : 6)}</div>
-    <div class="px-title" style="font-size:1.35em">${esc(itemName(it))}</div>
-    <div class="rf-two"><div class="rf-col" data-rf-old><div class="px-text">目前的</div>${affHtml(it.af[pend.i], lv, esc)}</div><div class="rf-col" data-rf-next style="border-color:#e8b64c"><div class="px-text">打磨後</div>${affHtml({ k: pend.k, v: pend.v }, lv, esc)}</div></div>
+    ${topHtml(it, esc, sprite)}
+    <div class="rf-two"><div class="rf-col" data-rf-old><div class="px-text">目前的</div>${affHtml(it.af[pend.i], lv, esc)}</div><div class="rf-col" data-rf-next><div class="px-text">打磨後</div>${affHtml({ k: pend.k, v: pend.v }, lv, esc)}</div></div>
     <div class="px-text" style="font-weight:900">這件戰力 ${powerNumHtml(A, 18)} → ${powerNumHtml(B, 18)} ${arrowHtml(ar.arrow, ar.text, 16)}</div>${total}
     <div class="rf-pick"><button class="px-btn" data-rf-keep>留下目前的</button><button class="px-btn" data-rf-new>換成新的</button></div>${msg}</div>`;
 }

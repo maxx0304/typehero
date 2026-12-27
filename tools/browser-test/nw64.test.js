@@ -13,7 +13,7 @@ async function enter(p) {
   await p.click('#nw-door'); await p.waitForFunction(() => window.__NWV, null, { timeout: 12000 }); await p.waitForTimeout(600);
 }
 const openForge = async p => { await p.evaluate(() => window.__NWV.teleport('forge')); await p.waitForTimeout(300); await p.click('[data-bld="forge"]'); await p.waitForSelector('#nw-forge', { timeout: 8000 }); await p.waitForTimeout(300); };
-async function open(browser, { flag = true, viewport = { width: 1366, height: 800 }, coins = 5000, anim = false } = {}) {
+async function open(browser, { flag = true, viewport = { width: 1366, height: 768 }, coins = 5000, anim = false } = {}) {
   const p = await browser.newPage({ viewport });
   p.errs = []; p.on('dialog', d => d.accept());
   p.on('pageerror', e => p.errs.push('pageerror: ' + e.message));
@@ -54,9 +54,10 @@ const text = p => p.evaluate(() => document.getElementById('nw-forge').innerText
     ok(['rd', 'rn', 'rt', 'rp'].every(k => !(k in nw.forge)) && Object.keys(nw.forge).join() === Object.keys(before.forge).join(), '旗標關：存檔沒多鍵');
     ok(!p.errs.length, '旗標關無 error ' + p.errs.join(' | ')); await p.close();
   }
-  for (const [name, viewport] of [['1366', { width: 1366, height: 800 }], ['360', { width: 360, height: 740 }]]) {
+  for (const [name, viewport] of [['1366', { width: 1366, height: 768 }], ['360', { width: 360, height: 740 }]]) {
     const p = await open(b, { viewport });
     await openForge(p);
+    await p.addStyleTag({ content: '#toast{display:none!important}' });   // 任務提示會蓋住按鈕，拍照與量位置時藏起來
     const tabs = await p.$$eval('#nw-forge [data-tab]', l => l.map(x => x.dataset.tab));
     ok(tabs.join() === 'up,reforge,salvage', `${name} 分頁順序 ${tabs}`);
     await p.click('[data-tab="reforge"]');
@@ -67,6 +68,12 @@ const text = p => p.evaluate(() => document.getElementById('nw-forge').innerText
     let t = await text(p);
     ok(!/重鑄|機率/.test(t) && /今天還可以打磨 3 次/.test(t) && /不管要不要換，都會用掉字元和材料/.test(t), `${name} 選條畫面文字`);
     ok(await noHScroll(p), `${name} 選條畫面沒有橫向捲軸`);
+    if (name === '1366') {
+      /* 不捲動：把所有捲軸歸零後，四條詞條、費用、剩餘次數、按鈕的中心點都點得到自己 */
+      const seen = await p.evaluate(() => { document.querySelectorAll('#nw-forge, #nw-forge *').forEach(x => { x.scrollTop = 0; });
+        return [...document.querySelectorAll('[data-rf-aff], [data-rf-cost], [data-rf-left], [data-rf-go]')].map(el => { const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.bottom - 3); return r.bottom <= innerHeight && !!hit && el.contains(hit); }); });
+      ok(seen.length === 8 && seen.every(Boolean), `1366×768 不捲就看得到詞條、費用、次數、按鈕 ${seen}`);
+    }
     await p.screenshot({ path: `${SHOTS}/reforge-${name}-pick.png` });
     await p.locator('[data-rf-odds]').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${SHOTS}/reforge-${name}-odds.png` });
 
@@ -81,9 +88,13 @@ const text = p => p.evaluate(() => document.getElementById('nw-forge').innerText
     ok(hs[0][0] === hs[1][0] && hs[0][1] === hs[1][1] && hs[0][2] === hs[1][2] && hs[0][1] >= 44, `${name} 兩顆按鈕同大小同顏色、高≥44 ${JSON.stringify(hs)}`);
     ok(await p.evaluate(() => !document.activeElement || !document.activeElement.matches('[data-rf-keep],[data-rf-new]')), `${name} 不預選按鈕`);
     ok((await p.locator('#nw-forge .rf-left').isVisible()) === (name === '1366'), `${name} 待選時裝備格${name === '1366' ? '在' : '不畫'}`);
+    const look = await p.$$eval('[data-rf-old],[data-rf-next]', l => l.map(x => { const s = getComputedStyle(x); return s.borderColor + s.borderWidth + s.backgroundColor; }));
+    ok(look.length === 2 && look[0] === look[1], `${name} 新舊兩欄樣式一樣`);
     t = await text(p); ok(!/重鑄|機率/.test(t) && /這件戰力/.test(t) && /總戰力/.test(t), `${name} 結果畫面有單件與總戰力`);
     ok(await noHScroll(p), `${name} 結果畫面沒有橫向捲軸`);
-    await p.addStyleTag({ content: '#toast{display:none!important}' });   // 任務提示會蓋住按鈕，拍照時藏起來
+    await p.mouse.move(0, 0); await p.waitForTimeout(500);   // 游標停在哪顆按鈕上那顆就會變亮浮起；移開後等過場淡回再量、再拍
+    const btn2 = await p.$$eval('[data-rf-keep],[data-rf-new]', l => l.map(x => { const s = getComputedStyle(x); return s.backgroundColor + s.transform + s.filter + s.boxShadow; }));
+    ok(btn2[0] === btn2[1], `${name} 兩顆按鈕實際樣式一樣`);
     await p.screenshot({ path: `${SHOTS}/reforge-${name}-result.png` });
     await p.locator('[data-rf-new]').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${SHOTS}/reforge-${name}-result-bottom.png` });
 
