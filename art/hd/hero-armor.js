@@ -11,7 +11,7 @@ export function mantle(s, C, cx, y, w, back) {
   const m = C.cape || C.mantle;
   if (back) {
     s.poly([[cx - w, y], [cx - 4, y - 3], [cx + 4, y - 3], [cx + w, y], [cx + w + 1, y + 8], [cx + 4, y + 9], [cx - 4, y + 9], [cx - w - 1, y + 8]], { m, bevel: 4, id: 'mantle' });
-    s.tube([[cx - w - 1, y + 7, .8], [cx - 4, y + 8, .9], [cx + 4, y + 8, .9], [cx + w + 1, y + 7, .8]], { m: C.trim, id: 'mantlet', straight: true });
+    s.tube([[cx - w - 1, y + 7, .8], [cx - 4, y + 8, .9], [cx + 4, y + 8, .9], [cx + w + 1, y + 7, .8]], { m, id: 'mantlet', bias: .24, straight: true });
     [-1, 1].forEach(k => s.tube([[cx + k * 3, y + 1, .4], [cx + k * 4.5, y + 7, .9]], { m, id: 'mantle', bias: -.28, straight: true }));
   } else {
     [-1, 1].forEach(k => {
