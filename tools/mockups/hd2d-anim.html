@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- HD-2D 魔物動作樣品頁：格圖選到才算（一次一格，畫面不卡），算好後只貼圖。不連 Firebase、沒有圖檔。 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>打字勇者｜魔物動作樣品</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#171a2b;color:#f0e6d0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;line-height:1.5}
+  main{max-width:900px;margin:0 auto;padding:12px 12px 56px}
+  h1{font-size:22px;margin:4px 0;color:#ffe07a}
+  p{margin:4px 0;color:#b9b4cc;font-size:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  button{font:inherit;font-size:14px;color:#f0e6d0;background:#2a2e48;border:2px solid #0b0d17;box-shadow:inset 0 0 0 1px #575d86;padding:5px 12px;cursor:pointer}
+  button[aria-pressed="true"]{background:#8a5a2a;box-shadow:inset 0 0 0 2px #ffd56a}
+  button:disabled{opacity:.45;cursor:default}
+  .stage{display:grid;place-items:center;min-height:420px;background:linear-gradient(#2b3152 0 72%,#3d3a45 72%);border:3px solid #0b0d17;outline:2px solid #6b5a48;overflow:hidden}
+  canvas{image-rendering:pixelated;max-width:100%;height:auto}
+  #info{text-align:center;min-height:1.5em}
+  footer{position:fixed;right:8px;bottom:6px;font-size:11px;color:#c9c2dc;background:#0b0d17bb;padding:2px 8px;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>魔物動作樣品</h1>
+  <p>這一頁只是樣品，還沒放進遊戲。選一隻魔物，再選一個動作。</p>
+  <div class="stage"><canvas id="cv" width="96" height="80" role="img" aria-label="魔物動作"></canvas></div>
+  <p id="info" role="status">準備中…</p>
+  <div class="bar" id="actions" aria-label="換動作"></div>
+  <div class="bar" id="monsters" aria-label="換魔物"></div>
+</main>
+<footer>made by 資訊老師黃博胤</footer>
+<script type="module">
+import { builder, MONSTERS, ACTIONS } from '../../art/hd/anim.js';
+import { ACTION_NAMES } from '../../art/hd/anim-data.js';
+import { toCanvas } from '../../art/hd/core.js';
+
+/* 別的檔可能還在改：載不到就少幾隻，不讓整頁壞掉 */
+const load = (path, name) => import(path).then(m => m[name] || {}).catch(() => ({}));
+const HM = { ...await load('../../art/hd/monsters-a.js', 'HM_A'), ...await load('../../art/hd/monsters-b.js', 'HM_B') };
+const NAMES = { coo: '咕咕鳥', frog: '泡泡蛙', shroom: '跳跳菇', wolf: '炎牙狼', cat: '影爪貓', qilin: '森光麒麟', crab: '機械蟹', octo: '海盜章魚', lava: '熔岩龜', crane: '雪羽鶴', dragon: '天空龍', ink: '墨鱗龍' };
+const LOOP = { idle: 1, angry: 1 };
+
+const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)');
+const cache = new Map(), perf = window.__anim = { ms: {}, bytes: {}, clipped: {}, built: [] };
+let mon = MONSTERS.find(k => HM[k]), act = 'idle', job = 0, timer = 0;
+
+function make(name, done) {
+  if (cache.has(name)) return done(cache.get(name));
+  const mine = job, it = builder(name, HM[name]);
+  let spent = 0;
+  const step = () => {
+    if (mine !== job) return;
+    const t0 = performance.now(), r = it.next();
+    spent += performance.now() - t0;
+    if (!r.done) return setTimeout(step);
+    const v = r.value;
+    for (const a of ACTIONS) v.frames[a] = v.frames[a].map(f => ({ c: toCanvas(f), ms: f.ms }));
+    cache.set(name, v);
+    perf.ms[name] = Math.round(spent); perf.bytes[name] = v.bytes; perf.clipped[name] = v.clipped; perf.built.push(name);
+    done(v);
+  };
+  step();
+}
+
+function play() {
+  clearTimeout(timer); job++;
+  $('info').textContent = '畫格圖中…';
+  make(mon, set => {
+    if (cv.width !== set.w || cv.height !== set.h) { cv.width = set.w; cv.height = set.h; }
+    cv.style.width = set.w * 5 + 'px';
+    const list = set.frames[act];
+    let i = 0;
+    const show = () => {
+      g.clearRect(0, 0, cv.width, cv.height);
+      // 減少動態：永遠停在待機第 1 格（就是定稿靜止圖）
+      if (still.matches) { g.drawImage(set.frames.idle[0].c, 0, 0); return; }
+      g.drawImage(list[i].c, 0, 0);
+      let wait = list[i].ms, next = i + 1;
+      if (next === list.length) {
+        if (act === 'down') next = list.length - 2;      // 倒下後停在最後，只讓 Z 飄
+        else { next = 0; if (!LOOP[act]) wait += 800; }
+      }
+      i = next; timer = setTimeout(show, wait);
+    };
+    $('info').textContent = `${NAMES[mon]}・${ACTION_NAMES[act]}${still.matches ? '（你的電腦設定了減少動態，所以只顯示靜止圖）' : ''}　算圖 ${perf.ms[mon]} 毫秒，佔 ${(set.bytes / 1048576).toFixed(1)} MB`;
+    show();
+  });
+}
+
+function bar(id, keys, label, get, set) {
+  for (const k of keys) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.k = k; b.textContent = label(k); b.disabled = id === 'monsters' && !HM[k];
+    b.onclick = () => { set(k); mark(); play(); };
+    $(id).append(b);
+  }
+  bars.push([id, get]);
+}
+const bars = [];
+const mark = () => bars.forEach(([id, get]) => [...$(id).children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === get()))));
+bar('actions', ACTIONS, a => ACTION_NAMES[a], () => act, v => { act = v; });
+bar('monsters', MONSTERS, m => NAMES[m], () => mon, v => { mon = v; });
+still.addEventListener('change', play);
+mark(); play();
+</script>
+</body>
+</html>
