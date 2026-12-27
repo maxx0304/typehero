@@ -48,4 +48,5 @@
 - **新美術樣品**：`tools/mockups/hd2d.html` 是新舊對照。點頭後才會規劃接進遊戲。
 - **28 件新裝備造型**：看 `docs/research/art/GEAR-PROPOSALS.md`，喜歡哪幾件？選了才寫數值。
 - **14 隻新魔物造型**：看 `docs/research/art/MONSTER-PROPOSALS.md`，喜歡哪幾隻？選了才寫數值與出招。
+- **新美術接進遊戲**：`docs/SPEC-HD2D-INTEGRATION.md`（分段、可隨時退回，§6 有要決定的事）。沒點頭不動工。
 - （各部門回報後繼續填在這裡）
