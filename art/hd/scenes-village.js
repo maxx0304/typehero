@@ -11,7 +11,8 @@ const anchor = b => toScreen(b.x + 1.5, b.y + 3);
 /* 每棟畫多大（寬、高），點擊範圍也用這張表 */
 const SIZE = { star: [56, 72], rank: [46, 70], academy: [80, 76], board: [46, 46], notice: [48, 46], shop: [62, 60], armor: [58, 58], forge: [62, 64], storage: [62, 58] };
 const hot = (id, name, x, y, w, h) => ({ id, name, x: Math.max(0, x), y: Math.max(0, y), w: Math.min(w, W - x), h: Math.min(h, H - y) });
-const mail = V.decor.find(d => d.k === 'mailbox');
+/* 郵筒照地圖資料會被委託板擋住下半身，樣品裡往左下挪（data/village.js 不動） */
+const mail = { k: 'mailbox', x: 8.6, y: 14.6 };
 export const HOTS = [
   ...V.buildings.map(b => { const [x, y] = anchor(b), [w, h] = SIZE[b.id] || [48, 48]; return hot(b.id, b.name, Math.round(x - w / 2), y - h + 2, w, h); }),
   hot('mail', '郵筒', toScreen(mail.x + .5, mail.y + 1)[0] - 9, toScreen(mail.x, mail.y + 1)[1] - 22, 18, 24),
@@ -160,8 +161,15 @@ const village = {
       if (ty >= 8 && (Math.abs(tx - 21.95) < .25 || Math.abs(tx - 23.65) < .25)) return pick(ST, .34 + fine, x, y);
       const pd = Math.hypot(tx - 16, (ty - 13) * 1.12);
       if (ty >= 8 && pd < 3.9) { const ring = Math.floor(pd * 2.2), ang = Math.floor(Math.atan2(ty - 13, tx - 16) * (4 + ring * 1.6)); return pick(ST, .56 + sun * .24 + (noise(ring * 4.1, ang * 2.3) - .5) * .4 - ((pd * 2.2) % 1 < .14 || pd > 3.65 ? .3 : 0), x, y); }
-      if (ty < 7 && noise(tx * .55 + 3, ty * .8) > .63 && roadD(tx, ty) > 1) return pick(G, .34 + sun * .4 + n * .5 + fine * .4, x, y);
-      if (ty < 7) return roadD(tx, ty) < .6 ? cobble(tx, ty, sun + .15, x, y, 2) : pick(P(['#383868', '#4c4878', '#665c84', '#84708c', '#a88c94']), .46 + sun * .4 + n * .45 + fine * .2 - ((x + (y >> 3) * 9) % 19 === 0 || y % 8 === 0 ? .2 : 0), x, y);
+      /* 高台分三塊：小路（暖色圓石）、中間整片石板廣場（大方磚）、外圈草地，邊界一條石緣 */
+      if (ty < 7) {
+        if (roadD(tx, ty) < .6) return cobble(tx, ty, sun + .2, x, y, 2);
+        const out = Math.max(3.2 - tx, tx - 28.8, 2 - ty);
+        if (out > .18) return pick(G, .38 + sun * .35 + n * .28 + fine * .3, x, y);
+        if (out > -.14) return pick(ST, .9, x, y);
+        const row = Math.floor(ty * 1.25), u = tx * .6 + (row % 2) * .5, seam = u % 1 < .06 || (ty * 1.25) % 1 < .1;
+        return pick(P(['#383868', '#4c4878', '#665c84', '#84708c', '#a88c94']), .55 + sun * .32 + (noise(Math.floor(u) * 4.1, row * 6.3) - .5) * .12 - (seam ? .3 : 0), x, y);
+      }
       if (roadD(tx, ty) < .7 + n * .3) return cobble(tx, ty, sun, x, y);
       if (tx >= 24) return pick(SA, .5 + sun * .3 + n * .4 + fine * .3, x, y);
       return pick(G, .34 + sun * .4 + n * .55 + fine * .34, x, y);
@@ -175,10 +183,11 @@ const village = {
     const far = [0, 1, 2].map(i => spr(20, 26, look, s => { s.tube([[10, 25, 1.6], [10, 16, 1.2]], { m: 'wood' }); foliage(s, 10, 11, 8, 8, leaf[i], 80 + i, { r: 3 }); }));
     for (let i = 0; i < 26; i++) { const tx = -2.4 + i * 1.45, y = TOP + 1 + Math.round(R() * 6); if ((tx > 2 && tx < 7.5) || Math.abs(tx - 16.5) < 4.5 || Math.abs(tx - 26.5) < 2.2 || (tx > 20 && tx < 23)) continue; blit(back, far[i % 3], toScreen(tx, 0)[0], y); }
     for (const f of V.forests) for (let ty = f.y0; ty <= f.y1; ty += 1.3) for (let tx = f.x0; tx <= f.x1; tx += 1.5) if (R() < f.p) spots.push([tx + R() * .5, ty + .8]);
-    spots.push([-1, 6], [1, 4.4], [-1, 10], [32.6, 6.4], [33, 9], [33, 21], [9, 3.6], [21.4, 3], [10.4, 8.6]);
+    spots.push([-1, 6], [1, 4.4], [-1, 10], [32.6, 6.4], [33, 9], [33, 21], [9, 3.6], [21.4, 3]);
     /* 樹不能擋住任何一棟房子 */
     const clear = spots.filter(([tx, ty]) => { const [x, y] = toScreen(tx, ty); return !HOTS.some(h => x > h.x - 11 && x < h.x + h.w + 11 && y > h.y + 8 && y - 34 < h.y + h.h - 6 && y > h.y + h.h - 4); });
-    const things = clear.map(([tx, ty], i) => ({ ty, f: () => { const [x, y] = toScreen(tx, ty); shade(back, x + 9, y, 16, 3, [20, 16, 60], .42); blit(back, trees[i % 6], x, y + 2); } }));
+    /* 左下前景只留幾棵小樹，才不會搶掉房子 */
+    const things = clear.filter(([tx, ty], i) => !(tx < 11 && ty > 15.5 && i % 3)).map(([tx, ty], i) => ({ ty, f: () => { const [x, y] = toScreen(tx, ty), small = tx < 11 && ty > 15.5; shade(back, x + (small ? 5 : 9), y, small ? 9 : 16, small ? 2 : 3, [20, 16, 60], .42); blit(back, small ? far[i % 3] : trees[i % 6], x, y + 2); } }));
     /* 小東西：燈、稻草人、木桶、箱子、乾草、長椅、花 */
     const lamp = spr(12, 28, look, s => { box(s, 5, 8, 7, 27, 'dark'); box(s, 2, 3, 10, 11, LAMP, { glow: 1, bevel: 2 }); s.poly([[1, 4], [6, 0], [11, 4]], { m: 'dark', bevel: 2 }); box(s, 3, 25, 9, 27, 'dark'); });
     const prop = { lamp, barrel: spr(12, 14, look, s => { s.ell(6, 8, 5, 6, { m: 'wood', tex: TEX.wood(1) }); box(s, 1, 4, 11, 6, 'dark'); box(s, 1, 10, 11, 12, 'dark'); }),
@@ -188,7 +197,7 @@ const village = {
       bench: spr(20, 12, look, s => { box(s, 1, 2, 19, 5, 'wood'); box(s, 1, 6, 19, 9, 'wood'); box(s, 3, 9, 5, 11, 'dark'); box(s, 15, 9, 17, 11, 'dark'); }),
       sign: spr(14, 16, look, s => { box(s, 6, 6, 8, 15, 'wood'); box(s, 1, 1, 13, 8, 'wood', { bevel: 2 }); }),
       mailbox: spr(16, 22, look, s => { box(s, 7, 12, 9, 21, 'wood'); s.ell(8, 8, 6.4, 6, { m: 'blue' }); box(s, 2, 8, 14, 14, 'blue'); box(s, 5, 8, 11, 10, 'dark'); box(s, 13, 2, 15, 9, 'red', { glow: .4 }); }) };
-    for (const d of V.decor) if (d.k !== 'flowers') things.push({ ty: d.y + 1, f: () => { const [x, y] = toScreen(d.x + .5, d.y + 1); shade(back, x + 4, y, 7, 2, [20, 16, 60], .4); blit(back, prop[d.k], x, y + 1); if (d.k === 'lamp') { glow(add, x, y - 21, 22, 20, '#ffb850', .75); glow(add, x, y, 28, 9, '#ffa040', .35); } } });
+    for (const d of V.decor.map(d => (d.k === 'mailbox' ? mail : d))) if (d.k !== 'flowers') things.push({ ty: d.y + 1, f: () => { const [x, y] = toScreen(d.x + .5, d.y + 1); shade(back, x + 4, y, 7, 2, [20, 16, 60], .4); blit(back, prop[d.k], x, y + 1); if (d.k === 'lamp') { glow(add, x, y - 21, 22, 20, '#ffb850', .75); glow(add, x, y, 28, 9, '#ffa040', .35); } } });
     for (const d of V.decor) if (d.k === 'flowers') { const [x, y] = toScreen(d.x + .5, d.y + .8); for (let i = 0; i < 22; i++) flower(back, x - 10 + R() * 20, y - 3 + R() * 6, .9, ['#ff9ec4', '#ffe27a', '#ffffff', '#ff7a8a'][i % 4]); }
     /* 高台邊的矮欄杆 */
     const rail = spr(9, 11, look, s => { box(s, 2, 2, 7, 10, STONE); box(s, 1, 1, 8, 4, STONE, { bevel: 1 }); });

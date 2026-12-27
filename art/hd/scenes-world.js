@@ -18,6 +18,8 @@ const warp = (x, y) => [x + 8 * Math.sin(y * .07 + 1) + 5 * Math.sin(y * .13) + 
 const BLOB = [[118, 104, 108, 58], [104, 50, 42, 26], [50, 144, 32, 20], [196, 92, 32, 30]];
 const landAt = (sx, sy) => { const [x, y] = warp((sx - 30) / 2.1 + 20, (sy - 36) / 1.52 + 20); return BLOB.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1); };
 const biomeAt = (x, y) => { const wx = x + (noise(x * .05, y * .05) - .5) * 36, wy = y + (noise(x * .05 + 5, y * .05) - .5) * 30; let best, bd = 1e9; for (const [k, [sx, sy]] of Object.entries(SITE)) { if (k === 'sky') continue; const d = Math.hypot(wx - sx, (wy - sy) * 1.3); if (d < bd) { bd = d; best = k; } } return best; };
+/* 離別的生態區多遠以內算交界：回傳鄰區，用來做犬牙交錯與碎屑過渡 */
+const edgeOf = (x, y, k) => { for (const [dx, dy] of [[9, 0], [-9, 0], [0, 7], [0, -7], [5, 5], [-5, -5]]) { const o = biomeAt(x + dx, y + dy); if (o !== k) return o; } return null; };
 const COL = {
   grass: ['#3c7448', '#54944a', '#72b050', '#98c85a', '#c4dc74'], forest: ['#1c4444', '#245848', '#306c48', '#44844c', '#68a058'], coast: ['#b08068', '#d0a070', '#e8c480', '#f8dc98', '#fff0bc'],
   snow: ['#7c90c4', '#a4bcdc', '#c8dcf0', '#e8f4fc', '#ffffff'], volcano: ['#241428', '#3c2030', '#582c34', '#783c38', '#9c5440'], abyss: ['#140a2c', '#24144a', '#382264', '#50347c', '#6c4c98']
@@ -48,7 +50,9 @@ function scenery(back, add, look) {
   for (const [dx, dy] of [[34, 10], [46, 22], [-34, 14]]) paint(back, (x, y) => { const u = x - gx - dx + (y - gy - dy) * .5, v = y - gy - dy; return Math.abs(u) < 11 && Math.abs(v) < 6 && landAt(x, y) ? hex(Math.abs(u) > 9 || Math.abs(v) > 4 ? '#8a5c40' : (y % 3 ? '#e8c860' : '#b48c40')) : null; }, gy + dy - 7, gy + dy + 7);
   paint(back, (x, y) => { const d = Math.hypot((x - gx - 2) / 16, (y - gy - 28) / 7); return d < 1 && landAt(x, y) ? hex(d > .8 ? '#f0dea0' : noise(x * .2, y * .8) > .62 ? '#c4ecf4' : '#4c98c8') : null; }, gy + 20, gy + 36);
   for (let i = 0; i < 90; i++) { const x = gx + (R() * 2 - 1) * 60, y = gy + (R() * 2 - 1) * 26; if (landAt(x, y) && biomeAt(x | 0, y | 0) === 'grass') flower(back, x, y, .7, ['#ffffff', '#ff9ec4', '#ffe27a'][i % 3]); }
-  around('forest', 46, 62, 36, i => (i % 3 ? tree(deep) : tree(leaf)), 6, 10);
+  const fir = spr(14, 22, look, s => { s.tube([[7, 21, 1.2], [7, 16, 1]], { m: 'wood' }); for (const [t, b, w] of [[9, 19, 6.5], [4, 14, 5.4], [0, 9, 3.8]]) tri(s, [[7, t], [7 + w, b], [7 - w, b]], ['#6c9c68', '#3c7450', '#285844', '#1a4038', '#102c2c', '#0a1c20'], { bevel: 4 }); });
+  const forms = [tree(leaf), tree(deep), fir];
+  around('forest', 40, 62, 36, i => forms[i % 3], 6, 10);
   put1(SITE.forest[0], SITE.forest[1] + 4, spr(34, 38, look, s => { s.tube([[17, 37, 6], [17, 22, 4]], { m: 'wood', tex: TEX.wood(1.6) }); foliage(s, 17, 15, 15, 13, leaf, 9, { r: 4 }); }), 18);
   /* 珊瑚海岸：椰子樹、燈塔、珊瑚 */
   const [cx, cy] = SITE.coast;
@@ -81,18 +85,21 @@ function scenery(back, add, look) {
 }
 
 /* 照區域順序連起來的虛線路 */
-/* 先實畫一次讓地上物蓋過去，再淡淡描一次，樹後面的路還看得出走向但不壓過地標 */
-function routes(back, alpha = 1) {
-  const stops = [HOME, ...Object.keys(REGIONS).map(k => SITE[k])], bend = [[10, -8], [6, 34], [6, -46], [-10, 62], [34, -6], [-20, -34], [20, 12]];
+/* 畫在地上物之上、帶深色外框，整條都看得清楚；彎度讓路從地標旁邊繞 */
+function routes(back) {
+  const stops = [HOME, ...Object.keys(REGIONS).map(k => [SITE[k][0], SITE[k][1] + 7])], bend = [[0, 8], [10, 36], [6, -34], [-40, 116], [-116, 8], [-6, -30], [26, 16]];
+  const dots = [];
   stops.slice(1).forEach((b, i) => {
     const a = stops[i], c = [(a[0] + b[0]) / 2 + bend[i][0], (a[1] + b[1]) / 2 + bend[i][1]], n = 260;
     let len = 0, px = a[0], py = a[1];
     for (let k = 1; k <= n; k++) {
       const t = k / n, x = (1 - t) ** 2 * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0], y = (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1];
       len += Math.hypot(x - px, y - py); px = x; py = y;
-      if (len % 8 < 5) { for (const [dx, dy] of [[0, 2], [1, 2]]) put(back, x + dx, y + dy, [30, 18, 44], .5 * alpha); for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) put(back, x + dx, y + dy, hex(dy ? '#e8b450' : '#fff0b0'), alpha); }
+      if (len % 8 < 5) dots.push([Math.round(x), Math.round(y)]);
     }
   });
+  for (const [x, y] of dots) for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) put(back, x + dx, y + dy, [34, 20, 46]);
+  for (const [x, y] of dots) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) put(back, x + dx, y + dy, hex(dy ? '#ffc858' : '#fff6c4'));
 }
 /* 站牌：第幾區 */
 function marker(back, [x, y], n) {
@@ -121,12 +128,16 @@ const world = {
     /* 陸地：上面是各區地面，南邊露出一層岩壁，像浮在海上的模型 */
     paint(back, (x, y) => {
       if (land[y * W1 + x]) {
-        const k = biomeAt(x, y), C = P(COL[k]), n = noise(x * .06, y * .09) - .5, fine = noise(x * .45, y * .5) - .5;
+        let k = biomeAt(x, y); const other = edgeOf(x, y, k), patch = noise(x * .23 + 3, y * .27);
+        if (other && patch > .58) k = other;
+        const C = P(COL[k]), n = noise(x * .06, y * .09) - .5, fine = noise(x * .45, y * .5) - .5;
         const edge = !at(x, y - 2) || !at(x - 2, y), low = !at(x, y + 2) || !at(x + 2, y);
         /* 地勢：用雜訊當高度，左上亮右下暗，像手繪地圖的起伏 */
         const relief = (noise((x - 3) * .045, (y - 3) * .06) - noise(x * .045, y * .06)) * -2.4;
         if (k === 'volcano' && Math.abs(noise(x * .08, y * .11) - .5) < .016) return hex('#c8501c');
         if (k === 'abyss' && Math.abs(noise(x * .09 + 4, y * .1) - .5) < .014) return hex('#7840b8');
+        /* 交界撒碎屑：雪原邊是殘雪、火山深淵邊是碎石、草地森林邊是草叢 */
+        if (other) { const d = noise(x * .62, y * .7), side = [k, other]; if (side.includes('snow') && d > .7) return hex(d > .78 ? '#f4faff' : '#b8cce8'); if ((side.includes('volcano') || side.includes('abyss')) && d > .72) return hex(d > .8 ? '#b09890' : '#4c3848'); if (d > .72) return hex(d > .8 ? '#b4d468' : '#2c5c40'); }
         return pick(C, .5 + relief + n * .4 + fine * .28 + (edge ? .3 : 0) - (low ? .3 : 0), x, y);
       }
       let d = 0; for (let k = 1; k <= 11; k++) if (at(x, y - k)) { d = k; break; }
@@ -139,9 +150,8 @@ const world = {
       const y = 74 + t * 196, x = 262 + Math.sin(t * 7) * 16 + t * 34 + (noise(t * 30, 1) - .5) * 8, w = 1.2 + t * 2.6;
       for (let i = -w - 1; i <= w + 1; i++) if (at(Math.round(x + i), Math.round(y))) put(back, x + i, y, hex(Math.abs(i) > w ? '#20405c' : noise((x + i) * .5, y * .3) > .66 ? '#bfeaf4' : '#4c98c8'));
     }
-    routes(back);
     scenery(back, add, look);
-    routes(back, .34);
+    routes(back);
     /* 天空遺跡：浮在海上的小島，海面有它的影子 */
     const [kx, ky] = SITE.sky;
     shade(back, kx + 4, ky + 30, 34, 8, [10, 20, 70], .5);

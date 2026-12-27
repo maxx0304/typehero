@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- HD-2D 寶箱、圖示、村民樣品頁：分批算圖（畫面不卡），算好後只貼圖。不連 Firebase、沒有圖檔。 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>打字勇者｜寶箱、圖示、村民樣品</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#171a2b;color:#f0e6d0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;line-height:1.5}
+  main{max-width:900px;margin:0 auto;padding:12px 12px 56px}
+  h1{font-size:22px;margin:4px 0;color:#ffe07a}
+  h2{font-size:18px;margin:22px 0 6px;color:#ffe07a}
+  p{margin:4px 0;color:#b9b4cc;font-size:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  button{font:inherit;font-size:14px;color:#f0e6d0;background:#2a2e48;border:2px solid #0b0d17;box-shadow:inset 0 0 0 1px #575d86;padding:5px 12px;cursor:pointer}
+  button[aria-pressed="true"]{background:#8a5a2a;box-shadow:inset 0 0 0 2px #ffd56a}
+  canvas{image-rendering:pixelated;max-width:100%}
+  .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .icons{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+  .card{background:#242844;border:3px solid #0b0d17;outline:1px solid #575d86;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;overflow:hidden;word-break:break-all;text-align:center}
+  .pair{display:flex;gap:10px;align-items:flex-end}
+  .npc{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  footer{position:fixed;right:8px;bottom:6px;font-size:11px;color:#c9c2dc;background:#0b0d17bb;padding:2px 8px;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>寶箱、圖示、村民樣品</h1>
+  <p>這一頁只是樣品，還沒放進遊戲。</p>
+
+  <h2>裝備箱</h2>
+  <div class="bar" id="stages" aria-label="換寶箱的樣子"></div>
+  <div class="row" id="chests"></div>
+
+  <h2>村民</h2>
+  <p>村長、小朋友、鐵匠是村子裡現在有的人；商店老闆和老師是新的提案。</p>
+  <div class="bar" id="modes" aria-label="村民在做什麼"></div>
+  <div class="row npc" id="npcs"></div>
+
+  <h2>道具與介面圖示</h2>
+  <p>左邊是原本大小，右邊是縮小到四分之三。</p>
+  <div class="row icons" id="icons"></div>
+  <p id="info" role="status">準備中…</p>
+</main>
+<footer>made by 資訊老師黃博胤</footer>
+<script type="module">
+import { toCanvas } from '../../art/hd/core.js';
+import { CHEST_Q, CHEST_STAGES, chestFrames } from '../../art/hd/chest-a.js';
+import { ICON_NAMES, ICON_LABEL, iconImage } from '../../art/hd/icons-a.js';
+import { NPC_IDS, npcStand, npcBust } from '../../art/hd/npc-a.js';
+import { NPC_LOOK } from '../../art/hd/npc-head.js';
+
+const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)');
+const Q_NAME = { green: '綠色裝備箱', blue: '藍色裝備箱', purple: '紫色裝備箱', orange: '橙色裝備箱' };
+const STAGE_NAME = { closed: '關著', shake: '搖晃', open: '打開', glow: '發光' };
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+const canvas = (w, h, scale, label) => { const c = el('canvas'); c.width = w; c.height = h; c.style.width = w * scale + 'px'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); return c; };
+const paint = (c, src) => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0); };
+
+/* 一次算一張，中間讓瀏覽器喘口氣 */
+const queue = [], cache = new Map(), perf = window.__extra = { done: false, errors: 0, count: 0 };
+let running = false;
+const pump = () => {
+  const job = queue.shift();
+  if (!job) { running = false; perf.done = true; $('info').textContent = '全部畫好了。'; return; }
+  try { job(); perf.count++; } catch (e) { perf.errors++; console.error(e); }
+  setTimeout(pump);
+};
+const later = job => { queue.push(job); perf.done = false; if (!running) { running = true; setTimeout(pump); } };
+const get = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
+
+const anims = new Set();
+const play = (c, frames) => { const a = { c, frames, i: 0, t: performance.now() }; anims.forEach(x => x.c === c && anims.delete(x)); anims.add(a); paint(c, frames[0].c); };
+setInterval(() => {
+  if (still.matches || document.hidden) return;
+  const now = performance.now();
+  for (const a of anims) if (a.frames.length > 1 && now - a.t >= a.frames[a.i].ms) { a.i = (a.i + 1) % a.frames.length; a.t = now; paint(a.c, a.frames[a.i].c); }
+}, 30);
+
+const bar = (id, names, first, pick) => {
+  const list = Object.entries(names).map(([k, label]) => { const b = el('button', '', label); b.type = 'button'; b.onclick = () => set(k); $(id).append(b); return [k, b]; });
+  const set = k => { list.forEach(([x, b]) => b.setAttribute('aria-pressed', x === k)); pick(k); };
+  set(first);
+};
+
+const chests = CHEST_Q.map(q => { const card = el('div', 'card'), c = canvas(64, 64, 2, Q_NAME[q]); card.append(c, el('span', '', Q_NAME[q])); $('chests').append(card); return [q, c]; });
+let stage = 'closed';
+bar('stages', Object.fromEntries(CHEST_STAGES.map(s => [s, STAGE_NAME[s]])), 'closed', k => {
+  stage = k;
+  chests.forEach(([q, c]) => later(() => { if (stage !== k) return; play(c, get(`chest ${q} ${k}`, () => chestFrames(q, k).map(f => ({ c: toCanvas(f), ms: f.ms })))); }));
+});
+
+const npcs = NPC_IDS.map(id => {
+  const name = NPC_LOOK[id].name, card = el('div', 'card'), pair = el('div', 'pair'), stand = canvas(48, 64, 2, name + '站姿'), bust = canvas(96, 96, 1.5, name + '半身像');
+  pair.append(stand, bust); card.append(pair, el('span', '', name)); $('npcs').append(card);
+  return [id, stand, bust];
+});
+let mode = 'idle';
+bar('modes', { idle: '站著等', talk: '說話' }, 'idle', k => {
+  mode = k;
+  const ms = k === 'talk' ? 220 : 620;
+  npcs.forEach(([id, stand, bust]) => [[stand, npcStand, 'stand'], [bust, npcBust, 'bust']].forEach(([c, fn, tag]) =>
+    later(() => { if (mode !== k) return; play(c, get(`${tag} ${id} ${k}`, () => [0, 1].map(f => ({ c: toCanvas(fn(id, k, f)), ms: k === 'idle' && tag === 'bust' ? (f ? 150 : 2000) : ms })))); })));
+});
+
+ICON_NAMES.forEach(name => {
+  const card = el('div', 'card'), pair = el('div', 'pair'), a = canvas(32, 32, 1, ICON_LABEL[name]), b = canvas(32, 32, .75, ICON_LABEL[name] + '縮小');
+  pair.append(a, b); card.append(pair, el('span', '', ICON_LABEL[name])); card.title = name; $('icons').append(card);
+  later(() => { const c = toCanvas(iconImage(name)); paint(a, c); paint(b, c); });
+});
+</script>
+</body>
+</html>

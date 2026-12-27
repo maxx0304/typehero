@@ -53,7 +53,13 @@ HM_B.crab = pose => {
   });
   });
   // 大鉗
-  s.tube([[34, 50, 4], [24, 54, 3.6], [18, 45, 4.4]], { m: shell, bias: -.1, id: 'arm', to: 'claw' }); G(s, 'claw', () => joint(24, 54, 3), .5);
+  if (s.pose?.mad) {
+    // 生氣舉鉗時手肘留在外側下方，手臂折成兩節，不會拉成一根直桿
+    s.tube([[34, 50, 4.4], [13, 47, 3.8]], { m: shell, bias: -.16, id: 'arm', straight: true });
+    s.tube([[13, 47, 3.8], [18, 45, 4.6]], { m: shell, bias: -.02, id: 'fore', straight: true, to: 'claw' }); joint(13, 47, 4);
+  } else {
+    s.tube([[34, 50, 4], [24, 54, 3.6], [18, 45, 4.4]], { m: shell, bias: -.1, id: 'arm', to: 'claw' }); G(s, 'claw', () => joint(24, 54, 3), .5);
+  }
   G(s, 'claw', () => {
   P([[2, 41], [7, 39], [14, 41], [23, 37], [28, 40], [22, 49], [12, 50], [6, 47]], shell, [-.1, .4], { bevel: 3, bias: -.12, id: 'lo' });
   G(s, 'pinch', () => {
@@ -182,13 +188,17 @@ HM_B.lava = pose => {
   if (s.pose?.open) flat(s, [[10, 51], [20, 53], [24, 50], [14, 54]].map(p => turn(s, 'jaw', p)), '#f26a1c');
   G(s, 'jaw', () => {
   s.poly([[6, 49], [16, 52], [27, 49], [24, 58], [13, 58], [8, 55]], { m: hide, bevel: 3, tilt: [0, .3], id: 'chin' });
-  if (s.pose?.open) [[9, 56, 11, 52, 13, 56], [17, 55, 19, 51, 21, 54]].forEach(([a, b, c, d, e, f], i) => s.poly([[a, b], [c, d], [e, f]], { m: 'bone', bevel: 1, bias: .2, id: 'lt' + i }));
   });
   s.poly([[3, 44], [8, 36], [18, 32], [28, 37], [30, 45], [24, 48], [14, 49], [7, 48], [4, 51], [2, 48]], { m: hide, bevel: 6, id: 'head' });
   s.poly([[2, 44], [8, 38], [12, 41], [10, 47], [4, 51], [2, 48]], { m: 'bone', bevel: 2.5, bias: -.15, id: 'beak' }); s.dot(7, 42, '#3a2030', 0);
   if (!s.pose?.open) flat(s, [[5, 47], [14, 49], [23, 45], [24, 46], [15, 51], [5, 49]], '#2a0c18');
-  s.poly([[10, 50], [13, 50], [11.5, 54]], { m: 'bone', bevel: 1, bias: .2 });
-  if (s.pose?.open) s.poly([[18, 48], [21, 47], [19.5, 52]], { m: 'bone', bevel: 1, bias: .2 });
+  if (!s.pose?.open) s.poly([[10, 50], [13, 50], [11.5, 54]], { m: 'bone', bevel: 1, bias: .2 });
+  else {
+    // 張嘴時牙用整格的小三角直接點：斜著的多邊形加外框會糊成 T 字
+    const tooth = (x, y, up) => [[-1, 0], [0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [0, 2]].forEach(([dx, dy]) => s.dot(Math.round(x) + dx, Math.round(y) + (up ? -dy : dy), dy ? '#f3e7c8' : '#fffdf0', 0));
+    tooth(9, 49, false); tooth(19, 48, false);
+    tooth(...turn(s, 'jaw', [13, 52]), true);
+  }
   eye(s, 16, 40, ['#fff6b0', '#ffc02a', '#e0661c']);
   s.poly([[11, 37], [18, 33], [29, 35], [30, 40], [21, 38], [13, 39]], { m: rock, bevel: 2, tilt: [-.2, -.55], id: 'brow' });
   });

@@ -32,7 +32,8 @@
   #hots button{position:absolute;padding:0;background:transparent;border:0;box-shadow:none}
   #hots button span{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);white-space:nowrap;font-size:12px;line-height:1.3;padding:0 6px;background:#0b0d17cc;border:1px solid #e8b64c;pointer-events:none}
   #hots button:hover,#hots button:focus-visible,.show #hots button{outline:2px dashed #ffd98a;outline-offset:-2px}
-  @media (max-width:640px){#hots button span{font-size:9px;padding:0 2px}}
+  /* 窄螢幕不在畫面上擺名稱（會互蓋），點了才在下方用大字顯示 */
+  @media (max-width:640px){#hots button span{display:none}#hint{font-size:16px}}
   #hint{text-align:center;min-height:21px}
 </style>
 </head>
@@ -103,8 +104,9 @@ function draw() {
   if (worker) { pending.set(p.id, p); worker.postMessage({ id: p.id, region: p.region, mon }); } else local(p);
 }
 /* 村莊與地圖的點擊範圍：地圖點了就進那一區，村莊的傳送門回地圖 */
+let armed = null;
 function hots(region) {
-  $('hint').textContent = '';
+  armed = null; $('hint').textContent = '';
   $('hots').replaceChildren(...(HOTS[region] || []).map(h => {
     const b = document.createElement('button'), t = document.createElement('span');
     b.type = 'button'; b.dataset.hot = h.id; b.setAttribute('aria-label', h.name); t.textContent = h.name; b.append(t);
@@ -112,7 +114,8 @@ function hots(region) {
     Object.assign(b.style, { left: h.x / 4.8 + '%', top: h.y / 2.7 + '%', width: h.w / 4.8 + '%', height: h.h / 2.7 + '%' });
     b.onclick = () => {
       const to = region === 'world' && DEFS[h.id] ? h.id : region === 'world' && h.id === 'village' ? 'village' : h.id === 'gate' ? 'world' : null;
-      if (to) go(to); else $('hint').textContent = '你點了「' + h.name + '」';
+      const narrow = matchMedia('(max-width:640px)').matches, again = armed === h.id; armed = h.id;
+      if (to && (!narrow || again)) go(to); else $('hint').textContent = '「' + h.name + '」' + (to ? '　再點一次就過去' : '');
     };
     return b;
   }));

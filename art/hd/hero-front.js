@@ -1,91 +1,75 @@
 // 主角正面立繪 64×80（村莊與角色頁）：參數跟背面圖同一套（hero-kit 的 DEF）。腳底 y≈76。
+// 重心在右腳（畫面右側），左腳放鬆外跨；右側的手叉腰，左側的手扶武器。
 import { sprite } from './core.js';
-import { colors, hat } from './hero-kit.js';
+import { colors, elbow } from './hero-kit.js';
+import { headFront, hairBehind } from './hero-head.js';
+import { weapon, shield } from './hero-weapon.js';
+import { mantle, armorOver, armorPads } from './hero-armor.js';
 
-const solid = c => [c, c, c, c, c, c];
+/* 左側手的位置與武器角度 */
+const HOLD = {
+  staff: { hand: [11, 52], a: -91 }, bow: { hand: [11.5, 51], a: 180 }, crossbow: { hand: [15, 53], a: -92 },
+  dagger: { hand: [13, 52], a: -112 }, sword: { hand: [14, 52], a: 97 }, testblade: { hand: [14, 52], a: 99 }
+};
 
 export function heroFront(look) {
-  const C = colors(look), { L, skin, hair, armor, pants, trim, boots, hands } = C, f = L.body === 'f', s = sprite(64, 80), cx = 32;
-  const aw = f ? 3 : 3.6, sw = f ? 9 : 11.5;
+  const C = colors(look), { L, skin, armor, pants, trim, boots, hands } = C, f = L.body === 'f', s = sprite(64, 80), cx = 32;
+  const aw = f ? 3 : 3.5, sw = f ? 8 : 10, hx = cx + 1, w = HOLD[L.weapon] ? L.weapon : 'staff', H = HOLD[w];
   const limb = (pts, m, id, o = {}) => s.tube(pts, { m, id, straight: true, ...o });
-  const hand = (x, y, id) => s.ell(x, y, 2.8, 3, { m: hands, id, flat: .3 });
+  const hand = (p, id) => s.ell(p[0], p[1], 3, 3, { m: hands, id, flat: .3 });
 
-  // ── 身後：長髮、馬尾、披風
-  if (L.style === 'long') s.poly([[cx - 13, 18], [cx + 13, 18], [cx + 17, 40], [cx + 18, 49], [cx + 9, 45], [cx + 6, 49], [cx, 42], [cx - 6, 49], [cx - 9, 45], [cx - 18, 49], [cx - 17, 40]], { m: hair, bevel: 6, id: 'back', bias: -.12 });
-  if (L.style === 'pony') { s.tube([[cx + 8, 14, 4], [cx + 16, 21, 5], [cx + 18, 32, 4], [cx + 15, 43, .8]], { m: hair, id: 'pony', bias: -.06 }); s.ell(cx + 11, 16, 2.6, 2.6, { m: trim, id: 'tie' }); }
-  if (L.style === 'bun' && L.helm === 'none') { s.ell(cx, 8, 6.5, 5.5, { m: hair, id: 'bun' }); }
-  if (C.cape) s.poly([[cx - sw, 37], [cx + sw, 37], [cx + sw + 7, 66], [cx + 8, 63], [cx, 67], [cx - 8, 63], [cx - sw - 7, 66]], { m: C.cape, bevel: 6, id: 'cape', bias: -.2 });
+  // ── 身後
+  if (C.cape) s.poly([[cx - sw, 41], [cx + sw, 41], [cx + sw + 8, 68], [cx + 8, 65], [cx, 69], [cx - 8, 65], [cx - sw - 6, 66]], { m: C.cape, bevel: 6, id: 'cape', bias: -.2 });
+  hairBehind(s, C);
 
-  // ── 腿
-  [-1, 1].forEach(k => {
-    limb([[cx + k * 4.5, 56, f ? 3.6 : 4.2], [cx + k * 5.5, 65, f ? 3 : 3.6], [cx + k * 6, 71, 2.8]], pants, 'leg' + k);
-    limb([[cx + k * 5.6, 67, f ? 3.6 : 4.1], [cx + k * 6, 73, 3.4]], boots, 'boot' + k);
-    s.ell(cx + k * 6.8, 74.2, 4.6, 2.6, { m: boots, id: 'boot' + k });
-    limb([[cx + k * 5.6 - 3.4, 67, .8], [cx + k * 5.6 + 3.4, 67, .8]], boots, 'cuff' + k, { bias: .22 });
-  });
+  // ── 腿：左腳放鬆（膝微彎、腳尖外開），右腳直直撐著
+  const leg = (hip, knee, ank, toe, id) => {
+    limb([[...hip, f ? 3.7 : 4.3], [...knee, f ? 3.2 : 3.7], [...ank, 3]], pants, id);
+    limb([[(knee[0] + ank[0]) / 2, (knee[1] + ank[1]) / 2, f ? 3.6 : 4.1], [ank[0], ank[1] + 2, 3.5]], boots, id + 'b');
+    s.ell(ank[0] + toe, 74.3, 4.8, 2.7, { m: boots, id: id + 'b' });
+    const cy = Math.round((knee[1] + ank[1]) / 2), mx = (knee[0] + ank[0]) / 2; limb([[mx - 3.6, cy, .9], [mx + 3.6, cy, .9]], boots, id + 'c', { bias: .24 });
+  };
+  leg([hx - 5, 57], [cx - 7.5, 65], [cx - 9, 71], -1.6, 'll');
+  leg([hx + 4, 57], [hx + 4.5, 65], [hx + 4.5, 72], .6, 'rl');
 
-  // ── 軀幹
-  s.poly(f ? [[cx - sw, 39], [cx - 4, 35], [cx + 4, 35], [cx + sw, 39], [cx + 7, 45], [cx + 5, 50], [cx + 9, 57], [cx - 9, 57], [cx - 5, 50], [cx - 7, 45]]
-    : [[cx - sw, 38], [cx - 5, 35], [cx + 5, 35], [cx + sw, 38], [cx + 9, 46], [cx + 8.5, 57], [cx - 8.5, 57], [cx - 9, 46]], { m: armor, bevel: 6, id: 'torso' });
-  s.poly(f ? [[cx - 6, 51], [cx + 6, 51], [cx + 14, 64], [cx + 5, 65.5], [cx, 63], [cx - 5, 65.5], [cx - 14, 64]]
-    : [[cx - 9, 51], [cx + 9, 51], [cx + 11, 61], [cx + 2, 62], [cx, 57], [cx - 2, 62], [cx - 11, 61]], { m: armor, bevel: 3, id: 'hem', bias: -.05 });
-  (f ? [[[cx - 13, 63], [cx - 5, 64.5], [cx, 62], [cx + 5, 64.5], [cx + 13, 63]]] : [[[cx - 10, 60], [cx - 2, 61]], [[cx + 2, 61], [cx + 10, 60]]]).forEach(p => s.tube(p.map(q => [...q, .9]), { m: trim, id: 'hemt', straight: true }));
-  limb([[cx - 4.5, 36, 1.4], [cx, 41, 1.6], [cx + 4.5, 36, 1.4]], trim, 'collar');
-  limb([[cx - (f ? 5.5 : 8), 51, 1.8], [cx + (f ? 5.5 : 8), 51, 1.8]], 'leather', 'belt');
-  s.ell(cx, 51, 2.6, 2.4, { m: 'gold', spec: .8, id: 'buckle' });
+  // ── 軀幹（胸往左、胯往右，身體才有弧度）
+  s.poly(f ? [[cx - sw, 41], [cx - 4, 37], [cx + 4, 37], [cx + sw, 40], [hx + 5.5, 47], [hx + 4.5, 51], [hx + 8, 58], [hx - 8, 58], [hx - 4.5, 51], [cx - 6, 47]]
+    : [[cx - sw, 41], [cx - 5, 37], [cx + 5, 37], [cx + sw, 40], [hx + 8, 48], [hx + 7.5, 58], [hx - 7.5, 58], [cx - 8, 48]], { m: armor, bevel: 5, id: 'torso' });
+  s.poly(f ? [[hx - 6, 52], [hx + 6, 52], [hx + 13, 64], [hx + 4, 66], [hx, 63], [hx - 6, 66], [hx - 13, 64]]
+    : [[hx - 8, 52], [hx + 8, 52], [hx + 10, 62], [hx + 2, 63], [hx, 59], [hx - 3, 63], [hx - 10, 61]], { m: armor, bevel: 3, id: 'hem', bias: -.05 });
+  (f ? [[[hx - 12, 63], [hx - 6, 65], [hx, 62], [hx + 4, 65], [hx + 12, 63]]] : [[[hx - 9, 60], [hx - 3, 62]], [[hx + 2, 62], [hx + 9, 61]]]).forEach(p => limb(p.map(q => [...q, .9]), trim, 'hemt'));
+  // 縫線
+  [44, 46, 48].forEach(y => s.dot(cx, y, armor[0], 0));
+  for (let x = -6; x <= 6; x += 3) s.dot(hx + x, f ? 60 : 58, armor[0], 0);
+  // 斜背皮帶＋腰帶＋小袋
+  limb([[cx - sw + 2, 42, 1.3], [hx + (f ? 4 : 6), 52, 1.3]], 'leather', 'strap');
+  limb([[hx - (f ? 5.5 : 8), 52, 1.8], [hx + (f ? 5.5 : 8), 53, 1.8]], 'leather', 'belt');
+  s.ell(hx, 52.5, 2.6, 2.4, { m: 'gold', spec: .8, id: 'buckle' });
+  s.ell(hx - (f ? 6.5 : 7.5), 56, 3.4, 3.6, { m: 'leather', id: 'pouch' }); limb([[hx - (f ? 9 : 10), 54.5, .8], [hx - (f ? 4 : 5), 54.5, .8]], 'leather', 'pouch', { bias: .25 }); s.dot(hx - (f ? 7 : 8), 56, '#ffe07a', 0);
+  limb([[cx, 34, 3.2], [cx, 39, 3.4]], skin, 'neck', { bias: -.16 });
+  mantle(s, C, cx, 39, sw, false);
+  armorOver(s, C, cx, 40, sw, false);
 
-  // ── 手臂：袖子、袖口、手
-  const w = L.weapon;
-  const arm = (k, e, h) => { limb([[cx + k * (sw - 1), 39, aw + .6], [...e, aw - .2]], armor, 'arm' + k); limb([[...e, aw - .2], [...h, aw - 1]], armor, 'arm' + k); const t = .78; limb([[e[0] + (h[0] - e[0]) * t, e[1] + (h[1] - e[1]) * t, aw - .5], [...h, aw - .9]], trim, 'cf' + k); hand(h[0], h[1] + 1, 'hand' + k); };
-  const holdL = w === 'staff' ? [[cx - 16, 46], [cx - 19.5, 48]] : w === 'dagger' ? [[cx - 15, 46], [cx - 17, 53]] : [[cx - 13, 47], [cx - 13.5, 55]];
-  const holdR = w === 'dagger' ? [[cx + 15, 46], [cx + 17, 53]] : w === 'bow' ? [[cx + 15, 46], [cx + 17, 51]] : [[cx + 13, 47], [cx + 13.5, 55]];
+  // ── 手臂與武器
+  const arm = (a, h, e, id) => {
+    limb([[...a, aw + .6], [...e, aw - .2]], armor, id); limb([[...e, aw - .3], [...h, aw - 1]], armor, id);
+    const t = .66; limb([[e[0] + (h[0] - e[0]) * t, e[1] + (h[1] - e[1]) * t, aw - .4], [...h, aw - .9]], trim, id + 'c');
+  };
+  const A = [cx - sw + .5, 42], h = [H.hand[0] + (f ? 1 : 0), H.hand[1]];
+  if (w === 'bow') weapon(s, C, 'bow', ...h, H.a);
+  if (w === 'staff') weapon(s, C, 'staff', ...h, H.a);
+  arm(A, h, elbow(A, h, 9, -.6), 'al');
+  if (w !== 'bow' && w !== 'staff') weapon(s, C, w, ...h, H.a, { id: 'bl' });
+  hand(h, 'hl');
+  /* 叉腰：手肘往外頂，手停在腰帶上 */
+  const B = [cx + sw - .5, 41], hip = [hx + (f ? 8 : 10), 52];
+  arm(B, hip, [cx + sw + (f ? 8 : 9), 47], 'ar');
+  /* 雙刀的第二把反握在叉腰那隻手上 */
+  if (w === 'dagger') weapon(s, C, 'dagger', ...hip, 62, { id: 'br' });
+  hand(hip, 'hr');
+  if (w === 'sword') shield(s, C, hx + 13, 63);
+  armorPads(s, C, cx, 40, sw - 1);
 
-  if (w === 'staff') {
-    const orb = L.wfx === 'fire' ? 'orange' : L.wfx === 'water' ? 'blue' : L.wfx === 'wood' ? 'green' : 'purple';
-    limb([[cx - 19.5, 74, 1.4], [cx - 20, 20, 1.8]], 'wood', 'st');
-    [-1, 1].forEach(k => s.tube([[cx - 20, 21, 1.6], [cx - 20 + k * 7, 16, 1.6], [cx - 20 + k * 6, 9, 1], [cx - 20 + k * 3, 6, .5]], { m: 'wood', id: 'st' }));
-    s.ell(cx - 20, 12, 5.4, 5.6, { m: orb, spec: 1, glow: .45, id: 'orb' }); s.dots([[cx - 22, 10], [cx - 21, 9], [cx - 22, 9]], '#ffffff');
-    limb([[cx - 22, 21, 2.2], [cx - 18, 21, 2.2]], 'gold', 'col', { spec: .8 });
-  }
-  if (w === 'bow') {
-    limb([[cx + 18, 30, .3], [cx + 18, 72, .3]], solid('#b8a878'), 'str', { glow: 1 });
-    s.tube([[cx + 18, 30, .7], [cx + 22, 33, 1.3], [cx + 25, 42, 1.8], [cx + 20, 51, 2.3], [cx + 25, 60, 1.8], [cx + 22, 69, 1.3], [cx + 18, 72, .7]], { m: 'wood', id: 'bow' });
-    [42, 60].forEach(y => limb([[cx + 23, y, 1], [cx + 27, y, 1]], 'gold', 'bw' + y));
-  }
-  if (w === 'dagger') [-1, 1].forEach(k => {
-    const x = cx + k * 17, m = L.wfx === 'fire' ? 'orange' : 'steel';
-    s.poly([[x + k * 1, 50], [x - k * .5, 48], [x + k * 9, 36], [x + k * 5.5, 49]], { m, flat: 1, bias: .06, id: 'bl' + k, glow: L.wfx === 'fire' ? .5 : 0 });
-    s.tube([[x + k * 1.5, 49.5, .5], [x + k * 8, 38.5, .4]], { m: 'steel', id: 'bl' + k, bias: .35 });
-    limb([[x - k * 3, 49, 1.3], [x + k * 5, 51.5, 1.3]], 'gold', 'gd' + k);
-    limb([[x, 52, 1.5], [x - k * 1.6, 60, 1.5]], 'leather', 'gr' + k);
-  });
-  arm(-1, ...holdL); arm(1, ...holdR);
-
-  // ── 頭
-  s.ell(cx - 11.5, 26, 2.4, 3, { m: skin, id: 'ear', flat: .3 }); s.ell(cx + 11.5, 26, 2.4, 3, { m: skin, id: 'ear', flat: .3 });
-  limb([[cx, 31, 3.4], [cx, 36, 3.4]], skin, 'neck', { bias: -.14 });
-  s.ell(cx, 23.5, 11.5, 11, { m: skin, id: 'face', flat: .55, glow: .2 });
-  // 眼 3×4、一格高光；嘴兩格
-  [cx - 6, cx + 4].forEach((x, i) => {
-    s.dots([[x, 24], [x + 1, 24], [x + 2, 24], [x, 25], [x + 1, 25], [x + 2, 25], [x, 26], [x + 1, 26], [x + 2, 26], [x + 1, 27]], '#2a1626', 0);
-    s.dots([[x + 1, 27], [x + 2, 26]], '#7a4a6a', 0); s.dot(x, 24, '#ffffff');
-    if (f) s.dot(i ? x + 3 : x - 1, 24, '#2a1626', 0);
-    s.dots([[x, 21], [x + 1, 21], [x + 2, 21]], hair[4], 0);
-  });
-  s.dots([[cx - 2, 30], [cx - 1, 31], [cx, 31], [cx + 1, 30]], skin[4], 0);
-  s.dots([[cx - 8, 28], [cx - 7, 28], [cx + 7, 28], [cx + 8, 28]], '#f4948c', 0);
-  // 髮：頭頂一整塊＋瀏海
-  s.part(cx - 16, 8, cx + 16, 24, (x, y) => {
-    const u = (x - cx) / 13.2, v = (y - 21) / 11.6, fr = 18 + (x < cx - 3 ? (cx - 3 - x) * .5 : x > cx - 3 ? (x - cx + 3) * .22 : 0);
-    if (u * u + v * v > 1 || (y > fr && Math.abs(x - cx) < 10.5)) return null;
-    return { n: [u * .9, v * .9, Math.sqrt(Math.max(0, 1 - u * u - v * v)) + .15], u, v };
-  }, { m: hair, id: 'hair' });
-  [-1, 1].forEach(k => s.tube([[cx + k * 10.5, 18, 2.2], [cx + k * 11.6, f ? 30 : 25, f ? 2.4 : 1.6], [cx + k * 10.5, f ? 36 : 28, .4]], { m: hair, id: 'hair' }));
-  s.poly([[cx - 10, 15], [cx - 4, 13], [cx - 5, 21], [cx - 7, 18], [cx - 10, 21]], { m: hair, bevel: 2, id: 'hair' });
-  s.poly([[cx - 2, 13], [cx + 8, 14], [cx + 10, 21], [cx + 6, 18], [cx + 2, 20], [cx + 1, 17]], { m: hair, bevel: 2, id: 'hair' });
-  s.tube([[cx - 8, 14, .4], [cx - 2, 11.5, 1.1], [cx + 5, 12.5, .8], [cx + 9, 15, .4]], { m: hair, id: 'hair', bias: .24 });
-  if (L.style === 'spiky' && L.helm === 'none') [[[-8, 14], [-15, 6]], [[-4, 12], [-6, 2]], [[2, 12], [5, 1]], [[7, 13], [15, 5]], [[10, 18], [18, 15]], [[-10, 18], [-18, 15]]].forEach(([a, b]) => s.tube([[cx + a[0], a[1], 3.6], [cx + (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - .5, 2.2], [cx + b[0], b[1], .4]], { m: hair, id: 'hair' }));
-  if (L.style === 'bun' && L.helm === 'none') limb([[cx - 4, 12, 1.2], [cx + 4, 12, 1.2]], trim, 'tie');
-  hat(s, C, cx, 21, 11.5, false);
+  headFront(s, C);
   return s;
 }
