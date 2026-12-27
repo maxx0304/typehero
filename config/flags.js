@@ -8,7 +8,7 @@ export const OPEN_STAGES = ['1', '2a', '2b', '3a', '3s'];
    購買改名卡、委託板刷新不綁等級（老師 2026-11-27 決定），只看商店有沒有開與老師的階段。 */
 export const LV_GATE = true;
 /* ── 支線與每週任務、菁英的開關（docs/SPEC-QUESTS-ELITE.md §5.3）。關掉＝跟沒有這些功能時一樣 ── */
-export const SIDE_ON = true; export const ELITE_ON = true; export const AFFIX_ON = true;   // 詞條系統＋新防禦公式（docs/GEAR-SPEC.md；老師 2026-12-22 預設全開）。localhost 可用 window.__NW_AFFIX__ = false 對照舊行為
+export const REFORGE_ON = false, ACCOUNT_ON = false; export const SIDE_ON = true; export const ELITE_ON = true; export const AFFIX_ON = true;   // 重新打磨與學生密碼（docs/SPEC-REFORGE.md、SPEC-ACCOUNT.md）等老師確認才開。詞條系統＋新防禦公式（docs/GEAR-SPEC.md；老師 2026-12-22 預設全開）。localhost 可用 window.__NW_AFFIX__ = false 對照舊行為
 /* ── 委託板「一次 4 張、打完才補」（docs/SPEC-BOARD-ROTATION.md）──
    純函式在 nw-board-rot.js。這裡放常數、旗標與存檔整理（normalizeNw 要用，放在那邊會循環引用）。
    旗標關掉＝完全是現在的畫面（全部列出），存檔裡的 board 欄位留著也無害。老師點頭後才改 true；
@@ -22,8 +22,6 @@ export const ATTACKS_OPEN = { coo: ['single', 'pair'], frog: ['slam', 'single'],
    預設開（老師 2026-12-03：沒有學生在線、可完整驗證）。關掉＝跟過去一模一樣的純 merge 寫入。
    測試在 localhost 用 window.__NW_DELKEYS__ = true／false 強制。 */
 export const SAVE_DELKEYS = true; export const DIFFICULTY_ON = true; export const HARD_TEMPO_ON = true; export const HARD_COMBO_ON = true;   /* 困難節奏（data/hard-tempo.js：Lv+10、縮間隔讀條、血傷）與草原連擊：老師 2026-12-22 決定預設全開；localhost 用 __NW_HARD_TEMPO__／__NW_HARD_COMBO__ = false 可關 */   // 困難模式（data/difficulty.js）：老師 2026-12-21 同意開放；解鎖 1-7、經驗字元素材 ×1.5、掉裝備機率 ×1.4，存檔不用遷移
-export const REFORGE_ON = false;   // 詞條重新打磨（docs/SPEC-REFORGE.md）：費用與次數等老師確認才開；localhost 用 window.__NW_REFORGE__ 覆寫，測試版帳號先開給老師試
-export const ACCOUNT_ON = false;   // 學生密碼（docs/SPEC-ACCOUNT.md）：要老師貼規則、調註冊額度、試過測試班才開；localhost 用 window.__NW_ACCOUNT__ 覆寫
 export const CACHE_ON = false;   // 離線快取（svc/cache.js＋sw.js）：待老師確認才開（夜黎「全部一起開」不算老師同意）；開了之後 index 先抓新、只快取帶目前版本戳的檔，舊快取蓋不掉新版
 /* 測試覆寫：localhost 才回 window[name]，其他一律 undefined（沒有 window 的 node 也是）。nw-data.js 的 openStages 與各 xxxOn() 都經過它 */ import { isSandbox, SANDBOX_FLAGS } from './sandbox.js';
 export const override = name => (typeof location !== 'undefined' && location.hostname === 'localhost' && typeof window !== 'undefined' && (window[name] !== undefined || !isSandbox())) ? window[name] : (isSandbox() ? SANDBOX_FLAGS[name] : undefined);   // 測試版帳號（config/sandbox.js）：localhost 有設 window 值仍優先
