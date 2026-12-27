@@ -2,6 +2,21 @@
 
 > **在別的雲端（只讀得到 GitHub）接手的 Claude，先讀 [HANDOFF-CLOUD.md](HANDOFF-CLOUD.md)，提示詞在 [PROMPT-CLOUD.md](PROMPT-CLOUD.md)。**
 
+## 2026-12-27 現況（v3.18.43，已在 main）
+
+> 這一節由 `CHANGELOG.md`、`config/flags.js` 與分支狀態整理；細節看 `CHANGELOG.md`。下面各節是當時的紀錄，狀態以這節為準。
+
+- **v3.18.28～43 上線的東西**：運動會與裝備箱（29～32）；困難模式、+10 強化、掉裝備隱性保底開放（31）；困難掉通用材料、分解退字元（33、38 改名）；教師「測試版帳號」（35、36）；新裝備卡（39）；困難介面（40）；困難節奏、草原連擊、裝備詞條（41）；兩層防禦、「減傷」詞條、戰力新算法、預告改版（42）；背包說明框（43）。
+- **開放中**：`OPEN_STAGES = ['1','2a','2b','3a','3s']`；離線快取 `CACHE_ON` 關著，等老師確認。
+- **分支**：`muse/batch-4`（PR #9）的內容已全在 main，PR 還開著，可以關。
+- **下一步候選**：字元的用途與商店改版 → 詞條重新打磨 → 星圖台（理由與未定的價格見 `ECONOMY.md` §4.5）。點子池在 `IDEAS-FUTURE.md`。
+- **待修（學生看得到，跟下一版一起發）**：
+  - 困難說明寫經驗、字元 ×1.5（`data/preview-soon.js`、`screens/guild-diff-help.js`），但單人草原、森林的一般魔物已改成 Lv+10、倍率 ×1.0（`data/hard-tempo.js`）。材料 ×1.5 沒錯。
+  - 預告寫「詞條重鑄」，用詞表規定寫「重新打磨」（`GDD-NEWWORLD.md` §2.3）。
+- **缺檔**：`SPEC-SINKS-SHOP`、`SPEC-DROP-POOL`、`RESOURCE-MAP` 被 `ECONOMY.md` 引用，但 GitHub 上沒有檔案也沒有對應分支，要請老師從自己的電腦找。
+- **沒確認**：pcclass 入口頁的 `TYPEHERO_UPDATES` 有沒有跟上（這次沒有權限看）。
+- 文件：`CLAUDE.md`、`AI-CONTEXT.md`、`WORKFLOW.md` 在 `3fc806d` 變成新舊兩份接在一起，已各合成一份；數值規則以「用公式算、沒叫就不模擬」為準。
+
 ## 2026-12-20 v3.18.27：batch-4（分支 `muse/batch-4`，基底 muse/difficulty，待 Claude大小姐檢查合併）
 
 - batch-3 已整合進困難模式那條線（兩批同寫 v3.18.26 的衝突解掉，版號 v3.18.27）；這批含 PR #8 全部內容，合這批就不用再合 #8。
