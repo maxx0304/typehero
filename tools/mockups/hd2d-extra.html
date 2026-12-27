@@ -32,6 +32,7 @@
 
   <h2>裝備箱</h2>
   <div class="bar" id="stages" aria-label="換寶箱的樣子"></div>
+  <div class="bar" id="kinds" aria-label="換箱子裡裝什麼"></div>
   <div class="row" id="chests"></div>
 
   <h2>村民</h2>
@@ -86,11 +87,15 @@ const bar = (id, names, first, pick) => {
 };
 
 const chests = CHEST_Q.map(q => { const card = el('div', 'card'), c = canvas(64, 64, 2, Q_NAME[q]); card.append(c, el('span', '', Q_NAME[q])); $('chests').append(card); return [q, c]; });
-let stage = 'closed';
+let stage = 'closed', kind = 'any';
 bar('stages', Object.fromEntries(CHEST_STAGES.map(s => [s, STAGE_NAME[s]])), 'closed', k => {
-  stage = k;
-  chests.forEach(([q, c]) => later(() => { if (stage !== k) return; play(c, get(`chest ${q} ${k}`, () => chestFrames(q, k).map(f => ({ c: toCanvas(f), ms: f.ms })))); }));
+  stage = k; showChests();
 });
+bar('kinds', { any: '武器和防具都有', weapon: '只有武器', armor: '只有防具' }, 'any', k => { kind = k; showChests(); });
+function showChests() {
+  const st = stage, kd = kind;
+  chests.forEach(([q, c]) => later(() => { if (stage !== st || kind !== kd) return; play(c, get(`chest ${q} ${st} ${kd}`, () => chestFrames(q, st, kd).map(f => ({ c: toCanvas(f), ms: f.ms })))); }));
+}
 
 const npcs = NPC_IDS.map(id => {
   const name = NPC_LOOK[id].name, card = el('div', 'card'), pair = el('div', 'pair'), stand = canvas(48, 64, 2, name + '站姿'), bust = canvas(96, 96, 1.5, name + '半身像');

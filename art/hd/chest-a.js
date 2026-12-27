@@ -5,6 +5,8 @@ import { shift } from './hero-kit.js';
 
 export const CHEST_Q = ['green', 'blue', 'purple', 'orange'];
 export const CHEST_STAGES = ['closed', 'shake', 'open', 'glow'];
+/* 箱內裝什麼（跟 screens/box-icon.js 的 kind 同名） */
+export const CHEST_KINDS = ['any', 'weapon', 'armor'];
 export const CHEST_W = 64, CHEST_H = 64;
 
 /* lamp＝箱內光色（亮→暗），beam＝光柱寬 */
@@ -87,8 +89,66 @@ function lock(s, q, C, mouth) {
   }
 }
 
+/* 品質已經用掉輪廓，種類就用箱蓋正面的圓徽章：底色（紅＝武器、藍＝防具、深紫＝都有）加圖案，縮小時至少認得出底色 */
+const BADGE = {
+  weapon: { bg: '#b8322c', art: [
+    '.......ww',
+    '......wsw',
+    '.....wsw.',
+    '....wsw..',
+    '.g.wsw...',
+    '.ggsw....',
+    '..gg.....',
+    '.b.gg....',
+    'b........'] },
+  armor: { bg: '#2c62b8', art: [
+    'wwwwwwwww',
+    'wsssgsssw',
+    'wsssgsssw',
+    'wgggggggw',
+    'wsssgsssw',
+    '.wssgssw.',
+    '.wssgssw.',
+    '..wsgsw..',
+    '...www...'] },
+  any: { bg: '#3a2458', art: [
+    'sssss..ww',
+    'sgggs.wsw',
+    'sgssswsw.',
+    'sgsswsws.',
+    'sgswsw.s.',
+    '.ggsw.s..',
+    '..ggssss.',
+    '.b.gg....',
+    'b........'] }
+};
+const INKS = { w: '#ffffff', s: '#b8c6dc', g: '#ffd040', b: '#c8703a' };
+function badge(s, kind, y) {
+  const m = 32, B = BADGE[kind];
+  s.ell(m, y, 7.6, 7.6, { m: 'gold', id: 'badge', spec: .8 });
+  for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (dx * dx + dy * dy <= 40) s.dot(m + dx, y + dy, B.bg, 0);
+  B.art.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') s.dot(m - 4 + i, y - 4 + j, INKS[c], 0); }));
+}
+
+/* 打開後露出的東西要跟徽章一致：劍柄插在金幣堆裡、頭盔擺在上面 */
+function loot(s, kind, mouth) {
+  if (kind !== 'armor') {
+    const x = kind === 'any' ? 23 : 32, y = mouth - 2;
+    s.tube([[x, y, 1.6], [x, y - 9, 1.6]], { m: 'steel', id: 'blade', straight: true, spec: 1, glow: .3 });
+    s.tube([[x - 5, y - 10, 1.3], [x + 5, y - 10, 1.3]], { m: 'gold', id: 'guard', straight: true, spec: .9 });
+    s.tube([[x, y - 11, 1.2], [x, y - 15, 1.2]], { m: 'leather', id: 'grip', straight: true });
+    s.ell(x, y - 17, 2.2, 2.2, { m: 'red', id: 'pommel', spec: 1, glow: .6 });
+  }
+  if (kind !== 'weapon') {
+    const x = kind === 'any' ? 41 : 32, y = mouth - 8;
+    s.poly([[x - 8, y + 6], [x - 8, y - 1], [x - 5, y - 6], [x, y - 8], [x + 5, y - 6], [x + 8, y - 1], [x + 8, y + 6], [x + 3, y + 6], [x + 2, y + 2], [x - 2, y + 2], [x - 3, y + 6]], { m: 'steel', id: 'helmet', bevel: 3, spec: 1, glow: .2 });
+    s.tube([[x - 7, y - 1, 1], [x + 7, y - 1, 1]], { m: 'gold', id: 'hband', straight: true });
+    s.tube([[x, y - 8, 1.5], [x + 4, y - 12, 2], [x + 8, y - 9, .6]], { m: 'red', id: 'plume' });
+  }
+}
+
 /* lift＝箱蓋抬起幾格（搖晃時透出一線光）；open＝掀開 */
-function draw(q, { dx = 0, lift = 0, open = false } = {}) {
+function draw(q, kind, { dx = 0, lift = 0, open = false } = {}) {
   const S = sprite(CHEST_W, CHEST_H), s = shift(S, dx, 0), D = DIM[q], { l, r, mouth, bot, lid } = D;
   const C = { ...STYLE[q], lampRamp: [...STYLE[q].lamp, STYLE[q].lamp[2], STYLE[q].lamp[2], STYLE[q].lamp[2]] };
   const tex = q === 'green' ? TEX.wood(1) : undefined, glowIn = flat(C.lamp[0]);
@@ -121,11 +181,13 @@ function draw(q, { dx = 0, lift = 0, open = false } = {}) {
     if (q !== 'green') gem(24, mouth - 4, 'blue');
     if (q === 'purple' || q === 'orange') gem(41, mouth - 4, 'purple');
     if (q === 'orange') gem(32, mouth - 7, 'red');
+    loot(s, kind, mouth);
     lock(s, q, C, mouth);
   } else {
     if (lift) s.poly([[l + 1, mouth - lift - 1], [r - 1, mouth - lift - 1], [r - 1, mouth + 1], [l + 1, mouth + 1]], { m: glowIn, glow: 1, id: 'crack', bevel: 1 });
     s.poly(lidOutline(q, D, -lift), { m: C.body, bevel: 6, tex, id: 'lid', bias: .04 });
     deco(s, q, C, D, 'lid', -lift);
+    badge(s, kind, mouth - Math.max(8, Math.round(lid / 2)) + 1 - lift);
     lock(s, q, C, mouth);
   }
   return light(S);
@@ -169,13 +231,13 @@ function sparks(img, q, f, n) {
 }
 const RANK = q => CHEST_Q.indexOf(q);
 
-/** 一個品質一個階段的格子清單：[{w,h,data,ms}] */
-export function chestFrames(q, stage) {
+/** 一個品質、一個階段、一種內容的格子清單：[{w,h,data,ms}] */
+export function chestFrames(q, stage, kind = 'any') {
   const n = RANK(q), out = (img, ms) => Object.assign(img, { ms });
-  if (stage === 'closed') return [out(draw(q), 600)];
+  if (stage === 'closed') return [out(draw(q, kind), 600)];
   if (stage === 'shake') return [[-2, 0], [2, 1], [-3, 2], [3, 3], [0, 1]].map(([dx, lift], i) => {
     if (n > 1) dx = Math.max(-2, Math.min(2, dx));
-    const img = draw(q, { dx, lift: Math.min(lift, 1 + (n > 1)) });
+    const img = draw(q, kind, { dx, lift: Math.min(lift, 1 + (n > 1)) });
     // 晃動線：高品質再多兩點火花，打開前就看得出期待
     const c = hex('#ffffff'), side = dx < 0 ? 1 : -1;
     // 左右各一道弧形晃動線，離箱子越遠越淡
@@ -183,9 +245,12 @@ export function chestFrames(q, stage) {
     if (n > 1) sparks(img, q, i % 2, n);
     return out(img, 90);
   });
-  if (stage === 'open') return [0, 1].map(f => { const img = draw(q, { open: true }); rays(img, q, f, false); sparks(img, q, f, n > 1 ? 1 : 0); return out(img, 220); });
-  return [0, 1, 2, 3].map(f => { const img = draw(q, { open: true }); rays(img, q, f, true); sparks(img, q, f % 2, 5 + n); return out(img, 180); });
+  if (stage === 'open') return [0, 1].map(f => { const img = draw(q, kind, { open: true }); rays(img, q, f, false); sparks(img, q, f, n > 1 ? 1 : 0); return out(img, 220); });
+  return [0, 1, 2, 3].map(f => { const img = draw(q, kind, { open: true }); rays(img, q, f, true); sparks(img, q, f % 2, 5 + n); return out(img, 180); });
 }
 
 /* hd-preview 用：列＝品質、欄＝關著、搖晃、打開、發光 */
 export const CHEST_SHEET = Object.fromEntries(CHEST_Q.flatMap(q => CHEST_STAGES.map(st => [`${q}-${st}`, () => chestFrames(q, st)[st === 'shake' ? 2 : 0]])));
+
+/* hd-preview 用：列＝品質、欄＝三種內容的關著與打開 */
+export const CHEST_KIND_SHEET = Object.fromEntries(CHEST_Q.flatMap(q => CHEST_KINDS.flatMap(k => ['closed', 'open'].map(st => [`${q}-${k}-${st}`, () => chestFrames(q, st, k)[0]]))));
