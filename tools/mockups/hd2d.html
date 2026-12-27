@@ -1,0 +1,174 @@
+<!doctype html>
+<!-- HD-2D 樣品頁：上面是戰鬥場景（靜態層算一次，每格只畫光點），下面是新舊美術對照。不連 Firebase、沒有圖檔。 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>打字勇者｜新美術樣品</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#171a2b;color:#f0e6d0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;line-height:1.5}
+  main{max-width:1464px;margin:0 auto;padding:12px 12px 56px}
+  h1{font-size:22px;margin:4px 0;color:#ffe07a} h2{font-size:18px;margin:28px 0 8px;color:#ffe07a}
+  p{margin:4px 0;color:#b9b4cc;font-size:14px}
+  .stage{position:relative;margin:10px auto;max-width:100%;border:3px solid #0b0d17;outline:2px solid #6b5a48;background:#0b0d17;width:fit-content}
+  #scene{display:block;image-rendering:pixelated;width:100%;height:auto}
+  #wait{position:absolute;inset:0;display:grid;place-items:center;background:#0b0d17cc;font-size:16px}
+  #wait[hidden]{display:none}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+  button{font:inherit;font-size:14px;color:#f0e6d0;background:#2a2e48;border:2px solid #0b0d17;box-shadow:inset 0 0 0 1px #575d86;padding:5px 12px;cursor:pointer}
+  button[aria-pressed="true"]{background:#8a5a2a;box-shadow:inset 0 0 0 2px #ffd56a}
+  button:disabled{opacity:.45;cursor:default}
+  .grid{display:flex;flex-wrap:wrap;gap:8px}
+  .card{background:#232740;border:2px solid #0b0d17;box-shadow:inset 0 0 0 1px #454b72;padding:8px;text-align:center;min-width:0}
+  .pair{display:flex;align-items:flex-end;justify-content:center;gap:10px}
+  .pair figure{margin:0;font-size:12px;color:#9a95b4}
+  .pair canvas{image-rendering:pixelated;display:block;margin:0 auto;max-width:100%;height:auto}
+  .name{font-size:14px;margin-top:4px}
+  .todo{border:2px dashed #6b6f96;color:#b9b4cc;padding:14px 22px;font-size:14px}
+  footer{position:fixed;right:8px;bottom:6px;font-size:11px;color:#c9c2dc;background:#0b0d17bb;padding:2px 8px;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>新美術樣品：立體光影的像素場景</h1>
+  <p>這一頁只是樣品，還沒放進遊戲。點下面的按鈕可以換地方、換魔物。</p>
+  <div class="stage" id="stage">
+    <canvas id="scene" width="480" height="270" role="img" aria-label="戰鬥場景"></canvas>
+    <div id="wait">畫場景中…</div>
+  </div>
+  <div class="bar" id="regions" aria-label="換地方"></div>
+  <div class="bar" id="monsters" aria-label="換魔物"></div>
+  <h2>圖鑑：魔物（左邊舊圖，右邊新圖）</h2><div class="grid" id="g-mon"></div>
+  <h2>圖鑑：裝備</h2><div class="grid" id="g-gear"></div>
+  <h2>圖鑑：素材</h2><div class="grid" id="g-mat"></div>
+</main>
+<footer>made by 資訊老師黃博胤</footer>
+<script type="module">
+import { buildScene, compose, particles } from '../../art/hd/scene.js';
+import { light, toCanvas } from '../../art/hd/core.js';
+
+/* 別的檔可能還在做：載不到就當作沒有，不讓整頁壞掉 */
+const load = (path, name) => import(path).then(m => m[name] || {}).catch(() => ({}));
+const [A, B, HA, HB, HG, HT, PX, MON, GEAR, MATS] = await Promise.all([
+  load('../../art/hd/scenes-a.js', 'DEFS'), load('../../art/hd/scenes-b.js', 'DEFS'),
+  load('../../art/hd/monsters-a.js', 'HM_A'), load('../../art/hd/monsters-b.js', 'HM_B'),
+  load('../../art/hd/gear-a.js', 'HG'), load('../../art/hd/mats-a.js', 'HT'),
+  load('../../art/px.js', 'PX'), load('../../data/monsters.js', 'MONSTERS'),
+  load('../../data/gear.js', 'GEAR_DEFS'), load('../../data/mats.js', 'MAT_INFO')
+]);
+const OLD = await load('../../art/grid.js', 'GRIDS');
+const DEFS = { ...A, ...B }, HM = { ...HA, ...HB };
+const NAMES = { coo: '咕咕鳥', frog: '泡泡蛙', shroom: '跳跳菇', wolf: '炎牙狼', cat: '爪貓', qilin: '麒麟王', crab: '機械蟹', octo: '章魚船長', lava: '熔岩龜', crane: '雪羽鶴', dragon: '天空龍', ink: '墨鱗龍' };
+const monName = k => MON[k]?.name || NAMES[k] || k;
+const HOME = { grass: 'coo', forest: 'shroom', coast: 'crab', volcano: 'lava', snow: 'crane', sky: 'dragon', abyss: 'ink' };
+
+const $ = id => document.getElementById(id), cv = $('scene'), g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)');
+const built = new Map(), frames = new Map(), halos = new Map();
+const state = { region: Object.keys(DEFS)[0], mon: null, picked: false };
+const perf = window.__hd = { buildMs: {}, frameMs: 0, ready: false };
+let base = null, specs = [], job = 0, visible = true;
+
+function draw() {
+  const key = state.region + '/' + state.mon, mine = ++job;
+  const ready = () => { base = frames.get(key); specs = DEFS[state.region].fx || []; $('wait').hidden = true; perf.ready = true; tick(performance.now(), true); };
+  if (frames.has(key)) return ready();
+  $('wait').hidden = false; perf.ready = false;
+  setTimeout(() => {
+    if (mine !== job) return;
+    const t0 = performance.now();
+    if (!built.has(state.region)) built.set(state.region, buildScene(DEFS[state.region]));
+    let mon = null; try { mon = HM[state.mon]?.() || null; } catch (e) { console.warn('這隻魔物還畫不出來', state.mon, e); }
+    frames.set(key, toCanvas(compose(built.get(state.region), mon)));
+    perf.buildMs[key] = Math.round(performance.now() - t0);
+    ready();
+  }, 30);
+}
+
+function halo(color) {
+  if (!halos.has(color)) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, color + 'aa'); r.addColorStop(.4, color + '33'); r.addColorStop(1, color + '00');
+    x.fillStyle = r; x.fillRect(0, 0, 64, 64); halos.set(color, c);
+  }
+  return halos.get(color);
+}
+function tick(now) {
+  if (!base) return;
+  const t0 = performance.now(), t = still.matches ? 1.5 : now / 1000;
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(base, 0, 0);
+  for (const p of particles(specs, t)) {
+    const x = Math.round(p.x), y = Math.round(p.y);
+    if (p.halo) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = p.a; g.drawImage(halo(p.c), x - p.halo, y - p.halo, p.halo * 2, p.halo * 2); }
+    if (!p.s) continue;
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, p.a); g.fillStyle = p.c;
+    g.fillRect(x, y, p.h === 2 ? 1 : p.s, p.h === 1 ? 1 : p.s);
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  perf.frameMs = perf.frameMs * .9 + (performance.now() - t0) * .1;
+}
+let last = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (still.matches || !visible || !perf.ready || now - last < 15) return;
+  last = now; tick(now);
+}
+/* 量一格要多久（測試用）：讀一個像素逼瀏覽器真的畫完 */
+perf.measure = (n = 120) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { tick(i * 16.7); g.getImageData(0, 0, 1, 1); } return (performance.now() - t0) / n; };
+
+/* 寬螢幕用整數倍放大，像素才不會大小不一 */
+function fit() { const w = document.querySelector('main').clientWidth - 30, k = Math.floor(w / 480); $('stage').style.width = (k >= 1 ? 480 * k : w) + 6 + 'px'; }
+addEventListener('resize', fit); fit();
+new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(cv);
+
+function buttons(box, list, current, onPick) {
+  box.replaceChildren(...list.map(([key, label, off]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!off; b.dataset.key = key;
+    b.setAttribute('aria-pressed', key === current);
+    b.onclick = () => onPick(key);
+    return b;
+  }));
+}
+function menus() {
+  buttons($('regions'), Object.entries(DEFS).map(([k, d]) => [k, d.name]), state.region, k => { state.region = k; if (!state.picked) state.mon = homeMon(k); menus(); draw(); });
+  const mons = Object.keys(HM).map(k => [k, monName(k)]);
+  buttons($('monsters'), [['', '不放魔物'], ...mons, ...(mons.length ? [] : [['todo', '魔物製作中', true]])], state.mon || '', k => { state.mon = k || null; state.picked = true; menus(); draw(); });
+}
+const homeMon = r => HM[HOME[r]] ? HOME[r] : HM.wolf ? 'wolf' : null;
+
+/* ── 圖鑑 ── */
+const todo = text => Object.assign(document.createElement('div'), { className: 'todo', textContent: text });
+function figure(label, make) {
+  const f = document.createElement('figure'); let el;
+  try { el = make(); } catch { el = todo('製作中'); }
+  f.append(el, label); return f;
+}
+function card(name, oldMake, newMake) {
+  const c = document.createElement('div'), p = document.createElement('div'), n = document.createElement('div');
+  c.className = 'card'; p.className = 'pair'; n.className = 'name'; n.textContent = name;
+  p.append(figure('舊', oldMake), figure('新', newMake)); c.append(p, n); return c;
+}
+// 舊遊戲沒畫過的就直說，不放問號圖讓人以為壞了
+const oldArt = (kind, key, size) => () => OLD[kind] && !(key in OLD[kind]) ? todo('沒有舊圖') : PX.canvas(kind, key, Math.max(1, Math.floor(size / PX.width(kind, key))));
+const newArt = (make, k) => () => { const s = make(); return toCanvas(s.data ? s : light(s), k); };
+function gallery(box, table, card1, missing) {
+  const keys = Object.keys(table);
+  if (!keys.length) return box.append(todo('製作中：新圖還在畫'));
+  keys.forEach(k => box.append(card1(k)));
+  const left = missing.filter(k => !table[k]).length;
+  if (left) box.append(todo(`還有 ${left} 個製作中`));
+}
+
+if (state.region) { state.mon = homeMon(state.region); menus(); draw(); requestAnimationFrame(loop); }
+else $('wait').textContent = '場景製作中';
+still.addEventListener('change', () => perf.ready && tick(performance.now()));
+setTimeout(() => {
+  gallery($('g-mon'), HM, k => card(monName(k), oldArt('monster', k, 120), newArt(HM[k], 2)), Object.keys(MON));
+  gallery($('g-gear'), HG, k => card(GEAR[k]?.name || k, GEAR[k]?.slot === 'weapon' ? oldArt('weapon', GEAR[k].wk, 90) : oldArt('gear', k, 96), newArt(HG[k], 2)), Object.keys(GEAR));
+  gallery($('g-mat'), HT, k => card(MATS[k]?.[0] || k, oldArt('mat', k, 64), newArt(HT[k], 3)), Object.keys(MATS).filter(k => !k.startsWith('bp_')));
+  perf.galleryDone = true;
+}, 200);
+</script>
+</body>
+</html>

@@ -314,19 +314,20 @@ const abyss = {
     const float = (w, h, s) => spr(w, h, look, g => { g.poly([[1, h * .32], [w * .28, h * .12], [w * .74, h * .16], [w - 1, h * .36], [w * .66, h * .66], [w * .5, h - 1], [w * .3, h * .62]], { m: rk, bevel: w * .26, tex: TEX.rock(1.4) }); crystal(g, w * .5, h * .24, h * .22, w * .08, 2, s % 2 ? cy : vio, 1); });
     [[132, 66, 34, 36, 1, .1], [352, 50, 46, 48, 2, 0], [180, 30, 18, 20, 3, .35], [424, 92, 22, 24, 4, .3], [300, 82, 12, 14, 5, .45]].forEach(([x, y, w, h, s, k]) => { const L = layer(); blit(L, float(w, h, s), x, y + h / 2); haze(L, '#58288c', k); over(back, blur(L, k > .2 ? 1 : 0)); glow(add, x, y - h * .25, w * .6, h * .4, s % 2 ? '#40c8f0' : '#c060ff', .35); });
     const arch = spr(150, 52, look, s => { s.tube([[4, 51, 7], [20, 22, 5], [62, 8, 4], [110, 14, 5], [138, 34, 5.5], [146, 51, 7]], { m: rk, tex: TEX.rock(1.6) }); for (const [x, y, h] of [[42, 14, 12], [84, 12, 17], [104, 15, 9]]) crystal(s, x, y + h, -1 * -h, 2.6, 1, vio, 1); });
-    const AL = layer(); blit(AL, arch, 130, 121); haze(AL, '#6c2c9c', .46); over(back, blur(AL, 1));
+    const AL = layer(); blit(AL, arch, 130, 121); haze(AL, '#6c2c9c', .3); over(back, blur(AL, 1));
     /* 裂開的地面 */
     const G = P(['#0c0720', '#170e32', '#261a48', '#3a2a62', '#54427e', '#74609c']), GL = P(['#4c1c8c', '#8c3cd8', '#c87cff', '#f0d0ff']);
     ground(back, (wx, wz, x, y) => {
       const far = clamp((168 - y) / 40), n = noise(wx * .025, wz * .018), m = noise(wx * .13, wz * .09), calm = clamp(1.3 - Math.hypot((x - 240) / 130, (y - 202) / 48));
       const crack = Math.abs(noise(wx * .017 + noise(wz * .04, 3) * .5, wz * .012) - .5), fine = Math.abs(noise(wx * .06 + 5, wz * .045) - .5);
-      if (crack < .026 * (1 - calm * .85) * (1 - far)) return pick(GL, 1 - crack / .03 - far * .4, x, y);
+      if (crack < .026 * (1 - calm * .85) * (1 - far) * clamp((244 - y) / 22)) return pick(GL, 1 - crack / .03 - far * .4, x, y);
       const t = .28 + (n - .5) * .6 + (m - .5) * .4 + calm * .24 + (crack < .06 ? .22 * (1 - far) : 0) - (fine < .022 ? .28 : fine < .045 ? -.1 : 0) * (1 - far);
       return mix(pick(G, t, x, y), hex('#8c3c9c'), far * .7);
     });
     /* 符文石碑 */
     const stele = (h, seed) => spr(26, h + 4, look, s => { s.poly([[4, h + 3], [6, 7], [13, 1], [20, 6], [22, h + 3]], { m: rk, bevel: 6, tex: TEX.rock(1.2) }); const r = rng(seed); for (let y = 11; y < h - 4; y += 7) for (let k = 0; k < 5; k++) { const x = 9 + Math.floor(r() * 7), dy = Math.floor(r() * 5); s.dots([[x, y + dy], [x + 1, y + dy], [x, y + dy + 1]], '#bff4ff', 1); } });
     for (const [x, y, h, sd] of [[168, 162, 46, 3], [318, 170, 54, 8]]) { shade(back, x, y, 18, 4, [6, 2, 20], .6); blit(back, stele(h, sd), x, y + 1); glow(add, x, y - h * .5, 20, h * .6, '#50c8ff', .3); }
+    glow(add, 232, 204, 92, 26, '#a890ff', .2);
     /* 水晶叢與黑石 */
     const cluster = (m, k, seed) => spr(Math.round(62 * k), Math.round(72 * k), look, s => { const r = rng(seed), b = 68 * k; crystal(s, 14 * k, b, 34 * k, 6 * k, -10 * k, m, .55); crystal(s, 48 * k, b, 30 * k, 5.6 * k, 10 * k, m, .55); crystal(s, 28 * k, b, 64 * k, 8 * k, -2 * k, m, .6); crystal(s, 40 * k, b, 44 * k, 5.6 * k, 6 * k, m, .5); s.ell(31 * k, b, 24 * k, 4.6 * k, { m: rk, tex: TEX.rock(1) }); for (let i = 0; i < 3; i++) crystal(s, (10 + r() * 42) * k, b + 2 * k, (9 + r() * 8) * k, 2.6 * k, (r() - .5) * 8 * k, m, .7); });
     [[58, 200, 1.5, vio], [436, 188, 1.24, cy], [120, 160, .62, cy], [366, 150, .5, vio], [92, 232, .66, vio], [404, 228, .55, cy], [184, 134, .28, vio]].forEach(([x, y, k, m], i) => { const col = m === cy ? '#38c8f0' : '#b450ff'; shade(back, x, y, 36 * k, 7 * k, [6, 2, 20], .6); glow(add, x, y - 2, 56 * k, 15 * k, col, .45); blit(back, cluster(m, k, i), x, y + 3); glow(add, x, y - 34 * k, 48 * k, 52 * k, col, .3); });
