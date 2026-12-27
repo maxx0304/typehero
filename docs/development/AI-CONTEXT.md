@@ -80,7 +80,7 @@ npm run release:check                      # 發版前總檢查
 ## 7. 想做事先看哪
 | 任務 | 文件 |
 |---|---|
-| **開工前**：總負責人與五個部門怎麼分工、八步流程、派工單、測哪些 | [`WORKFLOW.md`](WORKFLOW.md) |
+| **開工前**：總負責人與六個部門怎麼分工、八步流程、派工單、測哪些 | [`WORKFLOW.md`](WORKFLOW.md) |
 | 新增武器／魔物／區域／任務／商店／禮物／公告／發版（要改哪些表、圖、測試） | [`FEATURE-GUIDE.md`](FEATURE-GUIDE.md) |
 | 找模組、export、被誰用、對應測試 | [`../architecture/MODULE-INDEX.md`](../architecture/MODULE-INDEX.md) |
 | 改完要檢查什麼、牽動誰 | [`CHANGE-IMPACT.md`](CHANGE-IMPACT.md) |
