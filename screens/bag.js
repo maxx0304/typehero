@@ -10,7 +10,7 @@ import { PX } from '../art/px.js';
 import { wordById, WORDS, wordOpen, setTitleParts } from '../core/progress/words.js';
 import { WORD_GROUPS } from '../data/words.js';
 import { doEquip, gearPower } from '../core/gear/forge.js'; import { mountGearTip, openGearCard } from './gear-card.js'; import { lootOn } from '../core/gear/formula.js'; import './gear-manual.js'; import { buildingOpen } from '../core/progress/unlocks.js'; import { VILLAGE } from '../data/village.js';
-import { dexInfoHtml } from './dex-info.js'; import { dexProgressText } from '../core/progress/dex.js';
+import { mountBest } from './bag-best.js'; import { dexInfoHtml } from './dex-info.js'; import { dexProgressText } from '../core/progress/dex.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installBag(X) {
@@ -96,14 +96,15 @@ export function installBag(X) {
         <div class="px-panel in" style="width:340px;max-width:100%;padding:12px" data-card></div>
         <div class="flex-1" style="min-width:min(280px,100%)"><div class="flex gap-2 flex-wrap mb-2">${TABS.map(([k, i, n]) => `<button class="px-btn" data-bag-tab="${k}" style="position:relative">${i} ${n}${k === 'mail' ? `<i data-bagdot style="display:${X.mailCount > 0 ? 'block' : 'none'};position:absolute;top:-5px;right:-5px;width:14px;height:14px;background:#d83a3a;border:2px solid #0a0714"></i>` : ''}</button>`).join('')}</div>
           <div class="px-panel in" style="min-height:360px" data-body></div></div></div></div></div>`;
-    const slot = (k, n) => equipSlotHtml(X.nw, k, n); const wear = id => { doEquip(X.nw, id); bagSel = id; X.saveNw(); const fx = X.afterGear(); renderCard(); render('equip'); if (fx.note) toast(fx.note, 3600); };
+    const slot = (k, n) => equipSlotHtml(X.nw, k, n); const wear = id => { if (!Object.values(X.nw.eq).includes(id)) best.forget(); doEquip(X.nw, id); bagSel = id; X.saveNw(); const fx = X.afterGear(); renderCard(); render('equip'); if (fx.note) toast(fx.note, 3600); };
+    const best = mountBest({ X, sheet, redraw: () => { renderCard(); render('equip'); } });
     const renderCard = () => {
       const c = sheet.querySelector('[data-card]');
       c.innerHTML = `<div class="text-center px-text" style="font-size:1.25em;font-weight:900">${escHtml(ME.name)}</div>
         ${X.cards() > 0 ? `<button class="px-btn mt-1" data-name-edit style="display:block;width:100%" title="名字會顯示在抓蟲榜上">✏ 改名字　用 1 張改名卡（有 ${X.cards()} 張）</button>`
           : '<p class="text-xs mt-1" style="color:#8a86b0">名字已經設定好了。想換名字，要用「改名卡」。</p>'}
         <button class="bp-title mt-1" data-title-edit title="點一下編輯稱號">${titleLine()}</button>
-        <div class="text-center mt-1" data-bag-power style="background:#0a0714;border:3px solid #3a3070;padding:3px 6px;font-weight:900;color:#ffe9a8">總戰力 <b style="color:#ffd24a;font-size:1.7em;text-shadow:2px 2px 0 #000;letter-spacing:1px">${gearPower(X.nw)}</b></div>${flowText(X.nw) ? `<div class="px-text text-sm mt-1" data-bag-flow style="color:#8ec96b">裝備打法：${flowText(X.nw)}</div>` : ''}
+        <div class="text-center mt-1" data-bag-power style="background:#0a0714;border:3px solid #3a3070;padding:3px 6px;font-weight:900;color:#ffe9a8">總戰力 <b style="color:#ffd24a;font-size:1.7em;text-shadow:2px 2px 0 #000;letter-spacing:1px">${gearPower(X.nw)}</b></div><div class="mt-2" data-best></div>${flowText(X.nw) ? `<div class="px-text text-sm mt-1" data-bag-flow style="color:#8ec96b">裝備打法：${flowText(X.nw)}</div>` : ''}
         <div class="flex items-center justify-between gap-1 mt-3" style="padding-bottom:34px">
           <div class="flex flex-col" style="gap:52px">${EQUIP_LEFT.map(([k, n]) => slot(k, n)).join('')}</div>
           <div class="px-img" data-hero style="background:#0e0b16;padding:6px;border:3px solid #0a0714"></div>
@@ -111,17 +112,18 @@ export function installBag(X) {
         </div>
         <div class="flex gap-2 mt-2 flex-wrap justify-center"><button class="px-btn" data-bag-act="creator">💇 改造型</button>${lootOn() ? '<button class="px-btn" data-open-manual>📖 裝備手冊</button>' : ''}</div>
         <p class="text-xs mt-2" style="color:#aab0d8">${lootOn() ? '打贏魔物會掉裝備，穿上去角色會跟著變。' : stageOpen('2b') ? '到鐵匠鋪打造裝備，穿上去角色會跟著變。' : '頭盔、盔甲、護手、護腳要等鐵匠鋪開張才能穿，穿上去角色會跟著變。'}</p>`;
-      X.mountSprites(c);
+      X.mountSprites(c); best.draw();
       c.querySelector('[data-hero]').replaceChildren(PX.hero(X.myHero(), 5));
     };
     const render = t => {
       sheet.querySelectorAll('[data-bag-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.bagTab === t));
       const body = sheet.querySelector('[data-body]');
       body.innerHTML = bagBody(t);
-      X.mountSprites(body);
+      X.mountSprites(body); best.tab(t);
     };
     sheet.addEventListener('click', e => {
       if (e.target === sheet || e.target.closest('[data-bag-close]')) { closeBag(); return; }
+      if (best.click(e)) return;
       const t = e.target.closest('[data-bag-tab]');
       if (t && t.dataset.bagTab === 'mail') { X.openMail(); return; }   // 信箱是獨立視窗，跟郵筒打開的是同一個
       if (t) { render(t.dataset.bagTab); return; }
