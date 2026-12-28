@@ -7,6 +7,8 @@ import { checkWords } from '../../core/progress/words.js';
 import { normalizeNw } from '../../core/save/normalize.js';
 import { goalCards, ctxOf } from '../../core/board/rot.js';
 import { HARD_ROWS, LOOP } from '../../data/loop.js';
+import { settleHardLoop, markLoopCards } from '../../core/progress/hard-loop.js';
+import { ensureRegionBoard, setRegionBoard } from '../../core/board/regions.js';
 import { twWeek } from '../../core/util/time.js';
 
 const STAGES = ['1', '2a', '2b', '3a', '3s'];
@@ -119,6 +121,7 @@ test('循環：每週前 3 條給灰材料＋10 字元、第 4 條起不給；�
   assert.equal(finish(T0 + WEEK).paid, true); assert.deepEqual([nw.loop.wk, nw.loop.wn], [twWeek(T0 + WEEK), 1]);
   assert.equal(finish(T0).paid, true); assert.deepEqual([nw.loop.wk, nw.loop.wn], [twWeek(T0 + WEEK), 2], '調回上週不歸 0');
   finish(T0); assert.equal(finish(T0).paid, false);
+  assert.equal(finish(T0 + WEEK).paid, false, '撥回去再撥回來，不多給');
 });
 
 test('循環：抽題規則、換一條、兩個分頁抽到同一條、壞字串重抽', () => {
@@ -234,4 +237,67 @@ test('3-3：紫、橙、金也算「綠色以上」，灰色不算', () => {
     const nw = wear(...colors); assert.equal(q.test(nw), true, colors.join()); assert.equal(q.prog(nw), '3／3 格');
   }
   assert.equal(q.test(wear('gray', 'purple', 'orange')), false);
+});
+
+test('存檔的週在未來：改回這週並算領滿，下週照常', () => {
+  open();
+  const NOW = Date.UTC(2026, 11, 28, 4), wk = twWeek(NOW);
+  const nw = normalizeNw({ v: 1, loop: { on: 1, n: 3, cur: 'L3:::', wk: wk + 4, wn: 1 }, questV: 1 });
+  assert.equal(settleHardLoop(nw, MAIN_QUESTS, 'u', NOW), true);
+  assert.deepEqual([nw.loop.wk, nw.loop.wn], [wk, LOOP.perWeek]);
+  settleHardLoop(nw, MAIN_QUESTS, 'u', NOW + 7 * 86400000);
+  assert.equal(nw.loop.wk, wk, '往後的週不用在這裡改，打完一場才換週');
+});
+
+/* withLoopCard 經由 ensureRegionBoard 呼叫 */
+test('已經排好的委託板沒有符合的單子：免費補一張、只換同一格、不碰刷新次數', () => {
+  open();
+  const NOW = Date.UTC(2026, 11, 28, 4), nw = normalizeNw({ v: 1, zone: { grass: 5, forest: 5 }, questV: 1, loop: { on: 1, cur: 'L3:::' } });
+  setRegionBoard(nw, 'grass', ensureRegionBoard(nw, 'grass', NOW, [], 480, 7).board);
+  const has = mk => Object.values(nw.boards.grass.slots).filter(s => s.id.startsWith(`grass:${mk}:`) && +s.id.split(':')[2] >= 4);
+  const changedSlots = new Set();
+  for (let i = 0; i < 12; i++) {
+    const mk = ['coo', 'frog', 'shroom'][i % 3], before = JSON.stringify(nw.boards.grass.slots);
+    nw.loop.cur = `L1:grass:${mk}:4`;
+    const e = ensureRegionBoard(nw, 'grass', NOW, [], 480, 7);
+    setRegionBoard(nw, 'grass', e.board);
+    assert.ok(has(mk).length >= 1, mk);
+    const old = JSON.parse(before);
+    for (const [k, s] of Object.entries(e.board.slots)) if (s.id !== old[k].id) changedSlots.add(k);
+    assert.equal(e.board.swapN, 0);
+  }
+  assert.ok(changedSlots.size <= 1, `只有一格會變（${[...changedSlots]}）`);
+});
+
+test('標籤：一定有一張任務目標；一般難度時困難目標改成「選困難才算」', () => {
+  open();
+  assert.equal(HL.loopCardMatch({ t: 'L3', rk: '' }, { rk: 'grass' }), true);
+  const nw = { loop: { on: 1, cur: 'L1:grass:coo:4' }, zone: { grass: 5 }, quest: { done: [] }, stat: {} };
+  const cards = [{ rk: 'grass', mk: 'coo', star: 4, tag: 'hard' }, { rk: 'grass', mk: 'frog', star: 4, tag: '' }];
+  markLoopCards(nw, cards, [], 'normal');
+  assert.deepEqual(cards.map(c => c.tag), ['quest', '']);
+  const other = [{ rk: 'grass', mk: 'frog', star: 4, tag: 'hard' }, { rk: 'grass', mk: 'coo', star: 5, tag: '' }];
+  markLoopCards(nw, other, [], 'normal');
+  assert.deepEqual(other.map(c => c.tag), ['hardoff', 'quest']);
+});
+
+test('很舊的存檔 stat 缺鍵：補 0（任務 1-3 不顯示 NaN）', () => {
+  const s = normalizeNw({ v: 1, stat: { wins: 3 } }).stat;
+  assert.deepEqual([s.wins, s.dodgeAll, s.defAll], [3, 0, 0]);
+});
+
+test('兩區輪流打、有困難題、有活動：每區最多一格變動，活動單不動', () => {
+  open();
+  const NOW = Date.UTC(2026, 11, 28, 4), events = [{ id: 'e1', mk: 'frog', minStar: 1, title: '活動' }];
+  const nw = normalizeNw({ v: 1, zone: { grass: 5, forest: 5 }, questV: 1, stat: { hardWins: 3 }, quest: { done: MAIN_QUESTS.filter(q => q.ch <= 3 && !q.side4).map(q => q.id) }, hard: { d: 0, sg: 2, sf: 2, seen: 1 }, loop: { on: 1, cur: 'L3:::' } });
+  const see = rk => { const e = ensureRegionBoard(nw, rk, NOW, events, 480, 7); setRegionBoard(nw, rk, e.board); return e.board.slots; };
+  const first = { grass: JSON.stringify(see('grass')), forest: JSON.stringify(see('forest')) }, moved = { grass: new Set(), forest: new Set() };
+  const tasks = [['grass', 'L1:grass:coo:4'], ['forest', 'L1:forest:wolf:4'], ['grass', 'L1:grass:shroom:4'], ['forest', 'H1:forest::'], ['grass', 'H2:grass:coo:'], ['forest', 'L2:forest::5']];
+  for (let i = 0; i < 12; i++) {
+    const [rk, cur] = tasks[i % tasks.length]; nw.loop.cur = cur;
+    const slots = see(rk), task = HL.loopTask(nw), old = JSON.parse(first[rk]);
+    assert.ok(Object.values(slots).some(s => s.id && HL.loopCardMatch(task, { rk: s.id.split(':')[0], mk: s.id.split(':')[1], star: +s.id.split(':')[2] })), cur);
+    for (const [k, s] of Object.entries(slots)) { if (s.id !== old[k].id) moved[rk].add(k); if (old[k].id.includes(':frog:')) assert.equal(s.id, old[k].id, '活動單不動'); }
+  }
+  assert.ok(moved.grass.size <= 1 && moved.forest.size <= 1, JSON.stringify([...moved.grass, '|', ...moved.forest]));
 });

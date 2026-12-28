@@ -25,17 +25,17 @@ export function installQuests(X) {
       if ((first && NEW_MAIN.has(q.id)) || (q.side4 && !hSeen)) pendingCatch.push(q); else got.push(q);
     };
     /* early：計數類任務（1-3）排在要等級的解鎖任務後面，下面的 break 會讓它永遠輪不到；先單獨檢查，達標就給 */
-    for (const q of MAIN_QUESTS) if (q.early && !X.nw.quest.done.includes(q.id) && !(q.hold && q.hold(X.nw)) && q.test(X.nw)) award(q);
+    for (const q of MAIN_QUESTS) if (q.early && q.test && !X.nw.quest.done.includes(q.id) && !(q.hold && q.hold(X.nw)) && q.test(X.nw)) award(q);
     for (const q of MAIN_QUESTS) {
       if (X.nw.quest.done.includes(q.id)) continue;
-      if (q.hold && q.hold(X.nw)) continue;
+      if (!q.test || (q.hold && q.hold(X.nw))) continue;   // 沒有 test＝新舊快取混用（資料列比判斷函式新），跳過，不能讓人進不了村
       unl += syncUnlocks(X.nw).length;
       if (!q.test(X.nw)) { if (q.soft) continue; break; }
       award(q);
     }
     unl += syncUnlocks(X.nw).length;
     if (first) X.nw.questV = 1; got.sort((a, b) => !!a.side4 - !!b.side4);   // 結算的提示先講原本的主線
-    if (settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId) || got.length || unl || first || pendingCatch.length) X.saveNw();
+    if (settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId, X.trustedNow ? X.trustedNow() : 0) || got.length || unl || first || pendingCatch.length) X.saveNw();
     if (pendingCatch.length || X.pendingGreen.length) setTimeout(flushPending, 600);
     return got;
   }

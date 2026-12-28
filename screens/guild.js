@@ -100,7 +100,7 @@ export function installGuild(X) {
     X.setView('board', `${X.topbar('📜 冒險者公會', 'hub')}${diffBar(difficultyOn(), diffSel, diffUnlocked(X.nw))}${regionTabsHtml(open, rk, goalOf(X.nw), bv.cards, escHtml)}<div id="board"></div>`, el => { diffBind(el, d => { diffSel = d; viewBoard(true); }, X.nw, () => X.saveNw());
       bindRegionTabs(el, rk, r => { boardRk = r; boardSel = null; viewBoard(true); });
       X.village = mountBoard(el.querySelector('#board'), { PX, NW: X.nw, today: twDay(X.now()), classLeft, goal: goalOf(X.nw), selected: boardSel, loadRooms, joinNote: () => (X.partyNote ? X.partyNote() : ''), loadRecords: () => loadRecords(C, ME), onSelect: id => { boardSel = id; }, onHunt: q => openRoom(q), onJoin: X.partyOn && X.partyOn() ? r => X.joinRoom(r) : null, onQuick: r => X.quickJoin(r), ...eliteEnv(),
-        region: rk, openRegions: open, onRegion: r => { boardRk = r; boardSel = null; viewBoard(true); }, cards: markLoopCards(X.nw, bv.cards, bv.goals), locks: bv.locks, notes: bv.notes, cleared: bv.cleared, evAny: evs.any, changed,
+        region: rk, openRegions: open, onRegion: r => { boardRk = r; boardSel = null; viewBoard(true); }, cards: markLoopCards(X.nw, bv.cards, bv.goals, diffSel), locks: bv.locks, notes: bv.notes, cleared: bv.cleared, evAny: evs.any, changed,
         left: bv.left,
         swapInfo: () => { const st = regionSwapState(X.nw, rk, X.now(), evs.list, T); return Object.assign({ coins: X.nw.coins }, st); },
         /* 刷新：先看雲端有沒有比較新的存檔（兩個分頁），再算次數與價錢、扣字元、存好才重畫。價錢跟確認框上寫的不一樣就不扣，重畫讓孩子重看 */

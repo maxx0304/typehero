@@ -62,7 +62,7 @@ export function normalizeNw(d) {
   if (!d || typeof d !== 'object') return normalizeHardLoop(b, {});
   const o = Object.assign(b, d = plainSave(d));
   o.zone = Object.assign(b.zone, d.zone || {});
-  o.stat = Object.assign(b.stat, d.stat || {});
+  o.stat = Object.assign(defaultNw().stat, d.stat || {});   // b.stat 這時已經是存檔那份：缺的鍵要從新的預設值補，不然任務 1-3 是 NaN
   o.quest = Object.assign(b.quest, d.quest || {});
   if (!Array.isArray(o.quest.done)) o.quest.done = [];
   o.mats = d.mats || {}; o.items = d.items || {}; o.dex = d.dex || {}; o.fastest = d.fastest || {};

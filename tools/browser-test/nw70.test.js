@@ -2,7 +2,7 @@
    存檔用 fixtures/full-open.js；截圖放 OUT 下 nw70-*.png。 */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const { openGame, fullOpenSave } = require('./fixtures/full-open.js');
+const { openGame, fullOpenSave, seedPage } = require('./fixtures/full-open.js');
 const OUT = process.argv[2] || require('os').tmpdir();
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const STAGES = ['1', '2a', '2b', '3a', '3s', '3q'];
@@ -83,6 +83,10 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     const tags = await p.$$eval('.qs-goal', e => e.map(x => x.textContent));
     ok(tags.includes('📌 任務目標（困難）'), `${tag} 委託板掛「任務目標（困難）」（${tags.join('、')}）`);
     ok(!!(await p.$('[data-diff="hard"].gold')) && await noScrollX(p), `${tag} 委託板難度困難、不橫向超出`);
+    await p.click('[data-diff="normal"]'); await p.waitForTimeout(500);
+    const nt = await p.$$eval('.qs-goal', e => e.map(x => x.textContent));
+    ok(nt.includes('🔥 選困難才算') && !nt.includes('📌 任務目標（困難）'), `${tag} 一般難度：困難目標寫「選困難才算」（${nt.join('、')}）`);
+    await p.click('[data-diff="hard"]'); await p.waitForTimeout(500);
     const banner = await p.textContent('.nwbd-goal');
     const main = await p.$eval('.nwbd-goal b', e => e.textContent);
     ok(main === stripMain && (await p.textContent('.nwbd-goal [data-goal-sub]')).includes('困難挑戰 3／7'), `${tag} 委託板上方：主行循環、第二個是困難挑戰（${banner.replace(/\s+/g, ' ').trim()}）`);
@@ -130,28 +134,112 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
 
   /* 7. 教師頁：實際打開學生卡看第 4 章與循環進度 */
   const M = path.join(__dirname, 'mock') + '/', css = require('./tw.js')(OUT);
-  const t = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  t.on('pageerror', e => errs.push('teacher: ' + e.message));
-  await t.route('**/*', r => {
+  const route = r => {
     const u = r.request().url();
     if (u.startsWith('http://localhost')) return r.continue();
     if (u.includes('cdn.tailwindcss.com')) return r.fulfill({ contentType: 'application/javascript', body: `const s=document.createElement('style');s.textContent=${JSON.stringify(css)};document.head.appendChild(s);` });
     const m = u.includes('firebase-app') ? 'app.js' : u.includes('firebase-auth') ? 'auth.js' : u.includes('firebase-firestore') ? 'fs.js' : null;
     return m ? r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(M + m, 'utf8') }) : r.abort();
-  });
+  };
   const full = await fullOpenSave();
-  const nw = Object.assign({}, full, { quest: { done: [...full.quest.done, 'h-1', 'h-2', 'h-3'] }, loop: { on: 1, n: 4, cur: 'L4:::', wk: '', paid: 0 } });
-  await t.addInitScript(a => { window.__FS = a.s; window.__RULES = true; window.__NW_STAGES__ = a.st; localStorage.clear(); window.__ADMIN_PRESIGNED = { uid: 'T1', email: 'teacher@example.test' }; },
-    { st: STAGES, s: { 'mg_admins/T1': { ok: true }, 'mg_scores/五年級3班_5號': { className: '五年級3班', seat: 5, name: '小明', nwCls: '五年級3班', scoreVer: 2, plays: 9, lastPlayedAt: { __ts: Date.now() }, nw } } });
-  await t.goto((process.env.TH_BASE || 'http://localhost:8765') + '/teacher.html');
-  await t.waitForSelector('#app:not(.hidden)', { timeout: 8000 });
-  await t.click('#nav [data-tab="students"]');
-  await t.click('tr[data-id="五年級3班_5號"] td:nth-child(3)');
-  await t.waitForSelector('[data-modal] >> text=目前：', { timeout: 8000 });
-  const card = (await t.textContent('[data-modal]')).replace(/\s+/g, ' ');
-  const line = (card.match(/任務\s*完成 .{0,60}/) || [''])[0];
-  ok(line.includes('困難挑戰 3／7') && line.includes('循環任務（做完 4 條）'), `教師頁學生卡：${line}`);
-  await t.screenshot({ path: `${OUT}/nw70-teacher.png` }); await t.close();
+  const tsave = Object.assign({}, full, { quest: { done: [...full.quest.done, 'h-1', 'h-2', 'h-3'] }, loop: { on: 1, n: 4, cur: 'L4:::', wk: 0, wn: 0 } });
+  const teacher = async (stages) => {
+    const t = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    t.on('pageerror', e => errs.push('teacher: ' + e.message));
+    await t.route('**/*', route);
+    await t.addInitScript(a => { window.__FS = a.s; window.__RULES = true; window.__NW_STAGES__ = a.st; localStorage.clear(); window.__ADMIN_PRESIGNED = { uid: 'T1', email: 'teacher@example.test' }; },
+      { st: stages, s: { 'mg_admins/T1': { ok: true }, 'mg_scores/五年級3班_5號': { className: '五年級3班', seat: 5, name: '小明', nwCls: '五年級3班', scoreVer: 2, plays: 9, lastPlayedAt: { __ts: Date.now() }, nw: tsave } } });
+    await t.goto((process.env.TH_BASE || 'http://localhost:8765') + '/teacher.html');
+    await t.waitForSelector('#app:not(.hidden)', { timeout: 8000 });
+    await t.click('#nav [data-tab="students"]');
+    await t.click('tr[data-id="五年級3班_5號"] td:nth-child(3)');
+    await t.waitForSelector('[data-modal] >> text=目前：', { timeout: 8000 });
+    const card = (await t.textContent('[data-modal]')).replace(/\s+/g, ' ');
+    const line = (card.match(/任務\s*完成 .{0,60}/) || [''])[0];
+    await t.screenshot({ path: `${OUT}/nw70-teacher${stages.includes('3q') ? '' : '-off'}.png` });
+    await t.click('[data-modal] [data-act="title"]'); await t.waitForSelector('[data-tpick]');
+    const titles = await t.$$eval('[data-tpick]', e => e.map(x => x.dataset.tpick));
+    await t.close();
+    return { line, titles };
+  };
+  const NEW = ['hard7', 'loop10', 'loop30', 'loop100'];
+  const on = await teacher(STAGES), shut = await teacher(['1', '2a', '2b', '3a', '3s']);
+  ok(on.line.includes('困難挑戰 3／7') && on.line.includes('循環任務（做完 4 條）') && NEW.every(id => on.titles.includes(id)), `教師頁學生卡：${on.line}`);
+  const [, num, den] = shut.line.match(/完成 (\d+) \/ (\d+)/) || [];
+  ok(+num <= +den && !NEW.some(id => shut.titles.includes(id)), `開過再關：${num}／${den}、頒稱號不列 4 個新稱號`);
+
+  /* 8. 已經排好的委託板：換一條之後按「帶我去」，一定有一張符合的單子掛任務目標，不花刷新次數 */
+  const w = await open(browser, await old({ zone: { grass: 5, forest: 5 }, stat: Object.assign({}, full.stat, { hardWins: 0 }), quest: { done: [...full.quest.done, 'h-1', 'h-2', 'h-3', 'h-4', 'h-5', 'h-6', 'h-7'] } }), {});
+  await close(w);
+  const miss = [];
+  for (const cur of ['L1:grass:coo:4', 'L1:grass:frog:4', 'L1:grass:shroom:4', 'L1:forest:wolf:4', 'L2:grass::4', 'L2:forest::4', 'L3:::', 'L1:grass:coo:4', 'L1:grass:frog:4', 'L4:::']) {
+    await w.evaluate(c => { window.__NWG.nw.loop.cur = c; }, cur);
+    await w.keyboard.press('j'); await w.waitForSelector('#nw-quests [data-loopgo]'); await w.click('#nw-quests [data-loopgo]'); await w.waitForTimeout(500); await close(w);
+    const [, rk, mk] = cur.split(':');
+    const cards = await w.$$eval('.qs[data-q]', es => es.map(x => ({ q: x.dataset.q, tag: (x.parentElement.querySelector('.qs-goal') || {}).textContent || '' })));
+    if (!cards.some(c => (!rk || c.q.split(':')[0] === rk) && (!mk || c.q.split(':')[1] === mk) && c.tag.includes('任務目標'))) miss.push(cur + ' ' + cards.map(c => c.q + c.tag).join(' '));
+    await w.click('[data-act="hub"], [data-back], [data-act="back"]'); await w.waitForTimeout(300);
+  }
+  const swaps = await G(w, () => Object.values(window.__NWG.nw.boards).reduce((a, b) => a + b.swapN, 0));
+  ok(!miss.length && swaps === 0, `已排好的板：帶我去都找得到並掛標籤、刷新次數 ${swaps} ${miss.join(' / ')}`);
+
+  /* 9. 同一個分頁把電腦時間往前撥：不多領、平常不多寫 mg_clock、對時後照常 */
+  const clockW = () => G(w, () => (window.__WRITES || []).filter(x => /mg_clock/.test(x.path)).length);
+  const win = () => w.evaluate(r => { window.__NWG.nw.loop.cur = 'L3:::'; r.t0 = Date.now(); const s = window.__NWG.finishHunt(r); return !!(s.loop && s.loop.paid); }, res({ diff: 'normal' }));
+  const paid = []; for (let i = 0; i < 4; i++) paid.push(await win());
+  const before = await clockW();
+  for (let n = 1; n <= 3; n++) {
+    await w.evaluate(n => { window.__real = window.__real || Date.now.bind(Date); const d = n * 7 * 86400000; Date.now = () => window.__real() + d; window.__SERVER_SKEW_MS = -d; }, n);
+    for (let i = 0; i < 4; i++) paid.push(await win());
+    await w.waitForTimeout(500);
+  }
+  /* 撥回一週打一場、再撥回來打 4 場：週上限不重置 */
+  await w.evaluate(() => { const d = -7 * 86400000; Date.now = () => window.__real() + d; window.__SERVER_SKEW_MS = -d; });
+  paid.push(await win()); await w.waitForTimeout(500);
+  await w.evaluate(() => { Date.now = window.__real; window.__SERVER_SKEW_MS = 0; });
+  for (let i = 0; i < 4; i++) paid.push(await win());
+  ok(paid.filter(Boolean).length === 3 && before === 1, `時鐘往前撥三週：只領到 ${paid.filter(Boolean).length} 份、撥之前 mg_clock 寫 ${before} 次（之後 ${await clockW()} 次）`);
+
+  /* 10. 打太快：結算說明 */
+  await w.evaluate(r => { window.__NWG.nw.loop.cur = 'L3:::'; r.t0 = Date.now(); window.__NWG.afterHunt(r); }, res({ diff: 'normal', secs: 20, live: 19 }));
+  await w.waitForSelector('#nw-result [data-loop-fast]', { timeout: 5000 }).catch(() => {});
+  ok((await w.$('#nw-result [data-loop-fast]')) && !(await w.$('#nw-result [data-loop-res]')), '打太快：結算寫「打太快了，這場不算任務」');
+  await w.close(); errs.push(...w.errs);
+
+  /* 11. 1000 與 1093 寬：任務主行不截斷、小鈕不被擠出去。每一題都要重進村莊，任務條才會重畫 */
+  const redraw = async p => { await p.click('.vb[data-bld="board"]'); await p.waitForSelector('#nwbd-board'); await close(p); await p.click('[data-act="hub"], [data-back], [data-act="back"]'); await p.waitForSelector('.nwh-quest'); await p.waitForTimeout(200); };
+  const uncut = p => p.$eval('.nwq-title', e => ({ t: e.textContent.trim(), c: e.scrollWidth > e.clientWidth + 1 }));
+  for (const width of [1093, 1000]) {
+    const n = await open(browser, await old({ stat: Object.assign({}, full.stat, { hardWins: 0 }) }), { viewport: { width, height: 614 } });
+    await close(n);
+    const seen = [], bad = [];
+    for (const cur of ['L3:::', 'L2:forest::4', 'L4:::', 'L1:forest:wolf:4']) {
+      await n.evaluate(c => { window.__NWG.nw.loop.cur = c; }, cur); await redraw(n);
+      const x = await uncut(n); seen.push(x.t);
+      if (x.c || !(await noScrollX(n)) || !(await fits(n, '.nwh-quest button'))) bad.push(cur);
+    }
+    ok(!bad.length && new Set(seen).size === 4, `${width}：4 題主行完整 ${bad.join()}（${seen.join('｜')}）`);
+    await shot(n, `strip-${width}x614`); await n.close(); errs.push(...n.errs);
+    /* 一般主線裡字最多的幾條 */
+    const g = await open(browser, { zone: { grass: 5, forest: 3 }, quest: { done: full.quest.done.filter(x => x !== '3-5') }, wwin: {}, questV: 1 }, { viewport: { width, height: 614 } });
+    await close(g);
+    const y = await uncut(g);
+    ok(!y.c && await noScrollX(g) && await fits(g, '.nwh-quest button'), `${width}：一般主線完整（${y.t}）`);
+    await shot(g, `strip-main-${width}x614`); await g.close(); errs.push(...g.errs);
+  }
+
+  /* 12. 新舊快取混用（資料列比判斷函式新）：沒有 test 的列跳過，照樣進得了村 */
+  const m = await browser.newPage({ viewport: { width: 1366, height: 768 } }), merr = [];
+  m.on('pageerror', e => merr.push(e.message)); m.on('console', x => { if (x.type() === 'error' && /test is not a function|進新世界失敗/.test(x.text())) merr.push(x.text()); });
+  await seedPage(m, await fullOpenSave({ nw: await old() }), { out: OUT, stages: STAGES, unread: false, events: false });
+  const drop = (file, from, to) => m.route('**/' + file + '*', r => { const src = fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'); if (!src.includes(from)) merr.push('找不到要拿掉的字：' + file); return r.fulfill({ contentType: 'application/javascript', body: src.replace(from, to) }); });
+  await drop('core/progress/quests.js', '...HARD_FN, ', ''); await drop('core/progress/words-extra.js', 'hard7: {', 'hard7_old: {');
+  await m.goto((process.env.TH_BASE || 'http://localhost:8765') + '/index.html'); await m.waitForTimeout(1200);
+  await m.selectOption('#in-grade', '五年級'); await m.selectOption('#in-class', '3班'); await m.fill('#in-seat', '5'); await m.waitForTimeout(900);
+  await m.click('#btn-enter'); await m.waitForTimeout(1000); await m.click('#nw-door'); await m.waitForTimeout(2000);
+  await m.waitForSelector('.nwh-quest', { timeout: 8000 }).catch(() => {});
+  ok(!!(await m.$('.nwh-quest')) && !merr.length, '舊判斷函式＋新資料列：進得了村 ' + merr.slice(0, 2).join(' | '));
+  await m.close();
 
   ok(!errs.length, '沒有 page error／console error ' + errs.slice(0, 3).join(' | '));
   await browser.close();

@@ -4,7 +4,7 @@
 import { db, fb } from './fb.js';
 import * as P from '../svc/paths.js';
 import { loadMails, invalidate } from './data.js';
-import { WORDS, WORD_GROUPS, clsShort } from './nw.js';
+import { WORDS, WORD_GROUPS, clsShort } from './nw.js'; import * as TNW from './nw.js';
 import { modal, esc, log, toast, errText, mailCardHtml, $ } from './util.js';
 import { filterOpts } from './gifts.js';
 
@@ -28,7 +28,7 @@ export async function awardTitle(s) {
   let mails = [];
   try { mails = await loadMails(true); } catch (e) { console.warn('讀寄出紀錄失敗', e); }
   let pick = '', q = '';
-  const opts = WORDS.map(w => ({ value: w.id, label: w.w, hint: w.how, group: w.g }));
+  const opts = WORDS.filter(w => w.wip !== '3q' || !!(TNW.hardLoopOn && TNW.hardLoopOn())).map(w => ({ value: w.id, label: w.w, hint: w.how, group: w.g }));
   const tag = st => st === 'own' ? '<span class="chip ok" data-tag="own">已擁有</span>' : st === 'sent' ? '<span class="chip" data-tag="sent" style="color:var(--blue)">已寄出，還沒領</span>' : '';
   const listHtml = () => {
     const shown = filterOpts(opts, q);

@@ -129,11 +129,13 @@ export function swapLoop(nw, seed) {
   const L = nw.loop; L.sk++; L.cur = draw(nw, seed, [L.last, L.cur]); return true;
 }
 /** 主線那邊整理完之後：記下「第 4 章的補發看過了」並開循環。回有沒有改 */
-export function settleHardLoop(nw, mains, seed) {
+export function settleHardLoop(nw, mains, seed, now) {
   if (!hardLoopOn()) return false;
   if (!nw.hard) nw.hard = cleanHard({});
   const first = !nw.hard.seen; nw.hard.seen = 1;
-  return ensureLoop(nw, mains, seed) || first;
+  /* 存的週在未來（用過快轉的時鐘）：改回這週並算領滿。now 只在對過伺服器時間時才傳：時鐘往回撥不能拿來改週 */
+  const late = !!(now && nw.loop && nw.loop.wk > twWeek(now)); if (late) { nw.loop.wk = twWeek(now); nw.loop.wn = LOOP.perWeek; }
+  return ensureLoop(nw, mains, seed) || first || late;
 }
 
 /* ── 打完一場 ── */
@@ -219,11 +221,24 @@ export function addExtraGoals(nw, out, k) {
   }
   return out;
 }
-/** 兩格目標占滿、循環沒分到格子時，板上符合條件的單子一樣掛標籤（只改畫面，nw.board 不變） */
-export function markLoopCards(nw, cards, goals) {
-  const g = hardLoopOn() ? loopGoal(nw) : null;
-  if (!g || !g.rk || goals.some(x => x.kind === 'loop')) return cards;
-  cards.forEach(c => { if (!c.tag && c.rk === g.rk && (!g.mk || c.mk === g.mk) && (g.hard || c.star >= g.star)) c.tag = g.hard ? 'hard' : 'quest'; });
+/** 這張單子打贏算不算這一條循環任務（L3／L4 打誰都算） */
+export const loopCardMatch = (task, c) => !task.rk || (c.rk === task.rk && (!task.mk || c.mk === task.mk) && (task.hard || c.star >= task.star));
+/**
+ * 委託板的標籤（只改畫面）：循環任務一定要有一張掛「任務目標」；難度在一般時，困難的目標改掛「選困難才算」。
+ * @param {any} nw
+ * @param {any[]} cards
+ * @param {any[]} _goals
+ * @param {string} [diff] 委託板現在選的難度
+ */
+export function markLoopCards(nw, cards, _goals, diff) {
+  const task = loopTask(nw);
+  if (task) {
+    const want = task.hard ? 'hard' : 'quest', hit = cards.filter(c => loopCardMatch(task, c));
+    if (task.rk) hit.forEach(c => { if (!c.tag || c.tag === 'path') c.tag = want; });
+    const c = (task.rk ? hit : cards).some(x => x.tag === want) ? null : hit.find(x => !x.tag) || hit[0];
+    if (c) { if (c.tag === 'event') c.both = true; c.tag = want; }
+  }
+  if (diff && diff !== 'hard') cards.forEach(c => { if (c.tag === 'hard') c.tag = 'hardoff'; });
   return cards;
 }
 
@@ -231,4 +246,4 @@ export function markLoopCards(nw, cards, goals) {
 /** 主線沒有「現在的任務」時寫什麼 */
 export const teacherQuestText = nw => (hardLoopOn() && nw.loop && nw.loop.on ? `循環任務（做完 ${nw.loop.n} 條）・困難挑戰 ${hardDone(nw)}／${HARD_ROWS.length}` : '全部完成');
 /** 「完成 x／y」：段沒開時第 4 章不算進分母 */
-export const questTotal = (nw, mains) => { const l = mains.filter(q => !q.side4 || hardLoopOn()); return `${doneOf(nw).length} / ${l.length}`; };   // 分子照舊數存檔裡的紀錄（含已拿掉的舊任務），段沒開時數字跟以前一樣
+export const questTotal = (nw, mains) => { const l = mains.filter(q => !q.side4 || hardLoopOn()), off = mains.filter(q => !l.includes(q)).map(q => q.id); return `${doneOf(nw).filter(id => !off.includes(id)).length} / ${l.length}`; };   // 分子照舊數存檔裡的紀錄（含已拿掉的舊任務），段沒開時數字跟以前一樣

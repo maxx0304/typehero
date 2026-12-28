@@ -1,6 +1,6 @@
 /* 為什麼有這個檔：第 4 章「困難的挑戰」與循環任務在任務條、任務面板、結算頁上的畫面（docs/SPEC-MAIN-HARD-LOOP.md §E）。
    quest-panel.js、result.js 有行數上限，只留呼叫；段 '3q' 沒開時全部回空字串。 */
-import { HARD_ROWS } from '../data/loop.js';
+import { HARD_ROWS, LOOP } from '../data/loop.js';
 import { HARD_FN, hardLoopOn, hardLeft, hardDone, loopTask, swapLoop, taskText, loopRewardText } from '../core/progress/hard-loop.js';
 import { esc as escHtml } from '../core/util/esc.js';
 
@@ -30,8 +30,10 @@ export function panelExtra(nw, now, esc) {
 export const doneExtra = nw => (hardLoopOn() && nw.loop && nw.loop.n ? `<div class="nwq-h3">🔁 循環任務</div><div class="nwq-done"><div class="nwq-drow"><span>✅ 循環任務 做完 ${nw.loop.n} 條</span></div></div>` : '');
 
 /** 結算頁 */
-export function resultLoopHtml(nw, done, esc) {
-  if (!done) return '';
+export function resultLoopHtml(nw, done, esc, res) {
+  /* 打得太快（有效時間不到一分鐘的六成）不計任務，不講學生會以為壞掉 */
+  const fast = res && hardLoopOn() && res.valid && !res.elite && res.result === 'win' && (+res.secs || 0) < 60 && (+res.live || 0) / 60 < LOOP.uMin && (res.diff === 'hard' || loopTask(nw));
+  if (!done) return fast ? '<p class="mt-3 px-panel in px-text" data-loop-fast style="color:#ffd98a">打太快了，這場不算任務。</p>' : '';
   const next = loopTask(nw);
   return `<p class="mt-3 px-panel in px-text" data-loop-res style="color:#ffd98a">🔁 第 ${done.n} 條完成！${done.paid ? `灰色材料 ×1、字元 ×${done.coins}` : '這週的獎勵拿滿了'}${next ? `<br>下一條：${esc(taskText(next))}` : ''}</p>`;
 }

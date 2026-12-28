@@ -8,12 +8,12 @@ import { gearPower } from '../core/gear/forge.js'; import { legacyTotalPower } f
 import * as P from '../svc/paths.js';
 import { checkWords } from '../core/progress/words.js';
 import { saveHooks, loadVerified, watchSave } from './save-notice.js'; import { createEvents } from '../svc/events-io.js';
-import { GEAR_MAX } from '../data/gear.js';
+import { GEAR_MAX } from '../data/gear.js'; import { makeClock } from './clock.js';
 
 /** @param {import('./ctx.js').NwContext} X */
 export function installStore(X) {
   const { C, toast, ME } = X;
-  let clockSkew = 0;
+  let clockSkew = 0; const clock = makeClock(() => syncClock());
   let evChecking = false;
   let boardAt = 0, loadedFor = '';
   /* 刪鍵 diff 的旗標每次存檔才讀（測試會在頁面載入後才改 window.__NW_DELKEYS__） */
@@ -34,7 +34,7 @@ export function installStore(X) {
   /* ── 伺服器時間（mg_clock）：學生改電腦時間也領不到還沒到期的東西 ──
      寫一次 serverTimestamp 再讀回來，用來回時間的中點算時差；讀不到就當 0（用本機時間）。
      不放在 mg_rooms：loadRooms() 每次打開委託板都會讀整個集合。 */
-  const now = () => Date.now() + clockSkew;
+  const now = () => clock.now(clockSkew); X.trustedNow = () => (clock.trusted(clockSkew) ? now() : 0);   // 改電腦時間往前撥不算數，見 app/clock.js
   C.now = now;
   /* 活動（nw-events.js）。grant：領獎，信裡有這版不認得的東西就整份不領（回 null），跟信箱同一套規矩 */
   const EV = createEvents(C, {
@@ -62,7 +62,7 @@ export function installStore(X) {
       await C.withTimeout(C.fb.set(C.db, path, { t: C.fb.serverTs() }), 5000, 'nw-clock-w');
       const s = await C.withTimeout(C.fb.get(C.db, path), 5000, 'nw-clock-r');
       const t1 = Date.now(), ts = s.exists() ? s.data().t : null;
-      clockSkew = (ts && ts.toMillis) ? ts.toMillis() - Math.round((t0 + t1) / 2) : 0; return true;
+      clockSkew = (ts && ts.toMillis) ? ts.toMillis() - Math.round((t0 + t1) / 2) : 0; clock.anchor(clockSkew, !!(ts && ts.toMillis)); return true;
     } catch (e) { console.warn('讀伺服器時間失敗，沿用上次的時差（第一次就是本機時間）', e); }
   }
 

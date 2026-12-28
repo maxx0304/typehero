@@ -64,7 +64,7 @@ export const wordById = id => WORDS.find(x => x.id === id);
  */
 export function checkWords(nw) {
   const got = [];
-  for (const x of WORDS) if (!nw.words.includes(x.id) && wordOpen(x) && x.test(nw)) { nw.words.push(x.id); got.push(x.w); }
+  for (const x of WORDS) if (!nw.words.includes(x.id) && wordOpen(x) && x.test && x.test(nw)) { nw.words.push(x.id); got.push(x.w); }
   return got;
 }
 

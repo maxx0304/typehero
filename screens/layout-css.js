@@ -37,7 +37,7 @@ export const LAYOUT_CSS = `
 .nwq-sm{padding:4px 10px!important;font-size:14px}
 .nwh-stage{position:relative;margin-top:6px}
 .nwh-legend{position:absolute;left:8px;bottom:6px;z-index:4;font-size:13px;padding:3px 8px;background:rgba(10,7,20,.75);pointer-events:none}
-@media (max-width:1299px){.nwh-lab,.nwq-lock{display:none}}
+@media (max-width:1299px){.nwh-lab,.nwq-lock{display:none}}@media (min-width:1000px) and (max-width:1299px){.nwh-quest{flex-wrap:wrap}.nwh-quest .nwq-long{display:none}.nwh-quest .nwq-title{flex-shrink:0;max-width:100%}}
 @media (max-width:999px){.nwh-hud,.nwh-quest{flex-wrap:wrap;white-space:normal}}
 /* 小地圖往上 6px，讓出最底下一行給署名（nw10 要求離右下角 < 20px：底邊剩 19px） */
 #nw-minimap-wrap{bottom:14px!important}

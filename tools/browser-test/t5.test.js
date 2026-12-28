@@ -228,7 +228,7 @@ const me = ['id:' + ID5];
     await p.click('[data-pc-act="title"]'); await p.waitForSelector('[data-tlist]');
     ok((await modalText(p)).includes('頒稱號：503・5號 小明') && await p.$('[data-tpick]') !== null, '頒稱號視窗開啟（寫著是誰）');
     const total = await p.$$eval('[data-tpick]', e => e.length);
-    ok(total === D.WORDS.length, `列出全部 ${D.WORDS.length} 個稱號詞條`);
+    ok(total === D.WORDS.filter(w => w.wip !== '3q').length, `列出全部稱號詞條（段 3q 沒開，第 4 章與循環的 4 個不列）：${total}`);
     ok(await p.$eval('[data-tpick="novice"]', e => e.disabled) && await p.$eval('[data-tpick="rookie"]', e => e.disabled) && (await T(p, '[data-tpick="novice"]')).includes('已擁有') && !(await T(p, '[data-tpick="ace"]')).includes('已擁有'), '已經擁有的標「已擁有」且不能選');
     { const mt = await modalText(p); ok(['等級詞條', '武器詞條', '成就詞條'].every(x => mt.includes(x)), '依三組（等級、武器、成就）分類顯示'); }
     ok((await T(p, '[data-tpick="senior"]')).includes('獵人等級 10'), '每個稱號旁邊顯示解鎖條件');

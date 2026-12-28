@@ -5,7 +5,7 @@
    存檔：nw.boards = { 區域: 板子 }（core/save/boards.js）；nw.board 是舊的一塊，這裡不讀不寫。
    scopeNw 做出來的拷貝只在這個檔案的函式裡用，不能拿去存檔。 */
 import { REGIONS } from '../../data/regions.js';
-import { zoneOpen } from '../progress/zones.js';
+import { zoneOpen } from '../progress/zones.js'; import { withLoopCard } from './loop-card.js';
 import { hash32, ensureBoard, afterRun, boardView, swapState, refillAll, dayOf } from './rot.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -50,7 +50,7 @@ export function setRegionBoard(nw, rk, board) { const n = /** @type {any} */ (nw
  * @param {number} seed
  * @returns {any}
  */
-export const ensureRegionBoard = (nw, rk, now, events, tlim, seed) => ensureBoard(scopeNw(nw, rk), now, events, tlim, hash32(`${seed}|${rk}`));
+export const ensureRegionBoard = (nw, rk, now, events, tlim, seed) => { const s = scopeNw(nw, rk); return withLoopCard(s, ensureBoard(s, now, events, tlim, hash32(`${seed}|${rk}`)), now, events, tlim); };
 /**
  * 打完一場（run.id 的區域就是那塊板）。
  * @param {NwSave} nw
