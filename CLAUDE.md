@@ -8,7 +8,7 @@
 
 ## 工作流程（每個任務都照做，完整版 [`docs/development/WORKFLOW.md`](docs/development/WORKFLOW.md)）
 
-- **分工**（老師 2026-12-27）：老師是製作人；**主對話是總負責人**（Opus、effort medium；部門一律 Sonnet），負責定做法、派工、整合、把關；下面六個部門在 `.claude/agents/`：研究 `research`、企畫 `design`、程式 `engineering`、美術介面 `art-ui`、測試 `qa`、發版 `release`。
+- **分工**（老師 2026-12-27）：老師是製作人；**主對話是總負責人**（Opus、effort medium；部門一律 Sonnet、effort medium），負責定做法、派工、整合、把關；下面六個部門在 `.claude/agents/`：研究 `research`、企畫 `design`、程式 `engineering`、美術介面 `art-ui`、測試 `qa`、發版 `release`。
 - **看大小派工**：小事總負責人自己做；中型派 1～2 個部門；大型走完整八步（提案 → 樣品 → 規格 → 製作 → 整合 → 驗收 → 發版 → 回顧）。
 - **老師點頭三次**：做不做、樣品對不對、上 main。**做的人不能驗自己做的**，中大型工作由 `qa` 驗收。
 - **commit 與推送只由總負責人做**；規格要先推上 GitHub 才能開工。

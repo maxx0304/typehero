@@ -26,7 +26,7 @@
 
 **只有一個人能改的共用檔**（最容易互相蓋掉）：`config/version.js`、`data/versions.js`、`data/notices.js`、`CHANGELOG.md`、`HANDOFF.md`、`RELEASE-STAGES.md`、版本戳記、`MODULE-INDEX.md`、`tools/architecture/baseline.json`。由發版部改；沒派發版部時由總負責人改。`config/flags.js` 只有總負責人能改。
 
-**模型**（老師 2026-12-27）：總負責人用 Opus、effort medium（開對話時選）；六個部門一律 Sonnet，寫在代理檔裡。
+**模型**（老師 2026-12-27）：總負責人用 Opus、effort medium（開對話時選）；六個部門一律 Sonnet、effort medium（老師 2026-12-28），寫在代理檔裡。
 
 **總負責人是「角色」，不是一個永遠不關的對話**。對話越長越貴、也越容易記錯，所以狀態存在檔案裡：[`HANDOFF.md`](../HANDOFF.md) 最上面的「現況」。任何新對話讀完那一節就能接任總負責人。
 

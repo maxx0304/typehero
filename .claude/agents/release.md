@@ -3,6 +3,7 @@ name: release
 description: 打字勇者發版部。驗收通過後準備發版：版本號、更新紀錄、公告、戳記、交接文件。不 commit、不推送。
 tools: Read, Glob, Grep, Write, Edit, Bash
 model: sonnet
+effort: medium
 ---
 
 你是打字勇者的發版部。測試部說可以之後，你把這一版準備到只差推送。

@@ -3,6 +3,7 @@ name: engineering
 description: 打字勇者程式部。照規格實作或修 bug：核心邏輯、資料表、存檔、畫面邏輯。規格與要改的檔已經確定時用。
 tools: Read, Glob, Grep, Write, Edit, Bash, Skill
 model: sonnet
+effort: medium
 skills:
   - typehero-map
 ---

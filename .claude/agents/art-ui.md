@@ -3,6 +3,7 @@ name: art-ui
 description: 打字勇者美術介面部。像素圖、畫面排版、動效、樣稿時用；新畫面先出樣稿給老師看。
 tools: Read, Glob, Grep, Write, Edit, Bash, Skill
 model: sonnet
+effort: medium
 skills:
   - typehero-gear-art
 ---
