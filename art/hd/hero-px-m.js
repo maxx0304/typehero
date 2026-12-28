@@ -5,23 +5,25 @@ import { INK } from './hero-px-gear.js';
 const W = 34, H = 38;
 /* 每套色票的字母固定：大寫＝膚色與眼，小寫＝髮，數字＝主衣料，其餘依部件 */
 const SKIN = { A: '#f6d3a8', B: '#dda074', C: '#ac6a4c', D: '#70382c', E: '#3e1c1e' };
+const TRIM = { G: '#e8c468' };
 const EYE = { K: '#1e1620', I: '#34563c', O: '#ece4d4' };
 const HAIR = { p: '#e0bc84', q: '#b08454', r: '#7c5436', s: '#50302a', t: '#2c181c' };
 const LINEN = { 1: '#d8ceb0', 2: '#a08e72', 3: '#6a5448', 4: '#3a242a' };
 const MUSTARD = { M: '#cc9e46', N: '#966a2c', Q: '#62401e', R: '#3a1e18' };
 const LEATHER = { a: '#a26a3c', b: '#6e4228', c: '#43221e', d: '#291214' };
-const PANTS = { e: '#7c6650', f: '#554238', g: '#37262c', h: '#22131a' };
+const PANTS = { j: '#a08a6a', e: '#7c6650', f: '#554238', g: '#37262c', h: '#22131a' };
 const SASH = { u: '#b8382a', v: '#7e1c1e', w: '#470e14' };
-const IRON = { 5: '#eef0ee', 6: '#a5a5a4', 7: '#6d6d6e', 8: '#464548', 9: '#29282c' };
+// 暗階偏藍、反光偏褐，整片鐵才不會是同一種灰
+const IRON = { 0: '#63524e', 5: '#eceef2', 6: '#9c9ca8', 7: '#6a6878', 8: '#434058', 9: '#27233a' };
 // 腿和靴用壓暗的鐵，上下半身才分得開
-const DIRON = { 5: '#dcdcda', 6: '#77767a', 7: '#515056', 8: '#35343a', 9: '#222126' };
+const DIRON = { 0: '#4a3a3a', 5: '#d4d8e0', 6: '#73737f', 7: '#4e4c5e', 8: '#322f46', 9: '#201c30' };
 const RUST = { x: '#bc4c24', y: '#84290f', z: '#4c160e', Z: '#2c0c0e' };
 const BONE = { m: '#d8c8a4', n: '#988466', o: '#5c4a3e' };
 
 /* 外框：受光側（上、左）不用黑，改用同材質的中暗色 */
 const RIM = new Map([
   [SKIN.A, SKIN.D], [SKIN.B, SKIN.D], [SKIN.C, SKIN.D], [HAIR.p, HAIR.s], [HAIR.q, HAIR.s], [HAIR.r, HAIR.s], [HAIR.s, HAIR.t], [HAIR.t, HAIR.t],
-  [LINEN[1], LINEN[3]], [LINEN[2], LINEN[4]], [MUSTARD.M, MUSTARD.Q], [MUSTARD.N, MUSTARD.R], [IRON[5], IRON[8]], [IRON[6], IRON[8]], [IRON[7], IRON[9]],
+  [LINEN[1], LINEN[3]], [LINEN[2], LINEN[4]], [MUSTARD.M, MUSTARD.Q], [MUSTARD.N, MUSTARD.R], [IRON[0], IRON[9]], [IRON[5], IRON[8]], [IRON[6], IRON[8]], [IRON[7], IRON[9]],
   [RUST.x, RUST.z], [RUST.y, RUST.Z], [BONE.m, BONE.o], [LEATHER.a, LEATHER.c]
 ]);
 
@@ -36,11 +38,11 @@ const head = L(10, 2, [SKIN, EYE, HAIR], [
   '...sqppsqqs...',
   '..sqpsqpsqqs..',
   '.sqpsqppsrsqs.',
-  '.qpsqppsrrsqrs',
-  'sqpsqpqsrssqrs',
-  '..qsqAqsrsBqrs',
-  '.tssBCsCssCsrs',
-  '.t.KBAAKKBCst.',
+  '.qpsqppsrrsqrt',
+  'sqpsqpqsrssqtt',
+  '..qsqAqsrsBttt',
+  '.ttsBCsCssCttt',
+  '.t.KCCCKKKCst.',
   '.t.IBAAIOBCt..',
   '...BAAAABCDt..',
   '....BAAABDt...',
@@ -58,35 +60,35 @@ const clothHat = L(10, 1, [LEATHER, { m: '#8a9a8a', n: '#526458' }], [
 /* ── 布衣：米色襯衫、赭黃背心、紅腰巾、棕長褲 ── */
 const cloth = {
   legs: [L(9, 24, [PANTS], [
-    '....effgfgh...',
-    '....eefgfggh..',
-    '....efg#fggh..',
-    '...efg#..fgh..',
-    '...efg...fgh..',
-    '..efg....fgh..',
-    '..efg....fgh..',
-    '..ggh....ghh..'])],
-  torso: [L(11, 15, [LINEN, MUSTARD, LEATHER, SASH, SKIN], [
+    '....jjfhhfhh..',
+    '....jefhhfhh..',
+    '....efg#jghh..',
+    '...jje#..fhh..',
+    '...hhh...jhh..',
+    '..jfh....jhh..',
+    '..efh....fhh..',
+    '..hhh....hhh..'])],
+  torso: [L(11, 15, [LINEN, MUSTARD, LEATHER, SASH, SKIN, TRIM], [
     '.....CD.....',
     '..MN1BC2aQ..',
-    '.MMN21BabcQ.',
-    '.MNN31abcNQR',
-    '.MNQ1abc4NQR',
-    '..NQabc43QR.',
-    '..Nabc44QNR.',
-    '..abc44QQRR.',
-    '..abbaaaabc.',
-    '..uuvuuuvaac',
-    '..MNuvQNabbc',
-    '..NQvw.QQcc.',
+    '.MMNR1BabcR.',
+    '.MGNR4abcRRR',
+    '.MNQR4bcdRRR',
+    '..GQabcd4RR.',
+    '..Nabcd4RRR.',
+    '..abcd4RRRR.',
+    '..abbdGGdbd.',
+    '..uuvwwwwwdd',
+    '..MNuvRRabdd',
+    '..NQvw.RRdd.',
     '......w.....'])],
-  nearArm: [L(19, 16, [LINEN, SKIN], [
+  nearArm: [L(19, 16, [LINEN, SKIN, MUSTARD], [
     '.11..',
     '1123.',
     '11224',
     '.1224',
     '.2334',
-    '.444.',
+    '.MNQ.',
     '.BBD.',
     '.ABC.'])],
   farArm: [L(8, 17, [LINEN, SKIN], [
@@ -102,33 +104,33 @@ const cloth = {
     '..12344.',
     '.BC44...',
     'ABC.....'])],
-  boots: [9, 18], hand: [[9, 23], [19, 24]],
+  boots: [9, 18], hand: [[9, 23], [19, 24]], bootY: [31, 31],
 };
 const clothGloves = {
-  far: [[LEATHER], ['aab.', 'abdc', '.cc.']],
-  near: [[LEATHER], ['.aabc', '.abbc', '.adac', '..cc.']]
+  far: [[LEATHER], ['aabd', 'adbd', '.dd.']],
+  near: [[LEATHER], ['daabd', 'dabbd', 'dadad', '.ddd.']]
 };
-const BOOT_L = [LEATHER, PANTS, { T: '#c8905a' }];
+const BOOT_L = [LEATHER, PANTS, { T: '#c8905a' }, TRIM];
 const clothBoots = [
-  [BOOT_L, ['..aab.', '..ccd.', '..abc.', 'Tabbc.', 'ccddd.']],
-  [BOOT_L, ['aab..', 'ccd..', 'abc..', 'Tbbc.', 'cddd.']]];
+  [BOOT_L, ['..TTb.', '..ddd.', '..aGc.', 'TTbbc.', 'ccddd.']],
+  [BOOT_L, ['TTb..', 'ddd..', 'aGc..', 'Tbbc.', 'cddd.']]];
 
 /* ── 炎牙狼：開面狼首盔、短紅鬃、鐵胸甲、凸肩甲 ── */
 const wolfHelm = [L(8, 0, [IRON, BONE, RUST], [
-  '......8.....9....',
-  '......68...968...',
-  '......76889669...',
-  '.....77776877789.',
-  '....566778777889.',
-  '...56777788777889',
-  '.55678yx88667789.',
-  '996567778866899y.',
-  '999m9m999886999xy',
-  '..m........897xyz',
-  '...........78xyz.',
-  '...........69yxz.',
+  '......88....89...',
+  '......678..9768..',
+  '......76889667...',
+  '.....66779866089.',
+  '....556879977089.',
+  '...56678866779908',
+  '..5667yx96778866.',
+  '.8866778967789yy.',
+  '..99m9m998899900x',
+  '...........897xyz',
+  '...........08xyz.',
+  '...........79yxz.',
   '............9yz..',
-  '...........x.z...'])];
+  '............zz...'])];
 /* 盔下只露臉和鬢角 */
 const wolfFace = L(10, 9, [SKIN, EYE, HAIR], [
   '.sssssss......',
@@ -145,7 +147,7 @@ const wolf = {
     '..678yz.',
     '.6789...',
     '789.....'])],
-  boots: [6, 20], hand: [[7, 22], [20, 23]],
+  boots: [6, 19], hand: [[7, 22], [20, 23]], bootY: [31, 30],
   farArm: [L(8, 17, [RUST, IRON], [
     '....xy',
     '...xyz',
@@ -154,66 +156,68 @@ const wolf = {
     '6789..',
     '789...'])],
   legs: [L(7, 24, [PANTS, DIRON], [
-    '......effgfgh.....',
-    '.....eefgffggh....',
-    '...eeefg#hhfggh...',
-    '..678h....#fggh...',
-    '..567......#fggh..',
-    '..678.......#678..',
-    '.678.........#678.',
-    '.899.........899..'])],
+    '......effggghh....',
+    '.....eefgfhghh....',
+    '...eeefg#hhhhh....',
+    '..678h....#hhh9...',
+    '..567......#ghh9..',
+    '..608.......#889..',
+    '.678.........899..',
+    '.899..............'])],
   torso: [L(11, 15, [IRON, RUST, LEATHER, BONE, SKIN], [
     '.....CD.....',
     '..xy7CD7yz..',
-    '.y567897899.',
-    '.x567796789Z',
-    '.y677897889Z',
-    '..78899899Z.',
-    '..yxyzyyzzZ.',
-    '..zyyZzyZZZ.',
-    '..abm5mabbc.',
-    '..678z6789Z.',
-    '..67yz.678Z.',
+    '.y567897690.',
+    '.x56679967089',
+    '.y079908960Z',
+    '..66899860Z.',
+    '..yxyzZyzzZ.',
+    '..zyZZZzZZZ.',
+    '..abm5mabbd.',
+    '..6789Z9789.',
+    '..089z.879Z.',
     '..89.Z..89..'])],
   nearArm: [L(18, 15, [IRON, RUST], [
-    '..567..',
-    '.56677.',
-    '5667788',
-    '7788899',
-    '.9xyz9.',
+    '..556..',
+    '.566780',
+    '.679968',
+    '.079889',
+    '.9xy09.',
     '..xyzZ.',
     '...678.',
-    '...789.'])],
+    '...089.'])],
 };
 const wolfGloves = {
   far: [[IRON], ['567.', '6798', '.99.']],
-  near: [[IRON], ['..567.', '.56778', '.67979', '..89..']]
+  near: [[IRON], ['..567.', '.56708', '.60989', '..89..']]
 };
 const wolfBoots = [
-  [[DIRON, RUST], ['..567.', '..y89.', '.6789.', '56789.', '89999.']],
-  [[DIRON, RUST], ['567..', 'y89..', '678..', '6789.', '8999.']]];
+  [[DIRON, RUST], ['..567.', '..y99.', '.6708.', '56789.', '.9999.']],
+  [[DIRON, RUST], ['789..', 'z99..', '789..', '7889.', '.999.']]];
 /* 弓：臂身一亮一暗、弦一格寬，都不吃自動描邊，弦和身體之間才留得出空隙 */
-const bowString = L(7, 12, [BONE], Array(17).fill('n'), true);
-const bow = L(1, 11, [BONE, LEATHER, RUST], [
-  '......x.',
-  '.....mx.',
+const bowString = L(7, 12, [{ s: '#5e4c3e' }], Array(17).fill('s'), true);
+const bow = L(1, 10, [BONE, LEATHER, RUST], [
+  '.....xx.',
+  '.....mo.',
   '....mo..',
   '...mo...',
   '..mo....',
-  '..mo....',
-  '..mo....',
-  '...mo...',
-  '...mo...',
+  '..mn....',
+  '..mn....',
+  '..mno...',
+  '..mno...',
   '...ab...',
   '...ab...',
   '...ab...',
-  '...mo...',
-  '..mo....',
+  '..mno...',
+  '..mno...',
+  '..mn....',
+  '..mn....',
   '..mo....',
   '...mo...',
   '....mo..',
-  '.....mx.',
-  '......x.'], true);
+  '.....mo.',
+  '.....xx.'], true);
 
 const SETS = { cloth: { ids: ['cloth_hat', 'cloth_vest', 'cloth_gloves', 'cloth_shoes'], body: cloth, gloves: clothGloves, boots: clothBoots }, wolf: { ids: ['wolf_f_hat', 'wolf_mail', 'wolf_f_gloves', 'wolf_f_boots'], body: wolf, gloves: wolfGloves, boots: wolfBoots } };
 const setOf = (id, slot, dflt = 'cloth') => !id ? dflt : Object.keys(SETS).find(k => SETS[k].ids[slot] === (id.id || id));
@@ -240,7 +244,7 @@ export function pxMale(G = {}) {
   const handAt = G.weapon ? [[4, 21], armor.hand[1]] : armor.hand;
   (G.weapon ? armor.farArmBow : armor.farArm || armor.farArmBow).forEach(paint);
   armor.legs.forEach(paint);
-  boots.forEach((b, i) => at2(b, armor.boots[i], 31));
+  boots.forEach((b, i) => at2(b, armor.boots[i], armor.bootY[i]));
   armor.torso.forEach(paint);
   if (helm === 'wolf') { paint(wolfFace); wolfHelm.forEach(paint); }
   else { paint(head); if (helm) paint(clothHat); }
