@@ -32,7 +32,7 @@ test('合法的值逐字不變：小數、日期字串、重新打磨待選', ()
 
 test('房間與提名：數字夾範圍、查不到魔物就丟掉、合法的不變', async () => {
   const { cleanRoom, cleanVote } = await import('../../core/board/others.js');
-  const good = { host: '甲', cls: '五年級3班', mk: 'coo', rk: 'grass', star: 3, lv: 12, state: 'open', n: 2, title: '', tn: 1, t: 5, me: false };
+  const good = { host: '甲', cls: '五年級3班', mk: 'coo', rk: 'grass', star: 3, lv: 12, state: 'open', n: 2, title: '', tn: 1, t: 5 };
   assert.deepEqual(cleanRoom(good), good);
   const r = cleanRoom({ ...good, n: BAD, star: -1, lv: BAD, tn: BAD, host: 5, t: 'x', elite: { name: BAD, hm: 99, am: BAD, s: -1 } });
   assert.deepEqual([r.n, r.star, r.lv, r.tn, r.host, r.t], [1, 1, 1, 0, '', 0]);
@@ -68,4 +68,47 @@ test('榜單：班級名稱不是字串的那一筆不會讓整個榜讀不出�
   const out = await readLevelBoard({ fb, db: {}, withTimeout: p => p }, { kind: 'school' });
   assert.equal(out.hr.length, 1);
   assert.equal(out.hr[0].c, '');
+});
+
+/* 壞資料：欄位名剛好蓋掉物件轉字串／轉數字的方法，任何轉型都會丟錯 */
+const ODD = () => ({ toString: 1, valueOf: 1 });
+
+test('plain：拿掉會讓轉型丟錯的欄位；沒有的話回傳原物件', async () => {
+  const { plain } = await import('../../core/util/plain.js');
+  const ok = { a: 1, b: [{ c: 'x' }], t: { seconds: 1, toMillis: () => 1000 }, d: new Date(0) };
+  assert.equal(plain(ok), ok);
+  const o = plain({ a: ODD(), b: [ODD()], c: { d: { e: ODD(), keep: 2 } } });
+  assert.equal(o.c.d.keep, 2);
+  for (const v of [o.a, o.b[0], o.c.d.e]) assert.doesNotThrow(() => `${v}` + Number(v));
+});
+
+test('normalizeNw：任何一個欄位是壞資料都不丟錯，zone／stat／quest 不是物件就用預設', () => {
+  const values = [null, 5, 'x', true, [null], {}, ODD(), { a: ODD() }, { a: null }, [ODD()]];
+  const keys = [...new Set([...Object.keys(normalizeNw(null)), 'pos', 'posV', 'day', 'nick'])];
+  const failed = [];
+  const run = (label, raw) => { try { const o = normalizeNw({ gearV: 1, gear: [], ...raw }); `${o.savedAt}${o.seenNews}${o.shop.spent}`; assert.ok(o.zone && o.stat && Array.isArray(o.quest.done), label); } catch (e) { failed.push(label + ' ' + e.message.slice(0, 40)); } };
+  for (const k of keys) values.forEach((v, i) => run(k + '#' + i, { [k]: structuredClone(v) }));
+  for (const k of ['zone', 'stat', 'quest', 'dex', 'mats', 'forge', 'shop', 'side', 'elite', 'board', 'boards', 'intro', 'eq', 'ev', 'day', 'lootPity', 'fastMk', 'gear', 'nameLog', 'unl', 'bpDry'])
+    for (const k2 of ['grass', 'done', 'day', 'buy', 'weapon', 'hm', 'd', 'n', 'made', 'id', 'purple', 'work', 'ws', 'p', 'wp', 'a', 'coo', 'forge', 'b', 'on', 'q', 'list', 's', 't'])
+      values.forEach((v, i) => run(`${k}.${k2}#${i}`, { [k]: { [k2]: structuredClone(v) } }));
+  assert.deepEqual(failed.slice(0, 5), []);
+  assert.equal(normalizeNw({ zone: 'x', gearV: 1, gear: [] }).zone.grass, 0);
+});
+
+test('房間自帶的 id、me 不沿用；投票裡的壞時間與隱藏清單不影響別則', async () => {
+  const { cleanRoom, cleanVote } = await import('../../core/board/others.js');
+  const room = { host: '甲', mk: 'coo', rk: 'grass' };
+  const r = cleanRoom({ ...room, id: ODD(), me: true, t: ODD(), n: ODD(), members: ODD() });
+  assert.ok(!('id' in r) && !('me' in r));
+  const nom = { id: 'a1', cat: 'monster', text: '龍', t: ODD() };
+  const v = cleanVote({ noms: [nom], v: { a1: { x: ODD() } }, hidden: [ODD()] });
+  assert.equal(v.noms.length, 1);
+  assert.doesNotThrow(() => `${v.noms[0].t}${v.hidden}${v.v.a1.x}` + (Date.now() - v.noms[0].t));
+});
+
+test('plainSave：只有 zone／stat／quest 不是物件時才拿掉，其餘原樣', async () => {
+  const { plainSave } = await import('../../core/util/plain.js');
+  const ok = { zone: { grass: 1 }, coins: 3 };
+  assert.equal(plainSave(ok), ok);
+  assert.deepEqual(plainSave({ zone: [1], stat: null, quest: 'x', coins: 3 }), { coins: 3 });
 });

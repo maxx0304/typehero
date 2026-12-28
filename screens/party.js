@@ -16,7 +16,7 @@ import { gearPower } from '../core/gear/forge.js';
 import { curWeapon } from '../core/gear/weapons.js';
 import { EMOTES } from './battle-party.js';
 import { PX } from '../art/px.js';
-import * as P from '../svc/paths.js'; import { cleanRoom } from '../core/board/others.js';
+import * as P from '../svc/paths.js'; import { cleanRoom } from '../core/board/others.js'; import { plain } from '../core/util/plain.js';
 
 const MAX = 4, GO_MS = 3000;
 /* 掉線偵測：大家每 4 秒把自己文件的 t 更新一次；電腦時鐘不同，所以不比時間，只看「t 這個值有多久沒變」。等待室 20 秒、戰鬥中 30 秒（戰鬥每 3 秒回報一次，留比較寬） */
@@ -79,7 +79,7 @@ export function installParty(X) {
       await writeMine();
       /* 軟上限檢查：同時加入多人時，按加入時間排在第 4 名之後的退出 */
       const all = await C.withTimeout(C.fb.list(C.db, membersPath(r.id)), 5000, 'nw-members');
-      const order = []; all.forEach(m => order.push({ id: m.id, j: (m.data() || {}).j || 0 }));
+      const order = []; all.forEach(m => order.push({ id: m.id, j: +(plain(m.data()) || {}).j || 0 }));
       order.sort((a, b) => a.j - b.j || (a.id < b.id ? -1 : 1));
       if (order.findIndex(m => m.id === ME.docId) >= MAX) { partyLeave(); return no('房間剛好滿了，換一間吧！', 2600, true); }
       viewParty(q); return true;
@@ -117,7 +117,7 @@ export function installParty(X) {
       if (host) writeMine().catch(e => console.warn('房主登記失敗', e));
       S.unM = C.fb.onSnap(C.db, C.fb.col(C.db, membersPath(S.id)), snap => {
         if (!S) return;   // 自己退出之後才送到的名單
-        const a = []; snap.forEach(d => a.push(Object.assign({ id: d.id }, d.data())));
+        const a = []; snap.forEach(d => a.push(Object.assign({}, plain(d.data()), { id: d.id })));
         S.raw = a.sort((x, y) => (y.id === S.id ? 1 : 0) - (x.id === S.id ? 1 : 0) || (x.j || 0) - (y.j || 0) || (x.id < y.id ? -1 : 1)); applyMembers(el);   // 房主排第一格
       }, e => console.warn('隊員監聽失敗', e));
       /* 心跳：每 4 秒更新自己（房主連房間文件）的 t，順便重新檢查誰掉線了 */
@@ -132,10 +132,10 @@ export function installParty(X) {
       }, HB_MS);
       S.unR = C.fb.onSnap(C.db, P.roomDoc(S.id), snap => {
         if (!S) return;
-        const d = snap.exists() ? snap.data() : null;
+        const d = snap.exists() ? plain(snap.data()) : null;
         if (d && d.t !== S.roomSeen.t) S.roomSeen = { t: d.t, at: Date.now() };
         if (!d) { if (!S.host) { toast('房主離開了，房間關掉了。', 2800); X.closeRoom(); X.viewBoard(); } return; }
-        if (d.state === 'fighting' && !S.go && S.id !== ME.docId) begin(d.go);
+        if (d.state === 'fighting' && !S.go && S.id !== ME.docId) begin(+d.go || 0);
       }, e => console.warn('房間監聽失敗', e));
       const sb = el.querySelector('[data-pstart]');
       if (sb) sb.onclick = () => { sb.disabled = true; C.withTimeout(C.fb.set(C.db, P.roomDoc(S.id), { state: 'fighting', go: X.now() + GO_MS, t: Date.now() }, { merge: true }), 4000, 'nw-room-go').then(() => begin(X.now() + GO_MS)).catch(() => { sb.disabled = false; toast('出發失敗，再按一次。', 2200); }); };

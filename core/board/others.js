@@ -3,6 +3,7 @@
 import { MONSTERS } from '../../data/monsters.js';
 import { REGIONS } from '../../data/regions.js';
 import { eliteName } from '../combat/elite.js';
+import { plain } from '../util/plain.js';
 
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k);
@@ -17,8 +18,11 @@ const int = (v, lo, hi, def) => Math.floor(clamp(v, lo, hi, def));
  * @returns {any}
  */
 export function cleanRoom(r) {
+  r = plain(r);
   if (!isObj(r) || !own(MONSTERS, r.mk) || !own(REGIONS, r.rk)) return null;
-  const o = Object.assign({}, r, {
+  /* 房間代號與「是不是我的房」由讀的人照文件代號決定，內容自帶的 id、me 不帶出去 */
+  const { id, me, ...rest } = r;
+  const o = Object.assign(rest, {
     host: str(r.host), cls: str(r.cls), title: str(r.title), state: str(r.state),
     star: int(r.star, 1, 5, 1), lv: int(r.lv, 1, 999, 1), tn: int(r.tn, 0, 3, 0), t: clamp(r.t, 0, Number.MAX_SAFE_INTEGER, 0),
     n: int(r.n || (Array.isArray(r.members) ? r.members.length : 0) || 1, 1, 4, 1)
@@ -34,7 +38,7 @@ export function cleanRoom(r) {
  * @returns {{ noms: any[], v: Record<string, any>, hidden: any[] }}
  */
 export function cleanVote(d) {
-  d = isObj(d) ? d : {};
+  d = isObj(d) ? plain(d) : {};
   const noms = (Array.isArray(d.noms) ? d.noms : []).filter(n => isObj(n) && typeof n.id === 'string' && typeof n.cat === 'string' && typeof n.text === 'string'
     && ['cls', 'seat', 'name'].every(k => !isObj(n[k])));
   const v = Object.fromEntries(Object.entries(isObj(d.v) ? d.v : {}).filter(([, x]) => isObj(x)));

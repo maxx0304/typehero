@@ -7,7 +7,7 @@ import { clsShort, boxIconHtml } from './nw.js';
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-export const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); export const itemHtml = it => (it && it.type === 'gearbox' ? boxIconHtml(it.key, 32) + ' ' : '') + esc(itemLabel(it));   // 禮物名稱的 HTML 版：隨機裝備箱前放小箱子圖（不用 emoji）
+const str = s => { try { return String(s === undefined || s === null ? '' : s); } catch (e) { return ''; } }; export const esc = s => str(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); export const itemHtml = it => (it && it.type === 'gearbox' ? boxIconHtml(it.key, 32) + ' ' : '') + esc(itemLabel(it));   // 禮物名稱的 HTML 版：隨機裝備箱前放小箱子圖（不用 emoji）
 export const uid = p => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /* 時間：一律用瀏覽器本機時區顯示（老師電腦就是台灣時間） */

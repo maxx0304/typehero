@@ -4,7 +4,7 @@
    複合索引：班級與年級各 4 個（範圍欄位升冪＋排序欄位降冪），全校用單欄位索引（自動建）；
    第一次查會在錯誤訊息裡給建立連結。學生端與教師頁共用：env = { fb, db, withTimeout }。
    暱稱被老師隱藏的人顯示「神秘獵人」，不帶真名。還沒存過新欄位的人要等下次存檔才會上榜。 */
-import * as P from './paths.js';
+import * as P from './paths.js'; import { plain } from '../core/util/plain.js';
 import { NICK_EMPTY, displayName, clsShort } from '../core/util/name.js';
 import { HR_MAX } from '../data/balance.js';
 
@@ -20,7 +20,7 @@ async function topBy(env, scope, key) {
   const { fb, db, withTimeout } = env, [field, max] = LEVEL_KEYS[key];
   const snap = await withTimeout(fb.list(db, P.scoresCol(), ...scopeCons(fb, scope), fb.where(field, '>', 0), fb.where(field, '<=', max), fb.orderBy(field, 'desc'), fb.limit(LEVEL_TOP)), 6000, 'nw-level-' + key);
   const raw = [];
-  snap.forEach(d => { const x = d.data() || {}; const seat = Number(x.seat);   // 存檔的座號是登入時輸入的字串
+  snap.forEach(d => { const x = plain(d.data()) || {}; const seat = Number(x.seat);   // 存檔的座號是登入時輸入的字串
     if (Number.isInteger(seat) && typeof x[field] === 'number') raw.push({ id: d.id, className: typeof x.className === 'string' ? x.className : '', seat, nick: x.nwNick || x.name || '', v: Math.round(x[field]) }); });
   return raw;
 }

@@ -8,7 +8,7 @@ import * as P from '../svc/paths.js';
 import { tierFromWpm, tierOf } from './monsters.js';
 import { QUALITIES } from './profile.js';
 import { rankOf } from './rank.js';
-import { S } from './state.js';
+import { S } from './state.js'; import { plain } from '../core/util/plain.js';
 import { BALANCE, WEAPONS } from './tuning.js';
 import { $, escHtml, setTxt, show, fmt, toast } from './ui.js';
 
@@ -22,7 +22,7 @@ export async function loadScores() {
        紀錄裡只有 1 筆撈得到，整張表幾乎是空的。整包讀回來自己排。 */
     const snap = await fb.list(db, P.scoresCol());
     S.scoreCache = [];
-    snap.forEach(d => S.scoreCache.push({ id: d.id, ...d.data() }));
+    snap.forEach(d => S.scoreCache.push({ ...plain(d.data()), id: d.id }));
   } catch (e) {
     console.error(e);
     $('sc-table').innerHTML = '<p class="text-xs" style="color:#ff6b81">讀取失敗</p>';

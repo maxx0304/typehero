@@ -2,7 +2,7 @@
    不再靠老師端算好的榮譽碑快取。同年級前三名：先查全校最快的 30 人（範圍條件跟排序同一個欄位，不用建索引），
    再留下同年級的；比 FASTEST_FLOOR 還快（人做不到）的在查詢就排除。暱稱被老師隱藏的人顯示「神秘獵人」，不帶真名。
    env = { fb, db, withTimeout }。快取 1 分鐘。 */
-import * as P from './paths.js';
+import * as P from './paths.js'; import { plain } from '../core/util/plain.js';
 import { NICK_EMPTY, displayName, clsShort } from '../core/util/name.js';
 import { gradeOf } from '../core/ranking/rank-lv.js';
 import { FASTEST_FLOOR } from '../data/std-secs.js';
@@ -20,7 +20,7 @@ export async function fastRecords(env, grade, key) {
   const snap = await withTimeout(fb.list(db, P.scoresCol(), fb.where(field, '>=', floor || 1), fb.orderBy(field, 'asc'), fb.limit(POOL)), 6000, 'nw-fast-rec');
   const raw = [];
   snap.forEach(d => {
-    const x = d.data() || {}, v = x.nw && x.nw.fastMk && x.nw.fastMk[key];
+    const x = plain(d.data()) || {}, v = x.nw && x.nw.fastMk && x.nw.fastMk[key];
     if (gradeOf(x.className) === grade && Number.isInteger(Number(x.seat)) && typeof v === 'number' && v > 0) raw.push({ id: d.id, className: x.className, seat: Number(x.seat), nick: x.nwNick || x.name || '', v });
   });
   const top = raw.slice(0, 4), hidden = new Set();

@@ -2,8 +2,9 @@
    所以集中在這裡讀一次；寫入之後呼叫 invalidate('board') 之類，下次再讀才是新的。
    快取只活在這個分頁的記憶體，重新整理就沒了。 */
 import { db, orderBy, limit, fb } from './fb.js';
-import * as P from '../svc/paths.js';
-import { toMs, normName, normalizeNw, curWeapon, weaponInfo, clsShort, normalizeEvent, phaseOf, gearPower } from './nw.js';
+import * as P from '../svc/paths.js'; import { plain } from '../svc/plain.js';
+import { normName, clsShort, normalizeEvent, phaseOf } from './nw.js';
+import { scoreRow, badRow } from './score-row.js';
 
 const cache = {};
 const TTL = 45 * 1000;
@@ -27,18 +28,9 @@ export function loadScores(force) {
     const snap = await fb.list(db, P.scoresCol());
     const list = [];
     snap.forEach(d => {
-      const x = d.data() || {}, p = idParts(d.id);
-      const played = !!(x.nw && typeof x.nw === 'object');
-      const nw = played ? normalizeNw(x.nw) : null;
-      const last = Math.max(toMs(x.lastPlayedAt), played ? (+x.nw.savedAt || 0) : 0);
-      const w = nw ? weaponInfo(curWeapon(nw)) : null;
-      list.push({
-        id: d.id, className: x.className || p.className, seat: +(x.seat !== undefined && x.seat !== '' ? x.seat : p.seat) || 0, name: x.name || '',
-        played, nw, raw: x,
-        nick: played ? (x.name || '') : '', hr: nw ? nw.hr : 0, coins: nw ? nw.coins : 0, weapon: w ? w.name : '',
-        power: nw ? gearPower(nw) : 0, hunts: nw ? (nw.hunts || 0) : 0, wins: nw ? nw.stat.wins : 0, fails: nw ? nw.stat.fails : 0,
-        sent: nw ? (nw.bugsSent || 0) : 0, last, nwCls: x.nwCls || ''
-      });
+      /* 逐筆保護：一位同學的資料整理失敗，仍列出他（標示出來），其他人照常 */
+      try { list.push(scoreRow(d.id, plain(d.data()) || {})); }
+      catch (e) { console.warn('這位同學的資料讀不出來', d.id, e); list.push(badRow(d)); }
     });
     list.sort(byClsSeat);
     return list;
@@ -51,8 +43,8 @@ export function loadScores(force) {
 export function loadBoard(force) {
   return cached('board', force, async () => {
     const [pub, priv] = await Promise.all([fb.list(db, P.bugboardCol()), fb.list(db, P.bugboardPrivateCol())]), m = {};
-    pub.forEach(d => { m[d.id] = d.data() || {}; });
-    priv.forEach(d => { const x = d.data() || {}; m[d.id] = Object.assign(m[d.id] || {}, { notes: Array.isArray(x.notes) ? x.notes : [], nameOk: typeof x.nameOk === 'string' ? x.nameOk : '' }); });
+    pub.forEach(d => { m[d.id] = plain(d.data()) || {}; });
+    priv.forEach(d => { const x = plain(d.data()) || {}; m[d.id] = Object.assign(m[d.id] || {}, { notes: Array.isArray(x.notes) ? x.notes : [], nameOk: typeof x.nameOk === 'string' ? x.nameOk : '' }); });
     return m;
   });
 }
@@ -60,14 +52,14 @@ export function loadBoard(force) {
 export function loadFlags(force) {
   return cached('flags', force, async () => {
     const snap = await fb.list(db, P.nwFlagsCol()), list = [];
-    snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data() || {})));
+    snap.forEach(d => list.push(Object.assign({}, plain(d.data()), { id: d.id })));
     return list;
   });
 }
 export function loadEvents(force) {
   return cached('events', force, async () => {
     const snap = await fb.list(db, P.eventsCol()), list = [];
-    snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data() || {})));
+    snap.forEach(d => list.push(Object.assign({}, plain(d.data()), { id: d.id })));
     return list;
   });
 }
@@ -81,7 +73,7 @@ export function pendingAwards(events, now = Date.now()) {
 export function loadMails(force) {
   return cached('mails', force, async () => {
     const snap = await fb.list(db, P.mailCol(), orderBy('t', 'desc'), limit(300)), list = [];
-    snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data() || {})));
+    snap.forEach(d => list.push(Object.assign({}, plain(d.data()), { id: d.id })));
     return list;
   });
 }

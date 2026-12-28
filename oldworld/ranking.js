@@ -4,7 +4,7 @@ import { fb } from '../svc/fb.js';
 import * as P from '../svc/paths.js';
 import { nwTitleChip } from './profile.js';
 import { rankOf } from './rank.js';
-import { ME } from './state.js';
+import { ME } from './state.js'; import { plain } from '../core/util/plain.js';
 import { BALANCE } from './tuning.js';
 import { show, $, withTimeout, escHtml } from './ui.js';
 
@@ -37,7 +37,7 @@ export async function loadRankRows() {
   try {
     const snap = await withTimeout(fb.list(db, P.scoresCol()), 8000, '讀取逾時');
     RANKVIEW.rows = [];
-    snap.forEach(d => RANKVIEW.rows.push({ id: d.id, ...d.data() }));
+    snap.forEach(d => RANKVIEW.rows.push({ ...plain(d.data()), id: d.id }));
   } catch (e) {
     console.error('排行榜讀取失敗', e);
     $('rank-list').innerHTML =

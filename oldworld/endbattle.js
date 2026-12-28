@@ -9,7 +9,7 @@ import { histFromDoc, mergeHist, readLocalHist, writeLocalHist } from './hist.js
 import { zoneForLevel } from './monsters.js';
 import { PUNCT_TOTAL } from './punct.js';
 import { battleScore, growthPointsOf } from './rank.js';
-import { ME, CFG, S } from './state.js';
+import { ME, CFG, S } from './state.js'; import { plain } from '../core/util/plain.js';
 import { BALANCE } from './tuning.js';
 import { $, withTimeout } from './ui.js';
 
@@ -162,7 +162,7 @@ export async function fetchClassData() {
     const snap = await withTimeout(S.ROUND.roundId
       ? fb.list(db, P.scoresCol(), fb.where('roundId', '==', S.ROUND.roundId))
       : fb.list(db, P.scoresCol()), 8000, '讀取逾時');
-    snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+    snap.forEach(d => rows.push({ ...plain(d.data()), id: d.id }));
   } catch (e) {
     console.error(e); err = e;
     // 讀不到就只算自己，動畫照樣播

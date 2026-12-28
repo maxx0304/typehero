@@ -1,5 +1,6 @@
 /* 雲端文件裡的壞資料（型別不對、含網頁標籤的字）放進畫面時：只當文字顯示、不讓整個列表空白。
-   涵蓋教師頁學生分頁、委託板房間與紀錄保持人、徵召與加入、投票清單、舊世界結算與排行、舊控制台。
+   涵蓋教師頁學生分頁、委託板房間與紀錄保持人、徵召與加入、投票清單、舊世界結算與排行、舊控制台；
+   另外是「一筆壞資料不影響別人」：教師頁各分頁、榮譽碑、紀錄保持人、活動榜、徵召條、等待室、舊控制台成績表。
    判斷方式：畫面上不能出現種子資料裡那個 data-bad 元素，也不能有 pageerror。 */
 const { chromium } = require('playwright'); const fs = require('fs'), os = require('os'), path = require('path');
 const { openGame, ID, CLASS } = require('./fixtures/full-open.js');
@@ -15,7 +16,8 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, nam
 /* 假資料庫不認得欄位路徑裡的反引號（nw.fastMk.`coo:1`），只在這支測試裡補上 */
 const mockFs = () => fs.readFileSync(M + 'fs.js', 'utf8').replace("f.split('.').reduce", "f.split('.').map(s => s.replace(/`/g, '')).reduce");
 
-async function teacherPage(browser) {
+/* seed 不給就用預設（一位各欄位都是壞值的同學）；patch＝改寫某個模組原始碼（注入故障用） */
+async function teacherPage(browser, seed0, patch) {
   const css = require('./tw.js')(OUT), p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   p.errs = [];
   p.on('pageerror', e => p.errs.push('pageerror: ' + e.message));
@@ -23,7 +25,7 @@ async function teacherPage(browser) {
   const nw = { v: 1, savedAt: NOW, look: { style: 1, hair: 2, skin: 1 }, starter: 'dagger', quest: { done: [] }, hr: BAD, hrExp: BAD, coins: BAD, hunts: BAD, stars: BAD, bugs: BAD, bugsSent: BAD,
     stat: { wins: BAD, fails: BAD, dodgeAll: BAD }, zone: { grass: BAD }, dex: { coo: BAD }, mats: { coo_down: BAD }, items: { potion: BAD }, forge: { made: BAD, tries: BAD, top: BAD }, shop: { day: BAD, n: 1, spent: BAD, buy: {} } };
   await p.addInitScript(a => { window.__FS = a; window.__RULES = true; localStorage.clear(); window.__ADMIN_PRESIGNED = { uid: 'T1', email: 'teacher@example.test' }; },
-    { 'mg_admins/T1': { ok: true }, ['mg_scores/' + ID]: { className: CLASS, seat: 5, name: '小明', nwCls: CLASS, lastPlayedAt: { __ts: NOW }, nw } });
+    Object.assign({ 'mg_admins/T1': { ok: true } }, seed0 || { ['mg_scores/' + ID]: { className: CLASS, seat: 5, name: '小明', nwCls: CLASS, lastPlayedAt: { __ts: NOW }, nw } }));
   await p.route('**/*', r => {
     const u = r.request().url();
     if (u.startsWith('http://localhost')) return r.continue();
@@ -31,11 +33,12 @@ async function teacherPage(browser) {
     const m = u.includes('firebase-app') ? 'app.js' : u.includes('firebase-auth') ? 'auth.js' : u.includes('firebase-firestore') ? 'fs.js' : null;
     return m ? r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(M + m, 'utf8') }) : r.abort();
   });
+  if (patch) await p.route(patch.url, r => r.fulfill({ contentType: 'application/javascript', body: patch.body }));
   await p.goto(BASE + '/teacher.html'); await p.waitForSelector('#app:not(.hidden)', { timeout: 8000 }); await p.waitForTimeout(600);
   return p;
 }
 
-const room = (o = {}) => Object.assign({ host: '阿華', cls: CLASS, mk: 'coo', rk: 'grass', star: 1, lv: 1, state: 'open', n: 1, title: '', tn: 0, members: [], t: NOW }, o);
+const room = (o = {}) => Object.assign({ host: '阿華', cls: CLASS, mk: 'coo', rk: 'grass', star: 1, lv: 1, state: 'open', n: 1, title: '', tn: 0, members: [], t: Date.now() }, o);
 
 (async () => {
   const browser = await chromium.launch();
@@ -152,6 +155,130 @@ const room = (o = {}) => Object.assign({ host: '阿華', cls: CLASS, mk: 'coo', 
     ok((await p.textContent('#sc-detail')).includes('最近一場'), '舊控制台：學生詳細資料有打開');
     await clean(p, '舊控制台學生詳細');
     noErr(p, '舊控制台'); await p.close();
+  });
+
+  /* ── 一筆壞資料不影響別人 ── ODD＝欄位名剛好蓋掉轉字串／轉數字方法的物件 */
+  const ODD = { toString: 1, valueOf: 1 };
+  const okNw = o => Object.assign({ v: 1, savedAt: NOW, starter: 'dagger', look: { style: 1, hair: 2, skin: 1 }, quest: { done: [] }, gearV: 1, gear: [] }, o);
+  const stu = (seat, nw, top) => ['mg_scores/' + CLASS + '_' + seat + '號', Object.assign({ className: CLASS, seat, name: '同學' + seat, nwCls: CLASS, lastPlayedAt: { __ts: NOW }, nw: okNw(nw) }, top)];
+  const flag = o => Object.assign({ type: 'bug', status: 'pending', docId: CLASS + '_9號', cat: 'x', did: 'd', what: 'w', cls: CLASS, seat: 9, name: 'n', t: NOW }, o);
+  const BADS = [[{ zone: null }], [{ zone: 'x' }], [{ stat: null }], [{ quest: null }], [{ savedAt: ODD }], [{ seenNews: ODD }], [{ flow: ODD }], [{ shop: { n: 1, spent: ODD, day: 0 } }], [{ starter: ODD, gearV: 0 }],
+    [{ words: [ODD, null], titleParts: [ODD], title: ODD }], [{ bp: [ODD] }], [{ nameLog: [{ to: 'a', from: ODD, t: ODD }] }], [{ look: { style: ODD, hair: ODD, skin: ODD } }], [{ ev: { R1: { n: ODD, s: ODD } } }],
+    [{}, { name: ODD }], [{}, { className: ODD }], [{}, { seat: ODD }], [{}, { nwCls: ODD }], [{}, { lastPlayedAt: ODD }]];
+
+  await step('教師頁各分頁', async () => {
+    const seed = Object.fromEntries([stu(5, { ev: { R1: { n: 3, s: 3 } } }, { name: '好學生' }), ...BADS.map(([nw, top], i) => stu(10 + i, nw, top)),
+      ['mg_events/R1', { type: 'ranking', metric: 'kills', title: '活動一', startAt: NOW - 9e8, endAt: NOW - 9e7, cls: [] }],
+      ['mg_nw_flags/f1', flag({ cat: ODD, name: ODD, t: ODD })], ['mg_nw_flags/f2', flag({ cls: ODD, seat: ODD, docId: ODD })],
+      ['mg_nw_flags/f3', flag({ type: 'feedback', mk: 'coo', text: ODD, t: ODD, id: ODD })], ['mg_nw_flags/f4', flag({ type: 'feedback', mk: 'coo', text: '好回饋' })]]);
+    const p = await teacherPage(browser, seed);
+    for (const t of ['overview', 'students', 'mail', 'events', 'news', 'feedback', 'bugs', 'rank', 'settings']) {
+      await p.click(`#nav [data-tab="${t}"]`); await p.waitForTimeout(600);
+      ok(!await p.$('[data-tab-error]') && (await p.textContent('#main')).trim() !== '讀取中…', '教師頁分頁打得開：' + t);
+    }
+    await p.click('#nav [data-tab="feedback"]'); await p.waitForTimeout(500);
+    ok((await p.textContent('#main')).includes('好回饋'), '回饋分頁：正常的那則照樣列出');
+    await p.click('#nav [data-tab="events"]'); await p.waitForTimeout(600);
+    await p.click('[data-open="R1"]', { timeout: 4000 }); await p.waitForTimeout(500);
+    ok((await p.textContent('#main')).includes('好學生'), '活動詳情：正常的同學照樣排名');
+    await p.click('[data-award-btn="R1"]', { timeout: 4000 }); await p.waitForTimeout(600);
+    ok(!!await p.$('[data-award-table]'), '活動發獎視窗打得開');
+    await p.evaluate(() => document.querySelectorAll('[data-modal]').forEach(e => (e.closest('.modal') || e).remove()));
+    await p.click('#nav [data-tab="students"]'); await p.waitForSelector('[data-table] tr[data-id]', { timeout: 5000 });
+    const ids = await p.$$eval('tr[data-id]', a => a.map(e => e.dataset.id));
+    ok(ids.length === BADS.length + 1, '學生表格：每位同學都列出（' + ids.length + '）');
+    const broken = [];
+    for (const id of ids) {
+      try {
+        await p.click(`[data-pc="${id}"]`, { timeout: 1500 }); await p.waitForSelector('[data-pc-card] [data-pc-chips]', { timeout: 1500 }); await p.click('[data-pc-close]', { timeout: 1500 });
+        await p.click(`tr[data-id="${id}"] td:nth-child(3)`, { timeout: 1500 }); await p.waitForSelector('[data-modal] .kv', { timeout: 1500 });
+      } catch (e) { broken.push(id.split('_')[1]); }
+      await p.evaluate(() => document.querySelectorAll('[data-modal],[data-pc-card]').forEach(e => (e.closest('.modal') || e).remove()));
+    }
+    ok(!broken.length, '人物卡與學生卡都打得開 ' + broken.join(','));
+    noErr(p, '教師頁各分頁'); await p.close();
+  });
+
+  await step('教師頁逐筆保護', async () => {
+    /* 故障注入：整理某一位的存檔時丟錯，確認只有那一位受影響 */
+    const src = fs.readFileSync(path.join(__dirname, '../../core/save/normalize.js'), 'utf8')
+      .replace('const b = defaultNw();', "if (d && d.__boom) throw new Error('boom'); const b = defaultNw();");
+    const p = await teacherPage(browser, Object.fromEntries([stu(5, {}, { name: '好學生' }), stu(9, { __boom: 1 }, { name: '某同學' })]), { url: /core\/save\/normalize\.js/, body: src });
+    await p.click('#nav [data-tab="students"]'); await p.waitForTimeout(800);
+    const rows = await p.$$eval('tr[data-id]', a => a.map(e => e.textContent).join('\n'));
+    ok(rows.includes('好學生') && rows.includes('某同學') && rows.includes('這位同學的資料有問題'), '逐筆保護：壞的那位仍列出並標示，其他人照常');
+    p.errs = p.errs.filter(e => !/boom/.test(e)); noErr(p, '教師頁逐筆保護'); await p.close();
+  });
+
+  await step('榮譽碑與紀錄保持人', async () => {
+    const lv = { nwHr: 5, nwPw: 100, nwMain: 3, nwExp: 3, nwCls: CLASS, nwGrade: '五' };
+    const fm = { fastMk: { 'coo:1': 40 } };
+    const seed = Object.fromEntries([stu(9, fm, lv), stu(8, fm, Object.assign({}, lv, { seat: ODD })), stu(7, fm, Object.assign({}, lv, { nwNick: ODD, id: 'x' }))]);
+    const p = await openGame(browser, { out: OUT, seed, lobby: true });
+    await p.route(/firebase-firestore/, r => r.fulfill({ contentType: 'application/javascript', body: mockFs() }));
+    await p.reload(); await p.waitForTimeout(1300);
+    const r = await p.evaluate(async () => {
+      const F = await import('/svc/fb.js'), env = { fb: F.fb, db: F.db, withTimeout: x => x }, out = {};
+      try { out.lv = (await (await import('/svc/level-board.js')).readLevelBoard(env, { kind: 'school' })).hr.map(x => x.s); } catch (e) { out.lv = e.message; }
+      try { out.fast = (await (await import('/svc/fast-records.js')).fastRecords(env, '5', 'coo:1')).map(x => x.s); } catch (e) { out.fast = e.message; }
+      return out;
+    });
+    ok(Array.isArray(r.lv) && r.lv.includes(9) && r.lv.includes(7), '榮譽碑：其他人照常上榜 ' + JSON.stringify(r.lv));
+    ok(Array.isArray(r.fast) && r.fast.includes(9) && r.fast.includes(7), '紀錄保持人：其他人照常 ' + JSON.stringify(r.fast));
+    await p.close();
+  });
+
+  for (const [label, o] of [['座號', { seat: ODD }], ['暱稱', { nwNick: ODD }]]) await step('活動排行榜（' + label + '）', async () => {
+    const p = await openGame(browser, { out: OUT, seed: Object.fromEntries([stu(9, { ev: { fx_rank: { s: 5, n: 1 } } }, { nwNick: '好暱稱' }), stu(8, { ev: { fx_rank: { s: 50, n: 1 } } }, o)]) });
+    for (let i = 0; i < 12; i++) { if (!(await p.$('#nw-gift'))) break; await p.evaluate(() => { const g = [...document.querySelectorAll('#nw-gift [data-ok]')].pop(); if (g) g.click(); }); await p.waitForTimeout(250); }
+    await p.click('[data-act="notice"]'); await p.waitForSelector('#nw-notice'); await p.waitForTimeout(400); await p.click('#nw-notice [data-ntab="ev"]'); await p.waitForTimeout(500);
+    await p.click('#nw-notice [data-evopen="fx_rank"]'); await p.waitForTimeout(1500);
+    ok((await p.textContent('#nw-notice')).includes('好暱稱'), '活動排行榜（' + label + '）：好的紀錄照樣列出');
+    noErr(p, '活動排行榜（' + label + '）'); await p.close();
+  });
+
+  for (const [label, o] of [['座號', { seat: ODD }], ['詞條數', { nwTitle: '新手', nwTitleN: ODD }], ['版本', { scoreVer: ODD }], ['名字與代號', { name: ODD, id: ODD }]]) await step('舊世界排行榜與舊控制台（' + label + '）', async () => {
+    const p = await openGame(browser, { out: OUT, seed: Object.fromEntries([other(9, {}), other(8, Object.assign({ name: '怪同學', bestScore: 50, tier: 'B', plays: 3 }, o))]), lobby: true });
+    const t = await p.evaluate(async () => {
+      let a, b;
+      try { await (await import('/oldworld/ranking.js')).openRankBoard(); await new Promise(z => setTimeout(z, 300)); a = document.getElementById('rank-list').textContent; } catch (e) { a = e.message; }
+      try { const m = await import('/oldworld/adminscores.js'); await m.loadScores(); m.renderScores(); b = document.getElementById('sc-table').textContent; } catch (e) { b = e.message; }
+      return [a, b];
+    });
+    ok(t[0].includes('好同學'), '舊世界排行榜（' + label + '）：好的紀錄照樣列出');
+    ok(t[1].includes('好同學'), '舊控制台成績表（' + label + '）：好的紀錄照樣列出');
+    noErr(p, '舊世界（' + label + '）'); await p.close();
+  });
+
+  await step('舊控制台（多欄）', async () => {
+    const p = await openGame(browser, { out: OUT, seed: Object.fromEntries([other(9, {}), other(8, { className: ODD, plays: ODD, tier: ODD, lastWpm: ODD })]), lobby: true });
+    const t = await p.evaluate(async () => { try { const m = await import('/oldworld/adminscores.js'); await m.loadScores(); m.renderScores(); return document.getElementById('sc-table').textContent; } catch (e) { return e.message; } });
+    ok(t.includes('好同學'), '舊控制台成績表：好的紀錄照樣列出');
+    noErr(p, '舊控制台（多欄）'); await p.close();
+  });
+
+  for (const [label, o] of [['代號不是字串', { id: ODD }], ['自稱是自己的房間', { id: 'good', me: true }]]) await step('徵召條（' + label + '）', async () => {
+    const p = await openGame(browser, { out: OUT, seed: { 'mg_rooms/good': room({ host: '好房主', rc: true }), 'mg_rooms/bad': room(Object.assign({ host: '怪房', rc: true }, o)) } });
+    await p.waitForTimeout(900);
+    ok((await p.textContent('#nw-root')).includes('好房主'), '徵召條（' + label + '）：好的房間照樣列出');
+    ok(await p.$$eval('[data-recruit-join]', a => a.length) === 2, '徵召條（' + label + '）：用文件本身的代號');
+    noErr(p, '徵召條（' + label + '）'); await p.close();
+  });
+
+  for (const [label, mem] of [['表情', { emo: { k: ODD, n: 1 } }], ['稱號詞條數', { title: 'x', tn: ODD }], ['加入順序', { j: ODD }], ['代號', { id: ODD }]]) await step('等待室（' + label + '）', async () => {
+    const seed = { 'mg_rooms/host1': room({ host: '好房主', rc: true }), 'mg_rooms/host1/members/host1': { name: '好房主', t: Date.now(), j: 1 }, 'mg_rooms/host1/members/x2': Object.assign({ name: '怪隊友', t: Date.now(), j: 2 }, mem) };
+    const p = await openGame(browser, { out: OUT, seed });
+    await p.click('[data-recruit-join]', { timeout: 8000 }); await p.waitForSelector('[data-slots]', { timeout: 8000 }); await p.waitForTimeout(600);
+    const t = await p.textContent('[data-slots]');
+    ok(t.includes('好房主') && t.includes('怪隊友'), '等待室（' + label + '）：隊員都畫得出來');
+    noErr(p, '等待室（' + label + '）'); await p.close();
+  });
+
+  await step('投票清單（壞的時間與隱藏清單）', async () => {
+    const p = await openGame(browser, { out: OUT, seed: { 'mg_config/nw_vote': { noms: [{ id: 'b', cat: 'monster', text: '怪提名', t: ODD }, good], v: { ok1: { x: ODD } }, hidden: [ODD] } }, lobby: true });
+    await p.reload(); await p.waitForTimeout(1500); await p.click('#btn-nw'); await p.waitForTimeout(400); await p.click('#nwp-nav [data-g="vote"]'); await p.waitForTimeout(600);
+    ok((await p.textContent('#nwp-page')).includes('好提名'), '投票清單：好的提名照樣列出');
+    noErr(p, '投票清單（壞的時間與隱藏清單）'); await p.close();
   });
 
   await browser.close();

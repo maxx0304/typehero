@@ -39,7 +39,7 @@ export const QUALITY_ORDER = ['normal','fine','epic','legend'];
 export const NW_TITLE_BY_ID = {};
 export const NW_TITLEN_BY_ID = {};
 export function nwTitleChip(t, n) {
-  return typeof t === 'string' && t ? ` <span style="display:inline-block;font-size:12px;font-weight:900;padding:1px 7px 1px 4px;border:2px solid var(--gold);color:var(--gold);border-radius:4px;vertical-align:middle">${PX.badge(Math.min(3, Math.max(1, n || 1)), 1)} ${titleFxWrap(titleFxOfText(t, n), escHtml(t), t)}</span>` : '';
+  return typeof t === 'string' && t ? ` <span style="display:inline-block;font-size:12px;font-weight:900;padding:1px 7px 1px 4px;border:2px solid var(--gold);color:var(--gold);border-radius:4px;vertical-align:middle">${PX.badge(Math.min(3, Math.max(1, +n || 1)), 1)} ${titleFxWrap(titleFxOfText(t, n), escHtml(t), t)}</span>` : '';
 }
 export function paintWho() {
   if (!ME.name) return;

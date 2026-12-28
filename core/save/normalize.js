@@ -3,7 +3,7 @@ import { normalizeBoard, normalizeBoards } from './boards.js';
 import { MAT_INFO } from '../../data/mats.js';
 import { cleanGear } from '../gear/legacy.js'; import { backfillAffixes } from '../gear/affix-migrate.js';
 import { lvBuildings } from '../progress/unlocks.js';
-import { cleanStarLit } from '../progress/starchart.js'; import { cleanNums, cleanGearNums } from './nums.js';
+import { cleanStarLit } from '../progress/starchart.js'; import { cleanNums, cleanGearNums } from './nums.js'; import { plainSave } from '../util/plain.js';
 export { normalizeBoard };   // 搬到 boards.js（每區一塊板要加整理函式，這檔行數不能增加）；舊的 import 路徑照用
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -60,7 +60,7 @@ export function normalizeElite(d) {
 export function normalizeNw(d) {
   const b = defaultNw();
   if (!d || typeof d !== 'object') return b;
-  const o = Object.assign(b, d);
+  const o = Object.assign(b, d = plainSave(d));
   o.zone = Object.assign(b.zone, d.zone || {});
   o.stat = Object.assign(b.stat, d.stat || {});
   o.quest = Object.assign(b.quest, d.quest || {});

@@ -6,7 +6,7 @@ import { NICK_EMPTY, clsShort, displayName } from '../core/util/name.js';
 import { BOARD_SIZE, CACHE_MS, KEEP_MS, WINDOW_MS, applyRun, boostFor, classReached, clsMatch, composeBoard, gradeTop, normalizeEvent, pctOf, phaseOf, runCounts, saneFloor, saneScore, scoreText, sortDir, timeText } from '../core/ranking/events.js';
 import { claimSports } from '../core/ranking/sports.js';
 import { progressOf, settleEvents } from '../core/ranking/ev-settle.js';
-import { scoreKey, scoreOf, viewOf } from '../core/ranking/ev-score.js';
+import { scoreKey, scoreOf, viewOf } from '../core/ranking/ev-score.js'; import { plain } from '../core/util/plain.js';
 
 const gradeOf = cls => { const m = /^(.+?年級)/.exec(cls || ''); return m ? m[1] : ''; };
 
@@ -152,7 +152,7 @@ export function createEvents(C, h) {
     const range = e.metric === 'improve' ? [C.fb.where(field, '<=', IMPROVE_SANE_MAX)] : e.metric === 'fastest' ? [C.fb.where(field, '>=', saneFloor(e))] : [];
     const snap = await C.withTimeout(C.fb.list(C.db, P.scoresCol(), ...range, C.fb.orderBy(field, sortDir(e)), C.fb.limit(BOARD_SIZE)), 6000, 'nw-ev-board');
     const raw = [];
-    snap.forEach(d => { const x = d.data() || {}; const st = x.nw && x.nw.ev && x.nw.ev[e.id]; const sc = scoreOf(e, st); if (saneScore(e, sc)) raw.push({ id: d.id, className: typeof x.className === 'string' ? x.className : '', seat: x.seat, nick: x.nwNick || '', s: sc }); });
+    snap.forEach(d => { const x = plain(d.data()) || {}; const st = x.nw && x.nw.ev && x.nw.ev[e.id]; const sc = scoreOf(e, st); if (saneScore(e, sc)) raw.push({ id: d.id, className: typeof x.className === 'string' ? x.className : '', seat: x.seat, nick: x.nwNick || '', s: sc }); });
     const hidden = new Set();
     if (raw.length) {
       try {
