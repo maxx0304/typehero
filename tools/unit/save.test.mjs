@@ -174,13 +174,16 @@ test('刪鍵 diff：旗標關掉＝送的就是原物件（跟舊版一樣，雲
   assert.equal(store[DOC].nw.mats.b, 2);
 });
 
-test('刪鍵 diff：離線載入（沒讀到雲端）時不刪；第一次成功送出後才開始比', async () => {
+/* 2026-12-28 規格改了（健檢 H1）：沒讀到雲端前，連寫都不寫（舊版是照寫、只是不刪鍵） */
+test('刪鍵 diff：沒讀到雲端時不寫也不刪；讀到後才開始寫、開始比', async () => {
   const store = { [DOC]: cloudDoc({ savedAt: 1, mats: { a: 1, b: 2 } }) };
-  const fb = fakeFb(store, { failGet: true }), A = mk(fb, { ls: { [LKEY]: JSON.stringify({ savedAt: 5, mats: { a: 1 } }) } });
+  const o = { failGet: true }, fb = fakeFb(store, o), A = mk(fb, { ls: { [LKEY]: JSON.stringify({ savedAt: 5, mats: { a: 1 } }) } });
   await A.sv.load();
   assert.equal(A.sv.knownTree(), null);
-  await A.sv.saveNow();
-  assert.equal(store[DOC].nw.mats.b, 2, '不知道雲端有什麼，就不亂刪');
+  assert.equal((await A.sv.saveNow()).ok, false);
+  assert.equal(fb.writes.length, 0);
+  assert.equal(store[DOC].nw.mats.b, 2);
+  o.failGet = false; await A.sv.load();
   assert.ok(A.sv.knownTree());
 });
 

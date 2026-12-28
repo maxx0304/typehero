@@ -8,7 +8,7 @@
 | 瀏覽器測試（假 Firebase） | `tools/browser-test/*.test.js`（`seg0 nw*`、`t1`～`t7`、舊世界特徵測試 `ow1 ow2`） | 53 支 | Playwright（`NODE_PATH=$(npm root -g)`）、靜態伺服器（`TH_PORT`，預設 8765） |
 | 單元測試（純 node） | `tools/unit/*.test.mjs`（`core-*`、`save`、`save-snapshots`、`items`、`nw13 nw18 nw24`） | 17 檔，`npm run unit` | 只要 node；存檔快照在 `tools/unit/__snap__/`，刻意改邏輯才 `UPDATE_SNAP=1` 更新 |
 | 型別檢查 | `npm run typecheck`（`tsc --checkJs`，範圍見 `tools/tsconfig.json`：`core/ data/ config/ svc/`）；`npm run check` 已含 | — | `npm install`（只有開發端要） |
-| 規則測試 | `tools/rules-test/rules.test.mjs` | 145 條 | Java 11+、`cd tools/rules-test && npm install` |
+| 規則測試 | `tools/rules-test/rules.test.mjs` | 160 條 | Java 11+、`cd tools/rules-test && npm install` |
 | 存檔往返／刪鍵特徵測試 | `tools/browser-test/nw36.test.js` | 36 項 | 同瀏覽器測試 |
 | Firestore 寫入基準 | `node tools/browser-test/writes-baseline.mjs --check`（基準在 `tools/browser-test/__writes__/`） | 多個代表流程 | Playwright；動了 `svc/`、存檔、畫面寫入後跑 |
 | 模擬器黃金輸出 | `tools/golden/check.sh` | 5 組 | 只要 node |
@@ -50,7 +50,7 @@ cd tools/rules-test && npm test                                      # 規則測
 | `nw29 nw30 nw31 nw33 nw34 nw35 nw36` | `FAIL 0（全部通過）`或 `FAIL 0` | `FAIL N` | 同上——總結行本身就叫「FAIL 0」，用 `grep FAIL` 會誤判成有失敗 |
 | `seg0` | `no page errors` | 逐行印出 page error，**退出碼仍是 0** | 看**最後一行是不是** `no page errors` |
 | `nw16`（後半要 Playwright） | 沒有 Playwright 時印 `SKIP 瀏覽器那一半` | — | SKIP 不算失敗，但代表後半沒跑 |
-| 規則測試 | `# pass 145`、`# fail 0` | `# fail N` | 退出碼 0 且 `# fail 0` |
+| 規則測試 | `# pass 160`、`# fail 0` | `# fail N` | 退出碼 0 且 `# fail 0` |
 
 `tools/run-tests.sh` 就是照這張表判斷的。
 

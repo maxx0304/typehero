@@ -14,7 +14,7 @@
 | 其他新世界畫面 | `nw-*.js` ×16 | 8–421 | — | village 420、preview 421、events 410、academy 367、forge 379、board-rot 368、board 317、rank 265、shop 190、rankboard 136、side 113、notice 106、elite 89、card 64、ui 32、access 8 |
 | 教師頁 | `teacher.html`＋`teacher/*.js` ×27 | 149＋4,387 | — | 最大 `tab-events.js` 482、`rank-calc.js` 441；分頁動態 `import()`（`teacher/tabs.js`） |
 | 測試 | `tools/browser-test/*.test.js` ×45 | 11,926 | — | 假 Firebase `mock/fs.js` 211、`auth.js` 41 |
-| 規則測試 | `tools/rules-test/rules.test.mjs` | 388 | — | 145 條（HANDOFF） |
+| 規則測試 | `tools/rules-test/rules.test.mjs` | 388 | — | 160 條 |
 | 模擬器 | `tools/nw-sim/*.mjs` ×22 | 3,686 | — | 12 支 import `nw-data.js`，10 支自帶數字 |
 | 文件 | `docs/*.md` ×24＋`research/` ×7 | 12,493 | — | GDD 1,809、SPEC-STAGE2 981、BALANCE-CURVES 893 |
 

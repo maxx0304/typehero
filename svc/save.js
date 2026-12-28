@@ -1,82 +1,15 @@
-/* 新世界存檔層：mg_scores/{docId}.nw（雲端）＋ localStorage（本機，鍵 LS.nwSave(docId)＝'mg_nw_{docId}'）。
-   從 newworld.js 抽出「載入（本機／雲端擇新）、存檔、立刻存檔」，所有外部相依（Firebase 介面、目前登入者、
-   網路狀態、逾時、儲存空間、計時器、時間、normalize）都由 createSave(deps) 明確傳入，所以用假的 fb 就能在 node 單元測試
-   （tools/unit/save.test.mjs），不用開瀏覽器。
-
-   【尚未接進 newworld.js】G 包正在拆那個檔；G 合併後照檔尾「接線計畫」一個函式一個函式換，寫入與讀取的路徑、欄位、merge 語意與舊版逐字相同（唯一新增行為：刪鍵 diff，旗標 SAVE_DELKEYS 預設開，見下）。
-
-   ── 取代 newworld.js（v3.18.0）的這些東西（對照用，舊函式已刪）──
-     lkey()（L106）                  → save.localKey()
-     docRef()（L107）                → save.path()（路徑字串；讀寫走 fb.get/fb.set，不再拿 SDK 參照）
-     loadNw() 的前半（L109–120）      → NW = await save.load()（本機／雲端擇新＋normalizeNw）
-                                      後半（重設信件快取、syncClock、syncBoard、checkName、checkWords、flushRuns、setTitle）留在控制器
-     saveNw()（L202）                → save.save()
-     pushCloud()（L209）             → save.push()
-     saveNwNow()（L215）             → save.saveNow()
-     syncGear() 讀雲端的那段（L679）  → const c = await save.readCloud(4000, 'nw-gear-sync'); if (c && newer) NW = save.adopt(c)
-     其他 C.getDoc(docRef()) 讀 nw 的地方：信件 L1672、禮包 L1835、兌換券 L1892 → save.readCloud(ms, tag)
-     giftPending() 讀本機存檔（L2448） → save.readLocal()
-   ── 刪鍵 diff（修「本機刪鍵、雲端留舊值」那一類 bug）──
-   Firestore 的 setDoc(…, { merge: true }) 會把 map 往下合併：本機 delete 了 nw.mats.x，雲端的 x 還在，
-   換電腦或雲端較新時 x 又回來。做法：記住「這份文件上次確定在雲端的鍵集合」（載入時是雲端那份、成功送出後是送出的那份），
-   每次 push 比對：從 nw（含巢狀的 map，如 mats、ev、tm、unl、side.p…）消失的鍵，改送 deleteField()。
-   不動的地方：陣列整個換掉（merge 本來就會）、值變成 null／0 的鍵（它還在，照常寫）、從沒見過的鍵（別的分頁新加的，不刪）。
-   旗標關掉（flags.delKeys() 回 false）＝完全是舊版的純 merge 寫入。 */
+/* 新世界存檔層：mg_scores/{docId}.nw（雲端）＋ localStorage（本機，鍵 LS.nwSave(docId)）。「載入（本機／雲端擇新）、存檔、立刻存檔」
+   所有外部相依（Firebase 介面、登入者、網路、逾時、儲存空間、計時器、時間、normalize）由 createSave(deps) 傳入，node 就能測。
+   保護進度的三條規則（docs/research/HEALTH-CHECK.md H1、M2、M4、H4）：
+     1. 這位學生這次還沒成功讀過雲端（確定沒有文件也算讀到）之前，雲端、本機都不寫。
+     2. 誰比較新看本機的同步紀錄，不只比各台電腦自己的時鐘（svc/save-sync.js）。
+     3. 沒寫成功的，連回來先讀雲端再補寫；同一台電腦另開分頁後，舊分頁停止寫入。 */
 import { scoreDoc, LS } from './paths.js';
+import { keyTree, withDeletes } from './save-keys.js';
+import { createSync } from './save-sync.js';
+export { keyTree, withDeletes, deletedPaths } from './save-keys.js';
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
-const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k) && o[k] !== undefined;
-
-/**
- * 鍵集合：map 往下展開成同形狀的樹，其餘（數字、字串、陣列、null）記成 1。
- * @param {any} v
- * @returns {any}
- */
-export function keyTree(v) {
-  if (!isMap(v)) return 1;
-  const t = Object.create(null);
-  for (const k of Object.keys(v)) if (v[k] !== undefined) t[k] = keyTree(v[k]);
-  return t;
-}
-
-/**
- * 把「上次有、現在沒有」的鍵換成 deleteField()，回傳新物件（不改傳入的 cur；沒有要刪的就回 cur 本身）。
- * 只往「兩邊都是 map」的路徑往下比；現在變成非 map（null、數字、陣列）的鍵，整個值會被寫入，不需要刪。
- * @param {any} cur 現在的值
- * @param {any} prev 上次的鍵集合（keyTree 的結果）
- * @param {() => any} del 產生 deleteField() 哨兵
- * @returns {any}
- */
-export function withDeletes(cur, prev, del) {
-  if (!isMap(cur) || !prev || prev === 1) return cur;
-  let out = cur;
-  const own = () => { if (out === cur) out = { ...cur }; return out; };
-  for (const k of Object.keys(prev)) {
-    if (!has(cur, k)) own()[k] = del();
-    else if (prev[k] !== 1 && isMap(cur[k])) {
-      const sub = withDeletes(cur[k], prev[k], del);
-      if (sub !== cur[k]) own()[k] = sub;
-    }
-  }
-  return out;
-}
-
-/**
- * 刪了哪些路徑（給測試與除錯看，例 ['mats.x', 'ev.e1.s']）。
- * @param {any} cur
- * @param {any} prev
- * @param {string} [base]
- * @returns {string[]}
- */
-export function deletedPaths(cur, prev, base = '') {
-  const out = [];
-  if (!isMap(cur) || !prev || prev === 1) return out;
-  for (const k of Object.keys(prev)) {
-    if (!has(cur, k)) out.push(base + k);
-    else if (prev[k] !== 1 && isMap(cur[k])) out.push(...deletedPaths(cur[k], prev[k], base + k + '.'));
-  }
-  return out;
-}
+const RETRY_MS = 20000;
 
 /**
  * @typedef {object} SaveDeps
@@ -95,6 +28,9 @@ export function deletedPaths(cur, prev, base = '') {
  * @property {number} [delayMs]  save() 的合併寫入延遲，預設 800（跟舊版一樣）
  * @property {(...a: any[]) => void} [warn]
  * @property {() => void} [onDenied]  雲端規則拒收（學生要看得到提示）
+ * @property {() => number} [skew]  伺服器時間減本機時間（毫秒）
+ * @property {(ok: boolean) => void} [onState]  開始存不到／又存得到了
+ * @property {() => void} [onStale]  別台電腦有更新的進度，已經換成那一份
  */
 /**
  * @param {SaveDeps} deps
@@ -107,9 +43,12 @@ export function createSave(deps) {
   const delKeysOn = deps.delKeys || (() => true);
   const delayMs = deps.delayMs === undefined ? 800 : deps.delayMs;
   const warn = deps.warn || ((...a) => console.warn(...a));
+  const sync = createSync(storage);
 
   /** @type {any} */ let NW = null;
-  let timer = 0;
+  let timer = 0, retry = 0, failed = false, flying = 0, flyingAt = 0;
+  let owner = '', open = false;   // owner：NW 是誰的（換人登入後，前一位的計時器不能寫進新文件）
+  const seen = new Set();         // 這一頁曾經讀到過雲端的學生
   /* 每份文件「上次確定在雲端」的鍵集合；seq 讓慢的舊請求不會把它蓋回舊的 */
   /** @type {Map<string, { tree: any, seq: number }>} */
   const known = new Map();
@@ -118,71 +57,119 @@ export function createSave(deps) {
   const localKey = () => LS.nwSave(me().docId);
   const path = () => scoreDoc(me().docId);
   const setKnown = (id, tree, seq) => { const k = known.get(id); if (!k || seq >= k.seq) known.set(id, { tree, seq }); };
+  const blocked = () => ((!open || owner !== me().docId) ? 'unread' : (sync.owns(owner) ? '' : 'other-tab'));
+  const state = ok => { if (failed === ok) { failed = !ok; if (deps.onState) deps.onState(ok); } };
+  const later = () => { if (!retry) retry = setTimer(() => { retry = 0; if (failed) push(); }, RETRY_MS); };
+  const stamp = () => { NW.savedAt = Math.max(now(), (NW.savedAt || 0) + 1); };   // 只能往前：時間倒退的話，syncGear 會把舊雲端換回來
 
   const readLocal = () => { try { return JSON.parse(storage.getItem(localKey()) || 'null'); } catch (e) { return null; } };
   const writeLocal = () => { try { storage.setItem(localKey(), JSON.stringify(NW)); } catch (e) { /* 空間滿了就只存雲端 */ } };
 
   /** 讀雲端存檔文件的快照（失敗會丟錯，呼叫端自己 try/catch，跟舊版各處一樣）。 */
   const readSnap = (ms, tag) => withTimeout(fb.get(db, path()), ms, tag);
+  const nwOf = s => (s.exists() ? (s.data().nw || null) : null);
   /** 雲端的 nw（沒有文件或沒有 nw 回 null）。 */
-  async function readCloud(ms, tag) {
-    const s = await readSnap(ms, tag);
-    return s.exists() ? (s.data().nw || null) : null;
-  }
+  const readCloud = async (ms, tag) => nwOf(await readSnap(ms, tag));
 
-  /** 載入：本機與雲端取較新的（savedAt 大；相等選雲端），整理後成為目前的存檔。 */
-  async function load() {
+  /** 載入：本機與雲端挑一份，整理後成為目前的存檔。ready：時差算好了沒（跟讀雲端一起等，不多花時間）。 */
+  async function load(ready) {
+    const id = me().docId;
+    open = false; owner = id; clearTimer(timer); timer = 0;
+    sync.claim(id);   // 先搶代號再讀本機：舊分頁之後就寫不進來
     const local = readLocal();
-    let cloud = null;
+    let cloud = null, read = false;
     if (online()) {
-      try { cloud = await readCloud(5000, 'nw-load'); } catch (e) { warn('新世界讀取失敗', e); }
+      try {
+        const s = await readSnap(5000, 'nw-load');
+        /* 斷線時 SDK 可能拿快取回答，裡面可能沒有 nw：不能當成全新學生 */
+        if (!(s.metadata && s.metadata.fromCache)) { cloud = nwOf(s); read = true; }
+      } catch (e) { warn('新世界讀取失敗', e); }
     }
-    const pick = (cloud && (!local || (cloud.savedAt || 0) >= (local.savedAt || 0))) ? cloud : local;
-    NW = normalize(pick);
-    /* 雲端讀到了才有「雲端現在有哪些鍵」可比；讀不到就先不刪，等第一次成功送出再開始比 */
-    if (cloud) setKnown(me().docId, keyTree(cloud), 0);
+    await ready;
+    const mineFirst = !read || sync.useLocal(id, local, cloud, deps.skew ? deps.skew() : 0, now());
+    NW = normalize(mineFirst ? local : cloud);
+    open = read || (seen.has(id) && !!local);
+    if (!read) { if (open) failed = true; return NW; }   // 這次沒讀到：之後第一次寫之前要先看雲端
+    seen.add(id); failed = false;
+    if (!cloud) return NW;
+    setKnown(id, keyTree(cloud), 0);   // 雲端讀到了才有「雲端現在有哪些鍵」可比
+    if (!mineFirst) { writeLocal(); sync.same(id, cloud.savedAt || 0); }
+    else if (sync.dirty(id, local)) { failed = true; push(); }   // 上次沒送到的，這次補寫
+    else { sync.acked(id, cloud.savedAt || 0); sync.local(id, local.savedAt || 0); }
     return NW;
   }
 
   /** 把較新的雲端存檔換成目前的（syncGear 那種「別的分頁先存了」的情況）。 */
   function adopt(cloud) {
-    NW = normalize(cloud);
-    setKnown(me().docId, keyTree(cloud), ++seqSent);   // 序號往前：還在路上的舊請求回來時不能把鍵集合蓋回舊的
-    writeLocal();
+    NW = normalize(cloud); owner = me().docId; open = true;
+    setKnown(owner, keyTree(cloud), ++seqSent);   // 序號往前：還在路上的舊請求回來時不能把鍵集合蓋回舊的
+    if (sync.owns(owner)) { writeLocal(); sync.same(owner, cloud.savedAt || 0); }
     return NW;
+  }
+
+  /* 真正寫一次。成功與否以 SDK 的回覆為準：6 秒逾時只代表還沒回，SDK 連上後會自己送 */
+  function write() {
+    const m = me(), id = m.docId, seq = ++seqSent, at = NW.savedAt || 0;
+    const sent = keyTree(NW);   // 送出當下的鍵集合（之後 NW 還會變，成功後才記下來）
+    const k = known.get(id);
+    const nw = (delKeysOn() && k) ? withDeletes(NW, k.tree, () => fb.deleteField()) : NW;
+    sync.sent(id, at); flying++; flyingAt = at;
+    let req;
+    try { req = Promise.resolve(fb.set(db, path(), Object.assign({ className: m.className, seat: m.seat, name: m.name, nwTitle: NW.title || '', nwTitleN: (NW.titleParts || []).length, nwCls: m.className, nwEvDone: NW.evDone || [], nwNick: m.name || '', nw }, extra ? extra(NW, m) : {}), { merge: true })); } catch (e) { req = Promise.reject(e); }
+    req.then(() => { flying--; setKnown(id, sent, seq); sync.acked(id, at); if (NW && at === NW.savedAt) state(true); }, () => { flying--; });
+    return withTimeout(req, 6000, 'nw-save')
+      .then(() => ({ ok: true }))
+      .catch(e => { warn('新世界存檔失敗', e); const code = (e && e.code) || 'timeout'; if (code === 'permission-denied') { if (deps.onDenied) deps.onDenied(); } else { state(false); later(); } return { ok: false, code }; });
+  }
+
+  /* 之前沒寫成功：先看雲端，別台電腦存了更新的就不蓋；上一次的請求其實到了就不重送 */
+  async function resume() {
+    if (flying) { if (flyingAt !== NW.savedAt) return write(); later(); return { ok: false, code: 'pending' }; }
+    let s;
+    try { s = await readSnap(5000, 'nw-resume'); } catch (e) { later(); return { ok: false, code: 'offline' }; }
+    const meta = s.metadata || {};
+    if (meta.fromCache || meta.hasPendingWrites) { later(); return { ok: false, code: 'pending' }; }
+    const why = blocked(); if (why) return { ok: false, code: why };
+    const c = nwOf(s), at = c ? (c.savedAt || 0) : 0;
+    if (c && at === NW.savedAt) { sync.acked(owner, at); state(true); return { ok: true }; }
+    if (c && !sync.mine(owner, at) && at > (NW.savedAt || 0)) { adopt(c); state(true); if (deps.onStale) deps.onStale(); return { ok: false, code: 'stale' }; }
+    return write();
   }
 
   /** 寫雲端（merge）。回傳的 Promise 一定成功解決（失敗只 warn）；結果放在回傳值 { ok, code }：登出要確定存到了才能清本機。 */
   function push() {
-    if (!NW || !online()) return Promise.resolve({ ok: !NW, code: 'offline' });
-    const m = me(), id = m.docId, seq = ++seqSent;
-    const sent = keyTree(NW);   // 送出當下的鍵集合（之後 NW 還會變，成功後才記下來）
-    const k = known.get(id);
-    const nw = (delKeysOn() && k) ? withDeletes(NW, k.tree, () => fb.deleteField()) : NW;
-    return withTimeout(fb.set(db, path(), Object.assign({ className: m.className, seat: m.seat, name: m.name, nwTitle: NW.title || '', nwTitleN: (NW.titleParts || []).length, nwCls: m.className, nwEvDone: NW.evDone || [], nwNick: m.name || '', nw }, extra ? extra(NW, m) : {}), { merge: true }), 6000, 'nw-save')
-      .then(() => { setKnown(id, sent, seq); return { ok: true }; })
-      .catch(e => { warn('新世界存檔失敗', e); const code = (e && e.code) || 'timeout'; if (code === 'permission-denied' && deps.onDenied) deps.onDenied(); return { ok: false, code }; });
+    if (!NW) return Promise.resolve({ ok: true });
+    const why = blocked(); if (why) return Promise.resolve({ ok: false, code: why });
+    if (!online()) { state(false); later(); return Promise.resolve({ ok: false, code: 'offline' }); }
+    return failed ? resume() : write();
   }
 
+  /* 本機那份跟著目前的存檔走；不能寫（沒讀到、換人了、被別的分頁接手）就什麼都不做 */
+  function keep() {
+    clearTimer(timer); timer = 0;
+    if (blocked()) return false;
+    stamp(); writeLocal(); sync.local(owner, NW.savedAt);
+    return true;
+  }
   /** 一般存檔：寫本機、800ms 後合併寫雲端。 */
-  function save() {
-    NW.savedAt = now();
-    writeLocal();
-    clearTimer(timer);
-    timer = setTimer(push, delayMs);
-  }
-
+  function save() { if (keep()) timer = setTimer(() => { timer = 0; push(); }, delayMs); }
   /** 領信、領獎這種「領了就不能反悔」的事：不等延遲，馬上寫雲端。 */
-  function saveNow() {
-    NW.savedAt = now();
-    writeLocal();
-    clearTimer(timer);
+  const saveNow = () => (keep() ? push() : Promise.resolve({ ok: false, code: blocked() }));
+  /** 回到網路上、要關分頁：只把「還在等的」或「沒寫成功的」送出去，沒有就不寫 */
+  function flush() {
+    if (!timer && !failed) return Promise.resolve({ ok: true });
+    clearTimer(timer); timer = 0;
     return push();
   }
 
   return {
-    load, save, saveNow, push, adopt, readCloud, readSnap, readLocal, localKey, path,
+    load, save, saveNow, push, flush, adopt, readCloud, readSnap, readLocal, localKey, path,
     nw: () => NW,
+    /** 這位學生的進度讀到了沒（沒讀到不能寫） */
+    verified: () => open && owner === me().docId,
+    /** 這個分頁還能不能寫（別的分頁接手後是 false） */
+    owns: () => sync.owns(me().docId),
+    tabKey: () => sync.tabKey(me().docId),
     /** 測試與除錯用：目前記著的雲端鍵集合 */
     knownTree: () => (known.get(me().docId) || {}).tree || null
   };

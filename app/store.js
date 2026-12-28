@@ -7,7 +7,7 @@ import { createSave } from '../svc/save.js';
 import { gearPower } from '../core/gear/forge.js'; import { legacyTotalPower } from '../core/gear/power-view.js'; import { gradeOf, levelStats } from '../core/ranking/rank-lv.js';
 import * as P from '../svc/paths.js';
 import { checkWords } from '../core/progress/words.js';
-import { createEvents } from '../svc/events-io.js';
+import { saveHooks, loadVerified, watchSave } from './save-notice.js'; import { createEvents } from '../svc/events-io.js';
 import { GEAR_MAX } from '../data/gear.js';
 
 /** @param {import('./ctx.js').NwContext} X */
@@ -18,13 +18,13 @@ export function installStore(X) {
   let boardAt = 0, loadedFor = '';
   /* 刪鍵 diff 的旗標每次存檔才讀（測試會在頁面載入後才改 window.__NW_DELKEYS__） */
   const save = createSave({ fb: C.fb, db: C.db, me: () => ME, online: C.online, withTimeout: C.withTimeout,
-    storage: localStorage, normalize: normalizeNw, delKeys: saveDelKeysOn, onDenied: () => { if (C.acct) C.acct.onDenied(); }, extra: (nw, m) => Object.assign({ nwGrade: gradeOf(m.className) || '', nwPw: gearPower(nw) }, levelStats(nw)) });
+    storage: localStorage, normalize: normalizeNw, delKeys: saveDelKeysOn, onDenied: () => { if (C.acct) C.acct.onDenied(); }, ...saveHooks(X, () => clockSkew), extra: (nw, m) => Object.assign({ nwGrade: gradeOf(m.className) || '', nwPw: gearPower(nw) }, levelStats(nw)) });
 
   async function loadNw() {
-    X.nw = await save.load(); loadedFor = ME.docId;
+    await loadVerified(X, save, syncClock); loadedFor = ME.docId;   // 時差跟讀存檔一起等；挑存檔前要先有時差
     X.mailList = []; X.mailAt = 0; X.mailCount = 0;
     /* 時差、抓蟲榜、換名判斷各讀一份文件，一起等；網路慢時最多等 5 秒，不卡進村 */
-    await Promise.all([syncClock(), syncBoard(true)]);
+    await syncBoard(true);
     await checkName();
     checkWords(X.nw);
     X.flushRuns();   // 上次沒寫進去的場次紀錄（離線、逾時）進村時補寫
@@ -63,7 +63,7 @@ export function installStore(X) {
       const s = await C.withTimeout(C.fb.get(C.db, path), 5000, 'nw-clock-r');
       const t1 = Date.now(), ts = s.exists() ? s.data().t : null;
       clockSkew = (ts && ts.toMillis) ? ts.toMillis() - Math.round((t0 + t1) / 2) : 0;
-    } catch (e) { clockSkew = 0; console.warn('讀伺服器時間失敗，改用本機時間', e); }
+    } catch (e) { console.warn('讀伺服器時間失敗，沿用上次的時差（第一次就是本機時間）', e); }
   }
 
   /* ── 抓蟲榜（mg_bugboard/{我}）：老師確認回報時寫的，學生只讀 ──
@@ -103,6 +103,6 @@ export function installStore(X) {
   /* 領信、領獎這種「領了就不能反悔」的事用 saveNwNow：不等 800ms 的延遲，關掉分頁前先寫進雲端，另一個分頁才領不到第二次 */
   const saveNw = () => save.save(), saveNwNow = () => save.saveNow();
 
-  if (C.acct) C.acct.setFlush(() => (X.nw && loadedFor === ME.docId ? save.saveNow() : Promise.resolve({ ok: true })));   // 登出前送最後一次進度；只送「這位」載入過的
+  watchSave(save, () => !!X.nw && loadedFor === ME.docId); if (C.acct) C.acct.setFlush(() => (X.nw && loadedFor === ME.docId ? save.saveNow() : Promise.resolve({ ok: true })));   // 登出前送最後一次進度；只送「這位」載入過的
   Object.assign(X, { save, loadNw, now, EV, eventsCheck, wordNotes, syncBoard, saveNw, saveNwNow });
 }

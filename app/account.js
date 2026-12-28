@@ -105,10 +105,9 @@ export function installAccount(deps) {
     const rt = acct.rt && acct.rt.toMillis ? acct.rt.toMillis() : 0;
     if (rt) { const d = new Date(rt); lines.push(`你的密碼在 ${d.getMonth() + 1}月${d.getDate()}日 改過。不是你改的話，快告訴老師。`); }
     const c = accountCard({ title: '密碼', lines, fields: [{ id: 'pw', label: '密碼', type: 'password' }],
-      buttons: [{ id: 'ok', label: '進入', gold: true }, { id: 'forgot', label: '忘記密碼', hidden: true }, { id: 'back', label: '回上一頁' }] });
+      buttons: [{ id: 'ok', label: '進入', gold: true }, { id: 'forgot', label: '忘記密碼' }, { id: 'back', label: '回上一頁' }] });
     const locks = () => {
       const st = A.lockState('pw', docId);
-      if (st.n >= 3) c.unhide('forgot');
       if (R.lockLeft(st, Date.now()) > 0) c.countdown(st.until, T.rest, ['ok']);
     };
     locks();
@@ -121,7 +120,7 @@ export function installAccount(deps) {
         c.busy(true);
         try { await A.login(acct, r.values.pw); A.lockClear('pw', docId); return entered(docId); }
         catch (e) {
-          if (A.isWrong(e)) { const st = A.lockFail('pw', docId); c.error(T.wrong); if (st.until) locks(); else if (st.n >= 3) c.unhide('forgot'); }
+          if (A.isWrong(e)) { const st = A.lockFail('pw', docId); c.error(T.wrong); if (st.until) locks(); }
           else c.error(A.isBusy(e) ? T.busy : T.net);
         } finally { c.busy(false); $('ac-pw') && ($('ac-pw').value = ''); }
       }
@@ -263,6 +262,7 @@ export function installAccount(deps) {
     boot, gate, relogin,
     lobbyDb: A.lobbyDb,
     setFlush: fn => { flush = fn; },
+    practicing: () => !!(active && active.practice),
     onDenied: () => toast('存檔沒成功，請重新登入。', 6000)
   };
 }

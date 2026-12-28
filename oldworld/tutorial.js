@@ -118,7 +118,7 @@ export function tutorialNext() {
   show('tutorial-intro', false);
   advanceTutorial();
 }
-
+const NOT_SAVED = '教學紀錄沒傳上雲端，檢查一下網路。這台電腦有記住。';
 /* 給老師示範用：任何時候都能跳過，層級給預設的中階 */
 export function tutorialSkip() {
   show('tutorial-intro', false);
@@ -129,10 +129,10 @@ export function tutorialSkip() {
   const tier = BALANCE.tierDefault;
   S.MY_HIST = Object.assign({}, S.MY_HIST, { tier, tutorialDone: true });
   writeLocalHist(ME.docId, S.MY_HIST);
-  fb.set(db, P.scoreDoc(ME.docId), {
+  withTimeout(fb.set(db, P.scoreDoc(ME.docId), {
     className: ME.className, seat: ME.seat, name: ME.name,
     tier, tierSetBy: 'skip', tutorialDone: true, lastPlayedAt: fb.serverTs()
-  }, { merge: true }).catch(e => console.error('教學跳過寫入失敗', e));
+  }, { merge: true }), 6000, '上傳逾時').catch(e => { console.error('教學跳過寫入失敗', e); toast(NOT_SAVED, 4200); });
   gotoLobby();
 }
 
@@ -182,7 +182,7 @@ async function endTutorialFlow() {
   S.G.over = true;
   $('type-input').disabled = true;
   const elapsedSec = Math.max(1, (Date.now() - S.G.startedAt) / 1000);
-  const measuredWpm = Math.round(S.G.words / elapsedSec * 60);
+  const measuredWpm = Math.round(S.G.words / elapsedSec * 60); let saved = true;   // 沒傳上去要講，不能只記在 console
 
   /* 重玩（訓練場點進來的）只是複習：更新歷史最高手速就好，
      **不重新判定層級**——層級是第一次量的結果，重玩一次就換一個層級的話，
@@ -205,10 +205,10 @@ async function endTutorialFlow() {
     if (!replay) Object.assign(payload, { tier, tierSetBy: 'tutorial' });
     await withTimeout(fb.set(db, P.scoreDoc(ME.docId), payload, { merge: true }),
                       6000, '上傳逾時');
-  } catch (e) { console.error('教學結果上傳失敗', e); }
+  } catch (e) { console.error('教學結果上傳失敗', e); saved = false; }
 
   clearInterval(S.G.timer);
   S.G = null;
-  toast(replay ? '複習完成，回營地吧！' : '準備好了，營地在等你！', 2600);
+  toast(!saved ? NOT_SAVED : replay ? '複習完成，回營地吧！' : '準備好了，營地在等你！', saved ? 2600 : 4200);
   gotoLobby();
 }

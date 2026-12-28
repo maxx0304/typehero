@@ -156,11 +156,13 @@ export async function localAhead(docId) {
   return ['plays', 'totalKills', 'growthTotal', 'punctStage', 'talentCount'].some(k => more(k) && !(k === 'punctStage' && cloud.punctDone))
     || (hist.scoreVer === cloud.scoreVer && more('bestScore')) || ['tutorialDone', 'punctDone'].some(k => !!hist[k] && !cloud[k]);
 }
+/* 新世界本機存檔加上它的同步紀錄、分頁代號（svc/save-sync.js）：清的清、練習時不寫的不寫，要三個一起 */
+const nwKeys = docId => ['', '_base', '_tab'].map(x => P.LS.nwSave(docId) + x);
 export function clearLocal(docId) {
   try {
     sessionStorage.removeItem(WHO);
     if (!docId) return;
-    localStorage.removeItem(P.LS.nwSave(docId));
+    nwKeys(docId).forEach(k => localStorage.removeItem(k));
     localStorage.removeItem(P.LS.hist(docId));
   } catch (e) { /* 沒權限就沒有本機資料可清 */ }
 }
@@ -171,7 +173,7 @@ export function clearName() {
 /* ── 離線練習：雲端整頁不寫、這個座號的本機存檔不動（否則離線冒用後，本人下次登入會被較新的本機檔蓋掉） ── */
 export function practice(docId) {
   A().freeze();
-  const banned = [P.LS.nwSave(docId), P.LS.hist(docId), P.LS.punctLearned(docId)];
+  const banned = [...nwKeys(docId), P.LS.hist(docId), P.LS.punctLearned(docId)];
   const raw = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && banned.includes(String(k))) return; raw.call(this, k, v); };
 }

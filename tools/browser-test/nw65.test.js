@@ -84,13 +84,15 @@ const nAcct = p => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem(
   await p.waitForTimeout(1500);
   ok(await p.locator('#ac-logout').isVisible(), '新世界裡看得到登出鈕');
   await p.click('#ac-logout'); await card(p, '要登出嗎？'); await btn(p, 'ok'); await p.waitForTimeout(3000);
-  ok(!(await inGame(p)) && !(await p.evaluate(id => localStorage.getItem('mg_nw_' + id), ID)) && (await p.evaluate(() => JSON.parse(localStorage.getItem('mg_me')).name)) === '', '登出：回登入頁、本機存檔與姓名清掉');
+  ok(!(await inGame(p)) && (await p.evaluate(id => ['', '_base', '_tab'].every(x => !localStorage.getItem('mg_nw_' + id + x)), ID)) && (await p.evaluate(() => JSON.parse(localStorage.getItem('mg_me')).name)) === '', '登出：回登入頁、本機存檔與姓名清掉');
 
   /* 打錯、倒數、忘記密碼 */
   await fill(p, SEAT); await p.click('#btn-nw-enter'); await card(p, '密碼');
   const before = JSON.stringify(await FS(p, 'mg_scores/' + ID));
+  ok(await p.locator('[data-ac="forgot"]').isVisible() && await p.locator('[data-ac="forgot"]').isEnabled(), '還沒打錯就看得到「忘記密碼」');
   for (let i = 0; i < 3; i++) { await p.fill('#ac-pw', 'wrong' + i + 'zz'); await btn(p, 'ok'); await p.waitForTimeout(300); }
   ok(/休息 \d+ 秒/.test(await err(p)) && await p.locator('[data-ac="forgot"]').isVisible() && await p.locator('[data-ac="ok"]').isDisabled(), '第 3 次打錯：倒數、忘記密碼、進入鈕按不了');
+  ok(await p.locator('[data-ac="forgot"]').isEnabled(), '倒數中忘記密碼照樣能按');
   ok(JSON.stringify(await FS(p, 'mg_scores/' + ID)) === before && !(await p.evaluate(id => localStorage.getItem('mg_nw_' + id), ID)), '打錯密碼不寫成績、不載入存檔');
   await p.reload(); await p.waitForTimeout(1500); await fill(p, SEAT); await p.click('#btn-nw-enter'); await card(p, '密碼'); await p.waitForTimeout(600);
   ok(/休息 \d+ 秒/.test(await err(p)), 'F5 後倒數還在');
@@ -141,7 +143,7 @@ const nAcct = p => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem(
 
   /* 開放班級離線：只能練習 */
   p = await open(b, s);
-  await p.evaluate(id => localStorage.setItem('mg_nw_' + id, 'KEEP'), ID);
+  await p.evaluate(id => ['', '_base', '_tab'].forEach(x => localStorage.setItem('mg_nw_' + id + x, 'KEEP')), ID);
   await fill(p, SEAT);
   await p.evaluate(() => window.__SNAP_ERROR());
   const cloud = JSON.stringify(await p.evaluate(() => window.__FS));
@@ -149,7 +151,7 @@ const nAcct = p => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem(
   if (!(await p.locator('#nw-root:not(.hidden)').count())) await p.click('#nw-door');
   await p.waitForTimeout(2000);
   ok(await inGame(p) && !(await p.locator('#ac-logout').count()), '離線：直接練習');
-  ok((await p.evaluate(id => localStorage.getItem('mg_nw_' + id), ID)) === 'KEEP' && JSON.stringify(await p.evaluate(() => window.__FS)) === cloud, '離線練習：本機存檔不動、雲端沒有任何寫入');
+  ok((await p.evaluate(id => ['', '_base', '_tab'].every(x => localStorage.getItem('mg_nw_' + id + x) === 'KEEP'), ID)) && JSON.stringify(await p.evaluate(() => window.__FS)) === cloud, '離線練習：本機存檔不動、雲端沒有任何寫入');
   await p.context().close();
 
   /* 測試版帳號 */

@@ -7,7 +7,8 @@ import * as A from '../svc/account.js';
 import { clsShort } from './nw.js';
 import { $, esc, fmtT, log, ask, modal, toast, errText } from './util.js';
 
-export const acctOn = () => FLAGS.flag('__NW_ACCOUNT__', !!FLAGS.ACCOUNT_ON);
+/* 舊快取的 svc/paths.js 沒有帳號的集合名（快取規則 R6）：當成沒開，不要讓分頁壞在呼叫不存在的函式 */
+export const acctOn = () => typeof P.accountsCol === 'function' && FLAGS.flag('__NW_ACCOUNT__', !!FLAGS.ACCOUNT_ON);
 const seatId = (cls, seat) => `${cls}_${seat}號`;
 const stateText = a => (!a ? '未設' : a.rt ? `重設過（${fmtT(a.rt.toMillis ? a.rt.toMillis() : a.rt)}）` : '已設');
 

@@ -1,0 +1,63 @@
+/* 存檔狀況要讓學生看得到（畫面部分；規則在 svc/save.js）：進度還沒讀到、還沒存到雲端、另一個分頁接手了。
+   為什麼獨立一檔：store.js 只管接線；這裡的東西沒有一樣是平常玩得到的畫面。 */
+
+/**
+ * 存檔層的時間與提示。時間用校正過的：各台電腦時鐘不一樣，存檔的時間章要能互相比。
+ * @param {any} X @param {() => number} skew 伺服器時間減本機時間
+ */
+export const saveHooks = (X, skew) => ({
+  /* C.online() 只在開頁時決定，玩到一半斷網不會變；不加 navigator.onLine 的話，寫入會排進 SDK 佇列、連回來直接蓋掉雲端 */
+  online: () => X.C.online() && navigator.onLine !== false,
+  now: () => Date.now() + skew(), skew,
+  onState: ok => X.toast(ok ? '進度存好了！' : '進度還沒存到雲端，連上網路後會自動再存。', 3600),
+  onStale: () => { X.nw = X.save.nw(); X.toast('別台電腦有比較新的進度，已經換成那一份。', 4200); if (X.view === 'hub') X.viewHub(); }
+});
+
+/* 沒讀到雲端就不進村：用空白或舊進度玩下去，打到的東西也存不了。離線「練習」本來就不存，照舊進得去。
+   時差每次重試都重算：第一次連不上時算不出來，沿用的話時鐘快的電腦又會蓋出未來的時間 */
+export async function loadVerified(X, save, syncClock) {
+  X.nw = await save.load(syncClock());
+  while (save.verified && !save.verified() && !(X.C.acct && X.C.acct.practicing && X.C.acct.practicing())) {
+    if (!await waitRetry(!X.C.online())) throw new Error('進度還沒讀到，學生先回營地');
+    X.nw = await save.load(syncClock());
+  }
+}
+
+/** 傳送門畫面上說明「還沒讀到」，等一下再試。學生按「先回營地」回 false。 */
+function waitRetry(offline, ms = 4000) {
+  const host = document.getElementById('nw-loading');
+  const step = host && host.querySelector('.nwl-step');
+  /* 開頁時就連不上的話，這一頁不會自己恢復（oldworld/boot.js 登入失敗就停了），要重新整理 */
+  if (offline) addEventListener('online', () => location.reload(), { once: true });
+  if (step) step.textContent = offline ? '現在連不上網路。網路好了，請重新整理網頁。' : '進度還沒讀到，正在再試一次…（讀到才能進村，進度不會不見）';
+  let btn = host && host.querySelector('[data-nw-giveup]');
+  if (host && !btn) { btn = document.createElement('button'); btn.className = 'px-btn'; btn.dataset.nwGiveup = ''; btn.textContent = '先回營地'; host.appendChild(btn); }
+  return new Promise(res => {
+    const t = setTimeout(() => res(true), ms);
+    if (btn) btn.onclick = () => { clearTimeout(t); res(false); };
+  });
+}
+
+/* 另一個分頁接手：整頁蓋住。重新整理再進村＝重新讀一次最新進度，不拿這頁記憶體裡的舊資料繼續寫 */
+function showTaken() {
+  if (document.getElementById('nw-taken')) return;
+  const el = document.createElement('div');
+  el.id = 'nw-taken'; el.className = 'px-bg'; el.setAttribute('role', 'alertdialog');
+  el.style.cssText = 'position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center';
+  el.innerHTML = '<p class="px-title" style="font-size:22px">你在另一個分頁打開了遊戲</p><p>為了不讓進度互相蓋掉，這個分頁先停止存檔。</p><button class="px-btn gold">在這個分頁接著玩</button>';
+  el.querySelector('button').onclick = () => location.reload();
+  document.body.appendChild(el);
+}
+
+/**
+ * @param {any} save svc/save.js 的存檔層
+ * @param {() => boolean} active 這一頁目前的學生進過村了沒
+ */
+export function watchSave(save, active) {
+  if (!save.flush) return;   // 瀏覽器還留著舊版 svc/save.js：照舊版走（快取規則 R6）
+  const flush = () => { if (active()) save.flush(); };
+  addEventListener('storage', e => { if (active() && e.key === save.tabKey() && !save.owns()) showTaken(); });
+  addEventListener('online', flush);
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+}
