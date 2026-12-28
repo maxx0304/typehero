@@ -1,10 +1,13 @@
 // 格子版主角（戰鬥側身，面向左）：34×39，角色高約 35 格，畫面上放大 2 倍。
 // 底層身體＋頭髮，再疊頭盔、盔甲、手套、靴子、武器。每一格的顏色都是手擺的，只有最外一圈描邊是自動的。
 import { INK, R, PIECES } from './hero-px-gear.js';
-import { canPxMale, pxMale } from './hero-px-m.js';
-import { canPxFemale, pxFemale } from './hero-px-f.js';
+import { W, H, setsOf } from './hero-px-kit.js';
+import { pxMale } from './hero-px-m.js';
+import { pxFemale } from './hero-px-f.js';
 
-export const PW = 34, PH = 38;
+export const PW = W, PH = H;
+/* 還沒重畫的套裝沿用 34×38 的舊畫法，置中墊進同一塊畫布 */
+const OW = 34, OH = 38;
 const DARK = new Map(Object.values(R).flatMap(ramp => ramp.map(c => [c, ramp[ramp.length - 1]])));
 const P = (x, y, ramps, rows) => ({ x, y, ramps, rows });
 /* 站姿：腿距、前後腳落點、兩手高低。依武器（沒拿武器看男女）各有一點不同 */
@@ -117,18 +120,17 @@ function paint(buf, part, dx = 0, dy = 0, keep) {
   part.rows.forEach((row, j) => [...row].forEach((ch, i) => {
     if (ch === '.') return;
     const x = part.x + dx + i, y = part.y + dy + j;
-    if (x < 0 || y < 0 || x >= PW || y >= PH || (keep && !keep(x, y))) return;
+    if (x < 0 || y < 0 || x >= OW || y >= OH || (keep && !keep(x, y))) return;
     const color = ch === '#' ? INK : ch >= '1' && ch <= '4' ? a[Math.min(ch - 1, a.length - 1)] : ch >= 'x' ? c[ch.charCodeAt(0) - 120] : b[ch.charCodeAt(0) - 97];
     if (!color) throw new Error('沒有這個色：' + ch + ' @ ' + part.rows[0]);
-    buf[y * PW + x] = color;
+    buf[y * OW + x] = color;
   }));
 }
 
 /** look：{ body:'m'|'f', gear:{helm,armor,gloves,boots,weapon} }；沒給的部位露出底層。回傳 {w,h,data} */
 export function pxHero(look = {}) {
-  if (look.body !== 'f' && canPxMale(look.gear)) return pxMale(look.gear);
-  if (look.body === 'f' && canPxFemale(look.gear)) return pxFemale(look.gear);
-  const G = look.gear || {}, f = look.body === 'f', buf = new Array(PW * PH).fill(null);
+  if (setsOf(look.gear)) return (look.body === 'f' ? pxFemale : pxMale)(look.gear || {});
+  const G = look.gear || {}, f = look.body === 'f', buf = new Array(OW * OH).fill(null);
   const piece = slot => G[slot] && PIECES[slot][typeof G[slot] === 'string' ? G[slot] : G[slot].id];
   const put = (list, dx, dy, keep) => list.forEach(p => paint(buf, p, dx, dy, keep));
   const boots = piece('boots'), gloves = piece('gloves'), helm = piece('helm'), weapon = piece('weapon') || [];
@@ -152,15 +154,15 @@ export function pxHero(look = {}) {
   put(weapon.filter(p => !p.under), hx, hy);
   hand(st.handF);
 
-  const data = new Uint8ClampedArray(PW * PH * 4), at = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH ? buf[y * PW + x] : null;
-  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+  const data = new Uint8ClampedArray(PW * PH * 4), at = (x, y) => x >= 0 && y >= 0 && x < OW && y < OH ? buf[y * OW + x] : null;
+  for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) {
     let c = at(x, y);
     if (!c) {
       const lit = !at(x - 1, y) && !at(x, y - 1) && (at(x + 1, y) || at(x, y + 1));
       if (lit && lit !== INK) c = DARK.get(lit) || INK;
       else if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) c = INK;
     }
-    if (c) data.set([...[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), 255], (y * PW + x) * 4);
+    if (c) data.set([...[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), 255], ((y + 3) * PW + x + 7) * 4);
   }
   return { w: PW, h: PH, data };
 }
