@@ -2,6 +2,7 @@
 // 底層身體＋頭髮，再疊頭盔、盔甲、手套、靴子、武器。每一格的顏色都是手擺的，只有最外一圈描邊是自動的。
 import { INK, R, PIECES } from './hero-px-gear.js';
 import { canPxMale, pxMale } from './hero-px-m.js';
+import { canPxFemale, pxFemale } from './hero-px-f.js';
 
 export const PW = 34, PH = 38;
 const DARK = new Map(Object.values(R).flatMap(ramp => ramp.map(c => [c, ramp[ramp.length - 1]])));
@@ -126,6 +127,7 @@ function paint(buf, part, dx = 0, dy = 0, keep) {
 /** look：{ body:'m'|'f', gear:{helm,armor,gloves,boots,weapon} }；沒給的部位露出底層。回傳 {w,h,data} */
 export function pxHero(look = {}) {
   if (look.body !== 'f' && canPxMale(look.gear)) return pxMale(look.gear);
+  if (look.body === 'f' && canPxFemale(look.gear)) return pxFemale(look.gear);
   const G = look.gear || {}, f = look.body === 'f', buf = new Array(PW * PH).fill(null);
   const piece = slot => G[slot] && PIECES[slot][typeof G[slot] === 'string' ? G[slot] : G[slot].id];
   const put = (list, dx, dy, keep) => list.forEach(p => paint(buf, p, dx, dy, keep));
