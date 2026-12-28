@@ -21,7 +21,7 @@
   .panel h2{width:100%;margin:4px 0 0;font-size:13px;color:#ffe07a}
   #log{font-size:13px;color:#ffd98a;min-height:1.5em}
   footer{position:fixed;left:8px;bottom:6px;font-size:11px;color:#c9c2dc;background:#0b0d17bb;padding:2px 8px;pointer-events:none;z-index:8}
-  @media(max-width:600px){header p{display:none}#map{flex:none;height:min(576px,calc(100dvh - 90px))}}
+  @media(max-width:600px){header p{display:none}}
 </style>
 </head>
 <body>
@@ -44,6 +44,7 @@ const state = q.get('state') ? Object.fromEntries(VILLAGE.buildings.map(b => [b.
 const flags = { notice: true, mail: 2, forge: true, fresh: ['shop'] };
 const V = mountWalkVillage($('map'), {
   state, flags,
+  mode: q.get('mode') || 'dusk', guide: q.get('guide') || '',
   noWorker: q.has('noworker'), showBlocked: q.has('blocked'),
   onEnter: p => { $('log').textContent = p.state === 'open' ? `到了「${p.name}」（樣品不會打開）` : p.state === 'locked' ? `「${p.name}」升到 Lv ${p.lv} 才能進去` : `「${p.name}」還在蓋`; }
 });
@@ -58,6 +59,10 @@ for (const [k, label] of Object.entries(NAMES)) btn('全部' + label, () => VILL
 title('一棟一棟換（按一下換下一種）');
 for (const b of VILLAGE.buildings) each.set(b.id, btn('', () => { const k = Object.keys(NAMES); set(b.id, k[(k.indexOf(V.state(b.id)) + 1) % 3]); }));
 for (const b of VILLAGE.buildings) each.get(b.id).textContent = `${b.name}：${NAMES[V.state(b.id)]}`;
+title('天色');
+const modes = Object.entries({ day: '白天', dusk: '黃昏', night: '夜晚' }).map(([k, label]) => { const b = btn(label, () => { V.setMode(k); modes.forEach(([x, y]) => y.setAttribute('aria-pressed', x === k)); }); b.setAttribute('aria-pressed', k === (q.get('mode') || 'dusk')); return [k, b]; });
+title('任務指引箭頭');
+for (const [id, label] of [['', '不指引'], ['academy', '教學大樓'], ['forge', '鐵匠鋪'], ['board', '委託板']]) btn(label, () => V.setGuide(id));
 title('提示');
 for (const [k, label, on, off] of [['notice', '佈告欄有新消息', true, false], ['mail', '有 2 封信', 2, 0], ['forge', '鐵匠鋪做得出東西', true, false], ['fresh', '商店剛開放', ['shop'], []]]) {
   let cur = true;
