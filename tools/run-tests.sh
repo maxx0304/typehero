@@ -115,8 +115,8 @@ if [ $do_rules -eq 1 ]; then
   else
     (cd tools/rules-test && timeout 900 npm test) >"$log" 2>&1; code=$?
     p=$(grep -E '^# pass ' "$log" | tail -1 | awk '{print $3}'); f=$(grep -E '^# fail ' "$log" | tail -1 | awk '{print $3}')
-    dur=$((SECONDS - s)); note="預期 145 條（HANDOFF）"
-    if [ $code -eq 0 ] && [ "${f:-x}" = "0" ] && [ -n "${p:-}" ]; then verdict=PASS; pass_n=$((pass_n+1)); [ "$p" != "145" ] && note="通過 $p 條（HANDOFF 寫 145，請更新文件）"
+    dur=$((SECONDS - s)); note="預期 160 條"
+    if [ $code -eq 0 ] && [ "${f:-x}" = "0" ] && [ -n "${p:-}" ]; then verdict=PASS; pass_n=$((pass_n+1)); [ "$p" != "160" ] && note="通過 $p 條（文件寫 160，請更新文件）"
     else verdict=FAIL; fail_n=$((fail_n+1)); note="退出碼 $code，最後幾行見 $log"; fi
     add_row rules "$verdict" "${p:--}" "${f:--}" "${dur}s" "$note"; printf '  %-6s rules (%ss)\n' "$verdict" "$dur"
   fi
