@@ -1,6 +1,13 @@
 // HD-2D 戰鬥樣品的四種狀態光效：燃燒、冰凍（打在主角身上）、孢子、泡泡（從魔物飄過來）。只有畫面，不扣血。
 const on = (S, T, k) => (S.status[k] || 0) > T;
 const fade = (S, T, k) => Math.min(1, (S.status[k] - T) / .6);
+/* 光點和泡泡先畫好一張，每格只要貼上去 */
+function bake(r, paint) { const c = document.createElement('canvas'); c.width = c.height = r * 2; paint(c.getContext('2d'), r); return c; }
+const SPORE = [7, 10, 14].map(r => bake(r, (g, r) => { const q = g.createRadialGradient(r, r, 0, r, r, r); q.addColorStop(0, '#f0ffa0ff'); q.addColorStop(.4, '#a8f04090'); q.addColorStop(1, '#80d02000'); g.fillStyle = q; g.fillRect(0, 0, r * 2, r * 2); }));
+const BUBBLE = [10, 14, 19].map(r => bake(r, (g, r) => {
+  const q = g.createRadialGradient(r, r, r * .3, r, r, r); q.addColorStop(0, 'rgba(120,200,255,.12)'); q.addColorStop(.75, 'rgba(140,215,255,.5)'); q.addColorStop(.86, 'rgba(235,250,255,1)'); q.addColorStop(1, 'rgba(70,150,255,0)');
+  g.fillStyle = q; g.fillRect(0, 0, r * 2, r * 2); g.fillStyle = '#fff'; g.fillRect(Math.round(r * .5), Math.round(r * .48), Math.max(2, r >> 2), Math.max(2, r >> 2)); g.fillRect(Math.round(r * 1.3), Math.round(r * 1.35), 2, 2);
+}));
 const rnd = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
 
 /* 主角身後：地上的光與霜 */
@@ -49,18 +56,20 @@ export function statusFront({ g, glow, px, still }, S, T, x, y, monY) {
   }
   if (on(S, T, 'spore')) {
     const a = fade(S, T, 'spore');
-    glow(240, monY - 30, 80, 50, '#90e040', a * .35);
-    for (let i = 0; i < 34; i++) {
-      const p = (t * (.22 + rnd(i) * .2) + rnd(i + 11)) % 1, fx = 240 + (rnd(i + 1) - .5) * (50 + p * 280) + Math.sin(t * 2.4 + i) * 7, fy = monY - 40 + p * (50 + rnd(i + 4) * 50) - Math.sin(p * 3.14) * 30, s = i % 5 === 0 ? 3 : 2;
-      glow(fx, fy, 7, 7, '#b0f050', a * .7 * (1 - p * .5)); g.globalAlpha = a; px(fx - 1, fy - 1, s + 2, s + 2, '#2c4a18'); px(fx, fy, s, s, i % 3 ? '#c8f060' : '#fffbb0'); g.globalAlpha = 1;
-    }
+    glow(240, monY - 30, 100, 64, '#90e040', a * .55);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * .9;
+    const at = i => { const p = (t * (.22 + rnd(i) * .2) + rnd(i + 11)) % 1; return [240 + (rnd(i + 1) - .5) * (60 + p * 300) + Math.sin(t * 2.4 + i) * 7, monY - 44 + p * (56 + rnd(i + 4) * 54) - Math.sin(p * 3.14) * 34, i % 4 === 0 ? 2 : i % 3 === 0 ? 1 : 0]; };
+    for (let i = 0; i < 40; i++) { const [x1, y1, k] = at(i), r = SPORE[k].width / 2; g.drawImage(SPORE[k], Math.round(x1 - r), Math.round(y1 - r)); }
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = a;
+    /* 芯畫實色，亮背景上才看得到 */
+    for (let i = 0; i < 40; i++) { const [x1, y1, k] = at(i), s = 2 + k; const c = i % 3 ? '#d8ff60' : '#ffffd0'; px(x1 - s / 2, y1 - s / 2, s, s, c); px(x1 - s / 2 - 2, y1 - .5, s + 4, 1, c); px(x1 - .5, y1 - s / 2 - 2, 1, s + 4, c); }
+    g.globalAlpha = 1;
   }
   if (on(S, T, 'bubble')) {
-    const a = fade(S, T, 'bubble'); g.globalAlpha = a; g.lineWidth = 1;
+    const a = fade(S, T, 'bubble'); g.globalAlpha = a;
     for (let i = 0; i < 16; i++) {
-      const p = (t * (.16 + rnd(i) * .14) + rnd(i + 21)) % 1, r = 3 + rnd(i + 6) * 8, fx = 214 + (rnd(i + 8) - .5) * (40 + p * 250) + Math.sin(t * 1.8 + i) * 6, fy = monY - 36 + (rnd(i + 2) - .3) * 70 * p - p * 40;
-      g.fillStyle = 'rgba(150,215,255,.2)'; g.beginPath(); g.arc(fx, fy, r, 0, 7); g.fill();
-      g.strokeStyle = '#d4f2ff'; g.stroke(); px(fx - r * .5, fy - r * .5, 2, 2, '#ffffff'); glow(fx, fy, r * 1.6, r * 1.6, '#70b8ff', a * .3);
+      const p = (t * (.16 + rnd(i) * .14) + rnd(i + 21)) % 1, k = i % 3, fx = 214 + (rnd(i + 8) - .5) * (50 + p * 270) + Math.sin(t * 1.8 + i) * 6, fy = monY - 36 + (rnd(i + 2) - .3) * 76 * p - p * 42, r = BUBBLE[k].width / 2;
+      g.drawImage(BUBBLE[k], Math.round(fx - r), Math.round(fy - r));
     }
     g.globalAlpha = 1;
   }

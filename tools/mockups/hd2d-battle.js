@@ -1,4 +1,6 @@
 // HD-2D 戰鬥樣品的流程：版面直接用 screens 的骨架，資料全是假的，不連線、不讀寫存檔。
+import { MOODS } from '../../art/hd/scene-mood.js';
+import { useIcons } from './hd2d-battle-icons.js';
 import { BATTLE_CSS, battleHtml } from '../../screens/battle-css.js';
 import { createBattleUi } from '../../screens/battle-ui.js';
 import { injectUi } from '../../art/ui.js';
@@ -110,7 +112,8 @@ function castStart(T, kind = ['single', 'pair', 'slam'][S.castN++ % 3]) {
   S.cast = { kind, start: T, dur, hitAt: hit, strikes };
   const box = $q('nwb-cast'); box.style.display = 'block'; box.className = 'nwb2-cast ' + (kind === 'slam' ? 'defend' : '');
   $q('nwb-cast-t').textContent = `⚠ ${NAMES[stage.monster]}要用「${MOVE[kind]}」！`;
-  $q('nwb-cast-h').textContent = kind === 'slam' ? '👉 整排都會危險，按 Alt 舉盾' : '👉 紅色的線出現後，站到沒有紅色的線（左右 Ctrl 換線）';
+  /* 一段話只在標點處換行，「換線」不會被拆開 */
+  $q('nwb-cast-h').replaceChildren(...(kind === 'slam' ? ['整排都會危險，', '按 Alt 舉盾'] : ['紅色的線出現後，', '站到沒有紅色的線', '（左右 Ctrl 換線）']).map(t => Object.assign(document.createElement('span'), { textContent: t })));
 }
 function castResolve(T) {
   const c = S.cast; if (!c || T < c.hitAt) return;
@@ -141,19 +144,20 @@ function step(T) {
   S.hx = still.matches ? LANE_X[S.lane] : S.hx + (LANE_X[S.lane] - S.hx) * .35;
   S.fx = S.fx.filter(f => T - f.t0 < f.fly + .5); S.flash = S.flash.filter(f => T - f.t0 < .65);
 }
+let trace = null;
 function frame() {
   const T = S.freeze || now();
   if (!S.freeze) step(T);
   const t0 = performance.now(); stage.draw(S, T); ms.push(performance.now() - t0); if (ms.length > 240) ms.shift();
+  if (trace) trace.push([ms[ms.length - 1], S.monAct, +(T - S.atkAt).toFixed(2)]);
   ui.updateUi(false);
 }
 let last = 0;
 const loop = t => { requestAnimationFrame(loop); if (t - last < (still.matches ? 120 : 15)) return; last = t; frame(); };
 
-/* 整數倍放大（角色、魔物、場景的像素一樣大）。倍率取「至少看得到 236 列」的最大值，遠山和天空才在畫面裡；
-   不夠寬的部分由舞台往兩側補景，太寬時（超過 720 列寬）才再放大一級 */
+/* 整數倍放大（角色、魔物、場景的像素一樣大）。場景是 720×294：倍率取剛好鋪滿的最小值，遠山和天空才在畫面裡 */
 function fit() {
-  const sw = stageEl.clientWidth, sh = stageEl.clientHeight, k = Math.max(1, Math.floor(sh / 236), Math.ceil(sw / 720));
+  const sw = stageEl.clientWidth, sh = stageEl.clientHeight, k = Math.max(1, Math.ceil(sh / 294), Math.ceil(sw / 720));
   const cw = Math.max(W, Math.ceil(sw / k / 2) * 2), ch = Math.max(H, Math.ceil(sh / k));
   stage.resize(cw, ch);
   for (const el of [cv, cvw]) { el.style.width = cw * k + 'px'; el.style.height = ch * k + 'px'; }
@@ -186,12 +190,19 @@ function pick(label, list, value, on) {
   const l = document.createElement('label'), s = document.createElement('select');
   s.id = 'hdb-' + label; s.append(...list.map(([v, t]) => new Option(t, v))); s.value = value; s.onchange = () => { on(s.value); inp.focus(); }; l.append(label, s); panel.append(l);
 }
-async function use(region, mon) {
-  await stage.setRegion(region); stage.setMonster(mon); S.region = region; stage.setHero(S.weapon, S.body); ms.length = 0;
+/* 天氣示範只做草原 */
+async function use(region, mon, mood = region === 'grass' ? S.mood : 'day') {
+  await stage.setRegion(region, mood); stage.setMonster(mon); S.region = region; stage.setHero(S.weapon, S.body); ms.length = 0;
+  sky.hidden = region !== 'grass'; for (const b of sky.children) b.setAttribute('aria-pressed', b.dataset.mood === mood);
   $q('nwb-mname').textContent = `${NAMES[mon]} Lv 12`;
 }
 const region0 = art.defs[params.get('region')] ? params.get('region') : 'grass', mon0 = art.mons[params.get('mon')] ? params.get('mon') : HOME[region0];
 S.weapon = WEAPON[params.get('weapon')] ? params.get('weapon') : 'staff'; S.body = params.get('body') === 'f' ? 'f' : 'm';
+const sky = document.createElement('div'); sky.className = 'hdb-row';
+sky.append(...Object.entries(MOODS).map(([k, m]) => Object.assign(document.createElement('button'), { type: 'button', className: 'px-btn', textContent: m.name, onclick: async () => { S.mood = k; await use(S.region, stage.monster); inp.focus(); } })));
+[...sky.children].forEach((b, i) => { b.dataset.mood = Object.keys(MOODS)[i]; });
+S.mood = MOODS[params.get('mood')] ? params.get('mood') : 'day';
+panel.append(sky);
 pick('地方', Object.entries(art.defs).map(([k, d]) => [k, d.name]), region0, async v => { await use(v, HOME[v]); panel.querySelector('#hdb-魔物').value = HOME[v]; reset(); });
 pick('魔物', Object.keys(art.mons).map(k => [k, NAMES[k] || k]), mon0, async v => { await use(S.region, v); reset(); });
 pick('武器', Object.entries(WEAPON), S.weapon, v => { S.weapon = v; stage.setHero(v, S.body, art.defs[S.region].look); makeUi(); });
@@ -211,6 +222,7 @@ function status(k) {
 const row = document.createElement('div'); row.className = 'hdb-row';
 row.append(...[['burn', '燃燒'], ['ice', '冰凍'], ['spore', '孢子'], ['bubble', '泡泡']].map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'px-btn'; b.textContent = t; b.dataset.st = k; b.onclick = () => { status(k); panel.hidden = true; inp.focus(); }; return b; }));
 panel.append(row);
+useIcons(root);
 $q('nwb-side').innerHTML = '<b class="px-text">操作</b><br>Enter 送出<br>Esc 換題<br>Ctrl 換線／Alt 舉盾';
 $q('nwb-hint').innerHTML = '紅色的線出現：<b style="color:#ffd98a">左 Ctrl／右 Ctrl</b> 換線躲開、<b style="color:#ffd98a">Alt</b> 舉盾';
 await use(region0, mon0); makeUi(); reset(); fit(); requestAnimationFrame(loop); inp.focus();
@@ -219,6 +231,7 @@ addEventListener('click', e => { if (!e.target.closest('#hdb-panel,button') && !
 /* 截圖與量測用：擺到指定瞬間、量最忙時一格要多久 */
 window.__hdb = {
   get ready() { return stage.ready && stage.heroReady; },
+  trace: () => trace || (trace = []),
   status,
   S,
   show(kind) {

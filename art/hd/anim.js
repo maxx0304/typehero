@@ -41,7 +41,9 @@ function renderFrame(fn, cfg, F, i) {
   const img = light(s);
   if (F.flash || F.red) for (let q = 0; q < img.data.length; q += 4) {
     if (!img.data[q + 3]) continue;
-    const to = F.flash ? [255, 248, 232] : [255, 60, 40], k = F.flash || F.red;
+    /* 受擊刷白照原色亮度打折：整隻一起刷會變成半透明的白影，深色輪廓要留著才看得出是哪一隻 */
+    const lum = img.data[q] * .3 + img.data[q + 1] * .59 + img.data[q + 2] * .11;
+    const to = F.flash ? [255, 248, 232] : [255, 60, 40], k = F.flash ? F.flash * .45 * Math.max(0, Math.min(1, (lum - 45) / 60)) : F.red;
     for (let j = 0; j < 3; j++) img.data[q + j] += (to[j] - img.data[q + j]) * k;
   }
   // 整隻的位移在這裡一次做掉，播放端只要固定位置貼圖
