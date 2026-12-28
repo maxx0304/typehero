@@ -5,13 +5,14 @@ import { VILLAGE as V } from '../../data/village.js';
 
 export const T = 48;
 /* 地圖外圈補樹林：1920×1080 比地圖（1536×1056）大，邊緣不能露黑 */
-export const MX = 4 * T, MY = T;
+export const MX = 4 * T, MY = 5 * T;   // 上下多留 5 格：手機直式才鋪得滿
 export const BASE_W = V.cols * T + MX * 2, BASE_H = V.rows * T + MY * 2;
 
 const P = l => l.map(hex);
-const GRASS = P(['#1c3c4c', '#2c5448', '#447044', '#668c44', '#96a84c', '#ccc466']), STONE = P(['#3c3464', '#5c4c74', '#806878', '#a8887c', '#d0ac84', '#f4d498']);
-const SAND = P(['#5c3c5c', '#885860', '#b47c60', '#d8a468', '#f0c87c']), WATER = P(['#1c2c6c', '#284c94', '#3c74b0', '#70a4c8', '#f0b8a0']);
-const PLANK = P(['#3c2444', '#64384c', '#8c5450', '#b87c58', '#e0a868']), PLATEAU = P(['#383868', '#4c4878', '#665c84', '#84708c', '#a88c94']);
+/* 降彩度、拉明暗：枯草、夯土、暗水 */
+const GRASS = P(['#161e24', '#232e2a', '#354030', '#4c5638', '#6c6a42', '#8e8452']), STONE = P(['#2a2634', '#403a46', '#5c5456', '#7c726a', '#9e8e76', '#beac8a']);
+const SAND = P(['#2e2228', '#4a3636', '#665040', '#846a50', '#a48a66']), WATER = P(['#101828', '#1a2a3e', '#284050', '#426462', '#a08878']);
+const PLANK = P(['#241820', '#42302c', '#604636', '#806042', '#a48458']), PLATEAU = P(['#24222e', '#343040', '#48424c', '#60585a', '#7a7068']);
 const DARK = hex('#181438');
 
 /* 到最近小路的距離（格）。先在粗格點算好再內插，逐像素算會慢十幾倍 */
@@ -26,6 +27,8 @@ function roadField() {
   return (x, y) => { const u = x / step, v = y / step, i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * cw + i; return (f[q] * (1 - a) + f[q + 1] * a) * (1 - b) + (f[q + cw] * (1 - a) + f[q + cw + 1] * a) * b; };
 }
 
+let roads;
+
 /* 圓石：一塊一塊錯位排，縫壓暗、左上緣提亮，才看得出是立體的 */
 function cobble(tx, ty, sun, x, y, pal = STONE, k = 3) {
   const row = Math.floor(ty * k), u = tx * k * .85 + (row % 2) * .5 + noise(tx * 3, ty * 3) * .22, id = noise(Math.floor(u) * 5.3, row * 7.7), fx = u % 1, fy = (ty * k) % 1;
@@ -33,12 +36,16 @@ function cobble(tx, ty, sun, x, y, pal = STONE, k = 3) {
   return pick(pal, .44 + sun * .32 + (id - .5) * .46 - (gap ? .3 : 0) + (lip ? .1 : 0) - (low ? .07 : 0), x, y);
 }
 
-/** 回傳 {w,h,data}。shadows＝[x,y,rx,ry]（底圖座標），先烤進地面 */
-export function paintGround(shadows = []) {
-  const data = new Uint8ClampedArray(BASE_W * BASE_H * 4), road = roadField();
+/** 只畫 [x0,y0,w,h] 這一塊（分塊畫出來跟整張畫逐像素相同）。回傳 {x,y,w,h,data}；shadows＝[x,y,rx,ry]（底圖座標），先烤進地面 */
+export function paintGround(shadows, rect) { const it = groundSteps(shadows, rect); let r; do r = it.next(); while (!r.done); return r.value; }
+/** 同一件事，每畫幾列停一下，讓沒有 Worker 的主畫面不會卡住 */
+export function* groundSteps(shadows = [], [x0, y0, W, H] = [0, 0, BASE_W, BASE_H]) {
+  const data = new Uint8ClampedArray(W * H * 4), road = roads || (roads = roadField()), x1 = x0 + W, y1 = y0 + H;
   const cl = V.cliff, ck = V.creek, pd = V.pond, pl = V.plaza, R = pl.r / 16;
   const pcx = (pd.x0 + pd.x1 + 1) / 2, pcy = (pd.y0 + pd.y1 + 1) / 2, prx = (pd.x1 - pd.x0 + 1) / 2, pry = (pd.y1 - pd.y0 + 1) / 2;
-  for (let y = 0; y < BASE_H; y++) for (let x = 0; x < BASE_W; x++) {
+  yield;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    if (x === x0 && y > y0 && (y - y0) % 40 === 0) yield;
     const tx = (x - MX) / T, ty = (y - MY) / T, sun = clamp(1.05 - Math.hypot((tx + 2) / 34, (ty + 1) / 27));
     const n = noise(tx * 1.3, ty * 1.3) - .5, fine = noise(x * .22, y * .26) - .5;
     const stairs = tx >= cl.stairs.x0 && tx < cl.stairs.x1 + 1;
@@ -58,7 +65,7 @@ export function paintGround(shadows = []) {
         c = pick(PLANK, (edge ? .86 : .56 + (noise(Math.floor(x / 12) * 4.3, 1) - .5) * .3) - (board ? .4 : 0) + fine * .16, x, y);
       } else if (creek || pond) {
         if (pond && !creek && e > .78) c = pick(STONE, .66 + fine * .7, x, y);
-        else { const flow = noise(x * .045 + (creek ? y * .012 : 0), y * .13); c = flow > .82 ? hex('#70a4c8') : pick(WATER, .34 + (flow - .5) * .38 + sun * .14, x, y); }
+        else { const flow = noise(x * .045 + (creek ? y * .012 : 0), y * .13); c = flow > .82 ? hex('#426462') : pick(WATER, .34 + (flow - .5) * .38 + sun * .14, x, y); }
         /* 上緣（靠北的岸）壓一道暗影，水面才有深度 */
         if (pond && !creek && (((tx - pcx) / prx) ** 4 + ((ty - .22 - pcy) / pry) ** 4) + n * .12 >= 1) c = mix(c, DARK, .34);
       } else if (ty >= ck.y0 && tx >= ck.x0 - .18 && tx < ck.x1 + 1.18) c = pick(STONE, .52 + fine * .7 + sun * .1, x, y);
@@ -83,33 +90,34 @@ export function paintGround(shadows = []) {
       const w = (.9 - inside) * .6 + (noise(tx * 1.9 + 7, ty * 1.9) - .5) * 1.1 + fine * .25;
       if (w > .12) { const forest = pick(GRASS, .18 + sun * .2 + n * .4 + fine * .3, x, y); c = w > .42 ? forest : mix(c, forest, .55); }
     }
-    const i = (y * BASE_W + x) * 4; data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 255;
+    const i = ((y - y0) * W + x - x0) * 4; data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 255;
   }
-  decorate(data, road);
+  yield;
+  decorate(data, road, [x0, y0, W, H]);
   const dk = [20, 16, 60];
-  for (const [cx, cy, rx, ry] of shadows) for (let y = Math.max(0, cy - ry | 0); y < Math.min(BASE_H, cy + ry); y++) for (let x = Math.max(0, cx - rx | 0); x < Math.min(BASE_W, cx + rx); x++) {
-    const d = Math.hypot((x - cx) / rx, (y - cy) / ry); if (d >= 1) continue; const a = d < .7 ? .46 : .26, i = (y * BASE_W + x) * 4; for (let j = 0; j < 3; j++) data[i + j] += (dk[j] - data[i + j]) * a;
+  for (const [cx, cy, rx, ry] of shadows) for (let y = Math.max(y0, cy - ry | 0); y < Math.min(y1, cy + ry); y++) for (let x = Math.max(x0, cx - rx | 0); x < Math.min(x1, cx + rx); x++) {
+    const d = Math.hypot((x - cx) / rx, (y - cy) / ry); if (d >= 1) continue; const a = d < .7 ? .46 : .26, i = ((y - y0) * W + x - x0) * 4; for (let j = 0; j < 3; j++) data[i + j] += (dk[j] - data[i + j]) * a;
   }
-  return { w: BASE_W, h: BASE_H, data };
+  return { x: x0, y: y0, w: W, h: H, data };
 }
 
 /* 草叢、小花、碎石、蓮葉、花圃：用幾格的圖樣蓋上去，地面才不會是一片雜訊 */
-function decorate(data, road) {
+function decorate(data, road, [x0, y0, W, H]) {
   const R = rng(44), pcx = (V.pond.x0 + V.pond.x1 + 1) / 2, pcy = (V.pond.y0 + V.pond.y1 + 1) / 2;
-  const px = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < BASE_W && y < BASE_H) { const i = (y * BASE_W + x) * 4; data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; } };
+  const px = (x, y, c) => { x = (x | 0) - x0; y = (y | 0) - y0; if (x >= 0 && y >= 0 && x < W && y < H) { const i = (y * W + x) * 4; data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; } };
   const stamp = (x, y, rows, cols) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') px(x + i * 2, y + j * 2, cols[ch]); if (ch !== '.') { px(x + i * 2 + 1, y + j * 2, cols[ch]); px(x + i * 2, y + j * 2 + 1, cols[ch]); px(x + i * 2 + 1, y + j * 2 + 1, cols[ch]); } }));
-  const TUFT = ['a...a', '.a.a.', 'babab', '.bbb.'], FLOWER = ['.a.', 'aoa', '.a.', '.g.'], PEBBLE = ['.aa.', 'abbb', '.cc.'];
-  const tuftC = { a: hex('#b4bc58'), b: hex('#2c5448') }, pebC = { a: hex('#d0ac84'), b: hex('#a8887c'), c: hex('#3c3464') }, FC = ['#ffffff', '#ffb8d0', '#ffe27a'].map(a => ({ a: hex(a), o: hex('#f08a30'), g: hex('#2c5448') }));
+  const TUFT = ['a...a', '.a.a.', 'babab', '.bbb.'], BONE = ['aa...', '.abb.', '...aa', '..c..'], PEBBLE = ['.aa.', 'abbb', '.cc.'];
+  const tuftC = { a: hex('#948a52'), b: hex('#232e2a') }, dryC = { a: hex('#a48a66'), b: hex('#4a3636') }, pebC = { a: hex('#9e8e76'), b: hex('#7c726a'), c: hex('#2a2634') }, boneC = { a: hex('#d6c19c'), b: hex('#a98f78'), c: hex('#473a42') };
   const grassAt = (tx, ty) => ty > V.cliff.y + 1.4 && tx < V.creek.x0 - .4 && Math.hypot(tx - V.plaza.x, ty - V.plaza.y) > V.plaza.r / 16 + .3 && Math.hypot((tx - pcx) / 2.8, (ty - pcy) / 2.3) > 1;
   for (let k = 0; k < 2600; k++) {
     const tx = R() * V.cols, ty = R() * V.rows, x = MX + tx * T, y = MY + ty * T, kind = R();
     if (road(x, y) < .75) continue;
-    if (grassAt(tx, ty)) { if (kind < .72) stamp(x, y, TUFT, tuftC); else if (kind < .87) stamp(x, y, FLOWER, FC[k % 3]); else stamp(x, y, PEBBLE, pebC); }
+    if (grassAt(tx, ty)) { if (kind < .7) stamp(x, y, TUFT, tuftC); else if (kind < .84) stamp(x, y, TUFT, dryC); else if (kind < .86) stamp(x, y, BONE, boneC); else stamp(x, y, PEBBLE, pebC); }
     else if (tx >= V.creek.x1 + 1.4 && ty > V.cliff.y + 1.4 && kind < .18) stamp(x, y, PEBBLE, pebC);
   }
   /* 水池蓮葉與蘆葦 */
-  [[1.2, 18.6], [3.3, 19.8], [3.6, 18.2]].forEach(([tx, ty], i) => stamp(MX + tx * T, MY + ty * T, i ? ['.aaaa.', 'aaabaa', 'aabaaa', '.aaaa.'] : ['.aopa.', 'aaoaaa', 'aaaaaa', '.aaaa.'], { a: hex('#447044'), b: hex('#284c94'), o: hex('#ffb8d0'), p: hex('#ffffff') }));
-  [[.2, 17.3], [.8, 20.6], [4.4, 20.5], [4.5, 17.4], [.1, 19]].forEach(([tx, ty]) => { for (let i = 0; i < 6; i++) { const x = MX + tx * T + i * 5, y = MY + ty * T + (i % 3) * 4; for (let j = 0; j < 16; j++) { px(x, y - j, hex('#447044')); px(x + 1, y - j, hex('#2c5448')); } for (let j = 14; j < 20; j++) { px(x, y - j, hex('#8c5450')); px(x + 1, y - j, hex('#64384c')); } } });
-  /* data 的花圃 */
-  for (const d of V.decor) if (d.k === 'flowers') for (let i = 0; i < 26; i++) stamp(MX + (d.x + R() * .85) * T, MY + (d.y + .15 + R() * .7) * T, FLOWER, FC[i % 3]);
+  [[1.2, 18.6], [3.3, 19.8], [3.6, 18.2]].forEach(([tx, ty], i) => stamp(MX + tx * T, MY + ty * T, i ? ['.aaaa.', 'aaabaa', 'aabaaa', '.aaaa.'] : ['.aaaa.', 'aaabaa', 'aaaaaa', '.aaaa.'], { a: hex('#354030'), b: hex('#1a2a3e') }));
+  [[.2, 17.3], [.8, 20.6], [4.4, 20.5], [4.5, 17.4], [.1, 19]].forEach(([tx, ty]) => { for (let i = 0; i < 6; i++) { const x = MX + tx * T + i * 5, y = MY + ty * T + (i % 3) * 4; for (let j = 0; j < 16; j++) { px(x, y - j, hex('#6c6a42')); px(x + 1, y - j, hex('#354030')); } for (let j = 14; j < 20; j++) { px(x, y - j, hex('#8c5450')); px(x + 1, y - j, hex('#64384c')); } } });
+  /* data 的花圃位置：改成一叢枯草和碎骨 */
+  for (const d of V.decor) if (d.k === 'flowers') for (let i = 0; i < 9; i++) stamp(MX + (d.x + R() * .85) * T, MY + (d.y + .15 + R() * .7) * T, i % 3 ? TUFT : PEBBLE, i % 3 ? tuftC : pebC);
 }

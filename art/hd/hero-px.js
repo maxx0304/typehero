@@ -2,45 +2,48 @@
 // 底層身體＋頭髮，再疊頭盔、盔甲、手套、靴子、武器。每一格的顏色都是手擺的，只有最外一圈描邊是自動的。
 import { INK, R, PIECES } from './hero-px-gear.js';
 
-export const PW = 34, PH = 39;
+export const PW = 34, PH = 38;
 const DARK = new Map(Object.values(R).flatMap(ramp => ramp.map(c => [c, ramp[ramp.length - 1]])));
 const P = (x, y, ramps, rows) => ({ x, y, ramps, rows });
-/* 手腳的落點：動作只要移這幾個點 */
-export const AT = { handF: [5, 21], handR: [21, 24], footF: [8, 31], footR: [20, 30] };
-
-const legs = P(9, 28, [R.pants], [
-  '...1122##2233...',
-  '..1122#..#2233..',
-  '..112#....#223..',
-  '.112#......#233.']);
-const shoe = P(0, 0, [R.leather, R.cord, ['#d0904c']], [
-  '.xbbc.',
-  '.1223.',
-  '.abbc.',
-  '.1223.',
-  '112233',
-  '444444']);
-const torso = P(11, 16, [R.linen, R.leather, [R.gold[0], R.gold[1], R.skin[2]]], [
-  '..11zz22....',
-  '.112zz2233..',
-  '.11#1z31#33.',
-  '.11#1131#33.',
-  '.11#1131#33.',
-  '.11#1131#33.',
+/* 站姿：腿距、前後腳落點、兩手高低。依武器（沒拿武器看男女）各有一點不同 */
+export const STANCE = {
+  m: { legs: 'wide', arm: 'mid', handF: [5, 21], handR: [21, 24] },
+  f: { legs: 'narrow', arm: 'high', handF: [7, 20], handR: [20, 23] },
+  staff: { legs: 'mid', arm: 'mid', handF: [5, 21], handR: [21, 23] },
+  bow: { legs: 'wide', arm: 'low', handF: [3, 21], handR: [21, 24] },
+  dagger: { legs: 'mid', arm: 'high', handF: [5, 19], handR: [21, 24] }
+};
+/* 腿的格子圖和前後靴的落點要一起換 */
+const LEGS = {
+  wide: { rows: ['...112233334....', '..1122#.#3344...', '..112#...#334...', '.112#.....#334..', '.13#.......#34..'], feet: [[9, 31], [20, 30]] },
+  mid: { rows: ['...112233334....', '...122##3344....', '..112#..#3344...', '..112#...#334...', '..13#.....#34...'], feet: [[10, 31], [19, 30]] },
+  narrow: { rows: ['....1133334.....', '....123#334.....', '...112#.#344....', '...13#...#34....', '...13#...#34....'], feet: [[11, 31], [18, 30]] }
+};
+/* 前臂三種高度：落點跟著前手走 */
+const ARM = {
+  high: { at: [3, -1], rows: ['.#1123', '#1123#', 'aab##.', 'ab#...'] },
+  mid: { at: [2, -3], rows: ['...#112', '..#1123', '.#1123#', 'aab##..', 'ab#....'] },
+  low: { at: [2, -3], rows: ['......#112', '....##1123', '..#11123#.', 'aab###....', 'ab#.......'] }
+};
+const shoe = P(0, 0, [R.leather, R.cord], [
+  '.ab.',
+  '.12.',
+  '.123',
+  '1123',
+  '4444']);
+const torso = P(11, 16, [R.linen, R.leather, [R.mustard[0], R.mustard[1], R.skin[2]]], [
+  '..11zz33....',
+  '.1112zz23444',
+  '.12#21z4#44.',
+  '.12#2114#44.',
+  '.11#2114#44.',
+  '.11#1124#44.',
   '..aaaxaabbc.',
-  '..bbbybbbbc.',
-  '..1131131233',
-  '.11131131233',
-  '.11131#31233',
-  '.1113.#.1233',
-  '..11...#.23.']);
-const armF = P(7, 18, [R.linen, R.skin], [
-  '...#112',
-  '..#1123',
-  '.#1123#',
-  'aab##..',
-  'ab#....']);
-const armR = P(20, 18, [R.linen, R.skin], [
+  '..bbbybbbcc.',
+  '..1112#3444.',
+  '.11122#13444',
+  '.33344#34444']);
+const armR = P(-1, -6, [R.linen, R.skin], [
   '2#..',
   '23#.',
   '223#',
@@ -53,45 +56,58 @@ const fist = P(0, 0, [R.skin], [
   '1123',
   '1#23',
   '.33.']);
-/* 臉：眉、兩格高的眼睛，不畫鼻子嘴巴 */
-const face = f => P(11, 9, [R.skin, R.eye, ['#f6caa0']], [
-  '12222223',
-  '23333332',
-  '2cc32cc3',
-  'ac11ac13',
-  'xbx1ab13',
-  '1xx11123',
-  f ? '..1x123.' : '.1x11223',
+/* 臉是四分之三側：遠側眼一格寬，近側眼白只一格，瀏海陰影壓到眼上緣 */
+const face = (f, eye) => P(11, 9, [R.skin, eye], [
+  '22222223',
+  '33333333',
+  '3cc33cc3',
+  '1c111ca2',
+  '1b111ba2',
+  '11111122',
+  f ? '..11122.' : '.2111223',
   f ? '...233..' : '..2333..']);
+/* 戴盔時從盔後露出來的馬尾 */
+const TAIL = P(20, 7, [R.hairF, R.red], [
+  '.aa...',
+  '1112..',
+  '.11223',
+  '..1123',
+  '..1223',
+  '..1123',
+  '..1223',
+  '.11233',
+  '.1223.',
+  '.123..',
+  '.23...']);
 const HAIR = {
-  short: P(9, 3, [R.hairM, ['#d4964e']], [
+  short: P(9, 3, [R.hairM, [R.hairM[0]]], [
     '.....a..1.....',
-    '...1a.1a12....',
-    '..1aa11a1122..',
-    '.11a1122112232',
-    '.112211221223.',
-    '12211221122323',
-    '2233.233.23323',
-    '2.3...3..32333',
-    '.3...3....3233',
-    '..........3323',
-    '..........233.',
-    '...........3..']),
-  long: P(9, 3, [R.hairF, R.red, ['#ffe9a8']], [
-    '.....x112..x12.',
-    '...1x1122x.1123',
-    '..1xx112212a.33',
-    '.11x1122112a23.',
-    '.1122112211.233',
-    '11221122112.233',
-    '2233.233.23..23',
-    '2.3...3..32.233',
-    '.3...3....32333',
-    '.3.......232.23',
-    '.3.......3232.3',
-    '..........323..',
-    '.........3233..',
-    '..........33...'])
+    '...1a.1a13....',
+    '..1aa11a1133..',
+    '.11a1122113343',
+    '.112211231334.',
+    '12211221133434',
+    '2233.233.34434',
+    '2.3...3..43444',
+    '.3...4....4344',
+    '..........4434',
+    '..........344.',
+    '...........4..']),
+  long: P(9, 3, [R.hairF, R.red, [R.hairF[0]]], [
+    '.....x113..x13.',
+    '...1x1122x.1134',
+    '..1xx112213a.44',
+    '.11x1122113a34.',
+    '.1122112211.344',
+    '11221122113.344',
+    '2233.234.34..34',
+    '2.3...3..43.344',
+    '.3...3....43444',
+    '.3.......343.34',
+    '.3.......4343.4',
+    '..........434..',
+    '.........4344..',
+    '..........44...'])
 };
 
 function paint(buf, part, dx = 0, dy = 0, keep) {
@@ -111,23 +127,26 @@ export function pxHero(look = {}) {
   const G = look.gear || {}, f = look.body === 'f', buf = new Array(PW * PH).fill(null);
   const piece = slot => G[slot] && PIECES[slot][typeof G[slot] === 'string' ? G[slot] : G[slot].id];
   const put = (list, dx, dy, keep) => list.forEach(p => paint(buf, p, dx, dy, keep));
-  const boots = piece('boots'), gloves = piece('gloves'), helm = piece('helm');
-  (piece('weapon') || []).filter(p => p.under).forEach(p => paint(buf, p));
-  paint(buf, armR);
-  paint(buf, legs);
-  [AT.footF, AT.footR].forEach(([x, y]) => boots ? put(boots, x, y) : paint(buf, shoe, x, y));
+  const boots = piece('boots'), gloves = piece('gloves'), helm = piece('helm'), weapon = piece('weapon') || [];
+  const kind = G.weapon ? (G.weapon.includes?.('staff') ? 'staff' : G.weapon.includes?.('bow') ? 'bow' : 'dagger') : null;
+  const st = STANCE[kind || (f ? 'f' : 'm')], legs = LEGS[st.legs], arm = ARM[st.arm], [hx, hy] = st.handF;
+  weapon.filter(p => p.under).forEach(p => paint(buf, p, hx, hy));
+  paint(buf, armR, ...st.handR);
+  paint(buf, P(9, 27, [R.pants], legs.rows));
+  legs.feet.forEach(([x, y]) => boots ? put(boots, x, y) : paint(buf, shoe, x, y));
   paint(buf, torso);
   const hand = ([x, y]) => gloves ? put(gloves, x, y) : paint(buf, fist, x, y);
-  hand(AT.handR);
+  hand(st.handR);
   put(piece('armor') || []);
-  paint(buf, armF);
-  if (!helm?.[0].full) paint(buf, face(f));
-  const hair = HAIR[look.style || (f ? 'long' : 'short')];
-  /* 戴盔：帽沿以上的頭髮收掉；全罩只留垂到肩後的髮尾 */
-  paint(buf, hair, 0, 0, !helm ? null : helm[0].full ? (x, y) => f && y > 14 && x > 19 : (x, y) => y > 10);
+  paint(buf, P(hx + arm.at[0], hy + arm.at[1], [R.linen, R.skin], arm.rows));
+  if (!helm?.[0].full) paint(buf, face(f, f ? R.eyeF : R.eyeM));
+  const long = (look.style || (f ? 'long' : 'short')) === 'long';
+  /* 戴盔：帽沿以上和後腦的頭髮收掉，只留臉旁的鬢髮；長髮另外從盔後垂下 */
+  paint(buf, HAIR[long ? 'long' : 'short'], 0, 0, helm ? (x, y) => y > 10 && x < 20 : null);
+  if (helm && long) paint(buf, TAIL);
   if (helm) put(helm);
-  put((piece('weapon') || []).filter(p => !p.under));
-  hand(AT.handF);
+  put(weapon.filter(p => !p.under), hx, hy);
+  hand(st.handF);
 
   const data = new Uint8ClampedArray(PW * PH * 4), at = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH ? buf[y * PW + x] : null;
   for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
