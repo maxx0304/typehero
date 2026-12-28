@@ -9,7 +9,7 @@ import { gotoLobby } from './lobby.js';
 import { NW_TITLE_BY_ID, NW_TITLEN_BY_ID, paintWho } from './profile.js';
 import { CFG, ME, S } from './state.js';
 import { startTutorial } from './tutorial.js';
-import { normSeat, $, show, seatDocId, withTimeout, toast } from './ui.js';
+import { normSeat, $, show, seatDocId, withTimeout, toast } from './ui.js'; import { scoreDoc } from '../core/util/score-doc.js';
 
 /* ══════════════════════════════════════════════════════════════
    登入畫面的歷史成績
@@ -45,7 +45,7 @@ async function lookupHistory() {
   if (S.ONLINE) {
     try {
       const snap = await withTimeout(fb.get(S.ACCT ? S.ACCT.lobbyDb() : db, P.scoreDoc(id)), 5000, '讀取逾時');   // 登入前：預設 app 可能還沒登入
-      if (snap.exists()) { cloud = histFromDoc(snap.data()); cloudName = cloud.name || ''; NW_TITLE_BY_ID[id] = snap.data().nwTitle || ''; NW_TITLEN_BY_ID[id] = snap.data().nwTitleN || 0; cloudNw = snap.data().nw || null; cloudTitle = snap.data().nwTitle || ''; }
+      if (snap.exists()) { const d = scoreDoc(snap.data()); cloud = histFromDoc(d); cloudName = cloud.name || ''; NW_TITLE_BY_ID[id] = d.nwTitle || ''; NW_TITLEN_BY_ID[id] = d.nwTitleN || 0; cloudNw = d.nw || null; cloudTitle = d.nwTitle || ''; }
     } catch (e) { console.warn('讀取歷史成績失敗', e); }
   }
   if (seq !== LOOKUP_SEQ) return;                 // 期間又改了座號，這次結果作廢

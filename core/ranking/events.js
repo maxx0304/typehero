@@ -34,7 +34,7 @@ export const BOARD_SIZE = 10;
  * @param {any} v
  * @returns {number}
  */
-export const toMs = v => !v ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : (v.seconds ? v.seconds * 1000 : 0);
+export const toMs = v => !v ? 0 : typeof v === 'number' ? v : typeof v.toMillis === 'function' ? v.toMillis() : (Number(v.seconds) * 1000 || 0);
 const num = (v, d) => Number.isFinite(+v) && v !== '' && v !== null ? +v : d;
 
 /* 壞資料（ID 不合法、不認得的 type、沒有結束時間）整份丟掉，不讓一份壞活動弄壞佈告欄 */

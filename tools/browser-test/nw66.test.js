@@ -17,7 +17,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, nam
 const mockFs = () => fs.readFileSync(M + 'fs.js', 'utf8').replace("f.split('.').reduce", "f.split('.').map(s => s.replace(/`/g, '')).reduce");
 
 /* seed 不給就用預設（一位各欄位都是壞值的同學）；patch＝改寫某個模組原始碼（注入故障用） */
-async function teacherPage(browser, seed0, patch) {
+async function teacherPage(browser, seed0, patch, stages) {
   const css = require('./tw.js')(OUT), p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   p.errs = [];
   p.on('pageerror', e => p.errs.push('pageerror: ' + e.message));
@@ -33,6 +33,7 @@ async function teacherPage(browser, seed0, patch) {
     const m = u.includes('firebase-app') ? 'app.js' : u.includes('firebase-auth') ? 'auth.js' : u.includes('firebase-firestore') ? 'fs.js' : null;
     return m ? r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(M + m, 'utf8') }) : r.abort();
   });
+  if (stages) await p.addInitScript(a => { window.__NW_STAGES__ = a; }, stages);
   if (patch) await p.route(patch.url, r => r.fulfill({ contentType: 'application/javascript', body: patch.body }));
   await p.goto(BASE + '/teacher.html'); await p.waitForSelector('#app:not(.hidden)', { timeout: 8000 }); await p.waitForTimeout(600);
   return p;
@@ -280,6 +281,72 @@ const room = (o = {}) => Object.assign({ host: '阿華', cls: CLASS, mk: 'coo', 
     ok((await p.textContent('#nwp-page')).includes('好提名'), '投票清單：好的提名照樣列出');
     noErr(p, '投票清單（壞的時間與隱藏清單）'); await p.close();
   });
+
+  /* ── 自己的成績文件外層欄位壞掉：照樣登入、進得了新世界 ── */
+  for (const [label, o] of [['名字與分數', { name: ODD, bestScore: ODD, bestLevel: 'x', plays: ODD, talents: 'x' }], ['時間欄位', { lastPlayedAt: { toDate: 1, toMillis: 1 }, timestamp: { toDate: 'x' } }], ['稱號與班級座號', { nwTitle: ODD, nwTitleN: ODD, className: ODD, seat: ODD, punctStage: ODD, growthPts: ODD }]])
+    await step('登入（' + label + '）', async () => {
+      /* 名字讀不出來時不會自動帶出，學生自己打了就進得去 */
+      const F = require('./fixtures/full-open.js'), nw = await F.fullOpenSave({});
+      const p = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+      p.errs = []; p.on('pageerror', e => p.errs.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push('console: ' + m.text()); });
+      await F.seedPage(p, nw, { out: OUT, seed: { ['mg_scores/' + ID]: Object.assign({ className: CLASS, seat: 5, name: '小明', plays: 9, tutorialDone: true, talentIntroDone: true, punctDone: true, tier: 'B', nw }, o) } });
+      await p.goto(BASE + '/index.html'); await p.waitForTimeout(1300);
+      await p.selectOption('#in-grade', '五年級'); await p.selectOption('#in-class', '3班'); await p.fill('#in-seat', '5'); await p.waitForTimeout(900);
+      if (!await p.inputValue('#in-name')) await p.fill('#in-name', '小明');
+      await p.click('#btn-enter'); await p.waitForTimeout(1000); await p.click('#nw-door', { timeout: 6000 }); await p.waitForTimeout(1200);
+      ok(!!await p.$('.vb[data-bld="board"]'), '登入（' + label + '）：進得了村莊');
+      noErr(p, '登入（' + label + '）'); await p.close();
+    });
+
+  await step('舊控制台（時間欄位）', async () => {
+    const p = await openGame(browser, { out: OUT, seed: Object.fromEntries([other(9, {}), other(8, { lastPlayedAt: { toDate: 1 }, timestamp: { toDate: 1 } })]), lobby: true });
+    const t = await p.evaluate(async () => { try { const m = await import('/oldworld/adminscores.js'); await m.loadScores(); m.renderScores(); return document.getElementById('sc-table').textContent; } catch (e) { return e.message; } });
+    ok(t.includes('好同學'), '舊控制台成績表：時間欄位壞掉的那筆不影響整頁');
+    noErr(p, '舊控制台（時間欄位）'); await p.close();
+  });
+
+  const mates = bad => ({ 'mg_rooms/host1': room({ host: '好房主', rc: true }), 'mg_rooms/host1/members/host1': { name: '好房主', t: Date.now(), j: 1, hp: 90, max: 100, chibi: { style: 1, hair: 2, skin: 1 } }, 'mg_rooms/host1/members/x2': Object.assign({ t: Date.now(), j: 2 }, bad) });
+  await step('等待室（名字不是字串）', async () => {
+    const p = await openGame(browser, { out: OUT, seed: mates({ name: { a: 1 }, title: { a: 1 } }) });
+    await p.click('[data-recruit-join]', { timeout: 8000 }); await p.waitForSelector('[data-slots]', { timeout: 8000 }); await p.waitForTimeout(600);
+    const t = await p.textContent('[data-slots]');
+    ok(t.includes('獵人') && !t.includes('[object'), '等待室：名字不是字串的隊友顯示「獵人」');
+    noErr(p, '等待室（名字不是字串）'); await p.close();
+  });
+
+  for (const [label, bad] of [['欄位型別', { name: { a: 1 }, title: ODD, tn: ODD, hp: ODD, max: 'x', dmg: ODD, downs: ODD, acc: ODD, ok: ODD, wk: ODD, act: 'x', emo: { k: ODD, n: ODD }, chibi: 'x', over: ODD }], ['造型與動作', { name: '怪隊友', hp: 1, max: ODD, chibi: { style: ODD, hair: 1e9, skin: -1 }, act: { k: ODD, n: ODD }, emo: { k: 'constructor', n: 1 }, down: ODD }]])
+    await step('組隊戰鬥（' + label + '）', async () => {
+      const p = await openGame(browser, { out: OUT, seed: mates(bad) });
+      await p.click('[data-recruit-join]', { timeout: 8000 }); await p.waitForSelector('[data-slots]', { timeout: 8000 }); await p.waitForTimeout(600);
+      await p.evaluate(async () => { const F = await import('/svc/fb.js'), P = await import('/svc/paths.js'); await F.fb.set(F.db, P.roomDoc('host1'), { state: 'fighting', go: Date.now() + 500, t: Date.now() }, { merge: true }); });
+      await p.waitForSelector('[data-emo]:not([data-emo-show])', { timeout: 10000 }); await p.waitForFunction(() => document.querySelector('canvas') && /好房主/.test(document.getElementById('nw-root').textContent), null, { timeout: 15000 });
+      await p.waitForTimeout(5000);
+      const t = await p.textContent('#nw-root');
+      ok(t.includes('好房主') && !t.includes('[object') && !t.includes('function'), '組隊戰鬥（' + label + '）：隊友名條照常');
+      noErr(p, '組隊戰鬥（' + label + '）'); await p.close();
+    });
+
+  /* ── 段 3q 打開：hard／loop 是壞資料 ── */
+  const STAGES = ['1', '2a', '2b', '3a', '3s', '3q'];
+  for (const [label, o] of [['整個欄位', { hard: ODD, loop: 'x' }], ['裡面的值', { hard: { d: ODD, k: 'x', sg: ODD, sf: [1], seen: ODD }, loop: { on: 1, n: ODD, sk: ODD, cur: 'L1:constructor:constructor:9', last: ODD, wk: ODD, wn: ODD } }]]) {
+    await step('段 3q 學生端（' + label + '）', async () => {
+      const p = await openGame(browser, { out: OUT, stages: STAGES, nw: o });
+      await p.click('.vb[data-bld="board"]', { force: true }); await p.waitForSelector('#nwbd-board', { timeout: 8000 }); await p.waitForTimeout(600);
+      ok(!/NaN|\[object|undefined/.test(await p.textContent('#nw-root')), '段 3q 學生端（' + label + '）：村莊與委託板正常');
+      noErr(p, '段 3q 學生端（' + label + '）'); await p.close();
+    });
+    await step('段 3q 教師頁（' + label + '）', async () => {
+      const p = await teacherPage(browser, Object.fromEntries([stu(5, {}, { name: '好學生' }), stu(9, Object.assign({ quest: { done: [] } }, o), { name: '某同學' })]), null, STAGES);
+      await p.click('#nav [data-tab="students"]'); await p.waitForSelector('[data-table] tr[data-id]', { timeout: 6000 });
+      for (const id of await p.$$eval('tr[data-id]', a => a.map(e => e.dataset.id))) {
+        await p.click(`[data-pc="${id}"]`); await p.waitForSelector('[data-pc-card] [data-pc-chips]', { timeout: 3000 }); await p.click('[data-pc-close]');
+        await p.click(`tr[data-id="${id}"] td:nth-child(3)`); await p.waitForSelector('[data-modal] .kv', { timeout: 3000 });
+        ok(!/NaN|\[object/.test(await p.textContent('[data-modal]')), '段 3q 教師頁（' + label + '）：學生卡正常');
+        await p.evaluate(() => document.querySelectorAll('[data-modal]').forEach(e => (e.closest('.modal') || e).remove()));
+      }
+      noErr(p, '段 3q 教師頁（' + label + '）'); await p.close();
+    });
+  }
 
   await browser.close();
   console.log('FAIL ' + fails); process.exit(fails ? 1 : 0);

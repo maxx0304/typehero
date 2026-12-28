@@ -16,7 +16,7 @@ import { gearPower } from '../core/gear/forge.js';
 import { curWeapon } from '../core/gear/weapons.js';
 import { EMOTES } from './battle-party.js';
 import { PX } from '../art/px.js';
-import * as P from '../svc/paths.js'; import { cleanRoom } from '../core/board/others.js'; import { plain } from '../core/util/plain.js';
+import * as P from '../svc/paths.js'; import { cleanRoom } from '../core/board/others.js'; import { plain } from '../core/util/plain.js'; import { cleanMember } from '../core/board/member.js';
 
 const MAX = 4, GO_MS = 3000;
 /* 掉線偵測：大家每 4 秒把自己文件的 t 更新一次；電腦時鐘不同，所以不比時間，只看「t 這個值有多久沒變」。等待室 20 秒、戰鬥中 30 秒（戰鬥每 3 秒回報一次，留比較寬） */
@@ -117,7 +117,7 @@ export function installParty(X) {
       if (host) writeMine().catch(e => console.warn('房主登記失敗', e));
       S.unM = C.fb.onSnap(C.db, C.fb.col(C.db, membersPath(S.id)), snap => {
         if (!S) return;   // 自己退出之後才送到的名單
-        const a = []; snap.forEach(d => a.push(Object.assign({}, plain(d.data()), { id: d.id })));
+        const a = []; snap.forEach(d => a.push(cleanMember(d.id, d.data())));
         S.raw = a.sort((x, y) => (y.id === S.id ? 1 : 0) - (x.id === S.id ? 1 : 0) || (x.j || 0) - (y.j || 0) || (x.id < y.id ? -1 : 1)); applyMembers(el);   // 房主排第一格
       }, e => console.warn('隊員監聽失敗', e));
       /* 心跳：每 4 秒更新自己（房主連房間文件）的 t，順便重新檢查誰掉線了 */

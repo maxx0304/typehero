@@ -97,7 +97,7 @@ export function partyHooks(S, cfg, api) {
         if (d0 !== undefined && dmg > d0 && api.floatText) { api.floatText(String(dmg - d0), 60 + Math.random() * 40, 16 + Math.random() * 16, col, false); S.mon.flashUntil = Math.max(S.mon.flashUntil || 0, T + .12); }
         dmgSeen.set(m.id, dmg);
         const dt = T - a.t0;
-        g.save();
+        g.save(); try {   // 一位隊友畫不出來只跳過他，戰鬥照跑
         g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x0, y, 8, 2, 0, 0, 7); g.fill();
         if (m.down) { g.globalAlpha = .6; g.filter = 'grayscale(1)'; g.translate(x0, y - 6); g.rotate(Math.PI / 2); g.drawImage(spr, -13, -15); }
         else {
@@ -122,7 +122,7 @@ export function partyHooks(S, cfg, api) {
             if (p > .85) { g.fillStyle = '#fff7c8'; g.fillRect(78, 32, 5, 5); }
           }
         }
-        g.restore();
+        } catch (e) { /* 對方的資料畫不出來 */ } g.restore();
       });
     },
     /** 結束時多寫一次最後的狀態（含輸贏），隊友才會一起結束；撤退只記自己的傷害，不影響別人 */

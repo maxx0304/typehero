@@ -8,7 +8,7 @@ import * as P from '../svc/paths.js';
 import { tierFromWpm, tierOf } from './monsters.js';
 import { QUALITIES } from './profile.js';
 import { rankOf } from './rank.js';
-import { S } from './state.js'; import { plain } from '../core/util/plain.js';
+import { S } from './state.js'; import { plain } from '../core/util/plain.js'; import { toMs } from '../core/ranking/events.js';
 import { BALANCE, WEAPONS } from './tuning.js';
 import { $, escHtml, setTxt, show, fmt, toast } from './ui.js';
 
@@ -49,9 +49,7 @@ function scTierKey(r) {
   const w = scNum(r.bestWpm);
   return w ? tierFromWpm(w) : null;
 }
-const scMs = r => (r.lastPlayedAt && r.lastPlayedAt.toDate)
-  ? r.lastPlayedAt.toDate().getTime()
-  : (r.timestamp && r.timestamp.toDate ? r.timestamp.toDate().getTime() : 0);
+const scMs = r => toMs(r.lastPlayedAt) || toMs(r.timestamp);
 
 function scFiltered() {
   const cls = $('sc-filter').value;

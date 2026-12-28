@@ -1,5 +1,5 @@
 /* 學生歷史紀錄：本機與雲端合併、取較新（較大）的那份。 */
-import { LS } from '../svc/paths.js';
+import { LS } from '../svc/paths.js'; import { scoreDoc } from '../core/util/score-doc.js';
 import { PUNCT_TOTAL } from './punct.js';
 import { BALANCE } from './tuning.js';
 
@@ -19,7 +19,7 @@ export function writeLocalHist(id, h) {
    舊紀錄沒有就是 undefined／0，myBestLevel() 等函式自己會有回退邏輯。 */
 export function histFromDoc(d) {
   if (!d) return null;
-  const ts = d.lastPlayedAt || d.timestamp;
+  d = scoreDoc(d); const ts = d.lastPlayedAt || d.timestamp;
   return {
     name:       d.name || '',
     bestDamage: Math.max(d.bestDamage || 0, d.damage || 0),
