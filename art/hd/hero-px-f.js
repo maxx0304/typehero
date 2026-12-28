@@ -1,5 +1,5 @@
 // 女版格子主角的身體：頭臉、馬尾和三套盔甲。共用件在 hero-px-kit.js。
-import { L, SKIN, EYE, FHAIR as HAIR, LINEN, MUSTARD, LEATHER, PANTS, SASH, IRON, DIRON, RUST, BONE, TRIM, FROG, BOW, dress, plainArmor } from './hero-px-kit.js';
+import { L, SKIN, EYE, FHAIR as HAIR, LINEN, MUSTARD, LEATHER, PANTS, SASH, IRON, DIRON, RUST, BONE, TRIM, FROG, BOW, COO, BEAK, SHROOM, dress, plainArmor } from './hero-px-kit.js';
 
 /* 馬尾：根部在頭後收緊露出蝴蝶結，只有三格寬，尾端收成一格 */
 const tail = (x, y) => L(x, y, [HAIR, BOW], [
@@ -136,12 +136,55 @@ const wolf = {
     '.xyyzz.']),
 };
 
+const coo = {
+  torso: L(12, 16, [COO, BONE, BEAK, LEATHER, SKIN], [
+    '....CD....',
+    '..mmCDmn..',
+    '.mmmnmmno.',
+    '.5nmnmnn9.',
+    '..67mn89..',
+    '..675678..',
+    '..abpqbc..',
+    '.66787899..',
+    '556767.7899',
+    '5676..d7899',
+    'm9m9..m9m9m']),
+  shoulder: L(18, 14, [COO, BONE], [
+    '......5',
+    '....556',
+    '..55667',
+    '5566789',
+    'm78m89.',
+    'm.n.n..'])
+};
+const shroom = {
+  torso: L(12, 16, [SHROOM, BONE, LEATHER, SKIN], [
+    '....CD....',
+    '..56CD67..',
+    '.56mmmn89.',
+    '.6mmmmmn9.',
+    '..mmnmmn..',
+    '..7mmmn8..',
+    '..abmnbc..',
+    '.5666678...',
+    '55mm667.7899',
+    '5mm67..d6mm9',
+    '.nnnn..nnnnn']),
+  shoulder: L(18, 14, [SHROOM, BONE], [
+    '..5666.',
+    '.5mm667',
+    '5mm66m8',
+    '5666mm8',
+    '6666788',
+    '.nnnnn.'])
+};
+
 export const BODY = {
-  head, face, stance: cloth, armor: { none: plainArmor(cloth), cloth, frog, wolf }, helmDy: 1,
+  head, face, stance: cloth, armor: { none: plainArmor(cloth), cloth, frog, wolf, coo, shroom }, helmDy: 1,
   bootBottom: () => 35,
   /* 拿武器時遠側手往前伸，武器才不會擋臉 */
   weaponHand: () => [4, 22],
-  behind: (paint, s) => paint(tail(22, s.helm === 'frog' || s.helm === 'wolf' ? 9 : 5))
+  behind: (paint, s) => paint(tail(22, s.helm && s.helm !== 'cloth' ? 9 : 5))
 };
 
 export const pxFemale = G => dress(BODY, G);

@@ -15,7 +15,7 @@ export const MUSTARD = { M: '#ffc542', N: '#efa94c', Q: '#ac7745', R: '#5f372f' 
 export const LEATHER = { a: '#faae65', b: '#c9845a', c: '#7c493d', d: '#402124' };
 /* 長褲偏藍灰，才和皮靴、背心分得開 */
 export const PANTS = { j: '#b9c4dc', e: '#a5afcd', f: '#8186a8', g: '#585a7c', h: '#333049' };
-export const SASH = { u: '#ff6951', v: '#cc4542', w: '#702228' };
+export const SASH = { u: '#d86a4c', v: '#aa4638', w: '#682826' };
 /* 暗階偏藍、反光偏褐，整片鐵才不會是同一種灰 */
 export const IRON = { 0: '#a78f89', 5: '#f1f3f8', 6: '#c7c7d8', 7: '#a9a6bc', 8: '#777294', 9: '#443f5f' };
 export const DIRON = { 0: '#7f6968', 5: '#e0e5ef', 6: '#b2b2c2', 7: '#8986a0', 8: '#5a5676', 9: '#36314c' };
@@ -25,6 +25,10 @@ export const TRIM = { G: '#f5cd62' };
 /* 泡泡蛙的青綠偏濁，暗部往藍走 */
 export const FROG = { 5: '#b4e5bf', 6: '#94d1b0', 7: '#7ab0a2', 8: '#598184', 9: '#344955' };
 export const DFROG = { 5: '#a4d1b3', 6: '#7fb4a0', 7: '#658f8c', 8: '#45636c', 9: '#253340' };
+/* 咕咕的草綠偏黃、跳跳菇的紅偏紫，才不會和蛙青、狼橘撞色 */
+export const COO = { 5: '#e4fa9a', 6: '#b6e268', 7: '#88bc4a', 8: '#598a40', 9: '#30512f' };
+export const BEAK = { p: '#ffd65e', q: '#f7992f', r: '#b4562a' };
+export const SHROOM = { 5: '#ff9482', 6: '#ee5a54', 7: '#c43644', 8: '#8c2438', 9: '#50152a' };
 const WOOD = { i: '#ffbe70', j: '#ea9e5f', k: '#a46944', l: '#633b2d' };
 export const BOW = { U: '#ff5d61', V: '#bc3c49' };
 
@@ -35,9 +39,9 @@ for (const [a, b] of [
   [FHAIR.p, '#63412e'], [FHAIR.q, '#63412e'], [FHAIR.r, '#3a2220'], [FHAIR.s, '#3a2220'], [FHAIR.t, '#3a2220'],
   [LINEN[1], '#6a5448'], [LINEN[2], '#3a242a'], [MUSTARD.M, '#66421e'], [MUSTARD.N, '#3a1e18'], [IRON[0], '#27233a'], [IRON[5], '#434058'], [IRON[6], '#434058'], [IRON[7], '#27233a'],
   [DIRON[5], '#322f46'], [DIRON[6], '#322f46'], [RUST.x, '#4c160e'], [RUST.y, '#2c0c0e'], [BONE.m, '#5c4a3e'], [LEATHER.a, '#4a261e'],
-  [BOW.U, '#741624'], [FROG[5], '#2d4a4c'], [FROG[6], '#2d4a4c'], [FROG[7], '#1a2a32'], [DFROG[5], '#22383e'], [DFROG[6], '#22383e']
+  [BOW.U, '#741624'], [COO[5], '#35562c'], [COO[6], '#35562c'], [COO[7], '#1f3a22'], [BEAK.p, '#7a3c1c'], [SHROOM[5], '#681a2c'], [SHROOM[6], '#681a2c'], [FROG[5], '#2d4a4c'], [FROG[6], '#2d4a4c'], [FROG[7], '#1a2a32'], [DFROG[5], '#22383e'], [DFROG[6], '#22383e']
 ]) RIM.set(a, b);
-const DEEP = new Set([INK, HAIR.t, FHAIR.t, PANTS.h, LINEN[4], MUSTARD.R, LEATHER.d, SKIN.E, IRON[9], DIRON[9], RUST.Z, SASH.w, FROG[9], DFROG[9]]);
+const DEEP = new Set([INK, HAIR.t, FHAIR.t, PANTS.h, LINEN[4], MUSTARD.R, LEATHER.d, SKIN.E, IRON[9], DIRON[9], RUST.Z, SASH.w, FROG[9], DFROG[9], COO[9], SHROOM[9]]);
 
 export const L = (x, y, pal, rows, bare) => ({ x, y, pal: Object.assign({ '#': INK }, ...pal), rows, bare });
 
@@ -115,16 +119,46 @@ export const HELMS = {
     '..........99799..',
     '..........99999..',
     '...........999...',
-    '............9....'] }
+    '............9....'] },
+  /* 咕咕：往後翹的三根橘紅尾羽、蓋到額頭前面的橘嘴、兩側白絨毛 */
+  coo: { x: 6, y: 0, pal: [COO, BEAK, BONE, { K: '#161420', t: '#ff7e46', s: '#bc442c' }], rows: [
+    '..........tt...tt..',
+    '...........tt.tts..',
+    '.........tt.ttts...',
+    '.......55tttttss...',
+    '.....556666tss77...',
+    '....555666666677...',
+    '...55mm66666667778.',
+    '..55mKKm6666666778.',
+    '.pppqmm66666666788.',
+    'pqqqqqr88888mmm788.',
+    'r..........9mmnm78.',
+    '............mnnm89.',
+    '............nnno9..',
+    '.............o.o...'] },
+  /* 跳跳菇：寬傘蓋＋白點，底下一圈米色菌褶 */
+  shroom: { x: 6, y: -1, pal: [SHROOM, BONE], rows: [
+    '........55666.........',
+    '.....555mmm66667......',
+    '...555666mm666677.....',
+    '..55mm6666666mmm77....',
+    '.55mmmm66666mmmmm77...',
+    '.556mm666mm666mmm778..',
+    '556666666mmm666667788.',
+    '5666mm666666666mm7788.',
+    '7777777777777777778889',
+    '.mnmnmnnnnnnnnnononoo.',
+    '...ooooooooooooooooo..'] }
 };
 
-/* ── 手套：六格寬的長手套，袖口換色，和手臂分得開。落點＝手的左上角往左一格、往上兩格 ── */
-/* 袖口六格寬、兩排亮色：1 倍大小也分得出是哪一雙 */
+/* ── 手套：袖口三到四格寬、兩格高，左右分開不連成一條線；整隻一個主色。落點＝手的左上角往左一格、往上兩格 ── */
 export const GLOVES = {
-  none: { pal: [SKIN], rows: ['......', '.ABB..', '.ABBC.', 'DABCD.', '.DDD..'] },
-  cloth: { pal: [LEATHER, SASH], rows: ['uuuuuv', '.uvvw.', '.abbd.', 'dabcd.', '.ddd..'] },
-  wolf: { pal: [RUST, BONE, IRON], rows: ['mmmmmn', '.mnno.', '.xyyz.', '9yzz9.', '.999..'] },
-  frog: { pal: [FROG, TRIM, { Q: '#e0a745' }], rows: ['GGGGGQ', '.GGQQ.', '.5678.', '95789.', '.999..'] }
+  none: { pal: [SKIN], rows: ['......', '.ABB..', '.ABBC.', '.ABCD.', '..DD..'] },
+  cloth: { pal: [LEATHER, SASH], rows: ['.uuv..', '.vvw..', '.abbc.', '.abcd.', '..dd..'] },
+  wolf: { pal: [RUST, BONE], rows: ['.xxy..', '.yyz..', '.mmmn.', '.mnno.', '..oo..'] },
+  frog: { pal: [FROG, TRIM], rows: ['.GG6..', '.567..', '.5567.', '.5678.', '..99..'] },
+  coo: { pal: [COO, BONE], rows: ['.mmn..', '.mno..', '.5667.', '.5678.', '..99..'] },
+  shroom: { pal: [SHROOM, BONE], rows: ['.mmn..', '.nno..', '.6m67.', '.6678.', '..99..'] }
 };
 
 /* ── 靴子：高筒，靴口一圈換色。[前腳, 後腳] ── */
@@ -132,7 +166,9 @@ export const BOOTS = {
   none: { pal: [PANTS, LEATHER], rows: [['..fgh.', '..fgh.', '..aab.', '.abcd.', 'ddddd.'], ['fgh...', 'fgh...', 'aab...', 'abcd..', 'dddd..']] },
   cloth: { pal: [LINEN, LEATHER, { T: '#ffb56b' }], rows: [['..1123', '..3344', '..abd.', '..dcd.', '.Tabd.', 'Tabcd.', 'ddddd.'], ['1123..', '3344..', 'abd...', 'dcd...', 'abd...', 'Tbcd..', 'dddd..']] },
   wolf: { pal: [RUST, DIRON, BONE], rows: [['.xxxxy', '.xxyyz', '..yzz.', '..678.', '.6789.', 'm6789.', '99999.'], ['xxxxy.', 'xxyyz.', 'yzz...', '678...', '789...', 'm889..', '9999..']] },
-  frog: { pal: [DFROG, TRIM, { Q: '#e0a745' }], rows: [['..GGGQ', '..GQQ.', '..569.', '..679.', '.5679.', '55679.', '99999.'], ['GGGQ..', 'GQQ...', '569...', '679...', '6789..', '67899.', '999999']] }
+  frog: { pal: [DFROG, TRIM, { Q: '#e0a745' }], rows: [['..GGGQ', '..GQQ.', '..569.', '..679.', '.5679.', '55679.', '99999.'], ['GGGQ..', 'GQQ...', '569...', '679...', '6789..', '67899.', '999999']] },
+  coo: { pal: [COO, BONE, BEAK], rows: [['..mmmn', '..mnno', '..567.', '..678.', '.5678.', 'ppqqr.', 'rrrrr.'], ['mmmn..', 'mnno..', '567...', '678...', '6789..', 'ppqr..', 'rrrr..']] },
+  shroom: { pal: [SHROOM, BONE], rows: [['..5m67', '..6678', '..mmn.', '..mno.', '.mmno.', '5m67o.', '99999.'], ['5m67..', '6678..', 'mmn...', 'mno...', 'mmno..', '6m789.', '99999.']] }
 };
 
 /* 武器的主題色：剪影只看種類，身與刃的顏色看掉落魔物。'+=-'＝亮點與刃，'123'＝弓臂與杖身；鐵匠基本款是鋼和原木 */
@@ -146,28 +182,44 @@ const THEME = {
 const themeOf = id => { const t = id.split('_')[0], c = THEME[t === 'flame' ? 'wolf' : t] || THEME.w; return Object.fromEntries([...'+=-123'].map((k, i) => [k, c[i]])); };
 export const weaponKind = id => id && (/crossbow/.test(id) ? 'crossbow' : /bow/.test(id) ? 'bow' : /staff/.test(id) ? 'staff' : /dagger/.test(id) ? 'dagger' : null);
 
+/* 加粗：每列最左邊那一格往外再長一格 */
+const fat = rows => rows.map(r => { const s = '.' + r, i = s.search(/[^.]/); return i < 1 || 'sGab'.includes(s[i]) ? s : s.slice(0, i - 1) + s[i] + s.slice(i); });
+/* 魔物的記號：蛙＝泡泡圈、狼＝彎獠牙加火、咕咕＝羽毛、跳跳菇＝小傘；鐵匠款不加。位置看武器種類 */
+const MOTIF = {
+  frog: ['.++.', '+..=', '+..=', '.==.'],
+  wolf: ['+...', '+=..', 'mm=-', '.nm.'],
+  coo: ['+...', '.+=.', '.m=-', '..m-'],
+  shroom: ['.==.', '=m==', '-==-', '.mn.']
+};
+const SPOTS = { bow: [[0, 0], [0, 17]], dagger: [[3, -2]], staff: [[-1, 5], [5, 1]], crossbow: [[0, -1], [0, 10]] };
+
 /* dx, dy 相對遠側手；弓的弦墊在身體後面，其他畫在手的下面 */
 const WEAPONS = {
-  bow: { dx: -3, dy: -11, pal: [WOOD, BONE], bare: true, rows: [
-    '.....++.', '.....=+.', '....13..', '...13...', '..13....', '..12....', '..12....', '..123...', '..123...', '...=-...', '...+=...', '...=-...', '..123...', '..123...', '..12....', '..12....', '..13....', '...13...', '....13..', '.....=+.', '.....++.'],
-    under: { dx: 3, dy: -9, rows: Array(17).fill('s'), pal: [{ s: '#5e4c3e' }] } },
+  bow: { dx: -4, dy: -11, pal: [WOOD, BONE], bare: true, rows: fat([
+    '.....++.', '.....=+.', '....13..', '...13...', '..13....', '..12....', '..12....', '..123...', '..123...', '...=-...', '...+=...', '...=-...', '..123...', '..123...', '..12....', '..12....', '..13....', '...13...', '....13..', '.....=+.', '.....++.']),
+    under: { dx: 4, dy: -9, rows: Array(17).fill('s'), pal: [{ s: '#5e4c3e' }] } },
   staff: { dx: -2, dy: -20, pal: [WOOD, TRIM], rows: [
     '..G++G..', '.G++++G.', 'G+++==+G', 'G++====G', '.G====G.', '..G--G..', '...12...', ...Array(5).fill('...13...'), ...Array(3).fill('..+==-..'), ...Array(3).fill('...13...'), '..GGGG..', ...Array(8).fill('...13...'), ...Array(3).fill('..+==-..'), '...GG...'] },
-  dagger: { dx: -6, dy: -7, pal: [IRON, TRIM, LEATHER], rows: [
-    '++........', '+=+.......', '.+==-.....', '..+==-....', '...+==-...', '....+==-G.', '.....=-GG.', '.....G+=ab', '....GG..ab'] },
-  crossbow: { dx: -8, dy: -5, pal: [WOOD, IRON, { s: '#c8bca0' }], rows: [
-    '..+=..........', '.+=s..........', '+=..s.........', '+=...s........', '=-....s.......', '+ii++iiii++ij.', '=jj==jjjj==jjk', '=-....s..kk.kk', '+=...s....k.kk', '+=..s.........', '.+=s..........', '..+=..........'] }
+  dagger: { dx: -7, dy: -7, pal: [IRON, TRIM, LEATHER], rows: fat([
+    '++........', '+=+.......', '.+==-.....', '..+==-....', '...+==-...', '....+==-G.', '.....=-GG.', '.....G+=ab', '....GG..ab']) },
+  crossbow: { dx: -9, dy: -5, pal: [WOOD, IRON, { s: '#c8bca0' }], rows: fat([
+    '..+=..........', '.+=s..........', '+=..s.........', '+=...s........', '=-....s.......', '+ii++iiii++ij.', '=jj==jjjj==jjk', '=-....s..kk.kk', '+=...s....k.kk', '+=..s.........', '.+=s..........', '..+=..........']) }
 };
 
 export function weapon(id) {
   const w = WEAPONS[weaponKind(id)];
   if (!w) return null;
   const at = (part, hx, hy) => L(hx + part.dx, hy + part.dy, [...part.pal, themeOf(id)], part.rows, w.bare);
-  return { under: (hx, hy) => w.under && at(w.under, hx, hy), over: (hx, hy) => at(w, hx, hy) };
+  const t = id.split('_')[0], m = MOTIF[t === 'flame' ? 'wolf' : t];
+  const marks = (hx, hy) => m ? SPOTS[weaponKind(id)].map(([x, y]) => L(hx + w.dx + x, hy + w.dy + y, [BONE, themeOf(id)], m, w.bare)) : [];
+  return { under: (hx, hy) => w.under && at(w.under, hx, hy), over: (hx, hy) => [at(w, hx, hy), ...marks(hx, hy)] };
 }
 
-const IDS = { cloth: ['cloth_hat', 'cloth_vest', 'cloth_gloves', 'cloth_shoes'], wolf: ['wolf_f_hat', 'wolf_mail', 'wolf_f_gloves', 'wolf_f_boots'], frog: ['frog_g_hat', 'frog_vest', 'frog_g_gloves', 'frog_boots'] };
-const idOf = v => v && (v.id || v);
+const IDS = { cloth: ['cloth_hat', 'cloth_vest', 'cloth_gloves', 'cloth_shoes'], wolf: ['wolf_f_hat', 'wolf_mail', 'wolf_f_gloves', 'wolf_f_boots'], frog: ['frog_g_hat', 'frog_vest', 'frog_g_gloves', 'frog_boots'],
+  coo: ['coo_hat', 'coo_g_vest', 'coo_gloves', 'coo_g_boots'], shroom: ['shroom_cap', 'shroom_g_vest', 'shroom_g_gloves', 'shroom_g_boots'] };
+/* 圖鑑鍵和存檔鍵有幾件名字不一樣，兩種都認 */
+const ALIAS = { coo_g_hat: 'coo_hat', coo_g_gloves: 'coo_gloves', shroom_g_hat: 'shroom_cap', frog_g_vest: 'frog_vest', frog_g_boots: 'frog_boots', wolf_f_vest: 'wolf_mail' };
+const idOf = v => { const id = v && (v.id || v); return ALIAS[id] || id; };
 /* 回傳每個部位用哪一套；有任何一件還沒重畫就回 null（整身走舊畫法） */
 export function setsOf(G = {}) {
   const [helm, armor, gloves, boots] = ['helm', 'armor', 'gloves', 'boots'].map((k, i) => !G[k] ? (i ? 'none' : '') : Object.keys(IDS).find(s => IDS[s][i] === idOf(G[k])));
@@ -183,6 +235,8 @@ const trousers = c => ramp('jefgh', c);
 export const ARMOR_PAL = {
   frog: { arm: sleeve([FROG[5], FROG[6], FROG[7], FROG[8]]), leg: trousers([FROG[6], FROG[7], DFROG[7], DFROG[8], DFROG[9]]) },
   wolf: { arm: sleeve([IRON[5], IRON[6], IRON[7], IRON[8]]), leg: trousers([DIRON[5], DIRON[6], DIRON[7], DIRON[8], DIRON[9]]) },
+  coo: { arm: sleeve([COO[5], COO[6], COO[7], COO[8]]), leg: trousers([COO[6], COO[7], COO[8], COO[9], '#22381f']) },
+  shroom: { arm: sleeve([SHROOM[5], SHROOM[6], SHROOM[7], SHROOM[8]]), leg: trousers(['#f4e6c0', '#dec8a0', '#b69e80', '#7e685a', '#4e3c3a']) },
   none: { arm: sleeve([LINEN[1], LINEN[2], LINEN[3], LINEN[4]]) }
 };
 
@@ -204,7 +258,7 @@ export function dress(body, G) {
   paint(tint(st.legs, pal.leg));
   bootLayers(body, s.boots).forEach(paint);
   paint(a.torso);
-  if (s.helm === 'wolf' || s.helm === 'frog') paint(body.face); else paint(body.head);
+  if (['wolf', 'frog', 'coo'].includes(s.helm)) paint(body.face); else paint(body.head);
   if (s.helm) { const h = HELMS[s.helm]; paint(L(h.x, h.y + body.helmDy, h.pal, h.rows)); }
   paint(tint(st.nearArm, pal.arm));
   if (a.shoulder) paint(a.shoulder);

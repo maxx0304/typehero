@@ -1,6 +1,6 @@
 // 男版格子主角的身體：頭臉和三套盔甲（手、腿、軀幹、肩）。共用件在 hero-px-kit.js。
 // 面向左、四分之三側；座標以 34×38 為基準。
-import { L, SKIN, EYE, HAIR, LINEN, MUSTARD, LEATHER, PANTS, SASH, IRON, DIRON, RUST, BONE, TRIM, FROG, DFROG, dress, plainArmor } from './hero-px-kit.js';
+import { L, SKIN, EYE, HAIR, LINEN, MUSTARD, LEATHER, PANTS, SASH, IRON, DIRON, RUST, BONE, TRIM, FROG, DFROG, COO, BEAK, SHROOM, dress, plainArmor } from './hero-px-kit.js';
 
 /* 頭：近側眼一格白一格深，遠側眼只有一格；瀏海把眉毛整個蓋住 */
 const head = L(10, 2, [SKIN, EYE, HAIR], [
@@ -126,8 +126,54 @@ const frog = {
     '.99999.']),
 };
 
+const coo = {
+  torso: L(11, 15, [COO, BONE, BEAK, LEATHER, SKIN], [
+    '.....CD.....',
+    '..mmnCDmmn..',
+    '.mmmmnmmmno.',
+    '.5nmnmmnon9.',
+    '.5667mn6899.',
+    '..56566778..',
+    '..67676889..',
+    '..78787899..',
+    '..abbpqabc..',
+    '..567678999.',
+    '..676..7899.',
+    '..89....89..']),
+  shoulder: L(19, 13, [COO, BONE], [
+    '......5',
+    '....556',
+    '..55667',
+    '.556778',
+    '.667789',
+    'm78m89.',
+    'm.n.n..'])
+};
+const shroom = {
+  torso: L(11, 15, [SHROOM, BONE, LEATHER, SKIN], [
+    '.....CD.....',
+    '..566CD667..',
+    '.566m66m789.',
+    '.566mmmn889.',
+    '.67mmmmmn89.',
+    '..8mmmmmn9..',
+    '..7mnmmno9..',
+    '..8mmmmno9..',
+    '..abbmnabc..',
+    '..566678899.',
+    '..6mm..mm89.',
+    '..99....99..']),
+  shoulder: L(19, 13, [SHROOM, BONE], [
+    '..5666.',
+    '.5mm667',
+    '5mm66m8',
+    '5666mm8',
+    '6666788',
+    '.nnnnn.'])
+};
+
 export const BODY = {
-  head, face: wolfFace, stance: cloth, armor: { none: plainArmor(cloth), cloth, frog, wolf }, helmDy: 0,
+  head, face: wolfFace, stance: cloth, armor: { none: plainArmor(cloth), cloth, frog, wolf, coo, shroom }, helmDy: 0,
   bootBottom: (a, i) => a.bootY[i] + 4,
   /* 拿武器時遠側手往前伸 */
   weaponHand: () => [4, 21]
