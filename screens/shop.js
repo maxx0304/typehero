@@ -7,7 +7,7 @@ import { ITEM_DEFS, SHOP } from '../data/shop.js'; import { UST_ID, UST_SHOP } f
 import { twDay } from '../core/util/time.js'; import { ENH } from '../data/enhance.js';
 import { normalizeShop } from '../core/save/normalize.js';
 import { matSources } from './forge.js';
-import { mountSprites } from '../art/card.js';
+import { mountSprites } from '../art/card.js'; import { oneAtATime } from './busy-lock.js';
 
 const isItemId = id => id === 'renameCard' || id === 'protectStone';   // 道具（不是材料）：改名卡、保護石（ENH.on 才賣）
 const MAT_COLORS = ['gray', 'green'];   // 藍色不賣（SHOP.blue＝false）；紫色以上永遠不賣
@@ -107,6 +107,7 @@ function gemCanvas(hex, scale = 4, stone = false) {
   return c;
 }
 
+let live = null;   // 現在開著的那一個商店的重畫：買到一半關掉再開，做完要換成新數字
 /* ctx：{ PX, NW(), saveNow(), toast, esc, now(), sync() }。同步比照 syncGear：兩個分頁各買一次的話，先換成雲端比較新的存檔再判斷上限 */
 export function openShop(ctx, opts = {}) {
   css();
@@ -156,8 +157,7 @@ export function openShop(ctx, opts = {}) {
   }
 
   /* 按下去就把所有「買」鍵灰掉，存好以後才重畫：連點不會買兩次 */
-  async function buy(id) {
-    if (st.busy) return;
+  const buy = oneAtATime('shop', ctx.toast, async id => {
     st.busy = true;
     host.querySelectorAll('[data-buy]').forEach(b => { b.disabled = true; });
     let bought = false;
@@ -179,8 +179,8 @@ export function openShop(ctx, opts = {}) {
       console.warn('商店購買失敗', e); ctx.toast('買東西失敗了，再試一次。', 2400);
     }
     st.busy = false;
-    if (document.getElementById('nw-shop') === sheet) render(bought);
-  }
+    if (document.getElementById('nw-shop') === sheet) render(bought); else if (document.getElementById('nw-shop')) live();
+  });
 
   sheet.addEventListener('click', e => {
     if (e.target === sheet || e.target.closest('[data-shop-close]')) { close(); return; }
@@ -191,6 +191,6 @@ export function openShop(ctx, opts = {}) {
   addEventListener('keydown', onKey);
   function close() { removeEventListener('keydown', onKey); sheet.remove(); if (opts.onClose) opts.onClose(); }
   document.body.appendChild(sheet);
-  render();
+  render(); live = render;
   return { close, state: st, el: sheet };
 }

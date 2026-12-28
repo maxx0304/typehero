@@ -6,7 +6,7 @@ import { eliteRoll, eliteCard, eliteName } from '../core/combat/elite.js';
 import { currentQuest, goalOf } from '../core/progress/quests.js';
 import { weeklyList } from '../core/progress/side.js';
 import { REGIONS } from '../data/regions.js';
-import { mountBoard } from './board.js'; import { regionTabsHtml, bindRegionTabs } from './board-tabs.js';
+import { mountBoard } from './board.js'; import { oneAtATime } from './busy-lock.js'; import { regionTabsHtml, bindRegionTabs } from './board-tabs.js';
 import { PX } from '../art/px.js';
 import { twDay } from '../core/util/time.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -104,20 +104,20 @@ export function installGuild(X) {
         left: bv.left,
         swapInfo: () => { const st = regionSwapState(X.nw, rk, X.now(), evs.list, T); return Object.assign({ coins: X.nw.coins }, st); },
         /* 刷新：先看雲端有沒有比較新的存檔（兩個分頁），再算次數與價錢、扣字元、存好才重畫。價錢跟確認框上寫的不一樣就不扣，重畫讓孩子重看 */
-        onSwap: async seen => {
-          const did = C.online() ? await X.syncGear().catch(() => false) : false;
+        onSwap: oneAtATime('swap', toast, async seen => {
+          const again = () => { if (X.view === 'board') viewBoard(true); }, did = C.online() ? await X.syncGear().catch(() => false) : false;   // again：等的時候學生走掉了就不要拉他回來
           const t2 = boardT(), ev2 = boardEvents().list;
-          if (did) { const e2 = ensureRegionBoard(X.nw, rk, X.now(), ev2, t2, boardSeed()); if (e2.why !== 'same') { setRegionBoard(X.nw, rk, e2.board); e2.changed.forEach(k => { X.boardChanged[rk + '.' + k] = 'new'; }); } viewBoard(true); return; }   // 雲端比較新：板子可能已經換過，先讓孩子看新的再決定
+          if (did) { const e2 = ensureRegionBoard(X.nw, rk, X.now(), ev2, t2, boardSeed()); if (e2.why !== 'same') { setRegionBoard(X.nw, rk, e2.board); e2.changed.forEach(k => { X.boardChanged[rk + '.' + k] = 'new'; }); } again(); return; }   // 雲端比較新：板子可能已經換過，先讓孩子看新的再決定
           const st = regionSwapState(X.nw, rk, X.now(), ev2, t2);
-          if (!st.ok || st.cost !== seen || X.nw.coins < st.cost) { viewBoard(true); return; }
+          if (!st.ok || st.cost !== seen || X.nw.coins < st.cost) { again(); return; }
           const r = regionRefill(X.nw, rk, X.now(), ev2, t2);
-          if (r.refused) { toast('現在沒有可以換的單子。', 2200); viewBoard(true); return; }
+          if (r.refused) { toast('現在沒有可以換的單子。', 2200); again(); return; }
           setRegionBoard(X.nw, rk, r.board); X.nw.coins -= r.cost; r.changed.forEach(k => { X.boardChanged[rk + '.' + k] = 'new'; });
           X.boardToast = '換好了！';
           await X.saveNwNow();
           boardSel = null;
-          viewBoard(true);
-        } });
+          again();
+        }) });
     });
     if (X.boardToast) { toast(X.boardToast, 2400); X.boardToast = ''; }
     /* 兩個分頁同時開：雲端存檔比自己新就先換成雲端的再整理（比照 syncGear）。先用本機畫出來，有換才重畫 */

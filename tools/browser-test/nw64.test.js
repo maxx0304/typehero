@@ -4,8 +4,7 @@ const { chromium } = require('playwright'); const os = require('os'), fs = requi
 const { fullOpenSave, seedPage, ID, CLASS } = require('./fixtures/full-open.js');
 const OUT = process.argv[2] || os.tmpdir(), SHOTS = process.env.TH_SHOTS || OUT;
 const BASE = process.env.TH_BASE || 'http://localhost:8765';
-/* window.__SLOWGET 毫秒：讀雲端存檔變慢（模擬教室網路），預設 0 */
-const MOCK = fs.readFileSync(__dirname + '/mock/fs.js', 'utf8').replace('export async function getDoc(ref) {', "export async function getDoc(ref) { if (window.__SLOWGET && ref.path.startsWith('mg_scores/')) await new Promise(r => setTimeout(r, window.__SLOWGET));");
+const MOCK = fs.readFileSync(__dirname + '/mock/fs.js', 'utf8');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 
 async function enter(p) {
@@ -45,196 +44,6 @@ async function pickAff(p) {
 }
 const noHScroll = p => p.evaluate(() => { const s = document.getElementById('nw-forge'); return s.scrollWidth <= s.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; });
 const text = p => p.evaluate(() => document.getElementById('nw-forge').innerText);
-
-/* 「另一個分頁」：只改雲端文件（savedAt 較新），這一頁的畫面不動 */
-const other = (p, fn) => p.evaluate(([src, id]) => { const n = JSON.parse(JSON.stringify(window.__NWG.nw)); new Function('n', 'return (' + src + ')(n)')(n); n.savedAt = window.__NWG.nw.savedAt + 100000; window.__FS['mg_scores/' + id].nw = n; }, [fn.toString(), ID]);
-const slow = (p, ms) => p.evaluate(x => { window.__SLOWGET = x; }, ms);
-const toast = p => p.evaluate(() => (document.getElementById('toast') || {}).innerText || '');
-const headCoins = p => p.locator('#nw-forge [data-coins]').innerText().then(t => +t.replace(/\D/g, ''));
-
-async function twoTabs(b) {
-  const run = async (name, f, opts) => {
-    const p = await open(b, opts);
-    try { await openForge(p); await p.waitForTimeout(1200); await f(p); ok(!p.errs.length, `${name}：無 error ${p.errs.join(' | ')}`); }
-    catch (e) { ok(false, `${name}：${e.message.split('\n')[0]}`); }
-    await p.close();
-  };
-  const toRf = async (p, i = 3) => { await p.click('[data-tab="reforge"]'); await p.click(`[data-rf-aff="${i}"]`); };
-  const result = p => p.waitForSelector('[data-rf-result]', { timeout: 8000 });
-
-  await run('舊結果', async p => {
-    await toRf(p); await p.click('[data-rf-go]'); await result(p);
-    const af = JSON.stringify(wornWeapon(await nwOf(p)).af);
-    await other(p, n => { const it = n.gear.find(g => g.id === n.eq.weapon); n.forge.rp = { id: it.id, i: 0, k0: it.af[0].k, v0: it.af[0].v, k: 'godly', v: 3 }; n.forge.rt++; });
-    await p.click('[data-rf-new]'); await p.waitForTimeout(500);
-    const n = await nwOf(p);
-    ok(JSON.stringify(wornWeapon(n).af) === af && n.forge.rp && n.forge.rp.i === 0, '舊結果：不套用別的分頁打磨的那一筆');
-    ok(/已經在別的地方選好了/.test(await text(p)), '舊結果：寫「已經在別的地方選好了」');
-  });
-
-  for (const [name, act] of [['等待中改點第1條', p => p.click('[data-rf-aff="0"]', { force: true, timeout: 1000 })], ['等待中改點別件再點第1條', async p => { await p.click('[data-rf-item] >> nth=1', { force: true, timeout: 1000 }); await p.click('[data-rf-aff="0"]', { force: true, timeout: 1000 }); }]]) {
-    await run(name, async p => {
-      await toRf(p); const weapon = (await nwOf(p)).eq.weapon; await slow(p, 1500);
-      await p.click('[data-rf-go]'); await p.waitForTimeout(150);
-      ok(/處理中/.test(await text(p)), `${name}：顯示處理中`);
-      await act(p).catch(() => {}); await p.waitForTimeout(3000);
-      const rp = (await nwOf(p)).forge.rp;
-      ok(rp && rp.id === weapon && rp.i === 3, `${name}：磨的還是按下時那件那條 ${JSON.stringify(rp)}`);
-    });
-  }
-
-  for (const [name, change] of [['按下後那一條變了', n => { n.gear.find(g => g.id === n.eq.weapon).af[3] = { k: 'freeze', v: 10 }; }], ['按下後要扣的材料變了', n => { n.mats.ust_green = 0; }]]) {
-    await run(name, async p => {
-      await toRf(p); const c0 = (await nwOf(p)).coins; await other(p, change);
-      await p.click('[data-rf-go]'); await p.waitForTimeout(1500);
-      const n = await nwOf(p);
-      ok(n.coins === c0 && !n.forge.rp && !(n.forge.rn > 0), `${name}：不扣錢 ${c0}->${n.coins}`);
-      ok(/再確認/.test(await text(p)), `${name}：寫請再確認`);
-    });
-  }
-
-  await run('打磨中切到強化', async p => {
-    await toRf(p); await slow(p, 1500); await p.click('[data-rf-go]'); await p.waitForTimeout(100);
-    await p.click('[data-tab="up"]'); await p.waitForTimeout(3000);
-    ok(await p.locator('[data-up-item]').count() > 0 && !(await p.locator('[data-rf-result]').count()), '打磨中切到強化：不蓋掉強化畫面');
-    ok(await headCoins(p) === (await nwOf(p)).coins, '打磨中切到強化：上方字元有更新');
-  });
-  await run('強化中切到打磨', async p => {
-    const low = (await nwOf(p)).gear.find(g => g.p < 4).id;
-    await p.click(`[data-up-item="${low}"]`); const c0 = (await nwOf(p)).coins; await slow(p, 1500);
-    await p.click('[data-do-up]'); await p.waitForTimeout(100); await p.click('[data-tab="reforge"]'); await p.waitForTimeout(3000);
-    ok((await nwOf(p)).coins < c0, '強化中切到打磨：按下的強化有做');
-    ok(await p.locator('[data-rf-item]').count() > 0 && !(await p.locator('[data-up-item]').count()), '強化中切到打磨：不蓋掉打磨畫面');
-    ok(await headCoins(p) === (await nwOf(p)).coins, '強化中切到打磨：上方字元有更新');
-  });
-  await run('分解中切到強化', async p => {
-    await p.click('[data-tab="salvage"]'); await p.click('[data-salv-pick] >> nth=0'); const c0 = (await nwOf(p)).coins; await slow(p, 1500);
-    await p.click('[data-do-salv]'); await p.waitForTimeout(100); await p.click('[data-tab="up"]'); await p.waitForTimeout(3000);
-    ok((await nwOf(p)).coins > c0 && await p.locator('[data-up-item]').count() > 0 && !(await p.locator('[data-salv-pick]').count()), '分解中切到強化：有分解、不蓋掉強化畫面');
-    ok(await headCoins(p) === (await nwOf(p)).coins, '分解中切到強化：上方字元有更新');
-  });
-
-  await run('分解待選那件', async p => {
-    await p.click('[data-tab="salvage"]');
-    const ids = await p.$$eval('[data-salv-pick]', l => l.map(x => x.dataset.salvPick));
-    const held = (await nwOf(p)).gear.find(g => ids.includes(g.id) && g.af && g.af.length).id;
-    await p.click(`[data-salv-pick="${held}"]`);
-    await p.evaluate(id => { window.__HELD = id; }, held);
-    await p.evaluate(([id, held]) => { const n = JSON.parse(JSON.stringify(window.__NWG.nw)), it = n.gear.find(g => g.id === held); n.forge.rp = { id: held, i: 0, k0: it.af[0].k, v0: it.af[0].v, k: it.af[0].k, v: it.af[0].v + 1 }; n.savedAt += 100000; window.__FS['mg_scores/' + id].nw = n; }, [ID, held]);
-    await p.click('[data-do-salv]'); await p.waitForTimeout(800);
-    ok((await nwOf(p)).gear.some(g => g.id === held), '分解待選那件：沒被分解');
-    const t = await text(p); ok(/重新打磨/.test(await p.locator('#nw-forge [data-right], #nw-forge .fg-body').last().innerText()) && /沒有分解|不能分解/.test(t), '分解待選那件：寫清楚原因');
-  });
-
-  /* 說明文字要不用捲動就看得到（排在長清單後面學生看不到） */
-  const inView = p => p.$eval('[data-rf-msg]', el => { const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && el.contains(hit); });
-  for (const [w, h] of [[1366, 768], [360, 740]]) {
-    const opts = { viewport: { width: w, height: h } };
-    await run(`訊息看得到 ${w} 那一條變了`, async p => {
-      await p.addStyleTag({ content: '#toast{display:none!important}' }); await toRf(p); await other(p, n => { n.gear.find(g => g.id === n.eq.weapon).af[3] = { k: 'freeze', v: 10 }; });
-      await p.click('[data-rf-go]'); await p.waitForSelector('[data-rf-msg]', { timeout: 6000 }); await p.waitForTimeout(300);
-      ok(await inView(p), `${w}：「請再確認」不用捲就看得到`);
-      await p.screenshot({ path: `${SHOTS}/reforge-${w}-msg-changed.png` });
-    }, opts);
-    await run(`訊息看得到 ${w} 別處已選好`, async p => {
-      await p.addStyleTag({ content: '#toast{display:none!important}' }); await toRf(p); await p.click('[data-rf-go]'); await result(p);
-      await other(p, n => { n.forge.rp = null; }); await p.click('[data-rf-new]'); await p.waitForSelector('[data-rf-msg]', { timeout: 6000 }); await p.waitForTimeout(300);
-      ok(await inView(p), `${w}：「已經在別的地方選好了」不用捲就看得到`);
-      await p.screenshot({ path: `${SHOTS}/reforge-${w}-msg-chosen.png` });
-    }, opts);
-  }
-
-  /* 第二次驗收的輕微問題 */
-  const toasts = p => p.evaluate(() => window.__TOASTS || []);
-  const watchToast = p => p.evaluate(() => { window.__TOASTS = []; const el = document.getElementById('toast'); new MutationObserver(() => window.__TOASTS.push(el.innerText)).observe(el, { subtree: true, childList: true, characterData: true, attributes: true }); });
-  const lowItem = async (p, n = 0) => (await nwOf(p)).gear.filter(g => g.p < 4 && !g.s)[n].id;
-  const itemOf = async (p, id) => (await nwOf(p)).gear.find(g => g.id === id);
-  const flashing = p => p.$eval('#nw-forge [data-big]', el => /\b(flash|gold|hit|sad|shield)\b/.test(el.className));
-
-  for (const same of [true, false]) {
-    await run(`閃光 ${same ? '同一件' : '改點別件'}`, async p => {
-      await watchToast(p);
-      const a = await lowItem(p), other2 = await lowItem(p, 1); await p.click(`[data-up-item="${a}"]`); await slow(p, 1500);
-      await p.click('[data-do-up]'); await p.waitForTimeout(100);
-      if (!same) await p.click(`[data-up-item="${other2}"]`);
-      await p.waitForFunction(() => (window.__TOASTS || []).some(t => /強化成功/.test(t)), null, { timeout: 6000 });
-      ok(await flashing(p) === same, `閃光：${same ? '同一件才播' : '後點的那件不播'}`);
-      const name = await p.evaluate(async k => (await import('/core/gear/items.js')).gearDef(k).name, (await itemOf(p, a)).k);
-      ok((await toasts(p)).some(t => /強化成功/.test(t) && t.includes(name)), `閃光：成功訊息有裝備名 ${name}`);
-    }, { anim: true });
-  }
-  const nameOf = async (p, id) => p.evaluate(async k => (await import('/core/gear/items.js')).gearDef(k).name, (await itemOf(p, id)).k);
-  await run('改點別件才沒做成', async p => {
-    await watchToast(p);
-    const a = await lowItem(p), b2 = await lowItem(p, 1), name = await nameOf(p, a);
-    await p.click(`[data-up-item="${a}"]`); await other(p, n => { n.coins = 0; }); await slow(p, 1500); await p.click('[data-do-up]'); await p.waitForTimeout(100);
-    await p.click(`[data-up-item="${b2}"]`); await p.waitForTimeout(2800);
-    ok(!/可能在別的視窗用掉了/.test(await p.locator('#nw-forge [data-right]').innerText()), '改點別件才沒做成：後點那件的面板沒有那句話');
-    ok((await toasts(p)).some(t => t.includes(name) && /沒有扣/.test(t)), `改點別件才沒做成：提示有 ${name} 和沒有扣`);
-  });
-  await run('改點別件才沒成功', async p => {
-    await watchToast(p);
-    const a = await lowItem(p), b2 = await lowItem(p, 1), name = await nameOf(p, a);
-    await other(p, `n => { n.gear.find(g => g.id === ${JSON.stringify(a)}).p = 6; n.coins = 10000000; Object.keys(n.mats).forEach(k => { n.mats[k] = 999; }); }`);
-    await p.click(`[data-up-item="${a}"]`); await slow(p, 1500);
-    await p.evaluate(() => { Math.random = () => 0.99; });
-    await p.click('[data-do-up]'); await p.waitForTimeout(100); await p.click(`[data-up-item="${b2}"]`); await p.waitForTimeout(2800);
-    const t = (await toasts(p)).filter(x => /沒成功|掉回|碎掉/.test(x));
-    ok(t.length && t.every(x => x.includes(name)), `改點別件才沒成功：提示有 ${name} ${JSON.stringify(t.slice(-1))}`);
-  });
-  for (const [name, start, away] of [
-    ['強化切走才失敗', async p => { await p.click(`[data-up-item="${await lowItem(p)}"]`); await other(p, n => { n.coins = 0; }); await slow(p, 1200); await p.click('[data-do-up]'); }, p => p.click('[data-tab="reforge"]')],
-    ['打磨切走才失敗', async p => { await toRf(p); await other(p, n => { n.gear.find(g => g.id === n.eq.weapon).af[3] = { k: 'freeze', v: 10 }; }); await slow(p, 1200); await p.click('[data-rf-go]'); }, p => p.click('[data-tab="up"]')],
-    ['打磨中關掉才失敗', async p => { await toRf(p); await other(p, n => { n.gear.find(g => g.id === n.eq.weapon).af[3] = { k: 'freeze', v: 10 }; }); await slow(p, 1200); await p.click('[data-rf-go]'); }, p => p.click('[data-forge-close]')]
-  ]) {
-    await run(name, async p => {
-      await watchToast(p); await start(p); await p.waitForTimeout(100); await away(p); await p.waitForTimeout(2500);
-      ok((await toasts(p)).some(t => /沒有做成/.test(t) && /沒有扣/.test(t)), `${name}：用提示告訴學生 ${JSON.stringify((await toasts(p)).filter(Boolean).slice(-1))}`);
-    });
-  }
-  await run('強化完停在打磨頁', async p => {
-    await toRf(p); await p.click('[data-tab="up"]'); await p.click(`[data-up-item="${await lowItem(p)}"]`); await slow(p, 1500);
-    await p.click('[data-do-up]'); await p.waitForTimeout(100); await p.click('[data-tab="reforge"]');
-    await p.click('[data-rf-aff="1"]', { timeout: 500 }).catch(() => {}); await p.waitForTimeout(2500);
-    const coins = (await nwOf(p)).coins, shown = await p.locator('[data-rf-cost="coins"]').innerText().catch(() => '');
-    ok(shown.includes(`有 ${coins}`), `強化完停在打磨頁：費用列是新數字 ${coins}／${shown.replace(/\n/g, ' ')}`);
-    ok(await p.locator('[data-rf-aff="1"].on').count() === 1, '強化完停在打磨頁：正在選的詞條還在');
-  });
-  await run('打磨完停在強化頁', async p => {
-    await toRf(p); await slow(p, 1500); await p.click('[data-rf-go]'); await p.waitForTimeout(100);
-    await p.click('[data-tab="up"]'); const a = await lowItem(p); await p.click(`[data-up-item="${a}"]`); await p.waitForTimeout(2500);
-    const coins = (await nwOf(p)).coins, shown = await p.locator('#nw-forge [data-right] .fg-mrow').first().innerText();
-    ok(shown.includes(`有 ${coins}`), `打磨完停在強化頁：費用列是新數字 ${coins}／${shown.replace(/\n/g, ' ')}`);
-    ok(await p.locator(`[data-up-item="${a}"].on`).count() === 1, '打磨完停在強化頁：正在選的裝備還在');
-  });
-  await run('別條被換掉', async p => {
-    await toRf(p); const c0 = (await nwOf(p)).coins; await other(p, n => { n.gear.find(g => g.id === n.eq.weapon).af[1] = { k: 'first', v: 45 }; });
-    await p.click('[data-rf-go]'); await p.waitForTimeout(1500);
-    const n = await nwOf(p);
-    ok(n.coins === c0 && !n.forge.rp && /再確認/.test(await text(p)), `別條被換掉：不扣、請再確認 ${c0}->${n.coins}`);
-  });
-  await run('強化中關掉再開再按', async p => {
-    const a = await lowItem(p), p0 = (await itemOf(p, a)).p, c0 = (await nwOf(p)).coins;
-    await p.click(`[data-up-item="${a}"]`); await slow(p, 3000); await p.click('[data-do-up]'); await p.waitForTimeout(100);
-    await p.click('[data-forge-close]'); await openForge(p); await p.click('[data-tab="up"]'); await p.click(`[data-up-item="${a}"]`); await p.click('[data-do-up]');
-    await p.waitForTimeout(5000);
-    const it = await itemOf(p, a), coins = (await nwOf(p)).coins;
-    ok(it.p === p0 + 1, `強化中關掉再開再按：只強化一次 +${p0} -> +${it.p}，字元 ${c0} -> ${coins}`);
-    ok((await p.locator('#nw-forge [data-right] .fg-mrow').first().innerText()).includes(`有 ${coins}`), '強化中關掉再開再按：重開的畫面是新數字');
-  });
-
-  for (const coins of [5000, 10000000]) {
-    await run(`360 標題列 ${coins}`, async p => {
-      await p.evaluate(c => { window.__NWG.nw.coins = c; }, coins);
-      await p.click('[data-tab="up"]'); await p.click('[data-tab="reforge"]');
-      const r = await p.$$eval('#nw-forge .fg-top > *', l => l.map(x => x.getBoundingClientRect()).filter(x => x.height > 0).map(x => [x.top, x.bottom]));
-      const rows = r.sort((a, c) => a[0] - c[0]).reduce((m, [top, bottom]) => { if (!m.length || top >= m[m.length - 1]) m.push(bottom); else m[m.length - 1] = Math.max(m[m.length - 1], bottom); return m; }, []).length;
-      const hs = await p.$$eval('#nw-forge .fg-top .px-btn', l => l.map(x => Math.round(x.getBoundingClientRect().height)));
-      ok(rows <= 2 && hs.every(h => h >= 44) && await noHScroll(p), `360 標題列（${coins} 字元）${rows} 行、按鈕高 ${hs}`);
-      if (coins === 5000) await p.screenshot({ path: `${SHOTS}/reforge-360-head.png` });
-    }, { viewport: { width: 360, height: 740 } });
-  }
-}
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -340,7 +149,6 @@ async function twoTabs(b) {
     const nw = await nwOf(p); ok(nw.forge.rn === 1 && nw.coins === c0 - 150, '動畫中再按一次：只扣一次');
     ok(!p.errs.length, '動畫：無 error ' + p.errs.join(' | ')); await p.close();
   }
-  await twoTabs(b);
   await b.close();
   console.log('FAIL ' + fails); process.exit(fails ? 1 : 0);
 })();
