@@ -7,7 +7,7 @@ const BASE = process.env.TH_BASE || 'http://localhost:8765', M = path.join(__dir
 const MOCK = fs.readFileSync(M + 'fs.js', 'utf8').replace('export async function getDoc(ref) {', "export async function getDoc(ref) { if (window.__SLOWGET && ref.path.startsWith('mg_scores/')) await new Promise(r => setTimeout(r, window.__SLOWGET));");
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const OLD = ['1', '2a', '2b', '3a', '3s'], NEW = [...OLD, '3t'];
-const SHOP_IDS = ['shop_calm', 'shop_vigor', 'shop_cat', 'shop_dog', 'shop_star', 'shop_rainbow'];
+let SHOP_IDS, P;   // 詞與價從價目表讀（data/words-shop.js），改價不用改測試
 
 async function enter(p) {
   await p.goto(BASE + '/index.html'); await p.waitForFunction(() => window.__NWG, null, { timeout: 15000 }); await p.waitForTimeout(600);
@@ -120,7 +120,7 @@ async function titles(b) {
     ok(!(await p.locator('#nw-shop .s2-tag.has').count()), '一開始都還沒買');
     await cell(p, 'shop_cat');
     const before = await nwOf(p);
-    ok(/300 字元/.test(await info(p)) && /可以買[\s\S]*1 次/.test(await info(p)) && (await info(p)).includes('好看用的詞，到背包換上。'), '稱號詳情');
+    ok((await info(p)).includes(`${P.shop_cat.toLocaleString()} 字元`) && /可以買[\s\S]*1 次/.test(await info(p)) && (await info(p)).includes('好看用的詞，到背包換上。'), '稱號詳情');
     await buyBtn(p).click(); await p.waitForTimeout(500);
     ok((await buyBtn(p).innerText()) === '再按一次就買' && (await nwOf(p)).coins === before.coins, '按一次不扣');
     await cell(p, 'shop_dog'); await cell(p, 'shop_cat');
@@ -129,7 +129,7 @@ async function titles(b) {
     ok((await nwOf(p)).coins === before.coins, '手滑連點兩下不會買走');
     await buyBtn(p).click(); await p.waitForTimeout(900);
     let n = await nwOf(p);
-    ok(n.coins === before.coins - 300 && n.words.length === before.words.length + 1 && n.words.includes('shop_cat') && (n.shop.spent || 0) === (before.shop.spent || 0) + 300 && (n.shop.n || 0) === (before.shop.n || 0), `第二次才扣 ${before.coins}->${n.coins}`);
+    ok(n.coins === before.coins - P.shop_cat && n.words.length === before.words.length + 1 && n.words.includes('shop_cat') && (n.shop.spent || 0) === (before.shop.spent || 0) + P.shop_cat && (n.shop.n || 0) === (before.shop.n || 0), `第二次才扣 ${before.coins}->${n.coins}`);
     ok((await buyBtn(p).innerText()) === '已經有了' && await buyBtn(p).isDisabled() && !/可以買/.test(await info(p)) && await coinsShown(p) === n.coins, '買完寫已經有了、字元更新');
     ok(await clean(p), '存檔沒有 undefined、巢狀陣列');
     await closeShop(p); await openTitles(p); await p.click('#nw-title [data-clear]'); await p.click('#nw-title [data-add="shop_cat"]'); await p.click('#nw-title [data-ok]'); await p.waitForTimeout(400);
@@ -142,7 +142,7 @@ async function titles(b) {
     const c0 = (await nwOf(p)).coins; await slow(p, 1500);
     for (let i = 0; i < 10; i++) await p.evaluate(() => document.querySelector('#nw-shop [data-info] .px-btn')?.click());
     await p.waitForTimeout(2500);
-    ok((await nwOf(p)).coins === c0 - 150 && (await nwOf(p)).words.filter(x => x === 'shop_calm').length === 1, `連點 10 下只扣一次 ${c0}->${(await nwOf(p)).coins}`);
+    ok((await nwOf(p)).coins === c0 - P.shop_calm && (await nwOf(p)).words.filter(x => x === 'shop_calm').length === 1, `連點 10 下只扣一次 ${c0}->${(await nwOf(p)).coins}`);
     /* 買到一半關掉再開再按 */
     await cell(p, 'shop_vigor'); await slow(p, 3000);
     const c1 = (await nwOf(p)).coins;
@@ -151,17 +151,17 @@ async function titles(b) {
     await buyBtn(p).click(); await buyBtn(p).click(); await p.waitForTimeout(100);
     ok(/上一次還在處理中/.test(await toast(p)), '關掉再開再按：說還在處理中');
     await p.waitForTimeout(5000);
-    ok((await nwOf(p)).coins === c1 - 150 && await coinsShown(p) === c1 - 150 && (await nwOf(p)).words.filter(x => x === 'shop_vigor').length === 1, `關掉再開：只扣一次、重開的畫面是新數字 ${c1}->${(await nwOf(p)).coins}`);
+    ok((await nwOf(p)).coins === c1 - P.shop_vigor && await coinsShown(p) === c1 - P.shop_vigor && (await nwOf(p)).words.filter(x => x === 'shop_vigor').length === 1, `關掉再開：只扣一次、重開的畫面是新數字 ${c1}->${(await nwOf(p)).coins}`);
   });
   await run(b, '兩個分頁', async p => {
     await openShop(p); await p.click('#nw-shop [data-tab="title"]'); await cell(p, 'shop_star');
     await buyBtn(p).click();
     /* 「另一個分頁」買走了：只改雲端文件（savedAt 較新） */
-    await p.evaluate(id => { const n = JSON.parse(JSON.stringify(window.__NWG.nw)); n.coins -= 600; n.words.push('shop_star'); n.savedAt += 100000; window.__FS['mg_scores/' + id].nw = n; }, ID);
+    await p.evaluate(([id, cost]) => { const n = JSON.parse(JSON.stringify(window.__NWG.nw)); n.coins -= cost; n.words.push('shop_star'); n.savedAt += 100000; window.__FS['mg_scores/' + id].nw = n; }, [ID, P.shop_star]);
     const c0 = (await nwOf(p)).coins;
     await buyBtn(p).click(); await p.waitForTimeout(900);
     const n = await nwOf(p);
-    ok(n.coins === c0 - 600 && n.words.filter(x => x === 'shop_star').length === 1 && /已經有了/.test(await toast(p)) && (await buyBtn(p).innerText()) === '已經有了', `兩個分頁：不再扣 ${c0}->${n.coins}`);
+    ok(n.coins === c0 - P.shop_star && n.words.filter(x => x === 'shop_star').length === 1 && /已經有了/.test(await toast(p)) && (await buyBtn(p).innerText()) === '已經有了', `兩個分頁：不再扣 ${c0}->${n.coins}`);
   });
   await run(b, '老師送的', async p => {
     await openShop(p); await p.click('#nw-shop [data-tab="title"]'); await cell(p, 'shop_rainbow');
@@ -194,7 +194,7 @@ async function layout(b) {
 async function teacher(b) {
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  const nw = await fullOpenSave(); nw.words.push('shop_dog'); nw.shop = { day: '', buy: {}, spent: 300, n: 0 };
+  const nw = await fullOpenSave(); nw.words.push('shop_dog'); nw.shop = { day: '', buy: {}, spent: P.shop_dog, n: 0 };
   const css = require('./tw.js')(OUT), id = '五年級3班_5號';
   const seed = { 'mg_admins/T1': { ok: true }, 'mg_config/settings': { rosterOn: false }, [`mg_scores/${id}`]: { className: '五年級3班', seat: 5, name: '測試生', nwCls: '五年級3班', scoreVer: 2, plays: 1, tutorialDone: true, nw } };
   await p.addInitScript(s => { window.__FS = s; window.__RULES = true; localStorage.clear(); window.__ADMIN_PRESIGNED = { uid: 'T1', email: 'teacher@example.test' }; }, seed);
@@ -211,7 +211,7 @@ async function teacher(b) {
     await p.click('#nav [data-tab="students"]'); await p.waitForSelector(`tr[data-id="${id}"]`, { timeout: 8000 });
     await p.click(`tr[data-id="${id}"] td:nth-child(2)`); await p.waitForSelector('[data-modal] [data-own="shop"]', { timeout: 5000 });
     const t = await p.textContent('[data-modal] [data-own="shop"]');
-    ok(t.includes('300 字元') && t.includes('擁有的商店稱號：狗派'), `教師頁：只買稱號也看得到 ${t}`);
+    ok(t.includes(`${P.shop_dog} 字元`) && t.includes('擁有的商店稱號：狗派'), `教師頁：只買稱號也看得到 ${t}`);
     ok(!errs.length, '教師頁無 error ' + errs.join(' | '));
   } catch (e) { ok(false, '教師頁：' + e.message.split('\n')[0] + ' ' + errs.join('|') + ' ' + (await p.evaluate(() => document.body.innerText.slice(0, 300))).replace(/\n/g, ' ')); }
   await p.close();
@@ -219,6 +219,8 @@ async function teacher(b) {
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
+  const { WORD_ROWS_SHOP } = await import('../../data/words-shop.js');
+  SHOP_IDS = WORD_ROWS_SHOP.map(r => r.id); P = Object.fromEntries(WORD_ROWS_SHOP.map(r => [r.id, r.price]));
   const b = await chromium.launch();
   await closed(b); await goods(b); await titles(b); await layout(b); await teacher(b);
   await b.close();

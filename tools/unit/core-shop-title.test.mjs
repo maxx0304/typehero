@@ -8,7 +8,9 @@ const { WORD_ROWS_SHOP } = await import('../../data/words-shop.js');
 const { wordById, wordOpen, checkWords } = await import('../../core/progress/words.js');
 const { normalizeNw } = await import('../../core/save/normalize.js');
 const open = on => { window.__NW_STAGES__ = on ? ['1', '2a', '2b', '3s', '3t'] : ['1', '2a', '2b', '3s']; };
-const nwOf = o => Object.assign(normalizeNw({}), { coins: 500 }, o);
+const P = Object.fromEntries(WORD_ROWS_SHOP.map(r => [r.id, r.price]));
+const COINS = P.shop_cat + P.shop_dog - 1;   // 買得起一個、買不起第二個
+const nwOf = o => Object.assign(normalizeNw({}), { coins: COINS }, o);
 
 test('沒開：買不到、不發、不露出', () => {
   open(false);
@@ -23,9 +25,9 @@ test('開了：扣字元、記詞、記花費，不改傳入的物件', () => {
   const nw = nwOf({ shop: { day: 5, buy: { renameCard: 1 }, spent: 40, n: 2 } }), before = JSON.stringify(nw);
   const r = titleBuy(nw, 'shop_cat');
   assert.equal(JSON.stringify(nw), before);
-  assert.equal(r.nw.coins, 200);
+  assert.equal(r.nw.coins, COINS - P.shop_cat);
   assert.ok(r.nw.words.includes('shop_cat'));
-  assert.deepEqual(r.nw.shop, { day: 5, buy: { renameCard: 1 }, spent: 340, n: 2 });
+  assert.deepEqual(r.nw.shop, { day: 5, buy: { renameCard: 1 }, spent: 40 + P.shop_cat, n: 2 });
   assert.equal(titleBuy(r.nw, 'shop_cat').why, 'owned');
   assert.equal(titleBuy(r.nw, 'shop_dog').why, 'coins');
   assert.equal(titleBuy(nw, 'nope').why, 'locked');

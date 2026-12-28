@@ -85,8 +85,8 @@ const goods = {
     { id: 'renameCard', name: '改名卡', item: true, price: 300, have: 0, unit: '張', left: 1, leftLabel: '今天還能買', use: '可以改一次名字。' },
     { id: 'protectStone', name: '保護石', item: true, price: 250, have: 2, unit: '顆', left: 1, leftLabel: '今天還能買', use: '強化快掉級時，幫你擋住。' }
   ],
-  title: [['悠閒', 150], ['元氣', 150, true], ['貓派', 300], ['狗派', 300], ['星空', 600], ['彩虹', 1000]]
-    .map(([name, price, own], i) => ({ id: 't' + i, name, price, title: true, own: !!own, tier: price >= 600 ? 3 : price >= 300 ? 2 : 1, use: '好看用的詞，到背包換上。' }))
+  title: [['悠閒', 100], ['元氣', 100, true], ['貓派', 250], ['狗派', 250], ['星空', 500], ['彩虹', 1000]]
+    .map(([name, price, own], i) => ({ id: 't' + i, name, price, title: true, own: !!own, tier: price >= 500 ? 3 : price >= 250 ? 2 : 1, use: '好看用的詞，到背包換上。' }))
 };
 
 function gem(hex, stone) {
