@@ -159,14 +159,46 @@ async function titles(b) {
     /* 「另一個分頁」買走了：只改雲端文件（savedAt 較新） */
     await p.evaluate(([id, cost]) => { const n = JSON.parse(JSON.stringify(window.__NWG.nw)); n.coins -= cost; n.words.push('shop_star'); n.savedAt += 100000; window.__FS['mg_scores/' + id].nw = n; }, [ID, P.shop_star]);
     const c0 = (await nwOf(p)).coins;
-    await buyBtn(p).click(); await p.waitForTimeout(900);
+    await buyBtn(p).click(); await p.waitForFunction(() => document.querySelector('#nw-shop [data-info] .px-btn').textContent === '已經有了', null, { timeout: 8000 }).catch(() => {});
     const n = await nwOf(p);
-    ok(n.coins === c0 - P.shop_star && n.words.filter(x => x === 'shop_star').length === 1 && /已經有了/.test(await toast(p)) && (await buyBtn(p).innerText()) === '已經有了', `兩個分頁：不再扣 ${c0}->${n.coins}`);
+    /* 只看資料與按鈕：提示列會被支線完成之類的訊息蓋掉 */
+    ok(n.coins === c0 - P.shop_star && n.words.filter(x => x === 'shop_star').length === 1 && (await buyBtn(p).innerText()) === '已經有了', `兩個分頁：不再扣 ${c0}->${n.coins}`);
   });
   await run(b, '老師送的', async p => {
     await openShop(p); await p.click('#nw-shop [data-tab="title"]'); await cell(p, 'shop_rainbow');
     ok((await buyBtn(p).innerText()) === '已經有了' && await buyBtn(p).isDisabled(), '老師送過的：已經有了、不能再扣');
   }, { edit: nw => { nw.words.push('shop_rainbow'); } });
+}
+
+/* 焦點在哪：回傳分得出是哪一顆的字串 */
+const focused = p => p.evaluate(() => { const a = document.activeElement; if (!a || a === document.body) return 'body'; const d = a.dataset; return d.tab ? 'tab:' + d.tab : d.cell ? 'cell:' + d.cell : d.buy ? 'buy:' + d.buy : a.id || a.tagName; });
+async function keyboard(b) {
+  await run(b, '鍵盤', async p => {
+    await openShop(p);
+    await p.focus('#nw-shop [data-tab="title"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+    ok(await focused(p) === 'tab:title', `切分頁後焦點留在分頁鈕 ${await focused(p)}`);
+    await p.focus('#nw-shop [data-cell="shop_cat"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+    ok(await focused(p) === 'cell:shop_cat', `選格後焦點留在格子 ${await focused(p)}`);
+    const c0 = (await nwOf(p)).coins;
+    /* 按住 Enter 不放：第一下是第一次，之後的 repeat 都不算 */
+    await p.focus('#nw-shop [data-info] [data-buy]');
+    for (let i = 0; i < 6; i++) { await p.keyboard.down('Enter'); await p.waitForTimeout(80); }
+    await p.keyboard.up('Enter'); await p.waitForTimeout(800);
+    ok((await nwOf(p)).coins === c0 && (await buyBtn(p).innerText()) === '再按一次就買', `按住 Enter 不放不會買 ${c0}->${(await nwOf(p)).coins}`);
+    await cell(p, 'shop_dog'); await cell(p, 'shop_cat');
+    await p.focus('#nw-shop [data-info] [data-buy]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+    const n = await nwOf(p);
+    ok(n.coins === c0 - P.shop_cat && n.words.filter(x => x === 'shop_cat').length === 1, `連按兩次 Enter 就買到、只扣一次 ${c0}->${n.coins}`);
+    ok(await focused(p) === 'cell:shop_cat', `買完（按鈕停用）焦點在格子 ${await focused(p)}`);
+    await p.focus('#nw-shop [data-tab="mat"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+    const id = (await cells(p))[0]; await p.focus('#nw-shop [data-info] [data-buy]'); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+    ok(await focused(p) === 'buy:' + id, `買材料後焦點留在購買鍵 ${await focused(p)}`);
+    /* 等雲端時焦點移到別的視窗：重畫不可以搶回來 */
+    await slow(p, 1500); await p.keyboard.press('Enter');
+    await p.evaluate(() => { const x = document.createElement('button'); x.id = 'popup'; x.style.cssText = 'position:fixed;z-index:999;top:0;left:0'; document.body.appendChild(x); x.focus(); });
+    await p.waitForTimeout(3000);
+    ok(await focused(p) === 'popup', `重畫不搶別處的焦點 ${await focused(p)}`);
+  });
 }
 
 async function layout(b) {
@@ -222,7 +254,7 @@ async function teacher(b) {
   const { WORD_ROWS_SHOP } = await import('../../data/words-shop.js');
   SHOP_IDS = WORD_ROWS_SHOP.map(r => r.id); P = Object.fromEntries(WORD_ROWS_SHOP.map(r => [r.id, r.price]));
   const b = await chromium.launch();
-  await closed(b); await goods(b); await titles(b); await layout(b); await teacher(b);
+  await closed(b); await goods(b); await titles(b); await keyboard(b); await layout(b); await teacher(b);
   await b.close();
   console.log('FAIL ' + fails); process.exit(fails ? 1 : 0);
 })();

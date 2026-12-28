@@ -111,7 +111,16 @@ export function openShopV2(ctx, opts, fns) {
       : `<button class="px-btn gold" data-buy="${it.id}" ${st.busy ? 'disabled' : ''}>${it.kind !== 'title' ? `買 1 ${it.unit}` : st.armed ? '再按一次就買' : '買下來'}</button>`;
     return `<h2 class="px-title">${esc(it.name)}</h2><p>${esc(it.use)}</p><dl class="s2-nums">${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>${btn}`;
   }
-  function render() {
+  /* 整塊重畫會讓焦點掉回 body，鍵盤玩家就得從村莊一路 Tab 回來。只接回原本在商店裡的焦點，別處（彈窗）的不搶 */
+  const keyOf = el => (!el || !sheet.contains(el) ? '' : el.dataset.tab ? `[data-tab="${el.dataset.tab}"]` : el.dataset.cell ? `[data-cell="${el.dataset.cell}"]`
+    : el.hasAttribute('data-shop-close') ? '[data-shop-close]' : el.closest('[data-info]') ? '[data-info] .px-btn' : '');
+  function refocus(key) {
+    if (!key) return;
+    const el = host.querySelector(key);
+    (el && !el.disabled ? el : host.querySelector(`[data-cell="${st.sel}"]`))?.focus({ preventScroll: true });   // 買完按鈕停用了就回到那一格
+  }
+  function render(lost = '') {   // lost＝按鈕停用時掉了焦點，事先記下的位置
+    const a = document.activeElement, key = a === document.body ? lost : keyOf(a);
     const list = goods(), it = list.find(x => x.id === st.sel) || list[0];
     st.sel = it ? it.id : '';
     const oldGrid = host.querySelector('.s2-grid'), top = oldGrid && oldGrid.dataset.of === st.tab ? oldGrid.scrollTop : 0;
@@ -125,11 +134,13 @@ export function openShopV2(ctx, opts, fns) {
     const grid = host.querySelector('.s2-grid');
     grid.scrollTop = top;
     list.forEach((x, i) => grid.children[i].querySelector('.s2-pic').appendChild(picture(x)));
+    refocus(key);
   }
 
   /* 跟舊畫面同一把鎖（'shop'）：關掉重開、換畫面再按都不會扣兩次。先讀雲端，再用最新的存檔判斷 */
   const buy = oneAtATime('shop', ctx.toast, async (id, isTitle) => {
     st.busy = true;
+    const held = keyOf(document.activeElement);
     host.querySelectorAll('[data-buy]').forEach(b => { b.disabled = true; });
     try {
       if (ctx.sync) await ctx.sync();
@@ -149,7 +160,7 @@ export function openShopV2(ctx, opts, fns) {
       console.warn('商店購買失敗', e); ctx.toast('買東西失敗了，再試一次。', 2400);
     }
     st.busy = false;
-    if (document.getElementById('nw-shop') === sheet) render(); else if (document.getElementById('nw-shop')) live?.();
+    if (document.getElementById('nw-shop') === sheet) render(held); else if (document.getElementById('nw-shop')) live?.();
   });
 
   sheet.addEventListener('click', e => {
@@ -161,6 +172,8 @@ export function openShopV2(ctx, opts, fns) {
     /* 稱號不能退，所以要按兩次；手滑的連點兩下（detail 2）不算第二次 */
     if (!st.armed) { st.armed = true; render(); } else if (e.detail < 2) { st.armed = false; buy(b.dataset.buy, true); }
   });
+  /* 按住 Enter 會連續觸發按鈕；焦點接回購買鍵以後，不擋就等於按住就買走 */
+  sheet.addEventListener('keydown', e => { if (e.key === 'Enter' && e.repeat) e.preventDefault(); });
   const onKey = e => { if (e.key === 'Escape' && document.getElementById('nw-shop') === sheet) close(); };
   addEventListener('keydown', onKey);
   function close() { removeEventListener('keydown', onKey); sheet.remove(); if (opts.onClose) opts.onClose(); }
