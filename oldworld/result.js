@@ -8,7 +8,7 @@ import { QUALITIES } from './profile.js';
 import { battleScore, rankOf, battleGrade } from './rank.js';
 import { ME, CFG, S } from './state.js';
 import { BALANCE, WEAPONS } from './tuning.js';
-import { $, fmt, show, setTxt, toast } from './ui.js';
+import { $, fmt, show, setTxt, toast, escHtml } from './ui.js';
 
 /* ══════════════ 結算畫面 ══════════════ */
 export function showResult(data, killed) {
@@ -114,17 +114,17 @@ export function showResult(data, killed) {
   if (ME.practice) { show('screen-result', true); return; }
 
   /* 班內前 10（自己若在 10 名外，補一列） */
-  const mine = [...data.mine].sort((a, b) => (b.damage || 0) - (a.damage || 0));
+  const mine = [...data.mine].sort((a, b) => (+b.damage || 0) - (+a.damage || 0));
   const myIdx = mine.findIndex(r => r.id === ME.docId);
   const rowHtml = (row, i) => {
     const me = row.id === ME.docId;
     return '<div class="rank-row' + (me ? ' me' : '') + '">' +
       '<span class="flex items-center gap-2 truncate">' +
         '<span class="rank-no">' + (i + 1) + '</span>' +
-        '<span class="truncate text-base">' + (row.name || '') +
+        '<span class="truncate text-base">' + escHtml(row.name || '') +
           (me ? ' <small style="color:var(--gold)">(你)</small>' : '') + '</span></span>' +
       '<span class="mono font-black flex-none ml-2" style="color:var(--gold)">' +
-        fmt(row.damage || 0) + '</span></div>';
+        fmt(+row.damage || 0) + '</span></div>';
   };
   let html = mine.slice(0, 10).map(rowHtml).join('');
   if (myIdx >= 10) {
@@ -134,11 +134,11 @@ export function showResult(data, killed) {
   $('c-rank').innerHTML = html || '<p class="text-xs" style="color:var(--dim)">還沒有紀錄</p>';
 
   /* 跨班 */
-  const byClass = {};
+  const byClass = Object.create(null);   // 班級名是別人存的字，不能撞到物件原型的鍵
   data.rows.forEach(r => {
     const c = r.className || '未分班';
     byClass[c] = byClass[c] || { total: 0, n: 0 };
-    byClass[c].total += r.damage || 0; byClass[c].n++;
+    byClass[c].total += +r.damage || 0; byClass[c].n++;
   });
   $('c-classrank').innerHTML = Object.entries(byClass)
     .sort((x, y) => y[1].total - x[1].total)
@@ -149,7 +149,7 @@ export function showResult(data, killed) {
       return '<div class="rank-row' + (me ? ' me' : '') + '">' +
         '<span class="flex items-center gap-2 truncate">' +
           '<span class="rank-no">' + (i + 1) + '</span>' +
-          '<span class="truncate">' + name + '</span>' +
+          '<span class="truncate">' + escHtml(name) + '</span>' +
           '<small style="color:var(--dim2)">' + v.n + '人</small></span>' +
         '<span class="flex-none ml-2"><span class="mono font-black" ' +
           'style="color:var(--gold)">' + fmt(v.total) + '</span>' +

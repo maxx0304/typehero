@@ -5,7 +5,7 @@ import { BIGMAP } from '../data/bigmap.js';
 import { BOARD } from '../data/board.js';
 import { boardQuests } from '../core/board/quests.js';
 import { fillRecords } from './board-rec.js'; import { drawRegionFrame, pickFromEvent } from './board-map.js'; import { dropList } from '../core/gear/drop-list.js'; import { dropIcons, dropItems } from './drop-icons.js'; import { lootOn } from '../core/gear/formula.js';
-import { monSp, statusOf } from '../core/combat/monsters.js';
+import { monSp, statusOf } from '../core/combat/monsters.js'; import { esc } from '../core/util/esc.js';
 
 const CSS = `
 .nwbd-wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
@@ -198,14 +198,14 @@ export function mountBoard(host, env) {
     const c = box.querySelector('canvas'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(PX.elite(E.mk, 2, 0, true), 0, 0);
   }
 
-  const esc = t => String(t == null ? '' : t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));   // 房主名、班級、稱號是學生打的字，要轉義
+  /* 房主名、班級、稱號是別的同學打的字，放進 innerHTML 一律 esc */
   function renderRooms() {
     list.innerHTML = (env.onJoin ? '<button class="px-btn gold" data-quick style="width:100%;margin-bottom:8px">⚡ 快速加入</button>' : '') + (rooms.length ? '' : '<div class="px-text" style="padding:30px 10px;text-align:center;line-height:1.8">現在沒有人開房間。<br>選一張委託單按「狩獵」，就會開一間自己的房間，同學就看得到。</div>'); const qb = list.querySelector('[data-quick]'); if (qb) qb.onclick = () => env.onQuick(rooms);
     rooms.forEach(r => {
       const m = MONSTERS[r.mk], row = document.createElement('div');
       row.className = 'nwbd-room' + (r.me ? ' me' : ''); row.style.cssText = `transform:rotate(${((rnd(hash(r.id), 1) - .5) * 2).toFixed(1)}deg)`;
       row.innerHTML = `<canvas width="60" height="48" style="width:60px;height:48px;image-rendering:pixelated;flex:none"></canvas>
-        <div style="flex:1;min-width:0;overflow-wrap:anywhere"><div class="nwbd-ell">討伐 ${m.name} ${'★'.repeat(r.star)}</div><div class="nwbd-ell nwbd-sub">房主：${esc(r.host)}${r.title ? ` ${PX.badge(Math.min(3, Math.max(1, +r.tn || 1)), 1)}<b>${esc(r.title)}</b>` : ''}</div><div class="nwbd-sub">${esc(r.cls)}・${r.n}/4 人・${r.state === 'fighting' ? '狩獵中' : '等待中'}${r.me ? '・你的房間' : ''}</div>${r.rec ? `<div class="nwbd-sub" data-room-power>你 <b style="color:#8a4a00;font-size:1.25em">${r.my == null ? '' : r.my}</b>／建議 ${r.rec}${r.low ? '（你的戰力不夠）' : ''}</div>` : ''}</div>
+        <div style="flex:1;min-width:0;overflow-wrap:anywhere"><div class="nwbd-ell">討伐 ${m.name} ${'★'.repeat(r.star)}</div><div class="nwbd-ell nwbd-sub">房主：${esc(r.host)}${r.title ? ` ${PX.badge(Math.min(3, Math.max(1, +r.tn || 1)), 1)}<b>${esc(r.title)}</b>` : ''}</div><div class="nwbd-sub">${esc(r.cls)}・${esc(r.n)}/4 人・${r.state === 'fighting' ? '狩獵中' : '等待中'}${r.me ? '・你的房間' : ''}</div>${r.rec ? `<div class="nwbd-sub" data-room-power>你 <b style="color:#8a4a00;font-size:1.25em">${r.my == null ? '' : r.my}</b>／建議 ${r.rec}${r.low ? '（你的戰力不夠）' : ''}</div>` : ''}</div>
         ${r.me ? '<span class="px-chip" style="color:#5a4128;border-color:#5a4128;background:transparent">你</span>' : env.onJoin ? (r.state !== 'open' || r.n >= 4 || r.low ? `<span class="px-chip" data-nojoin style="color:#5a4128;border-color:#5a4128;background:transparent;flex:none;white-space:nowrap">${r.state !== 'open' ? '打怪中' : r.n >= 4 ? '滿了' : '戰力不夠'}</span>` : '<button class="px-btn gold" data-join style="flex:none">加入</button>') : `<span class="px-chip" style="color:#5a4128;border-color:#5a4128;background:transparent;flex:none;white-space:nowrap">${esc((env.joinNote && env.joinNote()) || '組隊施工中')}</span>`}`;
       const c = row.querySelector('canvas'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(ink(r.mk, 1), 10, 8, 40, 32); const jb = row.querySelector('[data-join]'); if (jb) jb.onclick = () => env.onJoin(r);
       list.appendChild(row);

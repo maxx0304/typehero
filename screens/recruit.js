@@ -2,7 +2,7 @@
    同年級的同學點「加入」就進房。只用固定短語（data/recruit.js），沒有打字、沒有聊天。
    徵召條只監聽 5 分鐘內的房間（最多 8 筆），離開獵人村就取消監聽，不用定時去讀。 */
 import { RECRUIT_MSGS, recruitMsgText } from '../data/recruit.js';
-import { filterRecruits, recruitGrade } from '../core/board/recruit.js';
+import { filterRecruits, recruitGrade } from '../core/board/recruit.js'; import { cleanRoom } from '../core/board/others.js';
 import { MONSTERS } from '../data/monsters.js';
 import * as P from '../svc/paths.js';
 
@@ -33,7 +33,7 @@ export function installRecruit(X) {
     unsub = C.fb.onSnap(C.db, q, snap => {
       if (!bar.isConnected) { stop(); return; }
       const rooms = [];
-      snap.forEach(d => { const r = d.data(); if (r && r.mk) rooms.push(Object.assign({ id: d.id, me: d.id === ME.docId }, r)); });
+      snap.forEach(d => { const r = cleanRoom(d.data()); if (r) rooms.push(Object.assign({ id: d.id, me: d.id === ME.docId }, r)); });
       lastRooms = rooms; draw();
     }, e => { console.warn('徵召監聽失敗', e); stop(); if (bar) bar.style.display = 'none'; });
     if (location.hostname === 'localhost') window.__NW_RECRUIT = { active: () => !!unsub };   // 瀏覽器測試用（離開村莊有沒有取消監聽）

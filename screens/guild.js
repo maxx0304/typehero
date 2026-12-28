@@ -13,7 +13,7 @@ import { MONSTERS } from '../data/monsters.js';
 import { ELITE } from '../data/side.js'; import { diffBar, diffBind, diffUnlocked } from './guild-diff.js';
 import { newStarLocked } from '../core/progress/zones.js';
 import { startBattle } from './battle.js';
-import { flowOf } from '../core/combat/monsters.js';
+import { flowOf } from '../core/combat/monsters.js'; import { cleanRoom } from '../core/board/others.js';
 import * as P from '../svc/paths.js';
 import { loadRecords } from './board-rec.js';
 
@@ -31,8 +31,8 @@ export function installGuild(X) {
     const snap = await C.withTimeout(C.fb.list(C.db, P.roomsCol(), C.fb.where('t', '>', Date.now() - win)), 5000, 'nw-rooms');
     const now = Date.now(), out = [];
     snap.forEach(d => {
-      const r = d.data();
-      if (!r || !r.mk || r.state === 'closed' || now - (r.t || 0) > win) return;
+      const r = cleanRoom(d.data());
+      if (!r || r.state === 'closed' || now - (r.t || 0) > win) return;
       out.push({ id: d.id, host: r.host, cls: r.cls, mk: r.mk, rk: r.rk, star: r.star, lv: r.lv, title: r.title || '', tn: r.tn || 0, n: r.n || (r.members || []).length || 1, state: r.state, me: d.id === roomId(), t: r.t || 0 });
     });
     return (X.partyOn && X.partyOn() ? X.partyRooms(out) : out).sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0) || (a.state === 'open' ? 0 : 1) - (b.state === 'open' ? 0 : 1) || b.t - a.t);

@@ -21,7 +21,7 @@ async function topBy(env, scope, key) {
   const snap = await withTimeout(fb.list(db, P.scoresCol(), ...scopeCons(fb, scope), fb.where(field, '>', 0), fb.where(field, '<=', max), fb.orderBy(field, 'desc'), fb.limit(LEVEL_TOP)), 6000, 'nw-level-' + key);
   const raw = [];
   snap.forEach(d => { const x = d.data() || {}; const seat = Number(x.seat);   // 存檔的座號是登入時輸入的字串
-    if (Number.isInteger(seat) && typeof x[field] === 'number') raw.push({ id: d.id, className: x.className || '', seat, nick: x.nwNick || x.name || '', v: Math.round(x[field]) }); });
+    if (Number.isInteger(seat) && typeof x[field] === 'number') raw.push({ id: d.id, className: typeof x.className === 'string' ? x.className : '', seat, nick: x.nwNick || x.name || '', v: Math.round(x[field]) }); });
   return raw;
 }
 

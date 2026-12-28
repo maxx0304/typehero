@@ -134,25 +134,23 @@
   "starter": null,
   "swaps": 0,
   "hunts": 0,
-  "hr": "x",
+  "hr": 1,
   "hrExp": 0,
   "stars": 0,
   "starLit": [],
-  "coins": -5,
+  "coins": 0,
   "mats": {
    "a": 3,
-   "b": -1,
-   "c": "x"
+   "b": 0,
+   "c": 0
   },
   "items": {},
   "bp": [],
   "zone": {
    "grass": 2.9,
-   "forest": "z"
+   "forest": 0
   },
-  "dex": [
-   1
-  ],
+  "dex": {},
   "fastest": {},
   "quest": {
    "done": []
@@ -276,25 +274,23 @@
   "starter": null,
   "swaps": 0,
   "hunts": 0,
-  "hr": "x",
+  "hr": 1,
   "hrExp": 0,
   "stars": 0,
   "starLit": [],
-  "coins": -5,
+  "coins": 0,
   "mats": {
    "a": 3,
-   "b": -1,
-   "c": "x"
+   "b": 0,
+   "c": 0
   },
   "items": {},
   "bp": [],
   "zone": {
    "grass": 2.9,
-   "forest": "z"
+   "forest": 0
   },
-  "dex": [
-   1
-  ],
+  "dex": {},
   "fastest": {},
   "quest": {
    "done": []

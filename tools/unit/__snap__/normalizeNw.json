@@ -4441,7 +4441,7 @@
   "bugsSent": 0,
   "coins": 500,
   "cpmHist": {},
-  "dex": 5,
+  "dex": {},
   "elite": {
    "am": 1,
    "b": "",
@@ -4517,7 +4517,7 @@
    "shop": 1,
    "storage": 1
   },
-  "items": "x",
+  "items": {},
   "look": {
    "hair": 2,
    "skin": 1,
@@ -4528,9 +4528,7 @@
    "purple": 0
   },
   "mail": {},
-  "mats": [
-   1
-  ],
+  "mats": {},
   "name0": "",
   "nameFlagged": {},
   "nameLog": [],
@@ -6453,7 +6451,7 @@
   "bpDry": {},
   "bugLog": {},
   "bugScore": 9,
-  "bugs": "3",
+  "bugs": 3,
   "bugsSent": 0,
   "coins": 500,
   "cpmHist": {},
@@ -6886,7 +6884,7 @@
   "bugScore": 0,
   "bugs": 0,
   "bugsSent": 0,
-  "coins": "__NaN__",
+  "coins": 0,
   "cpmHist": {},
   "dex": {
    "coo": 3,
@@ -6964,8 +6962,8 @@
   "gifts": [],
   "gw": [],
   "hr": 5,
-  "hrExp": "__Infinity__",
-  "hunts": "__undefined__",
+  "hrExp": 0,
+  "hunts": 0,
   "intro": {
    "forge": 1,
    "hub": 1,

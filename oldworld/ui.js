@@ -1,6 +1,7 @@
 /* DOM 小工具（$、show、toast…）與字串工具。 */
 
 /* ── 小工具 ─────────────────────────────────────────── */
+import { esc } from '../core/util/esc.js';
 export const $ = id => document.getElementById(id);
 export const setTxt = (id, v) => { const e = $(id); if (e) e.textContent = v; };
 export const show = (id, on = true) => { const e = $(id); if (e) e.classList.toggle('hidden', !on); };
@@ -38,5 +39,4 @@ export function withTimeout(p, ms, label) {
     })
   ]);
 }
-export const escHtml = v => String(v ?? '').replace(/[&<>"]/g,
-  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const escHtml = v => esc(v);

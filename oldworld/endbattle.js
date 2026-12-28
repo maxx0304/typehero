@@ -170,7 +170,7 @@ export async function fetchClassData() {
               damage: S.G ? S.G.damage : 0, wpm: S.G ? S.G.finalWpm : 0 }];
   }
   const mine  = rows.filter(r => r.className === ME.className);
-  const total = mine.reduce((s, r) => s + (r.damage || 0), 0);
+  const total = mine.reduce((s, r) => s + (+r.damage || 0), 0);
   const run   = makeBossRun(CFG.difficulty, S.ROUND.duration || CFG.duration);
   const { kills } = applyDamage(run, total);
   return { rows, mine, total, run, kills, err };

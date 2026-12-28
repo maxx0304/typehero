@@ -16,7 +16,7 @@ import { gearPower } from '../core/gear/forge.js';
 import { curWeapon } from '../core/gear/weapons.js';
 import { EMOTES } from './battle-party.js';
 import { PX } from '../art/px.js';
-import * as P from '../svc/paths.js';
+import * as P from '../svc/paths.js'; import { cleanRoom } from '../core/board/others.js';
 
 const MAX = 4, GO_MS = 3000;
 /* 掉線偵測：大家每 4 秒把自己文件的 t 更新一次；電腦時鐘不同，所以不比時間，只看「t 這個值有多久沒變」。等待室 20 秒、戰鬥中 30 秒（戰鬥每 3 秒回報一次，留比較寬） */
@@ -64,7 +64,7 @@ export function installParty(X) {
     const no = (msg, ms, board) => { if (!quiet) { toast(msg, ms); if (board) X.viewBoard(); } return false; };
     try {
       const snap = await C.withTimeout(C.fb.get(C.db, P.roomDoc(r.id)), 5000, 'nw-room-get');
-      const d = snap.exists() ? snap.data() : null;
+      const d = snap.exists() ? cleanRoom(snap.data()) : null;
       if (!d || d.state !== 'open') return no('這間房間已經開打或關掉了。', 2600, true);
       if (gradeOf(d.cls) !== gradeOf(ME.className)) return no('只能加入同年級的房間。', 2600);
       if (newStarLocked(X.nw, d.rk, d.star, twDay(X.now()))) return no('今天已經開了新的一星，明天再來挑戰吧！', 3000);

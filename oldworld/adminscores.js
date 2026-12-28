@@ -166,8 +166,8 @@ function showStudentDetail(id) {
   const tierNote = r.tier ? '' :
     '<span style="color:var(--dim2)">（層級是用歷史手速推的，還沒打過新手教學）</span>';
   const lastLine = scNum(r.lastWpm) !== undefined
-    ? `${r.lastWpm} 字/分・正確率 ${r.lastAcc ?? '-'}%・擊倒 ${r.lastKills ?? '-'} 隻・到 LV${r.lastLevel ?? '-'}`
-      + `・${r.lastWeapon && WEAPONS[r.lastWeapon] ? WEAPONS[r.lastWeapon].name : (r.lastWeapon || '-')}`
+    ? `${r.lastWpm} 字/分・正確率 ${escHtml(r.lastAcc ?? '-')}%・擊倒 ${escHtml(r.lastKills ?? '-')} 隻・到 LV${escHtml(r.lastLevel ?? '-')}`
+      + `・${r.lastWeapon && WEAPONS[r.lastWeapon] ? WEAPONS[r.lastWeapon].name : escHtml(r.lastWeapon || '-')}`
       + `${r.lastQuality && QUALITIES[r.lastQuality] ? QUALITIES[r.lastQuality].name : ''}`
       + `${r.lastPractice === false ? '（正式比賽）' : '（練習）'}`
     : '這一版之後還沒打過';
@@ -216,7 +216,7 @@ function showStudentDetail(id) {
       <div class="text-xs leading-relaxed" style="color:var(--dim)">
         最近一場：${lastLine}
         <br>最後上線：${scMs(r) ? new Date(scMs(r)).toLocaleString('zh-TW') : '-'}
-        ${r.balanceVer ? `　平衡版本 v${r.balanceVer}` : '　<span style="color:var(--dim2)">舊版紀錄</span>'}
+        ${r.balanceVer ? `　平衡版本 v${escHtml(r.balanceVer)}` : '　<span style="color:var(--dim2)">舊版紀錄</span>'}
         <br>文件 ID：<code style="background:var(--panel2);padding:1px 5px;border-radius:4px">${escHtml(r.id)}</code>
       </div>
     </div>`;

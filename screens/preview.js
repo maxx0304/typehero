@@ -2,7 +2,7 @@
 import { VILLAGE } from '../data/village.js';
 import * as P from '../svc/paths.js';
 import { WEAPONS, REGIONS, MONSTERS } from '../data/preview-regions.js'; import { newsPage, soonPage, soonPages, previewMarkSeen, tagHtml, mountUpgrade } from './preview-news.js';
-import { emo } from '../art/preview-art.js'; import { injectPreviewCss, mountScene, flipIn } from '../art/preview-css.js';
+import { emo } from '../art/preview-art.js'; import { injectPreviewCss, mountScene, flipIn } from '../art/preview-css.js'; import { cleanVote } from '../core/board/others.js';
 
 const CATS = [
   { k: 'monster', icon: '👾', name: '魔物名字', ph: '例：火焰雞', max: 8, hint: '只寫魔物的名字' },
@@ -201,8 +201,8 @@ export function initNwPreview(C) {
         <div class="flex-1 min-w-0"><div class="font-bold nwp-ell">${escHtml(n.text)}${w && n.cls === w.cls && String(n.seat) === String(w.seat) ? ' <span class="text-xs" style="color:var(--gr)">（我提的）</span>' : ''}${now - n.t < 60000 ? ' <span class="text-xs" style="color:var(--gold)">新！</span>' : ''}${hidden.has(n.id) ? ' <span class="text-xs" style="color:#a02818">（已隱藏）</span>' : ''}</div>
           <div class="text-xs dim nwp-ell">${escHtml(n.cls)} ${escHtml(n.seat)}號 ${escHtml(n.name)}</div></div>
         <b style="color:var(--gold);min-width:2.2em;text-align:right">${votes(n)}</b>
-        ${me && (S.data.v[n.id] || {})[me] ? `<button class="nw-vote done" data-id="${n.id}" title="點一下收回這一票">✓ 已投票</button>` : `<button class="nw-vote" data-id="${n.id}" ${can ? '' : 'disabled'}>👍 投一票</button>`}
-        ${S.admin ? `<button class="nw-hide nwp-mini" data-id="${n.id}" data-hid="${hidden.has(n.id) ? 1 : 0}">${hidden.has(n.id) ? '恢復' : '隱藏'}</button><select class="nw-mv nwp-mini" data-id="${n.id}" title="搬到別的分類"><option value="">搬到…</option>${CATS.filter(c => c.k !== n.cat).map(c => `<option value="${c.k}">${c.icon} ${c.name}</option>`).join('')}</select><button class="nw-del nwp-mini" data-id="${n.id}" style="color:#a02818">刪除</button>` : ''}
+        ${me && (S.data.v[n.id] || {})[me] ? `<button class="nw-vote done" data-id="${escHtml(n.id)}" title="點一下收回這一票">✓ 已投票</button>` : `<button class="nw-vote" data-id="${escHtml(n.id)}" ${can ? '' : 'disabled'}>👍 投一票</button>`}
+        ${S.admin ? `<button class="nw-hide nwp-mini" data-id="${escHtml(n.id)}" data-hid="${hidden.has(n.id) ? 1 : 0}">${hidden.has(n.id) ? '恢復' : '隱藏'}</button><select class="nw-mv nwp-mini" data-id="${escHtml(n.id)}" title="搬到別的分類"><option value="">搬到…</option>${CATS.filter(c => c.k !== n.cat).map(c => `<option value="${c.k}">${c.icon} ${c.name}</option>`).join('')}</select><button class="nw-del nwp-mini" data-id="${escHtml(n.id)}" style="color:#a02818">刪除</button>` : ''}
       </div>`).join('') : '<div class="dim" style="padding:14px 4px">還沒有人提名，你當第一個！</div>');
     setTxt('nwp-vpage', `共 ${list.length} 則・第 ${S.vp + 1}/${pages} 頁`);
   }
@@ -340,7 +340,7 @@ export function initNwPreview(C) {
     if (C.online() && !S.unsub) {
       S.unsub = C.fb.onSnap(C.db, path, snap => {
         const d = snap.exists() ? snap.data() : {};
-        S.data = { noms: d.noms || [], v: d.v || {}, hidden: d.hidden || [] };
+        S.data = cleanVote(d);
         if (PAGES[S.i].g === 'vote') paintList();
       }, e => console.warn('提名監聽失敗', e));
     }

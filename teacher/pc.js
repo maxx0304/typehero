@@ -82,7 +82,7 @@ function cardHtml(s, b, pos, total) {
     <div class="pc-nick px-title ${nick ? '' : 'none'}" data-pc-nick>${nick ? esc(nick) : '（沒有名字）'}${b.hideNick ? ' ' + chip('已隱藏', '#e5705f') : ''}</div>
     <div class="pc-real" data-pc-real>${esc(clsShort(s.className))}・${s.seat}號</div>
     ${nw && nw.title ? `<div class="pc-titleline" data-pc-title>${titleBadgeHtml(PX, nw, esc, 2)}</div>` : `<div class="pc-titleline none" data-pc-title>${PX.badge(1, 2)} ${nw ? '還沒有稱號' : '—'}</div>`}
-    ${nw ? `<div class="pc-hr" data-pc-hr><b class="px-text" style="color:#ffd98a;white-space:nowrap">獵人 HR ${nw.hr}</b><div class="px-bar xp"><i style="width:${hp.pct}%"></i></div><span class="mono" style="font-size:.85em;white-space:nowrap">${hp.text}</span></div>` : ''}
+    ${nw ? `<div class="pc-hr" data-pc-hr><b class="px-text" style="color:#ffd98a;white-space:nowrap">獵人 HR ${esc(nw.hr)}</b><div class="px-bar xp"><i style="width:${esc(hp.pct)}%"></i></div><span class="mono" style="font-size:.85em;white-space:nowrap">${esc(hp.text)}</span></div>` : ''}
     <div class="px-panel in pc-stage" data-pc-stage>
       <div class="pc-col">${EQUIP_LEFT.map(slot).join('')}</div>
       <div class="pc-mid"><div class="pc-fig ${hasLook ? '' : 'empty'}" data-pc-fig><div class="pc-breath" data-pc-hero></div>${hasLook ? '' : '<div class="pc-none" data-pc-nonw>還沒進過<br>新世界</div>'}</div>

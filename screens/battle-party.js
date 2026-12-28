@@ -7,6 +7,7 @@
    拉起：倒下的人不會自己站起來（隊友都倒了、或躺超過 20 秒除外）；隊友點左邊他的名條、打對一題，就寫一個 rv 時間戳到他的文件，他收到後以半血站起來。 */
 import { BAL } from '../data/balance.js';
 import { weaponBase } from '../core/gear/weapons.js';
+import { esc } from '../core/util/esc.js';
 
 const REPORT_S = 3, ACT_GAP_S = 1, SOLO_STAND_S = 20, EMO_SHOW_S = 4;
 /** 隊友在戰場上的固定站位（不傳座標）：最多 3 位隊友 */
@@ -14,7 +15,6 @@ const SLOT = [[12, 76], [148, 76], [46, 70]];
 /** 每位隊友一個顏色：戰場上頭頂的箭頭和左邊名條的色塊同色，才認得出誰是誰（畫布太小，寫不了名字） */
 const MATE_C = ['#5ec8ff', '#ff8ad8', '#9be36b'];
 export const EMOTES = ['👍', '加油', '等我一下', '謝謝'];
-const esc = s => String(s == null ? '' : s).replace(/[<>&"]/g, '');
 
 /**
  * @param {any} S  戰鬥狀態（battle.js 的 S）

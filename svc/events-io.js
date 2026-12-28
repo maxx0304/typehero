@@ -159,7 +159,7 @@ export function createEvents(C, h) {
     const range = e.metric === 'improve' ? [C.fb.where(field, '<=', IMPROVE_SANE_MAX)] : e.metric === 'fastest' ? [C.fb.where(field, '>=', saneFloor(e))] : [];
     const snap = await C.withTimeout(C.fb.list(C.db, P.scoresCol(), ...range, C.fb.orderBy(field, sortDir(e)), C.fb.limit(BOARD_SIZE)), 6000, 'nw-ev-board');
     const raw = [];
-    snap.forEach(d => { const x = d.data() || {}; const st = x.nw && x.nw.ev && x.nw.ev[e.id]; if (st && saneScore(e, st.s)) raw.push({ id: d.id, className: x.className || '', seat: x.seat, nick: x.nwNick || '', s: st.s }); });
+    snap.forEach(d => { const x = d.data() || {}; const st = x.nw && x.nw.ev && x.nw.ev[e.id]; if (st && saneScore(e, st.s)) raw.push({ id: d.id, className: typeof x.className === 'string' ? x.className : '', seat: x.seat, nick: x.nwNick || '', s: st.s }); });
     const hidden = new Set();
     if (raw.length) {
       try {
