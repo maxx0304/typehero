@@ -14,7 +14,7 @@ import { loadScores, loadEvents, loadClassSizes, loadBoard, invalidate, pendingA
 import { EVENT_TEMPLATES, EVENT_DEFAULTS, IMPROVE_SANE_MAX, MONSTERS, clsShort, normalizeEvent, phaseOf, timeText, scoreText, pctOf, classReached, ruleLines, rankBoardHtml, METRIC_UNIT } from './nw.js';
 import { itemLabel, itemError } from './gifts.js';
 import { mountItems } from './gift-ui.js';
-import { keyedStages, stageButton, hasStarted, editPatch, reviewEdit, recheck, reviewHtml } from './ev-edit.js';
+import { keyedStages, stageButton, hasStarted, editPatch, reviewEdit, recheck, reviewHtml, saving, within, SLOW } from './ev-edit.js';
 import { sportsPreviewHtml, sportsDoc, stagesHtml, mountStages, SPORTS_DEFAULT_STAGES } from './ev-sports.js';
 import { rankingRows, rankRows, buildSnapshot, snapshotMails, snapshotSummary, tierOf, TIER_NAME } from './ev-calc.js';
 import { $, esc, fmtT, toInput, fromInput, log, ask, modal, toast, errText, confirmBig, previewConfirm, mailCardHtml, helpBox } from './util.js';
@@ -381,7 +381,7 @@ export default async function mount(el, ctx, params) {
     err.textContent = '';
     const edit = view.editing;
     if (edit) await reload();   // 「幾人已領、幾人直接達標」要用現在的存檔算
-    const old = edit ? byId(edit) : null; if (edit && !old) { err.textContent = '這個活動已經被刪掉了'; return; }
+    const old = edit ? byId(edit) : null; if (edit && !old) { err.textContent = events.length ? '這個活動已經被刪掉了' : '活動清單沒讀到，請重新整理網頁'; return; }
     const oldEv = old && normalizeEvent(edit, old), started = edit && hasStarted(old, Math.min(view.startedAt, oldEv ? oldEv.startAt : view.startedAt), joined(edit));
     const rv = started ? reviewEdit(old, oldEv, d, x => normalizeEvent(edit, x), scores, { itemLabel, fmtT, sizes }, Date.now()) : null; if (rv && rv.error) { err.textContent = rv.error; return; }
     if (d.type === 'hunt' || d.type === 'classwar') if (!await confirmBig(d.items)) return;
@@ -391,13 +391,12 @@ export default async function mount(el, ctx, params) {
     const sum = `${edit ? '修改' : '新增'}「${d.title}」（${TYPE_NAME[d.type]}）：${fmtT(d.startAt)} ～ ${fmtT(d.endAt)}，${d.cls.length ? d.cls.map(clsShort).join('、') : '全校'}`;
     const dups = overlapping(ev, edit);
     const warn = dups.length ? `<div class="note bad" data-dup-warn>已經有「${dups.map(x => esc(x.title)).join('」、「')}」${dups.length > 1 ? '' : phaseOf(dups[0], Date.now()) === 'active' ? '正在進行' : '排程中'}，類型、魔物、對象都一樣。確定還要再開一個嗎？同時有兩個，學生可能拿到兩份獎勵。</div>` : '';
-    if (!await previewConfirm(evCard(ev), sum, edit ? '確認儲存' : '確認送出', warn + (rv ? reviewHtml(rv, esc) : ''))) return; if (edit) { await reload(); const bad = recheck(old, byId(edit), started, { startedAt: view.startedAt, joined: joined(edit), d, norm: x => normalizeEvent(edit, x), scores, L: { itemLabel, fmtT, sizes } }); if (bad) { err.textContent = bad; return; } }
+    if (!await previewConfirm(evCard(ev), sum, edit ? '確認儲存' : '確認送出', warn + (rv ? reviewHtml(rv, esc) : ''))) return; const done = saving(el); let slow = false;
     try {
-      if (started) await fb.update(db, P.event(id), editPatch(old, oldEv, d));
-      else await fb.set(db, P.event(id), Object.assign({}, d, { t: (old && old.t) || Date.now() }, old && old.result ? { result: old.result } : {}));
-    } catch (e) { err.textContent = '失敗：' + errText(e); return; }
-    await log(edit ? '修改活動' : '新增活動', id, rv && rv.changes.length ? `修改「${d.title}」改了 ${rv.changes.join('；')}` : sum);
-    await reload();
+      if (edit) { await within(reload()); const bad = events.length ? recheck(old, byId(edit), started, { startedAt: view.startedAt, joined: joined(edit), d, norm: x => normalizeEvent(edit, x), scores, L: { itemLabel, fmtT, sizes } }) : '活動清單沒讀到，這次沒有儲存，請重新整理網頁'; if (bad) { err.textContent = bad; return; } }
+      const write = started ? fb.update(db, P.event(id), editPatch(old, oldEv, d)) : fb.set(db, P.event(id), Object.assign({}, d, { t: (old && old.t) || Date.now() }, old && old.result ? { result: old.result } : {}));
+      await within(write.then(() => log(edit ? '修改活動' : '新增活動', id, rv && rv.changes.length ? `修改「${d.title}」改了 ${rv.changes.join('；')}` : sum))); await within(reload());
+    } catch (e) { slow = e.message === SLOW; err.textContent = slow ? SLOW : '失敗：' + errText(e); return; } finally { done(slow); }
     view = { mode: 'detail', id }; paint(); toast(edit ? '已儲存' : '活動建好了，學生下次進村就看得到');
   }
 

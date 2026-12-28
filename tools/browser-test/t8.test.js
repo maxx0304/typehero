@@ -27,7 +27,7 @@ const seed = () => Object.fromEntries([
   ['mg_events/W', base({ type: 'ranking', title: '已發獎榜', metric: 'acc', mk: '', minStar: 1, minRuns: 3, awarded: true, result: { rows: [] }, startAt: NOW - 5 * D, endAt: NOW - D })]
 ]);
 
-async function teacher(browser, oldNw) {
+async function teacher(browser, oldNw, hang) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   p.errs = [];
   p.on('pageerror', e => p.errs.push('pageerror: ' + e.message));
@@ -38,6 +38,8 @@ async function teacher(browser, oldNw) {
     /* 模擬 Pages 快取裡還是舊版的 teacher/nw.js：沒有這次新增的那幾個函式 */
     if (oldNw && /\/teacher\/nw\.js/.test(u)) return r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, '../../teacher/nw.js'), 'utf8').replace(/export \{ settleEvents \}[^;]*; export \{ WINDOW_MS, KEEP_MS \}[^;]*;/, '') });
     if (u.startsWith('http://localhost')) return r.continue();
+    /* 模擬網路沒回應：寫活動文件的 promise 永遠不結束（正式 Firestore 離線時就是這樣） */
+    if (hang && u.includes('firebase-firestore')) return r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(M + 'fs.js', 'utf8').replace(/export (async )?function updateDoc\(([^)]*)\) \{/, (m, a, args) => `export async function updateDoc(${args}) { if (window.__HANG) await new Promise(() => {});`) });
     if (u.includes('cdn.tailwindcss.com')) return r.fulfill({ contentType: 'application/javascript', body: `const s=document.createElement('style');s.textContent=${JSON.stringify(css)};document.head.appendChild(s);` });
     const m = u.includes('firebase-app') ? 'app.js' : u.includes('firebase-auth') ? 'auth.js' : u.includes('firebase-firestore') ? 'fs.js' : null;
     if (m) return r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(M + m, 'utf8') });
@@ -190,6 +192,14 @@ const changes = p => p.textContent('[data-changes]').then(t => t.replace(/\s+/g,
   await X.fill('[data-f="goal"]', '3'); await X.click('[data-submit]'); await X.waitForTimeout(1000);
   ok((await X.textContent('[data-err]')).includes('重新整理網頁') && !(await X.$('[data-modal]')) && JSON.stringify(await FS(X, 'mg_events/H')) === was, '舊的 nw.js：提示重新整理、不存檔');
   ok(X.errs.length === 0, '舊的 nw.js：沒有 JS 錯誤 ' + X.errs.join(' | '));
+
+  const Y = await teacher(b, false, true);
+  await edit(Y, 'H'); await Y.evaluate(() => { window.__HANG = true; });
+  await Y.fill('[data-f="goal"]', '3'); await submit(Y);
+  await Y.evaluate(() => [...document.querySelectorAll('[data-modal]')].pop().querySelector('[data-btn="ok"]').click()); await Y.waitForTimeout(800);
+  ok(await Y.isDisabled('[data-submit]') && await Y.isDisabled('[data-cancel]') && (await Y.textContent('[data-submit]')) === '儲存中…', '存檔中：顯示「儲存中…」，儲存與取消鎖住');
+  await Y.waitForTimeout(10000);
+  ok((await Y.textContent('[data-err]')).includes('網路很慢，請重新整理網頁看看有沒有存到') && await Y.isDisabled('[data-submit]') && !(await Y.isDisabled('[data-cancel]')), '10 秒沒回應：提示網路很慢；不能再按儲存、可以按取消');
 
   await b.close(); console.log('FAIL ' + fails); process.exit(fails ? 1 : 0);
 })();

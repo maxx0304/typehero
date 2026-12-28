@@ -9,7 +9,7 @@ import { sportsState } from '../../core/ranking/sports.js';
 import { rankingRows } from '../../core/ranking/ev-calc.js';
 import { scoreOf, scoreKey, viewOf, addRankRun, refreshScore } from '../../core/ranking/ev-score.js';
 import { settleEvents, progressOf } from '../../core/ranking/ev-settle.js';
-import { addStage, editChanges, editImpact, editPatch, hasStarted, keyedStages, recheck, reviewEdit } from '../../teacher/ev-edit.js';
+import { addStage, editChanges, editImpact, editPatch, hasStarted, keyedStages, recheck, reviewEdit, within, SLOW } from '../../teacher/ev-edit.js';
 
 const DAY = 86400000, T = Date.UTC(2026, 11, 28, 2), CLS = '五年級3班', ME = CLS + '_5號';
 const coins = n => [{ type: 'coins', n }];
@@ -317,4 +317,24 @@ test('按確認後再看一次：時間到了、別處改過、被刪掉 → 不
   const live = hunt(), l = { startedAt: live.startAt, joined: 0, d: form(live, { goal: 3 }), norm: x => normalizeEvent('h', x), scores: [], L };
   assert.equal(recheck(live, structuredClone(live), true, l, T), '');
   assert.ok(recheck(live, structuredClone(live), true, l, T + 6 * DAY).includes('結束時間') === false);
+});
+
+const stamp = ms => ({ seconds: Math.floor(ms / 1000), nanoseconds: (ms % 1000) * 1e6, toMillis: () => ms });
+test('重讀的文件欄位順序不同、內容相同：不擋；內容不同才擋', () => {
+  const doc = hunt(), flip = o => Array.isArray(o) ? o.map(flip) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).reverse().map(k => [k, flip(o[k])])) : o;
+  const o = { startedAt: doc.startAt, joined: 0, d: form(doc, { goal: 3 }), norm: x => normalizeEvent('h', x), scores: [], L };
+  assert.notEqual(JSON.stringify(flip(doc)), JSON.stringify(doc));
+  assert.equal(recheck(doc, flip(doc), true, o, T), '');
+  assert.ok(recheck(doc, flip(Object.assign({}, doc, { items: coins(101) })), true, o, T).includes('重新打開'));
+});
+test('時間戳記：同一個時間（新物件、只有 seconds／nanoseconds、毫秒數字）不擋，時間不同才擋', () => {
+  const doc = hunt({ t: stamp(T + 123) });
+  const o = { startedAt: doc.startAt, joined: 0, d: form(hunt(), { goal: 3 }), norm: x => normalizeEvent('h', x), scores: [], L };
+  for (const t of [stamp(T + 123), { nanoseconds: 123e6, seconds: T / 1000 }, T + 123]) assert.equal(recheck(doc, Object.assign({}, doc, { t }), true, o, T), '');
+  assert.ok(recheck(doc, Object.assign({}, doc, { t: stamp(T + 124) }), true, o, T).includes('重新打開'));
+});
+test('讀寫沒回應：時間到就丟「網路很慢」；有回應就照原樣', async () => {
+  await assert.rejects(within(new Promise(() => {}), 10), { message: SLOW });
+  assert.equal(await within(Promise.resolve(1), 10), 1);
+  await assert.rejects(within(Promise.reject(new Error('x')), 10), { message: 'x' });
 });
