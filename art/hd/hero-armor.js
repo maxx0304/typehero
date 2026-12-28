@@ -55,7 +55,18 @@ export function armorOver(s, C, cx, y, w, back) {
 
 /* 肩甲：畫在手臂之後，才不會被袖子蓋掉（輪廓差別主要靠這裡） */
 export function armorPads(s, C, cx, y, w) {
-  const k = C.L.armorKind, A = C.armor; if (!k) return;
+  const k = C.L.armorKind, A = C.armor;
+  if (!k || k === 'cloth') {
+    /* 沒穿整套盔甲也有皮護肩（一大一小、鋼邊鉚釘）：肩膀有重量才像出過任務的冒險者 */
+    [[-1, 1], [1, .72]].forEach(([i, z]) => {
+      const X = cx + i * (w + .5), Y = y + 1;
+      s.ell(X, Y, 5.2 * z, 4 * z, { m: 'leather', id: 'pd' + i, bias: .06 });
+      s.tube([[X - 4.8 * z, Y + 1.6 * z, .8], [X, Y + 3.6 * z, .9], [X + 4.8 * z, Y + 1.6 * z, .8]], { m: 'steel', id: 'pdr' + i, spec: .9 });
+      s.tube([[X - 3 * z, Y - .6, .4], [X + 3 * z, Y - .6, .4]], { m: 'leather', id: 'pd' + i, bias: -.34 });
+      s.dot(Math.round(X - 1), Math.round(Y - 2 * z), '#fff2cc', 0);
+    });
+    return;
+  }
   const pair = f => [-1, 1].forEach(f), x = i => cx + i * (w + 1);
   if (k === 'frog') pair(i => {
     s.ell(x(i), y + 1, 4.8, 4, { m: A, id: 'fp' + i }); s.ell(x(i) + i, y - 2.5, 3, 3, { m: A, id: 'fp' + i, bias: .14 });
@@ -72,4 +83,27 @@ export function armorPads(s, C, cx, y, w) {
     s.poly([[X - i * 4, y - 2], [X + i * 2, y - 7], [X + i * 5, y], [X + i * 3, y + 5], [X - i * 3, y + 3]], { m: 'stone', bias: -.15, bevel: 3, id: 'lp' + i });
     s.tube([[X - i, y - 2, .5], [X + i, y + 1, .6], [X + i * 3, y, .5]], { m: solid('#ffb02a'), glow: 1, straight: true, id: 'lp' + i });
   });
+}
+
+/* 皮護腕＋厚手套：a＝手肘、h＝手。金屬只給窄亮片，皮革靠暗縫線，兩種材質才分得開 */
+export function bracer(s, C, a, h, r, id, bias = 0) {
+  const at = t => [a[0] + (h[0] - a[0]) * t, a[1] + (h[1] - a[1]) * t];
+  s.tube([[...at(.32), r + .1], [...at(.94), r - .2]], { m: 'leather', id: id + 'br', bias, straight: true });
+  s.tube([[...at(.36), r + .4], [...at(.42), r + .4]], { m: C.trim, id: id + 'br2', bias, straight: true });
+  s.tube([[...at(.62), r + .1], [...at(.66), r + .1]], { m: 'leather', id: id + 'br3', bias: bias - .36, straight: true });
+}
+export function glove(s, C, p, id, bias = 0) {
+  s.ell(p[0], p[1], 3.3, 3.2, { m: C.hands, id, flat: .25, bias });
+  s.tube([[p[0] - 2.2, p[1] - .8, .7], [p[0] + 2.2, p[1] - .8, .7]], { m: 'steel', id: id + 'k', bias: bias - .06, spec: .9, straight: true });
+}
+/* 靴子加重：寬鞋頭、厚鞋底、綁帶扣、鋼頭。x,y＝鞋面中心，d＝鞋尖方向 */
+export function bigBoot(s, C, x, y, d, id, bias = 0) {
+  const m = C.boots;
+  s.ell(x + d * .6, y - .2, 5.6, 3.1, { m, id, bias });
+  s.tube([[x - 4.8 + d * .6, y + 2.2, .6], [x + 4.8 + d * .6, y + 2.2, .6]], { m, id: id + 's', bias: bias - .44, straight: true });
+  s.ell(x + d * 4, y - .4, 2, 1.7, { m: 'steel', id: id + 't', bias: bias - .14 });
+}
+export function strapBuckle(s, C, x, y, w, id, bias = 0) {
+  s.tube([[x - w, y, .9], [x + w, y, .9]], { m: 'leather', id, bias: bias - .2, straight: true });
+  s.dot(Math.round(x), Math.round(y), '#ffe07a', 0);
 }

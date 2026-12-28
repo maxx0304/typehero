@@ -5,7 +5,8 @@ import { colors, shift, elbow } from './hero-kit.js';
 import { PAD_X, PAD_T, PAD_B } from './rig.js';
 import { headBack } from './hero-head.js';
 import { weapon, shield } from './hero-weapon.js';
-import { mantle, armorOver, armorPads } from './hero-armor.js';
+import { skinOf } from './hero-weapon-skin.js';
+import { mantle, armorOver, armorPads, bracer, glove, bigBoot, strapBuckle } from './hero-armor.js';
 
 /* far＝離鏡頭遠的左手（畫在身體後面），near＝右手。fa/na＝該手武器朝向（度） */
 export const STANCE = {
@@ -15,7 +16,7 @@ export const STANCE = {
   crossbow: { near: [35, 50], fa: -170, arrow: true },
   dagger: { far: [22, 49], near: [57, 50], fa: -132, na: -52 },
   sword: { far: [22, 47], near: [56, 50], na: -58 },
-  testblade: { far: [24, 49], near: [56, 50], na: -60 }
+  testblade: { far: [22, 49], near: [57, 50], fa: -132, na: -52 }
 };
 /* 手往肩膀收一成，手臂才不會長；特效要對到手上的東西，所以一起匯出 */
 export const SHOULDER = { far: [34.5, 42], near: [47.5, 42] };
@@ -23,7 +24,7 @@ export const pull = (side, h) => h.map((v, i) => Math.round(SHOULDER[side][i] + 
 
 export function heroBack(look, pose = {}) {
   const C = colors(look), { L, skin, armor, pants, trim, boots, hands } = C, f = L.body === 'f';
-  const w = STANCE[L.weapon] ? L.weapon : 'staff', P = { ...STANCE[w], ...pose };
+  const w = STANCE[L.weapon] ? L.weapon : 'staff', P = { ...STANCE[w], ...pose }, dual = w === 'dagger' || w === 'testblade';
   /* pose.pad：動作格要留邊（武器、特效會伸出 80×80），邊距跟魔物骨架一樣，明暗分界才不會跳 */
   const R = sprite(80 + (P.pad ? PAD_X * 2 : 0), 80 + (P.pad ? PAD_T + PAD_B : 0)), S0 = P.pad ? shift(R, PAD_X, PAD_T) : R, s = shift(S0, P.bx || 0, P.by || 0), head = shift(S0, (P.bx || 0) + (P.hx || 0), (P.by || 0) + (P.hy || 0));
   const aw = f ? 2.7 : 3;
@@ -33,12 +34,12 @@ export function heroBack(look, pose = {}) {
     P.grip = [Math.round(P.near[0] + u[0] * 8), Math.round(P.near[1] + u[1] * 8)];
     P.far = [Math.round(P.grip[0] + u[0] * 4), Math.round(P.grip[1] + u[1] * 4)];
   } else { P.far = pull('far', P.far); P.near = pull('near', P.near); }
-  const hand = (p, id) => s.ell(p[0], p[1], 2.8, 2.8, { m: hands, id });
+  const hand = (p, id) => glove(s, C, p, id);
   const arm = (a, h, bend, id, bias = 0, len = 8) => {
     const e = elbow(a, h, len, bend);
     s.tube([[...a, aw + .6], [...e, aw - .2]], { m: armor, id, bias, straight: true });
     s.tube([[...e, aw - .3], [...h, aw - 1.1]], { m: armor, id, bias, straight: true });
-    const k = .68; s.tube([[e[0] + (h[0] - e[0]) * k, e[1] + (h[1] - e[1]) * k, aw - .7], [...h, aw - 1.1]], { m: trim, id: id + 'c', bias, straight: true });
+    bracer(s, C, e, h, aw - .2, id, bias);
     hand(h, id + 'h');
   };
 
@@ -46,7 +47,7 @@ export function heroBack(look, pose = {}) {
   if (w === 'bow') weapon(s, C, 'bow', ...P.far, P.fa, { pull: P.pull ? P.near : null, arrow: false });
   arm(SL, P.far, P.fb ?? (w === 'bow' ? .25 : 1), 'la', -.08);
   if (w === 'staff') { weapon(s, C, 'staff', ...P.far, P.fa); hand(P.far, 'lah'); }
-  if (w === 'dagger') { weapon(s, C, 'dagger', ...P.far, P.fa, { id: 'bl' }); hand(P.far, 'lah'); }
+  if (dual) { weapon(s, C, w, ...P.far, P.fa, { id: 'bl' }); hand(P.far, 'lah'); }
   if (w === 'sword') shield(s, C, P.far[0], P.far[1]);
   if (w === 'crossbow') { weapon(s, C, 'crossbow', ...P.grip, P.fa, { arrow: P.arrow }); hand(P.far, 'lah'); }
 
@@ -56,7 +57,8 @@ export function heroBack(look, pose = {}) {
     const knee = [(hip[0] + ank[0]) / 2 + (id === 'll' ? -1 : 1) * (g.crouch || 0) * .6, (hip[1] + ank[1]) / 2];
     S0.tube([[...hip, lw + .5], [...knee, lw - .2], [...ank, lw - .8]], { m: pants, id, bias });
     S0.tube([[knee[0] * .4 + ank[0] * .6, knee[1] * .4 + ank[1] * .6, lw + .1], [ank[0], ank[1] + 2, lw - .2]], { m: boots, id: id + 'b', bias, straight: true });
-    S0.ell(ank[0] - 2, ank[1] + 2.4, 4.8, 2.7, { m: boots, id: id + 'b', bias });
+    bigBoot(S0, C, ank[0] - 2, ank[1] + 2.2, -1, id + 'b', bias);
+    strapBuckle(S0, C, knee[0] * .2 + ank[0] * .8, knee[1] * .2 + ank[1] * .8, 3.6, id + 'sb', bias);
   };
   const step = g.step || 0;
   leg([37 + (P.bx || 0), hipY - 1], [33.5 - st * 2 - step, 70.5 + lift - Math.max(0, step) * .15], f ? 3.9 : 4.3, 'll', -.14);
@@ -93,7 +95,7 @@ export function heroBack(look, pose = {}) {
   /* 拉弓：箭和拉弦手在臉前面（下巴高度，不擋眼睛） */
   if (w === 'bow') {
     arm(SR, P.near, P.nb ?? -.7, 'ra');
-    if (P.arrow) { s.tube([[...P.near, .6], [P.far[0] - 10, P.far[1] + (P.far[1] - P.near[1]) * .6, .6]], { m: 'bone', id: 'arrow', straight: true }); s.poly([[P.far[0] - 15, P.far[1]], [P.far[0] - 9, P.far[1] - 3], [P.far[0] - 9, P.far[1] + 3]], { m: L.wfx === 'fire' ? 'orange' : 'steel', flat: 1, bias: .14, id: 'ahead' }); }
+    if (P.arrow) { s.tube([[...P.near, .6], [P.far[0] - 10, P.far[1] + (P.far[1] - P.near[1]) * .6, .6]], { m: 'bone', id: 'arrow', straight: true }); s.poly([[P.far[0] - 15, P.far[1]], [P.far[0] - 9, P.far[1] - 3], [P.far[0] - 9, P.far[1] + 3]], { m: skinOf(L, 'bow').tip, flat: 1, bias: .14, id: 'ahead' }); }
     hand(P.near, 'draw'); hand(P.far, 'lah');
   }
   if (P.fx) P.fx(S0, C);

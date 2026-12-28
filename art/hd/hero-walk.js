@@ -2,6 +2,11 @@
 // 64×80 的立繪直接縮小會糊，所以另外用同一套配色與裝備參數畫小尺寸版。腳底 y=42，水平中心 x=16。
 import { sprite, light, rampOf } from './core.js';
 import { colors, flip, shift } from './hero-kit.js';
+import { L_W, L_H, L_OX, L_OY } from './hero-walk-rig.js';
+import { heroLarge } from './hero-walk-l.js';
+import { villagerFrame } from './hero-villager.js';
+
+export { VILLAGERS } from './hero-villager.js';
 
 const TOP = 4;
 export const WALK_W = 32, WALK_H = 44, WALK_DIRS = ['down', 'up', 'left', 'right'];
@@ -18,8 +23,15 @@ function hair(s, C, dir, y) {
     P([[7, 16], [7, 9], [11, 4.5], [16, 3.5], [21, 4.5], [25, 9], [25, 16], [23, 15], [22, 11], [19, 13], [17, 9.5], [14, 13], [12, 10], [10, 14], [9, 11.5]]);
     if (end > 17 || st !== 'spiky') [-1, 1].forEach(k => P([[16 + k * 9, 10], [16 + k * 9.5, end - 2], [16 + k * 7.5, end + 1], [16 + k * 7, 12]], -.2));
   } else if (dir === 'up') {
+    if (st === 'long') {
+      /* 三束分開的髮尾，中間露出衣服；左右兩道亮絲才不會像一塊板子 */
+      P([[7, 14], [7.5, 9], [10, 5.5], [13.5, 3.8], [18.5, 3.8], [22, 5.5], [24.5, 9], [25, 14], [26.5, 22], [27, 28], [23, 24], [21, 18], [19.5, 24], [18, 31], [16, 29], [14.5, 25], [12.5, 18], [10, 24], [5, 28], [5.5, 21]]);
+      P([[19, 8], [22.5, 12], [24.5, 22], [26, 27], [23, 23], [20, 14]], -.2); P([[16, 14], [18, 19], [18, 30], [16, 27], [15, 20]], -.2);
+      P([[10, 12], [12, 10], [9.5, 20], [7, 24], [8, 17]], .2); P([[13.5, 9], [15.5, 9], [15, 16], [13.5, 20]], .2);
+    } else {
     P([[7, 14], [7.5, 9], [10, 5.5], [13.5, 3.8], [18.5, 3.8], [22, 5.5], [24.5, 9], [25, 14], [25.5, end + 1], [22, end - 2], [19, end + 3], [16, end - 2], [13, end + 3], [10, end - 2], [6.5, end + 1]]);
     P([[17, 7], [21, 10], [21, end - 1], [19, end - 4]], -.2); P([[11, 10], [13, 13], [12.5, end - 1], [10, end - 3]], -.2);
+    }
   } else {
     P([[8, 11], [9, 6.5], [13, 4], [18, 3.5], [22.5, 5.5], [25, 10], [25, end - 1], [22, end - 2], [20, end + 2], [17.5, end - 2], [17, 12], [14.5, 9.5], [11, 12], [10.5, 9]]);
     s.ell(17, 14 + y, 1.4, 1.8, { m: C.skin, id: 'ear', flat: .7 });
@@ -72,8 +84,9 @@ function frameOf(look, dir, step, stand) {
     s.ell(foot - (side ? 1 : 0), 36.6 - lift, side ? 2.9 : 2.5, 1.7, { m: boots, id: id + 'b', bias: b });
   };
   if (side) {
-    leg(17, 17 + k * 5, !stand && step === 3 ? 2 : 0, 'lb', -.2);
-    leg(15, 15 - k * 5, !stand && step === 1 ? 2 : 0, 'lf', 0);
+    /* 併腳與站著時前後腳錯開：遠的那隻在後面、暗一階，近的亮一階 */
+    leg(k ? 17 : 18, k ? 17 + k * 5 : 19, !stand && step === 3 ? 2 : 0, 'lb', -.24);
+    leg(k ? 15 : 14.5, k ? 15 - k * 5 : 13.5, !stand && step === 1 ? 2 : 0, 'lf', 0);
   } else {
     leg(13, 12.5, k > 0 ? 2 : 0, 'll', k > 0 ? -.1 : 0);
     leg(19, 19.5, k < 0 ? 2 : 0, 'rl', k < 0 ? -.1 : 0);
@@ -103,24 +116,41 @@ function frameOf(look, dir, step, stand) {
   if (dir === 'down') { s.ell(16, 13.5 + y, 7.6, 6.8, { m: skin, id: 'face', flat: .7, glow: .2 }); }
   else if (side) { s.ell(14.5, 13.5 + y, 6.6, 6.6, { m: skin, id: 'face', flat: .7, glow: .2 }); s.dot(8, 15 + y, skin[2], 0); }
   else s.ell(16, 13.5 + y, 7, 6.8, { m: skin, id: 'face', flat: .7 });
-  const eye = x => { s.dots([[x, 13 + y], [x + 1, 13 + y], [x, 14 + y], [x + 1, 14 + y], [x, 15 + y], [x + 1, 15 + y]], INK, 0); s.dot(x, 13 + y, '#ffffff', 0); };
-  hair(s, C, dir, y);
-  if (dir === 'down') { eye(11); eye(19); s.dots([[15, 18 + y], [16, 18 + y]], skin[4], 0); s.dots([[9, 17 + y], [22, 17 + y]], '#f4948c', 0); }
-  if (side) { eye(10); s.dot(9, 18 + y, skin[4], 0); s.dot(13, 17 + y, '#f4948c', 0); }
+  /* 2 格寬的眼：上面一條眼線、下面眼白＋瞳孔；眉毛壓在上面、內側低 */
+  const eye = (x, out) => {
+    const o = out < 0 ? 0 : 1, i = 1 - o;
+    s.dots([[x, 14 + y], [x + 1, 14 + y], [x + i, 15 + y]], INK, 0); s.dot(x + o, 15 + y, '#e8e0da', 0);
+    s.dots([[x + o, 12 + y], [x + i, 13 + y]], C.hair[4], 0);
+  };
+  if (dir === 'down') { eye(11, -1); eye(19, 1); s.dots([[15, 18 + y], [16, 18 + y]], skin[5], 0); }
+  if (side) { eye(10, -1); s.dot(10, 18 + y, skin[5], 0); }
   hat(s, C, dir, y);
   return base;
 }
 
-/** 單格：dir 同村莊的 'down'|'up'|'left'|'right'，step 0..3；stand=true 是站著不動 */
-export function heroWalk(look, dir = 'down', step = 0, stand = false) {
-  const d = dir === 'right' ? 'left' : dir;
-  const s = frameOf(look, d, stand ? 1 : step % 4, stand);
+const SIZES = {
+  s: { w: WALK_W, h: WALK_H, ox: 16, oy: 38 + TOP, draw: frameOf },
+  l: { w: L_W, h: L_H, ox: L_OX, oy: L_OY, draw: heroLarge }
+};
+const cell = (draw, dir, step, stand) => {
+  const s = draw(dir === 'right' ? 'left' : dir, stand ? 1 : step % 4, stand);
   return dir === 'right' ? flip(s) : s;
+};
+
+/** 單格零件圖（自己打光用）：dir 同村莊的 'down'|'up'|'left'|'right'，step 0..3；stand=true 是站著不動；size 's'＝32×44、'l'＝48×66 */
+export const heroWalk = (look, dir = 'down', step = 0, stand = false, size = 's') => cell((d, i, st) => SIZES[size].draw(look, d, i, st), dir, step, stand);
+/** 村民單格零件圖：kind＝chief|kid|smith|shop|teacher（'elder' 也認得） */
+export const villagerWalk = (kind, dir = 'down', step = 0, stand = false) => cell((d, i, st) => villagerFrame(kind, d, i, st), dir, step, stand);
+
+/* 四方向各 4 格加站姿，打好光 */
+function sheet(size, draw, ms, tone) {
+  const img = s => Object.assign(light(s, tone), { ms }), frames = {}, stand = {};
+  for (const d of WALK_DIRS) { frames[d] = [0, 1, 2, 3].map(i => img(draw(d, i, false))); stand[d] = img(draw(d, 0, true)); }
+  const { w, h, ox, oy } = SIZES[size];
+  return { w, h, ox, oy, frames, stand };
 }
+
 /** 整套算好：{w,h,ox,oy,frames:{方向:[4 格]},stand:{方向:圖}}。(ox,oy)＝腳底中心在格圖裡的位置。
-    村莊畫面原本把 16×20 畫在 (fx-8, fy-17)；畫布放大兩倍時改成 (fx*2-ox, fy*2+4-oy)。 */
-export function buildWalk(look, ms = 140) {
-  const img = s => Object.assign(light(s), { ms }), frames = {}, stand = {};
-  for (const d of WALK_DIRS) { frames[d] = [0, 1, 2, 3].map(i => img(heroWalk(look, d, i))); stand[d] = img(heroWalk(look, d, 0, true)); }
-  return { w: WALK_W, h: WALK_H, ox: 16, oy: 38 + TOP, frames, stand };
-}
+    size:'l' 是 48×66（一格 48 像素的地圖用）；light＝core.js light() 的打光參數。 */
+export const buildWalk = (look, { size = 's', ms = 140, light: tone } = {}) => sheet(size, (d, i, st) => heroWalk(look, d, i, st, size), ms, tone);
+export const buildVillager = (kind, { ms = 160, light: tone } = {}) => sheet('l', (d, i, st) => villagerWalk(kind, d, i, st), ms, tone);

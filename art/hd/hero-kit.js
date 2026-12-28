@@ -13,7 +13,7 @@ export const hairRamp = c => {
   return rampOf(c);
 };
 
-export const DEF = { body: 'm', style: 'short', hair: '#5a3a22', skin: '#f2c7a0', armor: '#4a8fb8', trim: '#e8b64c', boots: '#7a4a2a', hands: null, cape: null, helm: 'none', helmC: null, helmTrim: null, weapon: 'staff', wfx: null, armorKind: null };
+export const DEF = { body: 'm', style: 'short', hair: '#5a3a22', skin: '#f2c7a0', armor: '#4a8fb8', trim: '#e8b64c', boots: '#7a4a2a', hands: null, cape: null, helm: 'none', helmC: null, helmTrim: null, weapon: 'staff', weaponId: null, wfx: null, armorKind: null };
 export function colors(look) {
   const L = { ...DEF, ...look };
   return {
@@ -45,16 +45,25 @@ export function shift(s, dx, dy) {
 }
 
 const INK = '#2a1626';
-/* 眼睛正面背面同一支，兩張圖才像同一個人。(x,y)＝3×4 眼睛左上角，out＝外眼角方向 */
-export function eye(s, x, y, out, f, state = 'open') {
-  if (state === 'closed') return s.dots([[x, y + 2], [x + 1, y + 3], [x + 2, y + 2], [out < 0 ? x - 1 : x + 3, y + 1]], INK, 0);
-  if (state === 'happy') return s.dots([[x - 1, y + 3], [x, y + 2], [x + 1, y + 1], [x + 2, y + 2], [x + 3, y + 3]], INK, 0);
-  const l = [];
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (!(r === 4 && c !== 1)) l.push([x + c, y + r]);
-  s.dots(l, INK, 0);
-  /* 左上大高光＋下緣虹膜反光：眼睛才有神 */
-  s.dots([[x, y + 3], [x + 1, y + 4], [x + 2, y + 3]], '#8a5a92', 0); s.dots([[x, y + 1], [x + 1, y + 1]], '#ffffff', 0); s.dot(x + 2, y + 3, '#d8b8e8', 0);
-  if (f) s.dot(out < 0 ? x - 1 : x + 3, y, INK, 0);
+/* 眼睛：立繪、背面、48×66 走路與村民同一支，四張圖才像同一個人。
+   要「專注的冒險者」不要娃娃臉：扁而窄、上眼線粗平、有眼白，高光只點 1 格。
+   (x,y)＝3×4 眼位左上角，out＝外眼角方向（-1 左、1 右）；state：open|narrow|closed|happy|dizzy */
+export function eye(s, x, y, out, f, state = 'open', iris = '#4d6f9e') {
+  const at = (a, b) => [out < 0 ? x + a : x + 2 - a, y + b], put = (l, c = INK) => s.dots(l.map(([a, b]) => at(a, b)), c, 0);
+  /* 昏昏的：＞＜，看起來是暈了不是受重傷 */
+  if (state === 'dizzy') return put([[0, 0], [1, 1], [2, 2], [1, 3], [0, 4]]);
+  if (state === 'closed' || state === 'happy') return put([[-1, 1], [0, 2], [1, 2], [2, 2]]);
+  put([[-1, 1], [0, 1], [1, 1], [2, 1]]);
+  if (f) put([[-1, 0]]);
+  if (state === 'narrow') { put([[0, 2]], '#e8e0da'); put([[1, 2], [2, 2]]); return; }
+  put([[0, 2], [0, 3]], '#e8e0da'); put([[1, 2], [2, 2], [2, 3]]); put([[1, 3]], iris);
+}
+
+/* 眉毛壓低貼著眼睛、內側低一格：專注。slant=0 畫平眉（老人、商人） */
+export function brow(s, x, y, out, color, { slant = 1, thick = false } = {}) {
+  const l = [[-1, -1], [0, -1], [1, -1], [2, -1 + slant]];
+  if (thick) l.push([0, -2], [1, -2]);
+  s.dots(l.map(([a, b]) => [out < 0 ? x + a : x + 2 - a, y + b]), color, 0);
 }
 
 /* 兩節手臂：上臂、前臂固定長度，只給手的位置就解出手肘（bend 決定往哪邊彎） */

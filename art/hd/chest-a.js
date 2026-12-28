@@ -148,7 +148,7 @@ function loot(s, kind, mouth) {
 }
 
 /* lift＝箱蓋抬起幾格（搖晃時透出一線光）；open＝掀開 */
-function draw(q, kind, { dx = 0, lift = 0, open = false } = {}) {
+function draw(q, kind, { dx = 0, lift = 0, open = false, plain = false } = {}) {
   const S = sprite(CHEST_W, CHEST_H), s = shift(S, dx, 0), D = DIM[q], { l, r, mouth, bot, lid } = D;
   const C = { ...STYLE[q], lampRamp: [...STYLE[q].lamp, STYLE[q].lamp[2], STYLE[q].lamp[2], STYLE[q].lamp[2]] };
   const tex = q === 'green' ? TEX.wood(1) : undefined, glowIn = flat(C.lamp[0]);
@@ -187,7 +187,7 @@ function draw(q, kind, { dx = 0, lift = 0, open = false } = {}) {
     if (lift) s.poly([[l + 1, mouth - lift - 1], [r - 1, mouth - lift - 1], [r - 1, mouth + 1], [l + 1, mouth + 1]], { m: glowIn, glow: 1, id: 'crack', bevel: 1 });
     s.poly(lidOutline(q, D, -lift), { m: C.body, bevel: 6, tex, id: 'lid', bias: .04 });
     deco(s, q, C, D, 'lid', -lift);
-    badge(s, kind, mouth - Math.max(8, Math.round(lid / 2)) + 1 - lift);
+    if (!plain) badge(s, kind, mouth - Math.max(8, Math.round(lid / 2)) + 1 - lift);
     lock(s, q, C, mouth);
   }
   return light(S);
@@ -248,6 +248,78 @@ export function chestFrames(q, stage, kind = 'any') {
   if (stage === 'open') return [0, 1].map(f => { const img = draw(q, kind, { open: true }); rays(img, q, f, false); sparks(img, q, f, n > 1 ? 1 : 0); return out(img, 220); });
   return [0, 1, 2, 3].map(f => { const img = draw(q, kind, { open: true }); rays(img, q, f, true); sparks(img, q, f % 2, 5 + n); return out(img, 180); });
 }
+
+/* 32px 小圖示：縮一半之後徽章會糊掉，所以徽章另外一格一格畫。
+   三種用不同外形（圓＝武器、盾＝防具、方＝都有），看不出顏色也分得出來；白邊加黑框，壓在橙箱和藍箱上都跳得出來 */
+const ICON = {
+  weapon: [
+    '....KKKKKKK....',
+    '..KKwwwwwwwKK..',
+    '.KwwrrrrrrrwwK.',
+    '.KwrrrrrrWWrwK.',
+    'KwrrrrrrWWWrrwK',
+    'KwrrrrrWWWrrrwK',
+    'KwrggrWWWrrrrwK',
+    'KwrrggWWrrrrrwK',
+    'KwrrrggrrrrrrwK',
+    'KwrrWrggrrrrrwK',
+    'KwrWrrrggrrrrwK',
+    '.KwrrrrrrrrrwK.',
+    '.KwwrrrrrrrwwK.',
+    '..KKwwwwwwwKK..',
+    '....KKKKKKK....'],
+  armor: [
+    'KKKKKKKKKKKKKKK',
+    'KwwwwwwwwwwwwwK',
+    'KwuuuuuWuuuuuwK',
+    'KwuuuuuWuuuuuwK',
+    'KwuuuuuWuuuuuwK',
+    'KwWWWWWWWWWWWwK',
+    'KwuuuuuWuuuuuwK',
+    'KwuuuuuWuuuuuwK',
+    'KwwuuuuWuuuuwwK',
+    '.KwuuuuWuuuuwK.',
+    '.KwwuuuWuuuwwK.',
+    '..KwwuuWuuwwK..',
+    '...KwwuuuwwK...',
+    '....KKwwwKK....',
+    '......KKK......'],
+  any: [
+    'KKKKKKKKKKKKKKK',
+    'KwwwwwwwwwwwwwK',
+    'KwrrrrrwuuuuuwK',
+    'KwrrWrrwuuuuuwK',
+    'KwrrWrrwWWWWWwK',
+    'KwrrWrrwWWWWWwK',
+    'KwrrWrrwWWWWWwK',
+    'KwrrWrrwWWWWWwK',
+    'KwrgggrwuWWWuwK',
+    'KwrrgrrwuuWuuwK',
+    'KwrrgrrwuuuuuwK',
+    'KwrrrrrwuuuuuwK',
+    'KwrrrrrwuuuuuwK',
+    'KwwwwwwwwwwwwwK',
+    'KKKKKKKKKKKKKKK']
+};
+const ICON_INK = { K: '#14101c', w: '#ffffff', W: '#ffffff', r: '#c8322a', u: '#2456c0', g: '#ffd040', y: '#f4c850' };
+const lum = (d, i) => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+
+/** 背包、清單用的 32×32 寶箱圖示：{w,h,data} */
+export function chestIcon32(q, kind = 'any') {
+  const src = draw(q, kind, { plain: true }), data = new Uint8ClampedArray(32 * 32 * 4);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    /* 2×2 併一格：兩點以上不透明才留；有黑框就取黑框，輪廓才不會斷 */
+    const c = [0, 4, src.w * 4, src.w * 4 + 4].map(o => (y * 2 * src.w + x * 2) * 4 + o).filter(i => src.data[i + 3] > 128);
+    if (c.length < 2) continue;
+    const dark = c.find(i => lum(src.data, i) < 40), i = dark ?? c[0];
+    data.set([src.data[i], src.data[i + 1], src.data[i + 2], 255], (y * 32 + x) * 4);
+  }
+  ICON[kind].forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') data.set([...hex(ICON_INK[ch]), 255], ((17 + j) * 32 + 17 + i) * 4); }));
+  return { w: 32, h: 32, data };
+}
+
+/* hd-preview 用：列＝品質、欄＝三種內容的 32px 圖示 */
+export const CHEST_ICON_SHEET = Object.fromEntries(CHEST_Q.flatMap(q => CHEST_KINDS.map(k => [`${q}-${k}`, () => chestIcon32(q, k)])));
 
 /* hd-preview 用：列＝品質、欄＝關著、搖晃、打開、發光 */
 export const CHEST_SHEET = Object.fromEntries(CHEST_Q.flatMap(q => CHEST_STAGES.map(st => [`${q}-${st}`, () => chestFrames(q, st)[st === 'shake' ? 2 : 0]])));

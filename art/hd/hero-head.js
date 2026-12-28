@@ -1,6 +1,6 @@
 // 主角的頭（正面與 3/4 背側）。約 2.6 頭身：頭頂 y≈10、下巴 y≈37、腳底 y≈76。
 // 頭髮的形狀在 hero-hair.js。
-import { eye, hat } from './hero-kit.js';
+import { eye, brow, hat } from './hero-kit.js';
 import { base, dark, light, hairBack, hairFront, spikes } from './hero-hair.js';
 
 export const BACK = { x: 40, y: 24, r: 13.5 }, FRONT = { x: 32, y: 24, r: 13.5 };
@@ -32,9 +32,8 @@ export function headBack(s, C, { eyes = 'open' } = {}) {
   // ── 五官（耳朵蓋在鬢髮後緣上）
   if (L.helm !== 'hood' && L.helm !== 'cat' && st !== 'long' && !(f && st === 'short')) { s.ell(40.5, 30, 2.2, 3, { m: skin, id: 'ear', flat: .3 }); s.dots([[40, 29], [40, 30], [41, 31]], skin[4], 0); }
   eye(s, 29, 25, -1, f, eyes);
-  s.dots([[29, 23], [30, 23], [31, 23]], C.hair[4], 0);
-  s.dots([[31, 31], [32, 31], [33, 31]], '#f4948c', 0);
-  s.dots(eyes === 'happy' ? [[28, 33], [29, 33], [29, 34]] : [[28, 33], [29, 33]], skin[4], 0);
+  brow(s, 29, 25, -1, C.hair[4], { thick: !f });
+  s.dots(eyes === 'dizzy' ? [[27, 34], [28, 33], [29, 34], [30, 33]] : eyes === 'happy' ? [[28, 33], [29, 33], [29, 34]] : [[28, 33], [29, 33], [30, 33]], skin[4], 0);
   hat(s, C, BACK.x, BACK.y, BACK.r, true);
 }
 
@@ -59,9 +58,9 @@ export function headFront(s, C, { eyes = 'open' } = {}) {
   /* 兜帽帽簷壓在額頭上的影子；臉是自發光的平塗，shade() 壓不暗，所以直接點 */
   if (L.helm === 'hood' || L.helm === 'cat') for (const [y, c, w] of [[23, 4, 9], [24, 3, 10], [25, 3, 10]]) s.dots(Array.from({ length: w * 2 + 1 }, (_, i) => [x - w + i, y]), skin[c], 0);
   eye(s, x - 7, 25, -1, f, eyes); eye(s, x + 4, 25, 1, f, eyes);
-  [-1, 1].forEach(k => { const a = k < 0 ? x - 7 : x + 4; s.dots(f ? [[a, 22], [a + 1, 22], [a + 2, 22]] : [[a, 22], [a + 1, 22], [a + 2, 22], [k < 0 ? a - 1 : a + 3, 23]], C.hair[f ? 3 : 4], 0); });
-  s.dots(f ? [[x - 1, 33], [x, 33], [x - 2, 32], [x + 1, 32]] : [[x - 2, 33], [x - 1, 33], [x, 33], [x + 1, 33], [x + 2, 32]], skin[4], 0);
-  s.dots([[x - 10, 31], [x - 9, 31], [x - 8, 31], [x + 7, 31], [x + 8, 31], [x + 9, 31]], '#f4948c', 0);
+  brow(s, x - 7, 25, -1, C.hair[4], { thick: !f }); brow(s, x + 4, 25, 1, C.hair[4], { thick: !f });
+  /* 嘴是一條短平線，不笑不嘟 */
+  s.dots(f ? [[x - 1, 33], [x, 33], [x + 1, 33]] : [[x - 2, 33], [x - 1, 33], [x, 33], [x + 1, 33]], skin[4], 0);
   hairFront(s, C);
   if (L.helm === 'none') {
     if (st === 'spiky') spikes(s, C, [[[x - 14, 20], [x - 20, 10], [x - 9, 13]], [[x - 11, 15], [x - 12, 3], [x - 3, 11]], [[x - 5, 11], [x + 2, 2], [x + 5, 11]], [[x + 4, 11], [x + 15, 4], [x + 12, 16]], [[x + 11, 14], [x + 20, 17], [x + 14, 22]]]);

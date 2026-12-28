@@ -1,16 +1,16 @@
-// HD-2D 村民的頭：站姿（k=1，頭半寬 10.5）和半身像（k=2.3）用同一套座標，兩張圖才是同一個人。
-// 比例照主角的 2.6 頭身；嘴巴閉著是預設，只有說話格張開（docs/research/art/PIXEL-REFS.md）。
+// HD-2D 村民半身像的頭（k≈2.3）。站姿與走路圖在 hero-villager.js，配色同用 NPC_LOOK。
+// 表情是成年人的冷靜與專注（不要童話感、不畫腮紅）；嘴巴閉著是預設，只有說話格張開。
 import { skinRamp, hairRamp, mix } from './hero-kit.js';
 import { rampOf } from './core.js';
 
 export const NPC_IDS = ['elder', 'kid', 'smith', 'shop', 'teacher'];
-/* 顏色沿用 data/village.js 的 look；shop、teacher 村裡還沒有，是提案 */
+/* 村裡的人都是走過江湖的：土色系、皮革與金屬，不用糖果色 */
 export const NPC_LOOK = {
-  elder: { name: '村長', hair: '#e8e8e8', armor: '#8a4ad8', trim: '#e0c8ff', skin: '#efc29c' },
-  kid: { name: '小朋友', hair: '#ff7aa8', armor: '#e0802a', trim: '#ffe2a8', skin: '#f6cba6' },
-  smith: { name: '鐵匠', hair: '#5a3a22', armor: '#6a4a3a', trim: '#b8b8b8', skin: '#dca078' },
-  shop: { name: '商店老闆', hair: '#8a4a2a', armor: '#2f8f6a', trim: '#f2c14e', skin: '#f4c6a0' },
-  teacher: { name: '老師', hair: '#2e2438', armor: '#3f6fb0', trim: '#f1ece0', skin: '#f2c7a0' }
+  elder: { name: '村長', hair: '#b9b6ae', armor: '#5a5468', trim: '#b89a5a', skin: '#dca884', cape: '#7a2e2a' },
+  kid: { name: '小朋友', hair: '#7a3e24', armor: '#6a6a46', trim: '#c8a878', skin: '#efbd94' },
+  smith: { name: '鐵匠', hair: '#33241e', armor: '#4a3a36', trim: '#9aa0a8', skin: '#c88c64' },
+  shop: { name: '商店老闆', hair: '#2e2a30', armor: '#2c5a50', trim: '#d0a040', skin: '#e6b48e' },
+  teacher: { name: '老師', hair: '#3a2a30', armor: '#34507a', trim: '#e4ded0', skin: '#eab896' }
 };
 export function npcColors(id) {
   const L = NPC_LOOK[id];
@@ -30,113 +30,108 @@ const frame = (s, cx, cy, k) => {
   };
 };
 
-/* 身後的髮、帽後緣：要在身體之前畫 */
+/* 身後的髮：要在身體之前畫 */
 export function headBack(s, C, cx, cy, k) {
   const h = frame(s, cx, cy, k), hair = C.hair;
-  if (C.id === 'kid') [-1, 1].forEach(d => { h.tube([[d * 9, -5, 3.6], [d * 16, -2, 5], [d * 16, 5, 3], [d * 13, 9, .5]], hair, { id: 'tail' + d, bias: -.06 }); h.tube([[d * 12, -3, 1.2], [d * 17, 1, 1.4], [d * 16, 6, .4]], hair, { id: 'tail' + d, bias: .28 }); h.ell(d * 10.5, -4.5, 2.2, 2.4, C.trim, { id: 'tie' + d }); });
-  if (C.id === 'teacher') { h.ell(0, -13, 6.5, 5.5, hair, { id: 'bun', bias: -.05 }); h.tube([[-4, -15, .6], [0, -17, 1.2], [4, -15, .6]], hair, { id: 'bun', bias: .3 }); h.tube([[-9, -12, .7], [9, -15, .7]], 'gold', { id: 'pin', straight: true }); h.ell(10, -15, 1.8, 1.8, 'red', { id: 'pinb' }); }
-  if (C.id === 'shop') h.poly([[-12, -4], [12, -4], [14, 8], [8, 10], [-8, 10], [-14, 8]], hair, { bevel: 4 * k, id: 'back', bias: -.14 });
+  if (C.id === 'elder') h.poly([[-11, -6], [11, -6], [13, 4], [11, 11], [7, 8], [-7, 8], [-11, 11], [-13, 4]], hair, { bevel: 3 * k, id: 'back', bias: -.18 });
+  if (C.id === 'teacher') { h.tube([[7, 0, 3], [12, 9, 3.6], [11, 19, .6]], hair, { id: 'pony', bias: -.1 }); h.tube([[11, 6, .8], [13, 11, 1], [12, 15, .3]], hair, { id: 'pony', bias: .25 }); }
+  if (C.id === 'shop') h.poly([[-12, -4], [12, -4], [12.5, 6], [8, 8], [-8, 8], [-12.5, 6]], hair, { bevel: 4 * k, id: 'back', bias: -.14 });
 }
 
+/* 半身像的臉（k≈2.3）：上眼線粗而平、虹膜被眼皮蓋住上緣、眉毛壓低，嘴是一條短線 */
 export function head(s, C, cx, cy, k, { talk = false, blink = false, look = 0 } = {}) {
-  const h = frame(s, cx, cy, k), { skin, hair, trim, id } = C, big = k > 1.5;
+  const h = frame(s, cx, cy, k), { skin, hair, trim, id } = C, at = (x, y) => [cx + x * k, cy + y * k];
   const dot = (x, y, c) => s.dot(Math.round(x), Math.round(y), c, 0);
-  const at = (x, y) => [cx + x * k, cy + y * k];
-  /* 耳朵、臉 */
-  [-1, 1].forEach(d => h.ell(d * 10, 2.5, 2, 2.6, skin, { id: 'ear' + d, flat: .3 }));
-  h.ell(0, 0, 10.2, 9.4, skin, { id: 'face', flat: .55, glow: .22 });
-  if (id === 'smith') h.poly([[-9.6, 2.5], [9.6, 2.5], [9, 7], [5, 10.5], [-5, 10.5], [-9, 7]], skin, { id: 'face', flat: .65, glow: .22, bevel: 2 * k });
-  else if (id === 'shop') h.ell(0, 2.5, 11, 8, skin, { id: 'face', flat: .6, glow: .22 });
-  else h.poly([[-9, 2], [9, 2], [4, 10], [-4, 10]], skin, { id: 'face', flat: .7, glow: .22, bevel: 2 * k });
+  const line = (p, c, lid) => s.tube(p.map(([x, y, r]) => [cx + x * k, cy + y * k, r * k]), { m: flat(c), flat: 1, glow: 1, id: lid, straight: true });
+  /* 耳朵、臉、下顎 */
+  [-1, 1].forEach(d => h.ell(d * 10, 2.5, 1.9, 2.6, skin, { id: 'ear' + d, flat: .3 }));
+  h.ell(0, -1, 10.2, 8.8, skin, { id: 'face', flat: .55, glow: .22 });
+  const jaw = { smith: [[-10, 1], [10, 1], [9.4, 7], [5, 11], [-5, 11], [-9.4, 7]], elder: [[-10, 1], [10, 1], [8, 7], [3, 11], [-3, 11], [-8, 7]], kid: [[-9.6, 1], [9.6, 1], [6.4, 7], [2.4, 10], [-2.4, 10], [-6.4, 7]] }[id] || [[-9.8, 1], [9.8, 1], [6.8, 7], [2.6, 10.6], [-2.6, 10.6], [-6.8, 7]];
+  h.poly(jaw, skin, { id: 'face', flat: .72, glow: .22, bevel: 2 * k });
 
-  /* 眼睛：村長永遠笑瞇瞇，老闆也是彎眼，其他人睜開 */
-  const happy = id === 'elder' || id === 'shop';
+  const narrow = id === 'elder' || id === 'shop' || id === 'smith', old = id === 'elder';
   [-1, 1].forEach(d => {
-    const [x, y] = at(d * 4.4, .8);
-    if (happy || blink) {
-      const w = big ? 4 : 1.6;
-      s.tube([[x - w, y + (big ? 1.5 : .6), big ? .8 : .5], [x, y - (happy ? (big ? 1.6 : .7) : 0), big ? 1 : .6], [x + w, y + (big ? 1.5 : .6), big ? .8 : .5]], { m: flat(INK), flat: 1, glow: 1, id: 'eye' + d });
-    } else if (big) {
-      s.ell(x, y + .5, 3, 4.2, { m: flat(INK), flat: 1, glow: 1, id: 'eye' + d });
-      s.ell(x + look, y + 2.6, 1.8, 1.6, { m: flat(mix(NPC_LOOK[id].hair, '#6a4a8a', .6)), flat: 1, glow: 1, id: 'eye' + d });
-      [[-1, -2], [0, -2], [-1, -1], [0, -1]].forEach(([a, b]) => dot(x + a + look, y + b, '#ffffff'));
-      dot(x + 1 + look, y + 3, '#ffffff');
-    } else {
-      const X = Math.round(x - 1), Y = Math.round(y - 1);
-      [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]].forEach(([a, b]) => dot(X + a, Y + b, INK));
-      dot(X, Y, '#ffffff');
+    const lid = narrow ? .5 : -.4;
+    if (blink) line([[d * 2.4, 2.2, .35], [d * 4.6, 2.6, .5], [d * 7, 1.8, .35]], INK, 'eye' + d);
+    else {
+      h.poly([[d * 2.4, lid], [d * 6.8, lid - .3], [d * 6.2, 3.2], [d * 3.2, 3.2]], flat('#e8e0da'), { id: 'eye' + d, flat: 1, glow: 1, bevel: .4 });
+      h.ell(d * 4.3 + look / k, lid + 1.5, 1.45, 1.6, flat(id === 'kid' || id === 'teacher' ? '#5a6a3a' : '#4a5a82'), { id: 'iris' + d, flat: 1, glow: 1 });
+      h.ell(d * 4.3 + look / k, lid + 1.3, .7, .95, flat(INK), { id: 'iris' + d, flat: 1, glow: 1 });
+      dot(cx + (d * 4.3 - .9) * k + look, cy + (lid + 1) * k, '#ffffff');
+      line([[d * 2.2, lid + .1, .4], [d * 4.6, lid - .4, .75], [d * 7.4, lid - .1, .5]], INK, 'lid' + d);
+      line([[d * 3.4, 3.4, .22], [d * 6, 3.2, .22]], skin[4], 'low' + d);
     }
-    /* 眉毛：鐵匠粗、村長白長眉、其他細 */
-    const by = id === 'elder' || id === 'shop' ? -3 : -3.8;
-    if (id === 'elder') h.tube([[d * 1.8, by - .6, .7], [d * 5, by - 1.2, 1.4], [d * 8.6, by + 1.2, .4]], hair, { id: 'brow' + d, bias: .15 });
-    else h.tube([[d * 2.4, by + (id === 'smith' ? .6 : 0), id === 'smith' ? 1 : .45], [d * 4.6, by - .4, id === 'smith' ? 1.1 : .5], [d * 6.8, by, id === 'smith' ? .7 : .4]], flat(hair[id === 'kid' ? 4 : 5]), { id: 'brow' + d, flat: 1 });
+    /* 眉：內低外高＝專注；老人、老闆放平，老闆右眉挑高 */
+    const flatBrow = old || id === 'shop' || id === 'teacher', up = id === 'shop' && d > 0 ? -1.6 : 0;
+    h.tube([[d * 1.9, (flatBrow ? -2.5 : -1.7) + up, old ? .8 : .7], [d * 4.6, -3 + up, old ? 1.3 : id === 'smith' ? 1.15 : .75], [d * 8, (flatBrow ? -2 : -3.2) + up, .35]], old ? hair : flat(hair[5]), { id: 'brow' + d, flat: old ? 0 : 1, bias: old ? .15 : 0 });
   });
-  /* 鼻子與腮紅 */
-  if (id === 'smith' || id === 'elder') h.ell(0, 3.8, 1.7, 1.4, skin, { id: 'nose', bias: -.06 });
-  else if (big) { const [x, y] = at(0, 3.8); dot(x, y, skin[4]); dot(x + 1, y, skin[4]); }
-  [-1, 1].forEach(d => { const [x, y] = at(d * 7, 4.2), w = big ? 3 : 1; for (let i = -w; i <= w; i++) { dot(x + i, y, '#f4948c'); if (big && Math.abs(i) < w) dot(x + i, y + 1, '#f4948c'); } });
+  /* 鼻：側邊一道影，不畫鼻孔 */
+  line([[1.1, 2.6, .25], [1.5, 4.6, .4], [.3, 5.1, .3]], skin[3], 'nose');
 
-  /* 嘴：閉著是一條短弧，說話是上平下圓的小口（帶舌頭），不畫整排牙 */
-  const my = id === 'smith' || id === 'elder' ? 7 : 6.4, [mx, Y] = at(0, my);
-  if (talk && (id === 'smith' || id === 'elder')) {
-    h.poly([[-2.6, my - .8], [2.6, my - .8], [2.2, my + 2], [0, my + 3.2], [-2.2, my + 2]], flat('#5a1424'), { id: 'mouth', flat: 1, bevel: .4 });
-    h.ell(0, my + 2.4, 1, .5, flat('#c8566c'), { id: 'mouth', flat: 1 });
-  } else if (talk) {
-    h.poly([[-2.4, my - .8], [2.4, my - .8], [1.6, my + 1.4], [0, my + 2], [-1.6, my + 1.4]], flat('#7a1f30'), { id: 'mouth', flat: 1, bevel: .4 });
-    h.ell(0, my + 1.1, 1.3, .7, flat('#f0788a'), { id: 'mouth', flat: 1 });
-  } else {
-    const w = big ? 4 : 1;
-    for (let i = -w; i <= (big ? w : 0); i++) dot(mx + i, Y + (Math.abs(i) >= w - 1 && big ? -1 : 0), skin[5]);
-  }
+  const my = id === 'smith' || old ? 7.2 : 7.4;
+  if (talk) {
+    h.poly([[-2.6, my - .5], [2.6, my - .5], [1.7, my + 1.5], [-1.7, my + 1.5]], flat('#5a1c24'), { id: 'mouth', flat: 1, glow: 1, bevel: .4 });
+    line([[-1.6, my - .2, .3], [1.6, my - .2, .3]], '#e8e0da', 'teeth');
+  } else line(id === 'shop' ? [[-2.2, my + .2, .25], [.6, my + .2, .3], [2.8, my - .7, .25]] : [[-2.3, my, .28], [0, my - .1, .32], [2.3, my, .28]], skin[5], 'mouth');
 
-  /* 鬍子蓋在嘴上面，嘴巴從鬍子中間露出來 */
-  if (id === 'elder') {
-    h.poly([[-9.4, 4], [-6, 8], [-3, 9.4 + (talk ? 1.4 : 0)], [3, 9.4 + (talk ? 1.4 : 0)], [6, 8], [9.4, 4], [8, 12], [4, 17], [0, 20], [-4, 17], [-8, 12]], hair, { bevel: 3 * k, id: 'beard' });
-    [-1, 1].forEach(d => h.tube([[0, 5.2, 1.5], [d * 3.6, 6, 1.9], [d * 8, 8.6, .4]], hair, { id: 'mus' + d, bias: .2 }));
-    [[-4, 11, -3, 16], [0, 12, 0, 18], [4, 11, 3, 16]].forEach(([a, b, c, d]) => h.tube([[a, b, .5], [c, d, .3]], hair, { id: 'beard', bias: -.3 }));
+  /* 鬍子、疤 */
+  if (old) {
+    h.poly([[-9.6, 4], [-6, 7], [-2.6, 5.8], [2.6, 5.8], [6, 7], [9.6, 4], [8, 11], [3, 14.5], [0, 17], [-3, 14.5], [-8, 11]], hair, { bevel: 3 * k, id: 'beard' });
+    [-1, 1].forEach(d => h.tube([[0, 5.6, 1], [d * 3.6, 6.2, 1.3], [d * 7, 8.6, .3]], hair, { id: 'mus' + d, bias: .22 }));
+    if (talk) h.ell(0, 8, 1.8, 1, flat('#5a1c24'), { id: 'mouth', flat: 1, glow: 1 }); else line([[-1.8, 7.6, .3], [1.8, 7.6, .3]], INK, 'mouth');
+    [[-4, 10, -3, 14], [0, 11, 0, 15.5], [4, 10, 3, 14]].forEach(([a, b, c, d]) => h.tube([[a, b, .4], [c, d, .2]], hair, { id: 'beard', bias: -.3 }));
+    line([[7.4, -5.4, .3], [5.8, -2.4, .4]], '#a8584c', 'scar'); line([[5.2, 3.6, .4], [6.6, 6, .25]], '#a8584c', 'scar2');
   }
   if (id === 'smith') {
-    h.poly([[-10, 1], [-7.5, 6], [-4, 8.6 + (talk ? 2.6 : 0)], [4, 8.6 + (talk ? 2.6 : 0)], [7.5, 6], [10, 1], [10, 8], [5, 12.5], [-5, 12.5], [-10, 8]], hair, { bevel: 2 * k, id: 'beard' });
-    [-1, 1].forEach(d => h.tube([[0, 5.8, .8], [d * 3, 6.2, 1.1], [d * 5.6, 4.8, .4]], hair, { id: 'mus', bias: .14 }));
+    h.poly([[-10, 0], [-8, 6], [-3.6, 5.6], [3.6, 5.6], [8, 6], [10, 0], [10.4, 9], [5, 13.5], [-5, 13.5], [-10.4, 9]], hair, { bevel: 2.5 * k, id: 'beard' });
+    [-1, 1].forEach(d => h.tube([[0, 5.9, .9], [d * 3.2, 6.4, 1.2], [d * 6, 7.6, .4]], hair, { id: 'mus', bias: .16 }));
+    if (talk) h.ell(0, 8.2, 2, 1.1, flat('#5a1c24'), { id: 'mouth', flat: 1, glow: 1 }); else line([[-2.2, 7.9, .3], [2.2, 7.9, .3]], INK, 'mouth');
+  }
+  if (id === 'shop') {
+    [-1, 1].forEach(d => h.tube([[0, 6, .5], [d * 2.6, 6, .55], [d * 5, 7.4, .2]], flat(hair[4]), { id: 'mus' + d, flat: 1 }));
+    h.poly([[-1.8, 9.2], [1.8, 9.2], [0, 13]], hair, { id: 'goatee', bevel: 1.5 * k });
   }
 
-  /* 頭髮與帽子 */
+  /* 頭髮、頭巾、帽子、眼鏡 */
   const lock = (p, b = 0, lid = 'hair') => h.tube(p, hair, { id: lid, bias: b });
-  const cap = (top, side, m = hair, lid = 'hair') => h.poly([[-11, side], [-11.4, -4], [-8, top + 2], [-3, top], [3, top], [8, top + 2], [11.4, -4], [11, side], [8.6, -4.4], [0, -5.6], [-8.6, -4.4]], m, { bevel: 3.5 * k, id: lid });
-  if (id === 'elder') {
-    /* 頭頂光光、兩側白髮：和年輕人的剪影一眼分開 */
-    [-1, 1].forEach(d => { lock([[d * 8, -6, 2.6], [d * 12, -1, 3.6], [d * 11.5, 5, 2], [d * 13, 9, .4]]); lock([[d * 9, -4, 1], [d * 12.5, 1, 1.2], [d * 11, 6, .3]], .3); });
-    lock([[-2, -8.5, 1], [1, -11.5, .8], [4, -10.5, .3]], .2);
-    h.ell(-3.5, -6.6, 2.4, 1.2, flat(skin[0]), { id: 'face', flat: 1 });
+  const cap = (top, side, m = hair, lid = 'hair') => h.poly([[-11, side], [-11.4, -4], [-8, top + 2], [-3, top], [3, top], [8, top + 2], [11.4, -4], [11, side], [8.6, -4.8], [0, -6.2], [-8.6, -4.8]], m, { bevel: 3.5 * k, id: lid });
+  if (old) {
+    cap(-12, 3);
+    [[[2, -11, 3], [-5, -9, 3.2], [-10.5, -3, 2], [-12, 5, .4]], [[3, -11, 3], [8, -9, 3], [11, -3, 2], [12, 5, .4]], [[1, -11.5, 2], [-3, -9, 1.6], [-7, -5.6, .3]], [[2, -11.5, 2], [5, -9, 1.6], [8, -5.8, .3]]].forEach((p, i) => lock(p, i % 2 ? .1 : -.08));
+    lock([[-6, -9, .5], [-1, -11.4, .9]], .35); lock([[4, -10.6, .5], [8, -8.6, .7]], .3);
   }
   if (id === 'kid') {
     cap(-12, 2);
-    [[[-2, -11, 3], [-7, -7, 3.2], [-9.5, -1, .4]], [[0, -11, 3], [-2, -7, 2.8], [-4, -3.4, .4]], [[1, -11, 3], [3, -7, 3], [2, -3, .4]], [[2, -11, 3], [8, -8, 3], [9.5, -1, .4]]].forEach((p, i) => lock(p, i % 2 ? .1 : -.08));
-    lock([[0, -11, 1.4], [2, -15, 1], [6, -15, .3]], .2);
-    lock([[-7, -8.5, .6], [-3, -10.5, .9]], .35); lock([[2, -10.6, .6], [7, -9, .8]], .35);
+    [[[-2, -11, 3], [-7, -7, 3.2], [-10, -1, .4]], [[0, -11, 3], [-3, -7, 2.8], [-5, -3.4, .4]], [[1, -11, 3], [3, -7, 3], [1.4, -3.4, .4]], [[2, -11, 3], [8, -8, 3], [10, -1, .4]]].forEach((p, i) => lock(p, i % 2 ? .1 : -.08));
+    [[[-5, -10, 2.8], [-8, -12.6, 2], [-10, -12.6, .6]], [[0, -11, 3.2], [2, -13.6, 2.2], [5, -14, .6]], [[5, -10, 2.8], [9, -11, 2], [11.5, -9, .6]]].forEach((p, i) => lock(p, i % 2 ? .12 : -.04));
+    const band = rampOf('#8a2e2a');
+    h.tube([[-11, -5, 1.2], [0, -7, 1.3], [11, -5, 1.2]], band, { id: 'band' });
+    [[[11, -5, 1.2], [14, -1, 1.1], [15, 5, .3]], [[11, -4, 1], [12, 1, .9], [12.5, 6, .3]]].forEach((p, i) => h.tube(p, band, { id: 'bandT' + i, bias: -i * .2 }));
   }
   if (id === 'smith') {
-    cap(-11, 1);
-    [[[-8, -7, 3], [-12, -10, 1.6], [-13.5, -13, .3]], [[-4, -9, 3.6], [-6, -13, 2], [-5, -16.5, .3]], [[1, -9, 3.6], [2, -14, 2], [6, -16.5, .3]], [[6, -8, 3.2], [10, -11, 1.8], [13.5, -12, .3]]].forEach((p, i) => lock(p, i % 2 ? .08 : -.06));
-    /* 護目鏡推在額頭上 */
-    h.tube([[-10.5, -5.4, 1], [0, -6.6, 1], [10.5, -5.4, 1]], 'leather', { id: 'strap' });
-    [-1, 1].forEach(d => { h.ell(d * 4, -6.8, 3.2, 2.8, 'gold', { id: 'gog' + d, spec: .8 }); h.ell(d * 4, -6.8, 1.9, 1.6, 'blue', { id: 'lens' + d, spec: 1, glow: .3 }); });
+    const cloth = rampOf('#6a3a2a');
+    [-1, 1].forEach(d => lock([[d * 10, -5, 1.6], [d * 10.6, 0, 1.2], [d * 9.8, 3, .4]], -.1));
+    h.poly([[-11.6, -4], [-10.6, -10], [-4, -13.4], [5, -13.4], [10.6, -10], [11.6, -4], [0, -6.4]], cloth, { bevel: 4 * k, id: 'wrap' });
+    h.tube([[-11.4, -4.6, 1.1], [0, -6.6, 1.2], [11.4, -4.6, 1.1]], cloth, { id: 'wrapB', bias: -.22 });
+    h.tube([[-11, -4, 2], [-14, 0, 1.5], [-14.5, 5, .3]], cloth, { id: 'knot' });
+    line([[-4, -11, .25], [3, -12, .25]], cloth[4], 'fold');
   }
   if (id === 'shop') {
-    cap(-11, 3);
-    [-1, 1].forEach(d => { lock([[d * 2, -8, 2.8], [d * 8, -6, 3], [d * 11.5, 1, 2], [d * 11, 8, .4]], -.04); });
-    /* 扁扁的大帽子加羽毛 */
-    h.poly([[-13, -6], [-12, -11], [-6, -15], [5, -15.5], [12, -12], [13.5, -7], [0, -8.6]], trim, { bevel: 3 * k, id: 'hat' });
-    h.tube([[-13.5, -6, 1.4], [0, -8.4, 1.8], [13.5, -6.4, 1.4]], C.armor, { id: 'brim' });
-    h.tube([[7, -13, 1], [12, -17, 2.2], [17, -17, 1.4], [19, -14, .3]], 'red', { id: 'feather' });
+    [-1, 1].forEach(d => lock([[d * 8, -6, 2.4], [d * 10.8, 0, 2], [d * 10.4, 6, .4]], -.04));
+    h.poly([[-12.6, -5], [-11.4, -10], [-6, -13.6], [6, -14], [12.4, -10.6], [12.6, -5], [0, -7]], C.armor, { bevel: 3 * k, id: 'hat' });
+    h.tube([[-12.4, -5.2, 1.2], [0, -7.2, 1.3], [12.4, -5.2, 1.2]], trim, { id: 'brim' });
+    h.ell(-3.6, -9.6, 1.7, 1.7, 'gold', { id: 'badge', spec: 1 });
+    /* 單片眼鏡加鍊子，掛在挑眉那一邊 */
+    const [x, y] = at(4.6, 1.4), r = 3.6 * k; for (let a = 0; a < 6.283; a += .4 / r) dot(x + Math.cos(a) * r, y + Math.sin(a) * r, '#e0b850');
+    dot(x - r * .45, y - r * .55, '#ffffff'); dot(x - r * .55, y - r * .45, '#ffffff');
+    line([[8, 2.6, .18], [10.4, 8, .18], [8.6, 12, .18]], '#c99a3c', 'chain');
   }
   if (id === 'teacher') {
-    cap(-12, 4);
-    [[[-3, -11, 3.4], [-8, -7, 3.6], [-10.5, 0, 2], [-11.5, 7, .4]], [[0, -11, 3.6], [4, -7, 4.2], [7, -4, 2.4], [10, -3, .4]], [[-2, -11, 3], [-3, -7, 2.6], [-6, -4.6, .4]], [[4, -11, 3], [10, -7, 3], [11, 0, 2], [11.5, 6, .4]]].forEach((p, i) => lock(p, i % 2 ? .08 : -.08));
+    cap(-12, 3);
+    [[[-3, -11, 3.4], [-8, -7, 3.6], [-10.5, 0, 2], [-10.8, 8, .4]], [[0, -11, 3.6], [4, -8, 4], [7, -4.4, 2.4], [10, -2.6, .4]], [[-2, -11, 3], [-4, -7.6, 2.6], [-7.6, -4.6, .4]], [[4, -11, 3], [10, -7, 3], [11, 0, 2], [10.8, 5, .4]]].forEach((p, i) => lock(p, i % 2 ? .08 : -.08));
     lock([[-7, -9, .5], [-2, -11, 1]], .35); lock([[3, -10, .6], [8, -8.5, .9]], .35);
-    /* 圓眼鏡：框只描一圈，鏡片不填色，眼睛才看得到 */
-    const r = big ? 6 : 2.6;
-    [-1, 1].forEach(d => { const [x, y] = at(d * 4.4, .9); for (let a = 0; a < 6.283; a += .5 / r) dot(x + Math.cos(a) * r, y + Math.sin(a) * r * .9, '#c99a3c'); if (big) { dot(x - 3, y - 3, '#ffffff'); dot(x - 4, y - 2, '#ffffff'); } });
-    const [x, y] = at(0, .4); for (let i = -(big ? 4 : 1); i <= (big ? 4 : 1); i++) dot(x + i, y - (big ? 1 : 0), '#c99a3c');
+    /* 窄框眼鏡：只畫下緣和兩側，眼神才不被框住 */
+    [-1, 1].forEach(d => { line([[d * 2, 1, .18], [d * 2.4, 3.8, .18], [d * 7.4, 3.8, .18], [d * 8, .6, .18]], '#c8d4e4', 'gl' + d); dot(cx + d * 6.4 * k, cy + 3.2 * k, '#ffffff'); });
+    line([[-2, 1.2, .18], [2, 1.2, .18]], '#8a94a8', 'bridge');
   }
 }
