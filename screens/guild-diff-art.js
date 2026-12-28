@@ -44,10 +44,18 @@ body:has(.hd-bar.on){background:#1c1226!important}
 .hd-q{width:28px;height:28px;padding:0;font-weight:bold;line-height:1;border:2px solid #6b7380;background:#2b1a1c;color:#ffd0c4;cursor:pointer;border-radius:0}
 .hd-q:hover{border-color:#d9503f}
 #hd-help{position:fixed;inset:0;z-index:60;background:rgba(10,4,5,.82);display:flex;align-items:center;justify-content:center;padding:12px}
-#hd-help .hd-win{width:min(420px,100%);background:#1a0d0f;border:4px solid #4a505b;box-shadow:inset 0 0 0 3px #5e1512;color:#f0dcd6;padding:22px 16px 14px;position:relative}
-#hd-help h3{margin:0 0 8px;color:#ff8a78;font-size:18px;display:flex;gap:8px;align-items:center}
-#hd-help ul{margin:0 0 12px;padding-left:20px;list-style:disc;line-height:1.7;font-size:15px}
-#hd-help button{display:block;margin:0 auto;padding:6px 22px;background:#8c1f1f;color:#fff0ea;border:2px solid #d9503f;cursor:pointer;font-size:15px;border-radius:0}
+#hd-help .hd-win{width:min(420px,100%);max-height:100%;overflow-y:auto;box-sizing:border-box;background:#1a0d0f;border:4px solid #4a505b;box-shadow:inset 0 0 0 3px #5e1512;color:#f0dcd6;padding:14px 12px 12px;position:relative;text-align:center}
+#hd-help h3{margin:0 0 6px;color:#ff8a78;font-size:18px;font-weight:900}
+#hd-help h4{margin:8px 0 4px;color:#ffd98a;font-size:15px;font-weight:900}
+#hd-help .hd-only{margin:6px 0 4px;font-size:13px;color:#c9b0ac}
+#hd-help ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#hd-help li{width:calc((100% - 12px)/3);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;background:#2b1a1c;border:2px solid #4a505b;font-size:13px;font-weight:800;line-height:1.3}
+#hd-help li b{min-height:18px;display:flex;align-items:center;color:#ff6a5a;font-size:14px}
+.hd-pic{height:32px;display:flex;align-items:center}
+.hd-ico{image-rendering:pixelated;height:auto;display:block}
+#hd-help button{display:block;margin:10px auto 0;padding:6px 22px;background:#8c1f1f;color:#fff0ea;border:2px solid #d9503f;cursor:pointer;font-size:15px;border-radius:0}
+.hd-gain{display:none}
+@media (min-width:861px){.hd-gain{display:flex;gap:14px;margin-left:auto}.hd-gain>span{display:flex;align-items:center;gap:2px}.hd-bar+[data-regtabs]{width:fit-content}}
 .hd-res{color:#ff9a88}`;
 export function ensureHardCss() {
   if (typeof document === 'undefined') return;

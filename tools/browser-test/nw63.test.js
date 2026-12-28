@@ -87,6 +87,15 @@ const batch = (p, diff, n, extra = {}) => p.evaluate(({ diff, n, extra, base }) 
     ok(locked.on && locked.hardBtn && locked.hardDisabled, 'B：旗標開、未解鎖：困難鈕在但是 disabled');
     ok(un.on && un.hardBtn && !un.hardDisabled && un.html.includes('裝備更容易掉') === false, 'B：解鎖後困難鈕可按（選中一般時顯示一般說明）');
     ok(!/裝備更容易掉|×1\.5|圖紙/.test(locked.html) && !/data-hd-help/.test(locked.html) && /data-hd-help/.test(un.html), 'B：難度列沒有長備註；未解鎖沒有「?」，解鎖後有小「?」');
+    const ico = await p.evaluate(async () => {
+      const { diffBar } = await import('/screens/guild-diff.js'), { hardHelp } = await import('/screens/guild-diff-help.js');
+      const gain = (sel, un) => (diffBar(true, sel, un).match(/data-ico="(?!up)/g) || []).length;
+      const m = hardHelp(); await Promise.all([...m.querySelectorAll('img')].map(i => i.decode()));
+      const out = { hard: gain('hard', true), normal: gain('normal', true), locked: gain('hard', false), groups: m.querySelectorAll('ul').length, heads: m.querySelectorAll('h4').length, imgs: [...m.querySelectorAll('img')].every(i => i.naturalWidth > 0), emoji: /\p{Extended_Pictographic}/u.test(m.textContent) };
+      m.remove(); return out;
+    });
+    ok(ico.hard === 4 && ico.normal === 0 && ico.locked === 0, 'B：只有選困難時難度列右側有 4 個獎勵小圖示 ' + JSON.stringify(ico));
+    ok(ico.heads === 2 && ico.groups === 3 && ico.imgs && !ico.emoji, 'B：說明分兩區（含單人那一小組），圖示都畫得出來、沒有 emoji');
     const n = await batch(p, 'normal', 3000), h = await batch(p, 'hard', 3000);
     console.log('normal', JSON.stringify(n), 'hard', JSON.stringify(h));
     ok(Math.abs(h.exp / n.exp - 1.5) < 0.02, `C：困難經驗 ×${(h.exp / n.exp).toFixed(3)}（預期 1.5）`);

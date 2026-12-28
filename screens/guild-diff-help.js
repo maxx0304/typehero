@@ -1,10 +1,11 @@
 /* 困難模式說明：第一次選困難跳一次（nw.intro.hardDiff 記已看過，沿用既有 intro 欄位），之後靠難度列的小「?」。 */
 import { ensureHardCss } from './guild-diff-art.js';
-export const HARD_HELP = ['魔物更強（血多、打人更痛）', '獎勵更多（經驗、字元、材料）', '裝備更容易掉'];
+import { HARD_GROUPS, hardGroupsHtml } from './guild-diff-icons.js';
+export const HARD_HELP = HARD_GROUPS.flatMap(g => g.items.map(([, text, v]) => v === 'up' ? text : `${text} ${v}`));
 export function hardHelp(onClose) {
   ensureHardCss();
   const m = document.createElement('div'); m.id = 'hd-help'; m.setAttribute('role', 'dialog');
-  m.innerHTML = `<div class="hd-win"><h3>困難模式</h3><ul>${HARD_HELP.map(t => `<li>${t}</li>`).join('')}</ul><button data-hd-ok>知道了</button></div>`;
+  m.innerHTML = `<div class="hd-win"><h3>困難模式</h3>${hardGroupsHtml()}<button data-hd-ok>知道了</button></div>`;
   const shut = () => { m.remove(); if (onClose) onClose(); };
   m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-hd-ok]')) shut(); });
   document.body.appendChild(m);
