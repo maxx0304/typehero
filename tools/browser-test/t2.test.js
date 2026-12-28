@@ -240,21 +240,19 @@ const saveForm = async p => { await submitForm(p); await waitModal(p); await cli
     noErr(S, '學生端沒有 JS 錯誤'); await S.close();
   }
 
-  /* 開始後鎖欄位 */
+  /* 開始後：除了類型都能改（老師 2026-12-28）；改時間、獎品照樣存得進去 */
   {
+    const dis = async s => await T.isDisabled(s);
     await T.click('[data-evtable="active"] [data-open="T_hunt"]');
     await T.click('[data-edit="T_hunt"]'); await T.waitForSelector('[data-form]');
-    const dis = async s => await T.isDisabled(s);
-    ok(await T.$('[data-lockednote]') !== null && await dis('[data-f="goal"]') && await dis('[data-f="mk"]') && await dis('[data-f="minStar"]') && await dis('input[name="etype"][value="hunt"]'), '開始後：類型、魔物、星級、目標隻數 都鎖住（disabled）');
-    ok(!(await dis('[data-f="title"]')) && !(await dis('[data-f="desc"]')) && !(await dis('[data-f="endAt"]')) && await dis('[data-f="startAt"]'), '開始後：標題、說明、結束時間可以改；開始時間鎖住');
+    ok(await T.$('[data-lockednote]') !== null && !(await dis('[data-f="goal"]')) && !(await dis('[data-f="mk"]')) && !(await dis('[data-f="minStar"]')) && !(await dis('[data-f="startAt"]')) && await dis('input[name="etype"][value="hunt"]'), '開始後：只有類型鎖住，魔物、星級、目標、開始時間都能改');
     const before = await FS(T, 'mg_events/T_hunt');
-    await T.fill('[data-f="endAt"]', inp(before.endAt - 2 * D)); await submitForm(T);
-    ok((await T.textContent('[data-err]')).includes('只能延長') && await modalOpen(T) === 0 && (await FS(T, 'mg_events/T_hunt')).endAt === before.endAt, '開始後把結束時間改早：擋下，沒寫入');
-    await T.fill('[data-f="title"]', '咕咕鳥大討伐（改名）'); await T.fill('[data-f="endAt"]', inp(before.endAt + 3 * D));
+    await T.fill('[data-f="startAt"]', inp(before.startAt - 3 * H)); await T.fill('[data-f="endAt"]', inp(Date.now() - H)); await submitForm(T);
+    ok((await T.textContent('[data-err]')).includes('提早結束') && await modalOpen(T) === 0 && (await FS(T, 'mg_events/T_hunt')).endAt === before.endAt, '結束時間改到現在以前：擋下，沒寫入');
+    await T.fill('[data-f="startAt"]', inp(before.startAt)); await T.fill('[data-f="title"]', '咕咕鳥大討伐（改名）'); await T.fill('[data-f="endAt"]', inp(before.endAt - 2 * D));
     await saveForm(T);
     const after = await FS(T, 'mg_events/T_hunt');
-    ok(after.title === '咕咕鳥大討伐（改名）' && Math.abs(after.endAt - (before.endAt + 3 * D)) < 61000 && after.goal === 5 && after.mk === 'coo' && after.type === 'hunt' && after.startAt === before.startAt && after.t === before.t, '開始後存檔：只動標題與延長結束時間，其他欄位原封不動');
-    /* 還沒開始的活動：全部都能改 */
+    ok(after.title === '咕咕鳥大討伐（改名）' && Math.abs(after.endAt - (before.endAt - 2 * D)) < 61000 && after.goal === 5 && after.mk === 'coo' && after.type === 'hunt' && after.startAt === before.startAt && after.t === before.t, '開始後存檔：結束時間可以提早（還在未來），其他欄位原封不動');
     await T.click('[data-back]'); await T.click('[data-evtable="soon"] [data-open="T_soon"]'); await T.click('[data-edit="T_soon"]'); await T.waitForSelector('[data-form]');
     ok(!(await dis('[data-f="goal"]')) && await T.$('[data-lockednote]') === null && await dis('input[name="etype"][value="hunt"]'), '排程中的活動：目標隻數可以改（類型本身不能換）');
     await T.fill('[data-f="goal"]', '8'); await saveForm(T);
@@ -262,27 +260,21 @@ const saveForm = async p => { await submitForm(p); await waitModal(p); await cli
     await T.click('[data-back]');
   }
 
-  /* 開始後：倍數、加倍什麼、至少打幾場、對象班級也鎖住；獎品還能改（老師想加碼） */
+  /* 開始後：班級挑戰的獎品加碼 */
   {
     const dis = async x => await T.isDisabled(x);
-    await T.click('[data-evtable="active"] [data-open="T_boost-1"]'); await T.click('[data-edit="T_boost-1"]'); await T.waitForSelector('[data-form]');
-    ok(await dis('[data-f="mul"]') && await dis('[data-f="what"]') && !(await dis('[data-f="title"]')), '開始後的 boost：倍數、加倍什麼鎖住，標題還能改');
     const toList = async () => { for (let i = 0; i < 3 && !(await T.$('[data-evtable="active"]')); i++) { const b = (await T.$('[data-cancel]')) || (await T.$('[data-back]')); if (b) await b.click(); await T.waitForTimeout(150); } };
-    await toList();
     await newEvent(T, { type: 'ranking', tpl: 'rank_improve_frog', id: 'T_acc', title: '神準手測試', fill: async p => { await p.selectOption('[data-f="metric"]', 'acc'); await p.selectOption('[data-f="mk"]', 'frog'); await p.fill('[data-f="minRuns"]', '4'); } });
     await saveForm(T);
     ok((await FS(T, 'mg_events/T_acc')).minRuns === 4, '新增神準手：至少打 4 場');
-    await T.click('[data-edit="T_acc"]'); await T.waitForSelector('[data-form]');
-    ok(await dis('[data-f="minRuns"]') && await dis('[data-f="metric"]') && await dis('[data-f="mk"]'), '開始後的 ranking：至少打幾場、指標、魔物都鎖住');
     await toList();
     await T.click('[data-evtable="active"] [data-open="T_cw"]'); await T.click('[data-edit="T_cw"]'); await T.waitForSelector('[data-form]');
-    ok(await dis(`[data-cls="${C3}"]`) && await dis('[data-f="per"]') && await dis('[data-f="goalPct"]'), '開始後的 classwar：對象班級、每人隻數、達標比例鎖住');
-    ok(!(await dis('[data-gadd]')) && !(await dis('[data-gdel="0"]')), '開始後：達標獎勵還能改（可以加碼）');
+    ok(!(await dis(`[data-cls="${C3}"]`)) && !(await dis('[data-f="per"]')) && !(await dis('[data-f="goalPct"]')), '開始後的 classwar：對象班級、每人隻數、達標比例都能改');
     const cwBefore = await FS(T, 'mg_events/T_cw');
     await T.selectOption('[data-gadd]', 'coins'); await T.fill('[data-gn="1"]', '7');
     await saveForm(T);
     const cwAfter = await FS(T, 'mg_events/T_cw');
-    ok(cwAfter.items.length === 2 && cwAfter.items[1].n === 7 && cwAfter.cls.join() === cwBefore.cls.join() && cwAfter.per === cwBefore.per && cwAfter.goalPct === cwBefore.goalPct && cwAfter.startAt === cwBefore.startAt, '開始後加碼獎品存得進去，班級、隻數、比例沒變：' + JSON.stringify(cwAfter.items));
+    ok(cwAfter.items.length === 2 && cwAfter.items[1].n === 7 && cwAfter.cls.join() === cwBefore.cls.join() && cwAfter.per === cwBefore.per && cwAfter.goalPct === cwBefore.goalPct && cwAfter.startAt === cwBefore.startAt, '開始後加碼獎品存得進去，班級、隻數、比例沒變：' + JSON.stringify(cwAfter.items) + ' ' + JSON.stringify([cwBefore, cwAfter]));
     await toList();
   }
 

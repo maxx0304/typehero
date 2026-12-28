@@ -11,10 +11,10 @@ import { EVENT_DEFAULTS } from '../../data/events.js';
 export function sportsStages(raw) {
   if (!Array.isArray(raw)) return [];
   const out = raw.filter(x => x && Number.isInteger(x.n) && x.n >= 1 && x.n <= 999 && Array.isArray(x.items))
-    .map(x => ({ n: x.n, items: x.items.filter(i => i && typeof i === 'object') })).sort((a, b) => a.n - b.n);
+    .map(x => Object.assign({ n: x.n, items: x.items.filter(i => i && typeof i === 'object') }, x.k !== undefined && { k: x.k })).sort((a, b) => a.n - b.n);
   return out.filter((x, i) => !i || x.n !== out[i - 1].n).slice(0, EVENT_DEFAULTS.sports.maxStages);
 }
-/* 運動會進度：st＝學生在這個活動的紀錄（n 場、got 已領的階索引）。
+/* 運動會進度：st＝學生在這個活動的紀錄（n 場、got 已領的階的鍵：k，舊活動沒有 k 就是索引）。
    回 { n, rows［{ i, n, items, got, reached }］, pending（達標還沒領的階索引）, next（下一個還沒達標的階，沒有 null）, left（離下一階還差幾場）, allDone } */
 /**
  * @param {any} ev
@@ -23,8 +23,8 @@ export function sportsStages(raw) {
  */
 export function sportsState(ev, st) {
   const n = Math.max(0, (st && st.n) | 0), got = st && Array.isArray(st.got) ? st.got : [];
-  const rows = (ev.stages || []).map((s, i) => ({ i, n: s.n, items: s.items, got: got.includes(i), reached: n >= s.n }));
-  const next = rows.find(r => !r.reached) || null;
+  const rows = (ev.stages || []).map((s, i) => ({ i, n: s.n, items: s.items, k: s.k !== undefined ? s.k : i, got: got.includes(s.k !== undefined ? s.k : i), reached: n >= s.n }));
+  const next = rows.find(r => !r.reached && !r.got) || null;   // 老師調高場數後，領過的階不能再叫學生去打
   return { n, rows, pending: rows.filter(r => r.reached && !r.got).map(r => r.i), next, left: next ? next.n - n : 0, allDone: rows.length > 0 && rows.every(r => r.got) };
 }
 
@@ -43,7 +43,7 @@ export function claimSports(ev, st, grant) {
   for (const i of sportsState(ev, st).pending) {
     const g = grant(ev.stages[i].items);
     if (!g) break;
-    st.got.push(i);
+    st.got.push(ev.stages[i].k !== undefined ? ev.stages[i].k : i);
     g.forEach(x => gifts.push(Object.assign({}, x, { note: `「${ev.title}」打贏 ${ev.stages[i].n} 場！${x.note || ''}` })));
   }
   return gifts;

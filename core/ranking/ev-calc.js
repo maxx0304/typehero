@@ -2,7 +2,7 @@
    名次與信件 ID 的規則（SPEC §4.2b、§4.4）：
    - 同分的人名次一樣（rank），決定拿哪一級獎品；
    - 但信件固定 ID 用「位置 pos」（1、2、3…不重複），不然同分兩個人會寫到同一封信、後寄的蓋掉先寄的。 */
-import { saneScore, sortDir, scoreText, awardTierOf } from './events.js';
+import { saneScore, sortDir, scoreText, awardTierOf } from './events.js'; import { scoreOf } from './ev-score.js';
 
 /**
  * @param {any} s
@@ -28,7 +28,7 @@ export function rankingRows(ev, scores) {
   const rows = [];
   scores.forEach(s => {
     const st = stOf(s, ev.id); if (!st) return;
-    const sc = Number.isFinite(st.s) ? st.s : null;
+    const sc = scoreOf(ev, st);   // 沒上線的人存檔還是舊規則的分數，一律照現在的規則重算
     rows.push({ id: s.id, className: s.className, seat: s.seat, nick: s.nick || '', s: sc, n: Math.max(0, Math.round(+st.n || 0)), warn: sc !== null && !saneScore(ev, sc) });
   });
   const dir = sortDir(ev) === 'asc' ? 1 : -1;

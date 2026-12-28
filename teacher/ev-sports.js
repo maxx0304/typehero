@@ -24,10 +24,10 @@ export function sportsDoc(stages, d, int) {
     if (!st[i].items.length) return `第 ${i + 1} 階請放至少一個獎勵`;
     const bad = st[i].items.map(itemError).find(Boolean); if (bad) return `第 ${i + 1} 階：${bad}`;
   }
-  d.stages = st.map(s => ({ n: +s.n, items: s.items.map(i => Object.assign({}, i)) }));
+  d.stages = st.map(s => Object.assign({ n: +s.n, items: s.items.map(i => Object.assign({}, i)) }, s.k !== undefined && { k: s.k }));   // k＝已領記號用的鍵
   return '';
 }
 
-/** 表單裡的階段編輯區（場數輸入 data-stn、獎勵清單 data-stitems）；dis＝已開始時的 disabled 屬性 */
-export const stagesHtml = (stages, dis) => `<div style="margin-top:8px" data-stages><b>階段獎勵</b> <span class="dim">（打贏幾場領什麼；不限魔物、不限區域，菁英也算；每階每人領一次。場數開始後鎖住，獎品還能改）</span>${stages.map((s, i) => `<div class="px-panel in" style="margin-top:6px;padding:8px 10px" data-stage="${i}"><label>第 ${i + 1} 階：打贏 <input class="inp" type="number" min="1" max="999" step="1" data-stn="${i}" value="${esc(s.n)}" style="width:80px" ${dis}> 場</label><div data-stitems="${i}" style="margin-top:4px"></div></div>`).join('')}</div>`;
+/** 表單裡的階段編輯區（場數輸入 data-stn、獎勵清單 data-stitems、插一階 data-stadd、刪一階 data-stdel） */
+export const stagesHtml = stages => `<div style="margin-top:8px" data-stages><b>階段獎勵</b> <span class="dim">（打贏幾場領什麼；不限魔物、不限區域，菁英也算；每階每人領一次。活動中也能改場數、加減階，已經領過的人不會再領）</span>${stages.map((s, i) => `<div class="px-panel in" style="margin-top:6px;padding:8px 10px" data-stage="${i}"><label>第 ${i + 1} 階：打贏 <input class="inp" type="number" min="1" max="999" step="1" data-stn="${i}" value="${esc(s.n)}" style="width:80px"> 場</label> ${stages.length < EVENT_DEFAULTS.sports.maxStages ? `<button type="button" class="px-btn sm" data-stadd="${i}">下面加一階</button>` : ''} ${stages.length > 1 ? `<button type="button" class="px-btn sm danger" data-stdel="${i}">刪掉這階</button>` : ''}<div data-stitems="${i}" style="margin-top:4px"></div></div>`).join('')}</div>`;
 export const mountStages = (el, stages, onChange) => stages.forEach((s, i) => mountItems($(`[data-stitems="${i}"]`, el), s.items, onChange, { disabled: false }));

@@ -9,8 +9,9 @@
      hunt：mk、minStar、goal、items（獎勵，格式同信箱的 items）
      classwar：per、goalPct、mk、minStar、items、clsSize（{班級: 人數}，教師手動覆寫分母；沒填就讀 mg_config/class_sizes.sizes）
      ranking：metric（improve｜kills｜fastest｜acc）、mk、minStar、minRuns
-     sports（運動會）：stages［{ n 場數, items 獎勵 }…，n 由小到大］；mk 不填＝任何魔物任何區域，打贏一場算一場（菁英也算）；每階各領一次，已領的階存在學生進度 got（階的索引）
-   學生個人進度：NW.ev[ID] = { e, t, n, done, cw, s, base, best, runs, accSum, gone }
+     sports（運動會）：stages［{ n 場數, items 獎勵, k? }…，n 由小到大］；mk 不填＝任何魔物任何區域，打贏一場算一場（菁英也算）；每階各領一次，已領的階存在學生進度 got（階的鍵 k，沒有 k 的舊活動是索引）
+   學生個人進度：NW.ev[ID] = { e, t, n, done, cw, s, base, best, runs, accSum, gone, v, m, an, s1… }
+   活動開始後老師改了指標／魔物／星級：活動的 sv 加 1、分數改寫 s{sv}（見 ev-score.js）。
      e＝活動結束時間（活動文件被刪了也能判斷何時清掉）、t＝標題（取消提示用）。 */
 import { MONSTERS } from '../../data/monsters.js';
 import { EVENT_DEFAULTS, IMPROVE_SANE_MAX } from '../../data/events.js';
@@ -18,6 +19,7 @@ import { FASTEST_FLOOR } from '../../data/std-secs.js';
 import { clsShort, displayName } from '../util/name.js';
 import { twDay } from '../util/time.js';
 import { sportsStages, sportsState } from './sports.js';
+import { addRankRun } from './ev-score.js';
 export { sportsStages, sportsState };   // 運動會的階段與進度在 sports.js（教師頁從 teacher/nw.js 拿）
 
 export const GRACE_MS = 5 * 60 * 1000;        // 結束後 5 分鐘內打完的場次照算（SPEC §1.6）
@@ -65,6 +67,7 @@ export function normalizeEvent(id, d) {
     if (!RANK_METRICS.includes(d.metric)) return null;
     ev.metric = d.metric; ev.minRuns = Math.max(1, Math.round(num(d.minRuns, D.ranking.minRuns)));
     if (ev.metric === 'improve' && !ev.mk) return null;   // 進步獎一定要指定魔物，否則「自己的紀錄」沒有意思
+    if (num(d.sv, 0) > 0) ev.sv = num(d.sv, 0);   // 沒改過計分規則的活動不帶這欄
   }
   if (ev.type === 'sports') {
     ev.stages = sportsStages(d.stages);
@@ -152,21 +155,7 @@ export function applyRun(ev, st0, run, prevBest) {
   if (ev.type === 'hunt') { if (!st.done && st.n >= ev.goal) { reached = true; } }
   else if (ev.type === 'sports') { reached = sportsState(ev, st).pending.length > 0; }
   else if (ev.type === 'classwar') { reached = n0 < ev.per && st.n >= ev.per; }
-  else if (ev.type === 'ranking') {
-    const secs = Math.round(run.secs * 10) / 10;
-    st.runs = st.n;
-    if (ev.metric === 'kills') st.s = st.n;
-    else if (ev.metric === 'fastest') { st.best = Math.min(num(st.best, Infinity), secs); st.s = st.best; }
-    else if (ev.metric === 'improve') {
-      if (!(st.base > 0)) st.base = prevBest > 0 ? prevBest : secs;
-      st.best = Math.min(num(st.best, Infinity), secs);
-      /* 要打 2 場以上才有分數：只打 1 場，進步無從比起 */
-      if (st.n >= 2) st.s = Math.max(0, Math.round((st.base - st.best) / st.base * 100));
-    } else if (ev.metric === 'acc') {
-      st.accSum = num(st.accSum, 0) + run.accuracy * 100;
-      if (st.n >= ev.minRuns) st.s = Math.round(st.accSum / st.n);
-    }
-  }
+  else if (ev.type === 'ranking') addRankRun(ev, st, run, prevBest);
   return { st, hit: true, reached };
 }
 

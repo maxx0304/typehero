@@ -3,8 +3,10 @@
 import * as P from './paths.js';
 import { IMPROVE_SANE_MAX } from '../data/events.js';
 import { NICK_EMPTY, clsShort, displayName } from '../core/util/name.js';
-import { BOARD_SIZE, CACHE_MS, KEEP_MS, WINDOW_MS, applyRun, boostFor, classReached, clsMatch, composeBoard, gradeTop, normalizeEvent, pctOf, phaseOf, runCounts, saneFloor, saneScore, scoreText, sortDir, sportsState, timeText } from '../core/ranking/events.js';
+import { BOARD_SIZE, CACHE_MS, KEEP_MS, WINDOW_MS, applyRun, boostFor, classReached, clsMatch, composeBoard, gradeTop, normalizeEvent, pctOf, phaseOf, runCounts, saneFloor, saneScore, scoreText, sortDir, timeText } from '../core/ranking/events.js';
 import { claimSports } from '../core/ranking/sports.js';
+import { progressOf, settleEvents } from '../core/ranking/ev-settle.js';
+import { scoreKey, scoreOf, viewOf } from '../core/ranking/ev-score.js';
 
 const gradeOf = cls => { const m = /^(.+?年級)/.exec(cls || ''); return m ? m[1] : ''; };
 
@@ -46,7 +48,8 @@ export function createEvents(C, h) {
     const t = h.now(), E = ev$(), cancelled = [];
     let ch = false;
     Object.keys(E).forEach(id => {
-      const st = E[id] || {};
+      const st = E[id] || {}, live = byId(id);
+      if (live && st.e && st.e !== live.endAt) { st.e = live.endAt; ch = true; }   // 老師改過結束時間：照新的算何時清掉、是否取消
       if (st.e && t - st.e > KEEP_MS) {
         delete E[id]; ch = true;
         h.nw().evDone = (h.nw().evDone || []).filter(x => !x.startsWith(id + '|'));
@@ -78,25 +81,13 @@ export function createEvents(C, h) {
         if (g) { E[e.id].done = 1; g.forEach(x => gifts.push(Object.assign({}, x, { note: `「${e.title}」達標！${x.note || ''}` }))); }
       } else if (e.type === 'sports') claimSports(e, E[e.id], h.grant).forEach(x => gifts.push(x));
     });
+    gifts.push(...settle().gifts);   // 老師調低目標後，這場打的不是那隻魔物也要領得到
     return { boost, gifts };
   }
 
+  const settle = () => settleEvents(cache.list, ev$(), { cls: mine().className, t: h.now(), evDone: h.nw().evDone || (h.nw().evDone = []), grant: h.grant });
   /* 學生自己的進度，給佈告欄顯示 */
-  function eventProgress(e) {
-    const st = ev$()[e.id] || {};
-    const n = st.n || 0;
-    const out = { n, done: !!st.done, cw: !!st.cw, s: Number.isFinite(st.s) ? st.s : null, joined: n > 0 };
-    if (e.type === 'hunt') { out.goal = e.goal; out.text = st.done ? '已達標' : `${Math.min(n, e.goal)} / ${e.goal} 隻`; }
-    else if (e.type === 'sports') {
-      const ss = sportsState(e, st);
-      Object.assign(out, { stages: ss.rows, next: ss.next, left: ss.left, allDone: ss.allDone, waiting: ss.pending.length > 0 });
-      out.text = `已打贏 ${n} 場${ss.next ? `，再 ${ss.left} 場有下一份獎勵` : '，獎勵全部領完了！'}`;
-    }
-    else if (e.type === 'classwar') { out.goal = e.per; out.mineReached = n >= e.per; out.text = `你打倒了 ${Math.min(n, e.per)} / ${e.per} 隻`; }
-    else if (e.type === 'ranking') out.text = out.s !== null ? scoreText(e, out.s) : (n ? '還沒有分數' : '還沒參加');
-    else out.text = '';
-    return out;
-  }
+  const eventProgress = e => progressOf(e, ev$()[e.id] || {}, (h.nw().evDone || []).includes(e.id + '|' + mine().className));
 
   /* 老師在教師頁「設定」填的班級人數（mg_config/class_sizes：{ sizes: {班級: 人數} }），全校共用，
      不用每個活動各填一次。順序：活動自己的 clsSize > 這份 > 進過新世界的人數（count 查詢）。讀不到就當沒填。 */
@@ -134,12 +125,14 @@ export function createEvents(C, h) {
   /* 全班獎：進村、開佈告欄時檢查。達標率到了、自己至少打倒過 1 隻、還沒領 → 領（固定鍵 cw，只領一次）。
      不在乎活動結束了沒：結束後 7 天內進來也領得到。回傳要顯示的 gift。 */
   async function claimClassWar() {
-    const gifts = [], E = ev$();
+    const s = settle(), gifts = s.gifts;   // 限時討伐、運動會的補領也走這裡（進村、開佈告欄時都會叫）
+    if (s.changed) await h.saveNow();
     for (const e of visible().filter(x => x.type === 'classwar' && phaseOf(x, h.now()) !== 'soon')) {
-      const st = E[e.id];
+      let st = ev$()[e.id];
       if (!st || st.cw || !(st.n >= 1) || st.gone) continue;
-      let p; try { p = await classProgress(e); } catch (err) { console.warn('讀班級進度失敗', err); continue; }
-      if (!p.reached) continue;
+      let p; try { p = await classProgress(e, s.changed); } catch (err) { console.warn('讀班級進度失敗', err); continue; }
+      st = ev$()[e.id];   // 等待期間可能打完一場，紀錄物件會換一個
+      if (!p.reached || !st || st.cw) continue;
       const g = h.grant(e.items);
       if (!g) continue;
       st.cw = 1;
@@ -154,12 +147,12 @@ export function createEvents(C, h) {
   async function eventBoard(e, force) {
     const c = boards[e.id];
     if (!force && c && Date.now() - c.at < CACHE_MS) return c.v;
-    const field = `nw.ev.${e.id}.s`;
+    const field = `nw.ev.${e.id}.${scoreKey(e)}`;
     /* 範圍條件跟排序同一個欄位，不用建索引；不合理的分數在查詢就排除，才不會佔掉前 10 名的位子 */
     const range = e.metric === 'improve' ? [C.fb.where(field, '<=', IMPROVE_SANE_MAX)] : e.metric === 'fastest' ? [C.fb.where(field, '>=', saneFloor(e))] : [];
     const snap = await C.withTimeout(C.fb.list(C.db, P.scoresCol(), ...range, C.fb.orderBy(field, sortDir(e)), C.fb.limit(BOARD_SIZE)), 6000, 'nw-ev-board');
     const raw = [];
-    snap.forEach(d => { const x = d.data() || {}; const st = x.nw && x.nw.ev && x.nw.ev[e.id]; if (st && saneScore(e, st.s)) raw.push({ id: d.id, className: typeof x.className === 'string' ? x.className : '', seat: x.seat, nick: x.nwNick || '', s: st.s }); });
+    snap.forEach(d => { const x = d.data() || {}; const st = x.nw && x.nw.ev && x.nw.ev[e.id]; const sc = scoreOf(e, st); if (saneScore(e, sc)) raw.push({ id: d.id, className: typeof x.className === 'string' ? x.className : '', seat: x.seat, nick: x.nwNick || '', s: sc }); });
     const hidden = new Set();
     if (raw.length) {
       try {
@@ -169,7 +162,7 @@ export function createEvents(C, h) {
     }
     const myId = mine().docId, nw = h.nw();
     const rows = raw.map(r => ({ id: r.id, cls: clsShort(r.className), seat: r.seat, nick: (hidden.has(r.id) || !r.nick) ? NICK_EMPTY : r.nick, s: r.s }));
-    const st = ev$()[e.id] || null;
+    const st = viewOf(e, ev$()[e.id] || null);
     const comp = composeBoard(e, rows, st, myId);
     comp.rows.forEach(r => {
       if (r._me) { r.cls = clsShort(mine().className); r.seat = mine().seat; r.nick = hidden.has(myId) ? NICK_EMPTY : (displayName(h.myName())); delete r._me; }

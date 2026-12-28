@@ -1,5 +1,5 @@
 /* 🎪 活動（SPEC §4.4）：列表（排程中／進行中／已結束）、新增（選類型→範本預填→預覽→送出）、
-   開始後鎖欄位、提早結束／延長、刪除、再開一次、進行中的參加人數／各班達標率／前 10 名、ranking 發獎。
+   開始後除了類型都能改（ev-edit.js）、提早結束、刪除、再開一次、進行中的參加人數／各班達標率／前 10 名、ranking 發獎。
 
    mg_events/{ID} 的欄位寫在 nw-events.js 檔頭，學生端怎麼算也看那裡。
    活動 ID 會變成學生存檔的欄位路徑（nw.ev.{ID}.s），所以只能用英數、底線、連字號。
@@ -14,6 +14,7 @@ import { loadScores, loadEvents, loadClassSizes, loadBoard, invalidate, pendingA
 import { EVENT_TEMPLATES, EVENT_DEFAULTS, IMPROVE_SANE_MAX, MONSTERS, clsShort, normalizeEvent, phaseOf, timeText, scoreText, pctOf, classReached, ruleLines, rankBoardHtml, METRIC_UNIT } from './nw.js';
 import { itemLabel, itemError } from './gifts.js';
 import { mountItems } from './gift-ui.js';
+import { keyedStages, stageButton, editPatch, reviewEdit, reviewHtml } from './ev-edit.js';
 import { sportsPreviewHtml, sportsDoc, stagesHtml, mountStages, SPORTS_DEFAULT_STAGES } from './ev-sports.js';
 import { rankingRows, rankRows, buildSnapshot, snapshotMails, snapshotSummary, tierOf, TIER_NAME } from './ev-calc.js';
 import { $, esc, fmtT, toInput, fromInput, log, ask, modal, toast, errText, confirmBig, previewConfirm, mailCardHtml, helpBox } from './util.js';
@@ -22,8 +23,6 @@ const TYPE_NAME = { boost: '限時加倍', hunt: '限時討伐', classwar: '班�
 const TYPE_ICON = { boost: '⚡', hunt: '🗡', classwar: '🏫', ranking: '🏆', sports: '🏅' };
 const METRIC_NAME = { improve: '進步獎', kills: '討伐王', fastest: '最快討伐', acc: '神準手' };
 const FIELDS = { boost: ['mul', 'what'], hunt: ['mk', 'minStar', 'goal', 'items'], classwar: ['mk', 'minStar', 'per', 'goalPct', 'items'], ranking: ['metric', 'mk', 'minStar', 'minRuns'], sports: ['stages'] };
-/* 開始後鎖住：改了就變成「開始前跟開始後是兩種規則」，已經在打的人不公平（SPEC §4.4） */
-const LOCKED = ['stages', 'type', 'mk', 'minStar', 'goal', 'per', 'goalPct', 'metric', 'mul', 'what', 'minRuns', 'cls'];
 const ID_RE = /^[A-Za-z0-9_-]{1,60}$/;
 const mkName = k => (MONSTERS[k] || { name: k }).name;
 const stOf = (s, id) => { const e = s.raw && s.raw.nw && s.raw.nw.ev; return e && typeof e === 'object' ? (e[id] || null) : null; };
@@ -67,7 +66,6 @@ function evCard(ev) {
     ${ev.type === 'sports' ? sportsPreviewHtml(ev) : ''}
     <div class="dim" style="margin-top:4px">${ev.cls.length ? '對象：' + ev.cls.map(clsShort).join('、') : '對象：全校'}</div>${detailPreview(ev)}</div>`;
 }
-
 export default async function mount(el, ctx, params) {
   let scores = await loadScores(true), events = await loadEvents(true), sizes = {};
   try { sizes = await loadClassSizes(); } catch (e) { console.warn('讀班級人數失敗', e); }
@@ -90,7 +88,7 @@ export default async function mount(el, ctx, params) {
     if (type === 'sports') { base.mk = ''; base.stages = SPORTS_DEFAULT_STAGES(); }
     return base;
   }
-  const cloneStages = st => Array.isArray(st) ? st.map(s => ({ n: s.n, items: (s.items || []).map(i => Object.assign({}, i)) })) : null;
+  const cloneStages = st => Array.isArray(st) ? st.map(s => Object.assign({}, s, { items: (s.items || []).map(i => Object.assign({}, i)) })) : null;
   const newId = pre => { const d = new Date(), base = `${pre}_${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; let id = base, i = 2; while (byId(id)) id = `${base}_${i++}`; return id; };
   /* autoTitle／autoDesc／autoId：範本或程式自己填的字。切類型時，只有「還是自動填的那句」才清掉，
      老師自己改過的不動；不然切到別的類型，標題還是「本週經驗加倍」，送出去就是標題與內容對不起來 */
@@ -107,10 +105,11 @@ export default async function mount(el, ctx, params) {
     o.endAt = toInput(start + tpl.days * 86400000); o.id = newId(tpl.id);
   }
   function formFromDoc(e, asCopy) {
-    const o = Object.assign({ id: e.id, title: e.title, desc: e.desc, tpl: '', autoTitle: '', autoDesc: '', autoId: false, cls: new Set(e.cls) }, defaults(e.type));
+    const o = Object.assign({ id: e.id, title: e.title, desc: e.desc, tpl: '', autoTitle: '', autoDesc: '', autoId: false }, defaults(e.type), { cls: new Set(e.cls) });   // defaults 的空班級不能蓋掉原本的對象
     ['mul', 'what', 'mk', 'minStar', 'goal', 'per', 'goalPct', 'metric', 'minRuns'].forEach(k => { if (e[k] !== undefined && e[k] !== '') o[k] = e[k]; });
     o.items = (e.items || []).map(i => Object.assign({}, i));
-    if (e.stages) o.stages = cloneStages(e.stages);
+    if (e.type === 'ranking') o.mk = e.mk;   // 「不指定魔物」不能被預設值換成咕咕鳥
+    if (e.stages) o.stages = cloneStages(keyedStages(e.stages));
     o.startAt = toInput(e.startAt); o.endAt = toInput(e.endAt);
     if (asCopy) {
       const len = e.endAt - e.startAt, start = minute();
@@ -178,7 +177,7 @@ export default async function mount(el, ctx, params) {
       <td class="acts"><button class="px-btn sm" data-open="${esc(ev.id)}">管理</button> <button class="px-btn sm" data-again="${esc(ev.id)}">再開一次</button> <button class="px-btn sm danger" data-del="${esc(ev.id)}">刪除</button></td></tr>`).join('')
       || `<tr><td colspan="6" class="dim">${empty}</td></tr>`}</tbody></table></div>`;
     el.innerHTML = `<h2>🎪 活動</h2>
-      ${helpBox(['想開活動：按下面的範本（例如「咕咕鳥大量出沒」），確認時間和對象，按「預覽並送出」。', '活動開始後，類型、魔物、目標都鎖住了（已經在打的人才公平），只能改標題、說明、延長結束時間。要停就按「提早結束」。', '「活動排行榜」結束後，要到「管理」按「發獎」，獎品才會寄到學生信箱。', '開錯了：還沒開始的可以直接改；已經開始的，建議「提早結束」後再開一個新的。'])}
+      ${helpBox(['想開活動：按下面的範本（例如「咕咕鳥大量出沒」），確認時間和對象，按「預覽並送出」。', '活動開始後，除了類型都能改（魔物、目標、時間、獎品⋯）：按「管理」→「修改」。已經累積的進度保留、領過的獎不收回也不重領。要停就按「提早結束」。', '「活動排行榜」結束後，要到「管理」按「發獎」，獎品才會寄到學生信箱。', '類型開錯了：已經開始的話，按「提早結束」後再開一個新的。'])}
       ${pend.length ? `<div class="note bad" data-pendaward>有 <b>${pend.length}</b> 個排行榜活動結束了，還沒發獎。學生看到的是「老師可能會寄獎品到信箱」，別忘了：
         <div class="row" style="margin-top:6px">${pend.map(ev => `<button class="px-btn sm gold" data-open="${esc(ev.id)}" data-toaward="1">去發獎：${esc(ev.title)}</button>`).join('')}</div></div>` : ''}
       <div class="px-panel in" data-tplbar><b>開新活動</b><span class="dim">　選一個範本，內容會先幫你填好，再改就好。</span>
@@ -192,29 +191,27 @@ export default async function mount(el, ctx, params) {
   }
 
   function paintForm() {
-    const edit = view.editing, started = edit && Date.now() >= view.startedAt, locked = k => started && LOCKED.includes(k);
-    const dis = k => locked(k) ? 'disabled' : '';
+    const edit = view.editing, started = edit && (Date.now() >= view.startedAt || joined(edit) > 0);
     const has = k => FIELDS[f.type].includes(k);
     const monOpts = (allowNone) => `${allowNone ? `<option value="" ${!f.mk ? 'selected' : ''}>不指定魔物</option>` : ''}${Object.keys(MONSTERS).filter(k => !MONSTERS[k].wip || k === f.mk).map(k => `<option value="${k}" ${f.mk === k ? 'selected' : ''}>${esc(mkName(k))}</option>`).join('')}`;
     const tpls = EVENT_TEMPLATES.filter(t => t.fields.type === f.type);
-    const num = (k, lbl, min, max, unit = '') => `<label>${lbl} <input class="inp" type="number" min="${min}" max="${max}" step="1" data-f="${k}" value="${esc(f[k])}" style="width:80px" ${dis(k)}> ${unit}</label>`;
+    const num = (k, lbl, min, max, unit = '') => `<label>${lbl} <input class="inp" type="number" min="${min}" max="${max}" step="1" data-f="${k}" value="${esc(f[k])}" style="width:80px"> ${unit}</label>`;
     el.innerHTML = `<h2>🎪 ${edit ? '修改活動' : '新增活動'}</h2>
       ${view.again && f.items.length ? '<div class="note" data-againnote>這是「再開一次」：會變成一個全新的活動。<b>已經達標領過獎的同學，這次達標會再領一次。</b>不想讓他們再領的話，把「對象班級」改掉，或先不要開。</div>' : ''}
-      ${started ? '<div class="note" data-lockednote>活動開始了：<b>類型、魔物、星級、目標、指標、倍數、至少打幾場、對象班級都鎖住了</b>（已經在打的人不公平）。只能改標題、說明、<b>延長</b>結束時間，還有達標獎勵（想加碼可以）；要停就按「提早結束」。</div>' : ''}
+      ${started ? '<div class="note" data-lockednote>活動開始了：<b>除了活動類型，其他都能改</b>；按儲存時會列出改了什麼。要換類型請按「提早結束」，再開一個新的。</div>' : ''}
       <div class="grid2"><div class="px-panel in" data-form>
         <div><b>活動類型</b><div class="row" data-types style="margin-top:4px">${Object.keys(TYPE_NAME).map(t => `<label class="chk"><input type="radio" name="etype" value="${t}" ${f.type === t ? 'checked' : ''} ${edit ? 'disabled' : ''}> ${TYPE_ICON[t]} ${TYPE_NAME[t]}</label>`).join('')}</div></div>
         ${edit ? '' : `<div style="margin-top:8px"><b>改用別的範本</b> <select class="inp" data-tpl><option value="">（不用範本）</option>${tpls.map(t => `<option value="${t.id}" ${f.tpl === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>`}
         <div style="margin-top:8px"><b>標題</b> <input class="inp" data-f="title" maxlength="30" value="${esc(f.title)}" style="width:100%"></div>
         <div style="margin-top:8px"><b>說明</b> <textarea class="inp" data-f="desc" rows="3" maxlength="200" placeholder="給學生看，用白話">${esc(f.desc)}</textarea></div>
-        <div class="row gap" style="margin-top:8px"><label>開始 <input class="inp" type="datetime-local" data-f="startAt" value="${esc(f.startAt)}" ${started ? 'disabled' : ''}></label>
+        <div class="row gap" style="margin-top:8px"><label>開始 <input class="inp" type="datetime-local" data-f="startAt" value="${esc(f.startAt)}"></label>
           <label>結束 <input class="inp" type="datetime-local" data-f="endAt" value="${esc(f.endAt)}"></label></div>
-        ${started ? '<div class="dim" style="font-size:.85em">結束時間只能往後延。</div>' : ''}
-        <div style="margin-top:8px"><b>對象班級</b> <span class="dim">（都不勾＝全校）</span><div class="row" style="margin-top:4px">${classes.map(c => `<label class="chk"><input type="checkbox" data-cls="${esc(c)}" ${f.cls.has(c) ? 'checked' : ''} ${dis('cls')}> ${esc(clsShort(c))}</label>`).join('') || '<span class="dim">還沒有學生存檔，先當全校</span>'}</div></div>
+        <div style="margin-top:8px"><b>對象班級</b> <span class="dim">（都不勾＝全校）</span><div class="row" style="margin-top:4px">${classes.map(c => `<label class="chk"><input type="checkbox" data-cls="${esc(c)}" ${f.cls.has(c) ? 'checked' : ''}> ${esc(clsShort(c))}</label>`).join('') || '<span class="dim">還沒有學生存檔，先當全校</span>'}</div></div>
         <div class="row gap" style="margin-top:8px" data-typefields>
-          ${has('mul') ? `<label>倍數 <select class="inp" data-f="mul" ${dis('mul')}>${[1.5, 2, 3].map(v => `<option value="${v}" ${+f.mul === v ? 'selected' : ''}>×${v}</option>`).join('')}</select></label>
-            <label>加倍什麼 <select class="inp" data-f="what" ${dis('what')}><option value="exp" ${f.what === 'exp' ? 'selected' : ''}>獵人經驗</option><option value="coins" ${f.what === 'coins' ? 'selected' : ''}>字元</option></select></label>` : ''}
-          ${has('metric') ? `<label>指標 <select class="inp" data-f="metric" ${dis('metric')}>${Object.keys(METRIC_NAME).map(k => `<option value="${k}" ${f.metric === k ? 'selected' : ''}>${METRIC_NAME[k]}</option>`).join('')}</select></label>` : ''}
-          ${has('mk') ? `<label>魔物 <select class="inp" data-f="mk" ${dis('mk')}>${monOpts(f.type === 'ranking' && f.metric !== 'improve')}</select></label>` : ''}
+          ${has('mul') ? `<label>倍數 <select class="inp" data-f="mul">${[1.5, 2, 3].map(v => `<option value="${v}" ${+f.mul === v ? 'selected' : ''}>×${v}</option>`).join('')}</select></label>
+            <label>加倍什麼 <select class="inp" data-f="what"><option value="exp" ${f.what === 'exp' ? 'selected' : ''}>獵人經驗</option><option value="coins" ${f.what === 'coins' ? 'selected' : ''}>字元</option></select></label>` : ''}
+          ${has('metric') ? `<label>指標 <select class="inp" data-f="metric">${Object.keys(METRIC_NAME).map(k => `<option value="${k}" ${f.metric === k ? 'selected' : ''}>${METRIC_NAME[k]}</option>`).join('')}</select></label>` : ''}
+          ${has('mk') ? `<label>魔物 <select class="inp" data-f="mk">${monOpts(f.type === 'ranking' && f.metric !== 'improve')}</select></label>` : ''}
           ${has('minStar') ? num('minStar', '最低星級 ★', 1, 5) : ''}
           ${has('goal') ? num('goal', '要打倒', 1, 100, '隻') : ''}
           ${has('per') ? num('per', '每人要打倒', 1, 50, '隻') : ''}
@@ -222,7 +219,7 @@ export default async function mount(el, ctx, params) {
           ${has('minRuns') && f.metric === 'acc' ? num('minRuns', '至少打', 1, 20, '場') : ''}
         </div>
         ${has('items') ? `<div style="margin-top:8px"><b>達標獎勵</b> <span class="dim">（${f.type === 'hunt' ? '每人達標自己領一次' : '全班達標，每個有參加的人自己領'}）</span><div data-items></div></div>` : ''}
-        ${has('stages') ? stagesHtml(f.stages, dis('stages')) : ''}
+        ${has('stages') ? stagesHtml(f.stages) : ''}
         ${f.type === 'ranking' ? '<p class="dim" style="margin-top:8px">名次獎品等活動結束後，在「管理」裡按「發獎」才設定。</p>' : ''}
         <details data-advanced style="margin-top:10px"><summary class="dim" style="cursor:pointer">進階（活動代號，通常不用改）</summary>
           <div style="margin-top:6px"><b>活動代號</b> <input class="inp mono" data-f="id" value="${esc(f.id)}" maxlength="60" style="width:100%" ${edit ? 'disabled' : ''}>
@@ -251,7 +248,7 @@ export default async function mount(el, ctx, params) {
     let extra = '';
     if (ev.type === 'classwar' && started) extra = classwarHtml(ev);
     if (ev.type === 'hunt' && started) extra = `<h3>達標狀況</h3><div class="note">有 <b>${scores.filter(s => (stOf(s, ev.id) || {}).done).length}</b> 人已達標並領獎（目標 ${ev.goal} 隻）。</div>`;
-    if (ev.type === 'sports' && started) extra = `<h3>各階達標狀況</h3><div class="note" data-sportsstat>${ev.stages.map((s, i) => `第 ${i + 1} 階（${s.n} 場）：<b>${scores.filter(x => { const st = stOf(x, ev.id); return st && Array.isArray(st.got) && st.got.includes(i); }).length}</b> 人已領`).join('　')}；參加 ${n} 人。</div>`;
+    if (ev.type === 'sports' && started) extra = `<h3>各階達標狀況</h3><div class="note" data-sportsstat>${keyedStages(ev.stages).map((s, i) => `第 ${i + 1} 階（${s.n} 場）：<b>${scores.filter(x => { const st = stOf(x, ev.id); return st && Array.isArray(st.got) && st.got.includes(s.k); }).length}</b> 人已領`).join('　')}；參加 ${n} 人。</div>`;
     if (ev.type === 'ranking' && started) extra = rankingHtml(ev, r, ph);
     if (ev.type === 'boost') extra = '<p class="dim" style="margin-top:8px">加倍活動不記每個人的進度，所以沒有「參加人數」。</p>';
     el.innerHTML = `<h2>🎪 ${esc(ev.title)} <span class="chip" style="color:var(--gold)">${phText}</span></h2>
@@ -338,6 +335,7 @@ export default async function mount(el, ctx, params) {
     if (q('[data-back]')) { view = { mode: 'list' }; paint(); return; }
     if (q('[data-cancel]')) { view = view.editing ? { mode: 'detail', id: view.editing } : { mode: 'list' }; paint(); return; }
     if ((b = q('[data-edit]'))) { const r = byId(b.dataset.edit), ev = normalizeEvent(r.id, r); f = formFromDoc(ev); view = { mode: 'form', editing: ev.id, startedAt: ev.startAt }; paintForm(); return; }
+    if ((b = q('[data-stadd],[data-stdel]'))) { stageButton(f.stages, b.dataset); paintForm(); return; }
     if ((b = q('[data-again]'))) { again(b.dataset.again); return; }
     if ((b = q('[data-del]'))) { remove(b.dataset.del); return; }
     if ((b = q('[data-endnow]'))) { endNow(b.dataset.endnow); return; }
@@ -375,14 +373,17 @@ export default async function mount(el, ctx, params) {
     return events.map(r => normalizeEvent(r.id, r)).filter(e => e && e.id !== selfId && e.id !== ev.id && e.type === ev.type && phaseOf(e, now) !== 'ended'
       && (e.mk || '') === (ev.mk || '') && (e.metric || '') === (ev.metric || '') && (e.what || '') === (ev.what || '') && clsHit(e.cls, ev.cls) && e.startAt < ev.endAt && ev.startAt < e.endAt);
   }
-  async function save() {
-    if (busy) return;
+  /* 重讀存檔要等一下：先擋連按，失敗要讓老師看得到 */
+  async function save() { if (busy) return; busy = true; try { await saveFlow(); } catch (e) { $('[data-err]', el).textContent = '失敗：' + errText(e); } finally { busy = false; } }
+  async function saveFlow() {
     const err = $('[data-err]', el), d = buildDoc();
     if (typeof d === 'string') { err.textContent = d; if (d.includes('代號')) $('[data-advanced]', el).open = true; return; }
     err.textContent = '';
-    const edit = view.editing, old = edit ? byId(edit) : null;
-    const started = edit && Date.now() >= view.startedAt;
-    if (started && d.endAt < old.endAt) { err.textContent = '活動開始後，結束時間只能延長，不能提早（要提早請按「提早結束」）'; return; }
+    const edit = view.editing;
+    if (edit) await reload();   // 「幾人已領、幾人直接達標」要用現在的存檔算
+    const old = edit ? byId(edit) : null; if (edit && !old) { err.textContent = '這個活動已經被刪掉了'; return; }
+    const started = edit && (Date.now() >= view.startedAt || joined(edit) > 0), oldEv = old && normalizeEvent(edit, old);
+    const rv = started ? reviewEdit(old, oldEv, d, x => normalizeEvent(edit, x), scores, { mkName, itemLabel, fmtT, clsShort, metricName: METRIC_NAME }, Date.now()) : null; if (rv && rv.error) { err.textContent = rv.error; return; }
     if (d.type === 'hunt' || d.type === 'classwar') if (!await confirmBig(d.items)) return;
     if (d.type === 'sports') if (!await confirmBig(d.stages.flatMap(s => s.items))) return;
     const id = edit || f.id, ev = normalizeEvent(id, d);
@@ -390,14 +391,13 @@ export default async function mount(el, ctx, params) {
     const sum = `${edit ? '修改' : '新增'}「${d.title}」（${TYPE_NAME[d.type]}）：${fmtT(d.startAt)} ～ ${fmtT(d.endAt)}，${d.cls.length ? d.cls.map(clsShort).join('、') : '全校'}`;
     const dups = overlapping(ev, edit);
     const warn = dups.length ? `<div class="note bad" data-dup-warn>已經有「${dups.map(x => esc(x.title)).join('」、「')}」${dups.length > 1 ? '' : phaseOf(dups[0], Date.now()) === 'active' ? '正在進行' : '排程中'}，類型、魔物、對象都一樣。確定還要再開一個嗎？同時有兩個，學生可能拿到兩份獎勵。</div>` : '';
-    if (!await previewConfirm(evCard(ev), sum, edit ? '確認儲存' : '確認送出', warn)) return;
-    busy = true;
+    if (!await previewConfirm(evCard(ev), sum, edit ? '確認儲存' : '確認送出', warn + (rv ? reviewHtml(rv, esc) : ''))) return;
     try {
-      if (started) await fb.update(db, P.event(id), Object.assign({ title: d.title, desc: d.desc, endAt: d.endAt }, d.items ? { items: d.items } : {}, d.stages ? { stages: d.stages } : {}));
+      if (started) await fb.update(db, P.event(id), editPatch(old, oldEv, d));
       else await fb.set(db, P.event(id), Object.assign({}, d, { t: (old && old.t) || Date.now() }, old && old.result ? { result: old.result } : {}));
-    } catch (e) { err.textContent = '失敗：' + errText(e); busy = false; return; }
-    await log(edit ? '修改活動' : '新增活動', id, sum);
-    await reload(); busy = false;
+    } catch (e) { err.textContent = '失敗：' + errText(e); return; }
+    await log(edit ? '修改活動' : '新增活動', id, rv && rv.changes.length ? `修改「${d.title}」改了 ${rv.changes.join('；')}` : sum);
+    await reload();
     view = { mode: 'detail', id }; paint(); toast(edit ? '已儲存' : '活動建好了，學生下次進村就看得到');
   }
 

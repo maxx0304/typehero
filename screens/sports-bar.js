@@ -31,7 +31,7 @@ export function sportsHtml(p, X, ended) {
     return `<div style="flex:1;height:14px;background:#120e2c;border:2px solid ${BD};border-left-width:${i ? 0 : 2}px;box-sizing:border-box;position:relative"><i data-spfill="${i}" style="position:absolute;left:0;top:0;bottom:0;width:${Math.round(f * 100)}%;background:${c};box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.25)"></i></div>`;
   }).join('');
   const cols = st.map((s, i) => {
-    const c = colorOf(s, i), b = boxOf(s), on = s.reached, lab = prize(s);
+    const c = colorOf(s, i), b = boxOf(s), on = s.reached || s.got, lab = prize(s);
     const icon = b ? boxIconHtml(b.key, 68) : `<span style="font-size:30px;line-height:44px">${X.escHtml((raw(s)[0] || '🎁').split(' ')[0])}</span>`;
     const tag = s.got ? '<span data-spgot style="color:#8ec96b">✓ 已領取</span>'
       : s.reached ? '<span data-spwait style="color:#ffd98a">可領！</span>'
