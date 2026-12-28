@@ -22,6 +22,7 @@ const seed = () => Object.fromEntries([
   ['mg_events/G', base({ type: 'ranking', title: '調過星級的榜', metric: 'fastest', mk: 'coo', minStar: 2, sv: 1 })],
   ['mg_events/O', base({ type: 'hunt', title: '很久以前的討伐', mk: 'coo', minStar: 1, goal: 10, items: coins(5), startAt: NOW - 20 * D, endAt: NOW - 9 * D })],
   ['mg_events/C', base({ type: 'classwar', title: '班級挑戰', mk: 'coo', minStar: 1, per: 3, goalPct: 100, items: coins(7), clsSize: { [CLASS]: 2 } })],
+  ['mg_events/N', base({ type: 'boost', title: '還沒開始', mul: 2, what: 'exp', startAt: NOW + 2 * D })],
   ['mg_events/B', base({ type: 'boost', title: '加倍', mul: 2, what: 'exp' })],
   ['mg_events/W', base({ type: 'ranking', title: '已發獎榜', metric: 'acc', mk: '', minStar: 1, minRuns: 3, awarded: true, result: { rows: [] }, startAt: NOW - 5 * D, endAt: NOW - D })]
 ]);
@@ -134,6 +135,8 @@ const changes = p => p.textContent('[data-changes]').then(t => t.replace(/\s+/g,
 
   await T.click('[data-back]'); await T.click('[data-evtable="ended"] [data-open="W"]'); await T.click('[data-edit="W"]'); await T.waitForSelector('[data-form]');
   ok(await off('[data-f="startAt"]') && await off('[data-f="minStar"]') && await off('[data-f="minRuns"]') && await off('[data-f="metric"]') && !(await off('[data-f="title"]')) && !(await off('[data-f="desc"]')) && !(await off('[data-f="endAt"]')), '已發獎：只有標題、說明、結束時間能改');
+  const looks = await T.$$eval('[data-form] [data-f]:disabled', els => els.map(e => e.dataset.f + ':' + getComputedStyle(e).opacity));
+  ok(['startAt', 'minStar', 'minRuns', 'metric'].every(k => looks.includes(k + ':0.45')) && looks.every(x => x.endsWith(':0.45') || x.startsWith('id:')), '鎖住的欄位看起來是灰的：' + looks.join(' '));
   ok((await T.textContent('[data-lockednote]')).includes('獎已經發了，只能改標題、說明、結束時間'), '已發獎的說明');
   await T.click('[data-cancel]');
 
@@ -143,6 +146,15 @@ const changes = p => p.textContent('[data-changes]').then(t => t.replace(/\s+/g,
   ok((await FS(T, 'mg_events/B')).started === true, '存檔留下「開始過」記號');
   await T.click('[data-back]'); await T.click('[data-evtable="soon"] [data-open="B"]'); await T.click('[data-edit="B"]'); await T.waitForSelector('[data-form]');
   ok(await off('[data-f="what"]') && await off(`[data-cls="${CLASS}"]`), '延後開始後，加倍什麼、班級仍然鎖住');
+  await T.click('[data-cancel]');
+
+  /* 確認視窗開著的時候，活動在別處開始了、標題也被改了 */
+  await T.click('[data-back]'); await T.click('[data-evtable="soon"] [data-open="N"]'); await T.click('[data-edit="N"]'); await T.waitForSelector('[data-form]');
+  await T.selectOption('[data-f="what"]', 'coins'); await submit(T);
+  await T.evaluate(() => { const k = 'mg_events/N'; window.__FS[k] = Object.assign({}, window.__FS[k], { startAt: Date.now() - 60000, started: true, title: '別處改的' }); });
+  await T.evaluate(() => [...document.querySelectorAll('[data-modal]')].pop().querySelector('[data-btn="ok"]').click()); await T.waitForTimeout(1000);
+  const n = await FS(T, 'mg_events/N');
+  ok(n.what === 'exp' && n.started === true && n.title === '別處改的' && (await T.textContent('[data-err]')).includes('重新打開'), '確認期間活動開始：不寫入、請老師重新打開：' + JSON.stringify([n.what, n.started, n.title]));
   await T.click('[data-cancel]');
 
   const logs = await T.evaluate(() => Object.entries(window.__FS).filter(([k]) => k.startsWith('mg_admin_log/')).map(([, v]) => v.summary));

@@ -9,7 +9,7 @@ import { sportsState } from '../../core/ranking/sports.js';
 import { rankingRows } from '../../core/ranking/ev-calc.js';
 import { scoreOf, scoreKey, viewOf, addRankRun, refreshScore } from '../../core/ranking/ev-score.js';
 import { settleEvents, progressOf } from '../../core/ranking/ev-settle.js';
-import { addStage, editChanges, editImpact, editPatch, hasStarted, keyedStages, reviewEdit } from '../../teacher/ev-edit.js';
+import { addStage, editChanges, editImpact, editPatch, hasStarted, keyedStages, recheck, reviewEdit } from '../../teacher/ev-edit.js';
 
 const DAY = 86400000, T = Date.UTC(2026, 11, 28, 2), CLS = '五年級3班', ME = CLS + '_5號';
 const coins = n => [{ type: 'coins', n }];
@@ -305,4 +305,16 @@ test('結束超過 30 天（學生端紀錄已清掉）不能延長；30 天內�
   assert.equal(review(at(29), { endAt: T + DAY }).error, '');
   const s = student({ h: at(31) }, { h: { n: 9, done: 1, e: T - 31 * DAY } });   // 為什麼要擋：紀錄真的會被清
   await s.check(); assert.equal(s.nw.ev.h, undefined);
+});
+
+test('按確認後再看一次：時間到了、別處改過、被刪掉 → 不寫；沒變 → 可以寫', () => {
+  const doc = base({ type: 'boost', mul: 2, what: 'exp', startAt: T + 1000 }), d = form(doc, { what: 'coins' });
+  const o = { startedAt: T + 1000, joined: 0, d, norm: x => normalizeEvent('b', x), scores: [], L };
+  assert.equal(recheck(doc, structuredClone(doc), false, o, T), '');
+  assert.ok(recheck(doc, structuredClone(doc), false, o, T + 2000).includes('重新打開'));   // 只是時間走到了
+  assert.ok(recheck(doc, Object.assign({}, doc, { title: '別處改的' }), false, o, T).includes('重新打開'));
+  assert.ok(recheck(doc, undefined, false, o, T).includes('重新打開'));
+  const live = hunt(), l = { startedAt: live.startAt, joined: 0, d: form(live, { goal: 3 }), norm: x => normalizeEvent('h', x), scores: [], L };
+  assert.equal(recheck(live, structuredClone(live), true, l, T), '');
+  assert.ok(recheck(live, structuredClone(live), true, l, T + 6 * DAY).includes('結束時間') === false);
 });

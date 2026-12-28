@@ -14,7 +14,7 @@ import { loadScores, loadEvents, loadClassSizes, loadBoard, invalidate, pendingA
 import { EVENT_TEMPLATES, EVENT_DEFAULTS, IMPROVE_SANE_MAX, MONSTERS, clsShort, normalizeEvent, phaseOf, timeText, scoreText, pctOf, classReached, ruleLines, rankBoardHtml, METRIC_UNIT } from './nw.js';
 import { itemLabel, itemError } from './gifts.js';
 import { mountItems } from './gift-ui.js';
-import { keyedStages, stageButton, hasStarted, editPatch, reviewEdit, reviewHtml } from './ev-edit.js';
+import { keyedStages, stageButton, hasStarted, editPatch, reviewEdit, recheck, reviewHtml } from './ev-edit.js';
 import { sportsPreviewHtml, sportsDoc, stagesHtml, mountStages, SPORTS_DEFAULT_STAGES } from './ev-sports.js';
 import { rankingRows, rankRows, buildSnapshot, snapshotMails, snapshotSummary, tierOf, TIER_NAME } from './ev-calc.js';
 import { $, esc, fmtT, toInput, fromInput, log, ask, modal, toast, errText, confirmBig, previewConfirm, mailCardHtml, helpBox } from './util.js';
@@ -195,7 +195,7 @@ export default async function mount(el, ctx, params) {
     const has = k => FIELDS[f.type].includes(k);
     const monOpts = (allowNone) => `${allowNone ? `<option value="" ${!f.mk ? 'selected' : ''}>不指定魔物</option>` : ''}${Object.keys(MONSTERS).filter(k => !MONSTERS[k].wip || k === f.mk).map(k => `<option value="${k}" ${f.mk === k ? 'selected' : ''}>${esc(mkName(k))}</option>`).join('')}`;
     const tpls = EVENT_TEMPLATES.filter(t => t.fields.type === f.type);
-    const num = (k, lbl, min, max, unit = '') => `<label>${lbl} <input class="inp" type="number" min="${min}" max="${max}" step="1" data-f="${k}" value="${esc(f[k])}" style="width:80px" ${fix}> ${unit}</label>`;
+    const num = (k, lbl, min, max, unit = '') => `<label>${lbl} <input class="inp" type="number" min="${min}" max="${max}" step="1" data-f="${k}" value="${esc(f[k])}" style="width:80px${fix ? ';opacity:.45' : ''}" ${fix ? 'disabled' : ''}> ${unit}</label>`;
     el.innerHTML = `<h2>🎪 ${edit ? '修改活動' : '新增活動'}</h2>
       ${view.again && f.items.length ? '<div class="note" data-againnote>這是「再開一次」：會變成一個全新的活動。<b>已經達標領過獎的同學，這次達標會再領一次。</b>不想讓他們再領的話，把「對象班級」改掉，或先不要開。</div>' : ''}
       ${done ? '<div class="note" data-lockednote><b>獎已經發了，只能改標題、說明、結束時間。</b></div>' : started ? '<div class="note" data-lockednote>活動開始了：<b>只能改時間、門檻數字、獎品、倍數、標題和說明</b>。灰色的不能改；要換的話請按「提早結束」，另外開一個。</div>' : ''}
@@ -391,7 +391,7 @@ export default async function mount(el, ctx, params) {
     const sum = `${edit ? '修改' : '新增'}「${d.title}」（${TYPE_NAME[d.type]}）：${fmtT(d.startAt)} ～ ${fmtT(d.endAt)}，${d.cls.length ? d.cls.map(clsShort).join('、') : '全校'}`;
     const dups = overlapping(ev, edit);
     const warn = dups.length ? `<div class="note bad" data-dup-warn>已經有「${dups.map(x => esc(x.title)).join('」、「')}」${dups.length > 1 ? '' : phaseOf(dups[0], Date.now()) === 'active' ? '正在進行' : '排程中'}，類型、魔物、對象都一樣。確定還要再開一個嗎？同時有兩個，學生可能拿到兩份獎勵。</div>` : '';
-    if (!await previewConfirm(evCard(ev), sum, edit ? '確認儲存' : '確認送出', warn + (rv ? reviewHtml(rv, esc) : ''))) return;
+    if (!await previewConfirm(evCard(ev), sum, edit ? '確認儲存' : '確認送出', warn + (rv ? reviewHtml(rv, esc) : ''))) return; if (edit) { await reload(); const bad = recheck(old, byId(edit), started, { startedAt: view.startedAt, joined: joined(edit), d, norm: x => normalizeEvent(edit, x), scores, L: { itemLabel, fmtT, sizes } }); if (bad) { err.textContent = bad; return; } }
     try {
       if (started) await fb.update(db, P.event(id), editPatch(old, oldEv, d));
       else await fb.set(db, P.event(id), Object.assign({}, d, { t: (old && old.t) || Date.now() }, old && old.result ? { result: old.result } : {}));

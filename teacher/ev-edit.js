@@ -177,6 +177,15 @@ export function reviewEdit(old, a, d, norm, scores, L, now) {
   const rules = changes.some(t => !/^(標題|說明)/.test(t));
   return { error: '', changes, impact: rules ? editImpact(a, b, scores, now, L.sizes) : [] };
 }
+/* 按下確認後、寫入前再看一次重讀的文件：確認視窗開著時活動可能開始了、或在別的視窗被改掉。
+   不重看的話，還沒開始的活動是整份覆蓋，鎖住的欄位、開始過記號、別處改的字都會被蓋掉。回錯誤文字，可以寫回 '' */
+export function recheck(old, doc, started, { startedAt, joined, d, norm, scores, L }, now = Date.now()) {
+  const moved = '活動剛剛有變化（開始了，或在別的地方被改過）。這次沒有儲存，請按「取消」，重新打開再改。';
+  if (!doc || JSON.stringify(doc) !== JSON.stringify(old)) return moved;
+  const a = norm(doc);
+  if (hasStarted(doc, Math.min(startedAt, a.startAt), joined, now) !== started) return moved;
+  return started ? reviewEdit(doc, a, d, norm, scores, L, now).error : '';
+}
 /* 確認視窗裡的「改了什麼」。esc＝教師頁的 HTML 跳脫 */
 export function reviewHtml(r, esc) {
   if (!r.impact.length) return '';
