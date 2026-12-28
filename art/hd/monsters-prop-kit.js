@@ -1,22 +1,29 @@
-// 七區新魔物提案（HMP）共用小工具：可愛大眼、腮紅、細線。
-export { TEX, RAMP, rampOf } from './core.js';
-export { rig } from './rig.js';
-export const solid = c => [c, c, c, c, c, c];
-export const line = (s, pts, r, m, o = {}) => s.tube(pts.map(p => [p[0], p[1], p[2] ?? r]), { m, straight: true, ...o });
-export const curve = (s, pts, m, o = {}) => s.tube(pts, { m, ...o });
-export const flat = (s, pts, c, o = {}) => s.poly(pts, { m: solid(c), flat: 1, glow: 1, ...o });
+// 七區新魔物提案（HMP）共用：112×96 畫布、切面、刻線、怒眼。
+import { sprite } from './core.js';
 
-/* 大眼睛：深色圓＋兩點高光，小學生一眼找得到臉；倒下時閉成一道弧 */
-export function eye(s, x, y, rx = 3.4, ry = 4, iris = '#2a1a3a', o = {}) {
-  const z = o.z ?? 80;
-  if (s.pose?.shut) return line(s, [[x - rx, y], [x, y + 1.6], [x + rx, y]], .7, solid('#1a0c1e'), { glow: 1, z });
-  s.ell(x, y, rx + .9, ry + .9, { m: solid('#1a0c1e'), glow: 1, z, id: 'eo' + x });
-  s.ell(x, y, rx, ry, { m: solid(iris), glow: 1, z: z + 1, id: 'eo' + x });
-  if (o.white) s.ell(x, y, rx, ry, { m: solid('#ffffff'), glow: 1, z: z + 1, id: 'eo' + x }), s.ell(x - .6, y + .3, rx * .66, ry * .72, { m: solid(iris), glow: 1, z: z + 2, id: 'eo' + x });
-  const hx = Math.round(x - rx * .55), hy = Math.round(y - ry * .5);
-  s.dots([[hx, hy], [hx + 1, hy], [hx, hy + 1], [hx + 1, hy + 1]], '#ffffff'); s.dot(Math.round(x + rx * .4), Math.round(y + ry * .5), '#ffffff');
+export const W = 112, H = 96;
+/* 色階 6 格：亮點、亮、主、暗、深、外框母色（light() 會再壓暗，所以不要接近黑） */
+export const ramp = (...c) => c;
+const BIAS = [.42, .2, 0, -.2, -.39];
+export function canvas(pose) { const s = sprite(W, H); s.pose = pose; return s; }
+/* 平塗多邊形：tone 0 亮點～4 最深。不同 id 交界會自動壓一條暗線、前面的零件會投影 */
+export const cel = (s, m, tone, pts, id, o = {}) => s.poly(pts, { m, flat: 1, bias: BIAS[tone], id, ...o });
+/* 粗線與角：[x,y,半徑] */
+export const bar = (s, m, tone, pts, id, o = {}) => s.tube(pts, { m, flat: 1, bias: BIAS[tone], id, straight: true, ...o });
+export const ink = (s, pts, c = '#1c1420', r = .5) => s.tube(pts.map(p => [p[0], p[1], r]), { m: [c, c, c, c, c, c], straight: true, glow: 1 });
+/* 一串短斜線：毛流、磨痕、刃口反光。list=[[x,y,dx,dy]] */
+export const strokes = (s, list, c) => list.forEach(([x, y, dx, dy]) => ink(s, [[x, y], [x + dx, y + dy]], c));
+export const rivet = (s, list, hi = '#f0f0f4', lo = '#20202c') => list.forEach(([x, y]) => { s.dots([[x, y], [x + 1, y]], hi); s.dots([[x, y + 1], [x + 1, y + 1]], lo); });
+/* 怒眼：3 格高的白色楔形（後高前低）＋縱向眼瞳，上面壓 2 格粗的眉骨；(x,y) 是眼的前端下緣。閉眼只剩眉線 */
+export function glare(s, x, y, { c = '#ffffff', iris = '#d82c20', brow = '#100a14', n = 7 } = {}) {
+  const lift = i => Math.floor(i / 3), shut = s.pose?.shut;
+  for (let i = -1; i <= n; i++) {
+    const top = y - lift(i) - (i < 2 ? 1 : 2);
+    for (let k = y - lift(i) + 1; k >= top; k--) s.dot(x + i, k, i < 0 || i === n || k === y - lift(i) + 1 || shut ? brow : c);
+    s.dot(x + i, top - 1, brow); s.dot(x + i, top - 2, brow);
+  }
+  s.dot(x - 2, y - 2, brow); s.dot(x - 2, y - 1, brow); s.dot(x + n + 1, y - lift(n) - 4, brow);
+  if (shut) return;
+  for (let k = 0; k < 2; k++) { s.dot(x + 2, y - k, iris); s.dot(x + 3, y - k, iris); }
+  s.dot(x + 2, y - 1, brow);
 }
-/* 腮紅用兩條短橫排：小橢圓打成像素會像一朵花 */
-export const blush = (s, x, y) => { x = Math.round(x); y = Math.round(y); for (let i = -2; i <= 2; i++) s.dot(x + i, y, '#f58aa8'); for (let i = -1; i <= 1; i++) s.dot(x + i, y + 1, '#f58aa8'); };
-/* 閉著的嘴：一道小弧 */
-export const mouth = (s, x, y, w = 3, c = '#3a1420', o = {}) => line(s, [[x - w, y], [x, y + 1.4], [x + w, y - .2]], .55, solid(c), { glow: 1, z: o.z ?? 82 });
