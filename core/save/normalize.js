@@ -3,7 +3,7 @@ import { normalizeBoard, normalizeBoards } from './boards.js';
 import { MAT_INFO } from '../../data/mats.js';
 import { cleanGear } from '../gear/legacy.js'; import { backfillAffixes } from '../gear/affix-migrate.js';
 import { lvBuildings } from '../progress/unlocks.js';
-import { cleanStarLit } from '../progress/starchart.js'; import { cleanNums, cleanGearNums } from './nums.js'; import { plainSave } from '../util/plain.js';
+import { cleanStarLit } from '../progress/starchart.js'; import { normalizeHardLoop } from '../progress/hard-loop.js'; import { cleanNums, cleanGearNums } from './nums.js'; import { plainSave } from '../util/plain.js';
 export { normalizeBoard };   // 搬到 boards.js（每區一塊板要加整理函式，這檔行數不能增加）；舊的 import 路徑照用
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -59,7 +59,7 @@ export function normalizeElite(d) {
  */
 export function normalizeNw(d) {
   const b = defaultNw();
-  if (!d || typeof d !== 'object') return b;
+  if (!d || typeof d !== 'object') return normalizeHardLoop(b, {});
   const o = Object.assign(b, d = plainSave(d));
   o.zone = Object.assign(b.zone, d.zone || {});
   o.stat = Object.assign(b.stat, d.stat || {});
@@ -109,7 +109,7 @@ export function normalizeNw(d) {
   if (d.unl && typeof d.unl === 'object' && !Array.isArray(d.unl)) for (const b of lvBuildings()) { const v = +d.unl[b.id]; if (v === 1 || v === 2) o.unl[b.id] = v; }
   o.unlV = d.unlV ? 1 : 0;
   if (!o.unlV) { legacyUnlock(o); o.unlV = 1; }
-  return o;
+  return normalizeHardLoop(o, d);
 }
 /* 村莊座標：posV 不是 2 的是舊地圖的座標，丟掉（獨立成函式，給 core/save/migrations.js 當「pos」那一步） */
 /**

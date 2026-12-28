@@ -4,7 +4,7 @@ import { syncUnlocks } from '../core/progress/unlocks.js';
 import { applyQuestReward, sideEvent, greenChoices, moveGreen } from '../core/progress/side.js';
 import { sideOn } from '../core/util/flags.js';
 import { MAT_INFO } from '../data/mats.js';
-import { installQuestPanel } from './quest-panel.js';
+import { installQuestPanel } from './quest-panel.js'; import { settleHardLoop } from '../core/progress/hard-loop.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installQuests(X) {
@@ -17,12 +17,12 @@ export function installQuests(X) {
   const NEW_MAIN = new Set(MAIN_QUESTS.filter(q => q.ch >= 2 && !q.unlock).map(q => q.id));
   function checkQuests() {
     const got = [], first = !X.nw.questV;
-    let unl = syncUnlocks(X.nw).length;
+    let unl = syncUnlocks(X.nw).length; const hSeen = !!(X.nw.hard && X.nw.hard.seen);   // 第 4 章第一次判定就完成的，跟舊存檔補發用同一個視窗
     const award = q => {
       X.nw.quest.done.push(q.id);
       const r = applyQuestReward(X.nw, q.reward);
       X.pendingGreen.push(...r.green);
-      if (first && NEW_MAIN.has(q.id)) pendingCatch.push(q); else got.push(q);
+      if ((first && NEW_MAIN.has(q.id)) || (q.side4 && !hSeen)) pendingCatch.push(q); else got.push(q);
     };
     /* early：計數類任務（1-3）排在要等級的解鎖任務後面，下面的 break 會讓它永遠輪不到；先單獨檢查，達標就給 */
     for (const q of MAIN_QUESTS) if (q.early && !X.nw.quest.done.includes(q.id) && !(q.hold && q.hold(X.nw)) && q.test(X.nw)) award(q);
@@ -34,8 +34,8 @@ export function installQuests(X) {
       award(q);
     }
     unl += syncUnlocks(X.nw).length;
-    if (first) X.nw.questV = 1;
-    if (got.length || unl || first || pendingCatch.length) X.saveNw();
+    if (first) X.nw.questV = 1; got.sort((a, b) => !!a.side4 - !!b.side4);   // 結算的提示先講原本的主線
+    if (settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId) || got.length || unl || first || pendingCatch.length) X.saveNw();
     if (pendingCatch.length || X.pendingGreen.length) setTimeout(flushPending, 600);
     return got;
   }

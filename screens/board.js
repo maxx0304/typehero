@@ -136,7 +136,7 @@ export function mountBoard(host, env) {
   g.imageSmoothingEnabled = false;
 
   const changed = env.changed || {}, dropped = new Set();   // 「新的」掉下來的動畫只播一次：點單子會整排重畫，changed 又一直留著，不記的話每點一下全部新單子都再跳一次
-  const TAG = { quest: '📌 任務目標', path: '📌 往任務前進', event: '🎪 活動' };
+  const TAG = { quest: '📌 任務目標', path: '📌 往任務前進', event: '🎪 活動', hard: '📌 任務目標（困難）' };
   const sealOf = () => {
     const c = document.createElement('canvas'); c.width = 6; c.height = 6; c.className = 'qs-seal'; c.setAttribute('aria-hidden', 'true');
     const x = c.getContext('2d'); SEAL.forEach((row, y) => [...row].forEach((ch, i) => { if (ch !== '.') { x.fillStyle = ch === 'R' ? '#d8503a' : '#8a1e12'; x.fillRect(i, y, 1, 1); } }));

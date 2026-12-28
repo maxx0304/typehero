@@ -6,7 +6,7 @@ const on = typeof location !== 'undefined' && /(?:^|[?&])sandbox=1(?:&|$)/.test(
 export const isSandbox = () => on;
 export const SANDBOX_NAME = '測試版帳號';
 export const SANDBOX_ID = 'sandbox';   // ME.docId：只當本機鍵名用，從不寫進 Firestore
-export const ALL_STAGES = ['1', '2a', '2b', '3a', '3b', '3s', '3t', '5', '3', '4', '6'];
+export const ALL_STAGES = ['1', '2a', '2b', '3a', '3b', '3s', '3t', '3q', '5', '3', '4', '6'];
 /* 測試模式的旗標預設（🧪 面板會改這個物件）；鍵名同 window.__NW_*__ */
 /** @type {Record<string, any>} */
 export const SANDBOX_FLAGS = { __NW_STAGES__: ALL_STAGES.slice(), __NW_LVGATE__: false, __NW_DIFFICULTY__: true, __NW_ENH__: true, __NW_HARD_TEMPO__: true, __NW_HARD_COMBO__: true, __NW_AFFIX__: true };

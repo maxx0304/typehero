@@ -9,7 +9,7 @@ import { hash32 } from '../util/hash.js';
 import { twDay } from '../util/time.js';
 import { stdSecs } from '../combat/monsters.js';
 import { MAIN_QUESTS } from '../progress/quests.js';
-import { boardQuests } from './quests.js';
+import { boardQuests } from './quests.js'; import { addExtraGoals } from '../progress/hard-loop.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
  * @typedef {import('../save/types.js').BoardSave} BoardSave
@@ -164,7 +164,7 @@ export function goalCards(nw, events, ctx) {
       break;
     }
   }
-  return out;
+  return addExtraGoals(nw, out, { open, best, parseId, isHardBand: q => band(nw, q, F) === 'hard' });
 }
 
 /* 這塊板子要有哪些角色（依優先順序）。一般是 4 張：目標（沒有就剛好）、挑戰（目標本身是挑戰就改剛好）、剛好、輕鬆；

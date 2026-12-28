@@ -123,6 +123,7 @@
 | 經濟類加成上限（彙整） | 財富 ≤ +10%、幸運 ≤ +6%、求知 ≤ +3%（防具四件加總，同件最多 1 條）；**字元與星圖寶藏區合計 ≤ +30%**；字元活動加倍只取最大、不疊加（數值**未重驗**，引自 ECONOMY §2.5） | — | `data/affixes.js`；`core/gear/affix-eco.js` | GEAR-SPEC §5.7、§6.1 | `core-affix` | 現行 3.18.41 |
 | 星圖加成上限 | 六區各 4 顆（3 小星＋1 大星），全亮：力量 dmg +17%、狀態 dmg +12%（兩區合計 +29%）、專注（一題全對）+25%、閃避後下一題 +50%、防禦成功回血 +30、寶藏字元 +25%。**星圖台（段 '5'）沒開時 `starFx` 全 0**；開放前要把力量／狀態／專注／閃避收進條件傷害 +12% 群組，否則詞條上限被繞過 | `STAR_BRANCHES` | `data/starchart.js`；`core/progress/starchart.js`:`starFx` | GEAR-SPEC §6.1 | `core-starchart` | 現行（段未開，不生效） |
 | 運動會階段門檻 | 活動期間打贏累積場數，**5／10／15／30 場**領綠／藍／紫／橙隨機裝備箱（門檻教師頁可調；`maxStages 5`）；箱子等級 3／6／8／10 | `EVENT_DEFAULTS.sports` | `data/events.js`；`core/ranking/sports.js`；`core/gear/gearbox.js` | ECONOMY §2.5 | `core-sports` | 現行 3.18.41 |
+| 循環任務上限（段 `'3q'` 未開） | 每週前 `3` 條各給灰材料 ×1＋字元 `10`（週上限 30 字元）；台灣週一換週，只有新的週數比存的大才歸 0；每 `3` 條第 3 條出困難題；有效場＝`live÷max(secs,60)≥0.6` | `afterHardLoop`、`LOOP` | `core/progress/hard-loop.js`、`data/loop.js` | `docs/SPEC-MAIN-HARD-LOOP.md` §C、§D | `core-hard-loop` | 已實作、未開放 |
 
 ## 8. 強度線公式庫（設計用；沒要求不要模擬）
 

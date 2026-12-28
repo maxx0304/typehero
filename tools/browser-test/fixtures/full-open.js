@@ -67,8 +67,8 @@ async function build(o) {
   const dex = {}; Object.keys(MONSTERS).forEach(k => { dex[k] = 60; });
   const nw = {
     v: 1, savedAt: 5, look: { style: 1, hair: 2, skin: 1 }, starter: o.starter || 'dagger', swaps: 3, hunts: 120,
-    hr: o.hr, hrExp: 0, stars: 20, coins: o.coins, mats, bp, zone, dex, items, words: WORD_ROWS.filter(w => !w.price).map(w => w.id), tm: Object.fromEntries(TESTER_MISSION_ROWS.map(m => [m.id, 1])), nameSet: 1, nameNote: 1, starterPack: 1, giftedEarly: true, questV: 1,
-    quest: { done: MAIN_QUEST_ROWS.map(q => q.id) },   // 主線全完成：含 1-7，困難模式解鎖
+    hr: o.hr, hrExp: 0, stars: 20, coins: o.coins, mats, bp, zone, dex, items, words: WORD_ROWS.filter(w => !w.price && w.wip !== '3q').map(w => w.id), tm: Object.fromEntries(TESTER_MISSION_ROWS.map(m => [m.id, 1])), nameSet: 1, nameNote: 1, starterPack: 1, giftedEarly: true, questV: 1,
+    quest: { done: MAIN_QUEST_ROWS.filter(q => !q.side4).map(q => q.id) },   // 主線全完成：含 1-7，困難模式解鎖；第 4 章（段 '3q'）留著沒做
     gearV: 1, gear, eq, forge: { made: 20, ups: 40, top: 5, gift: 0 },
     intro: { hub: 1, notice: 1, forge: 1, storage: 1, shop: 1 }, tut: { dodge: 1, defend: 1, attack: 1 }, seenNotice: NOTICE_ID, seenNews: 0, seenEv: {},
     ev: {}, mail: {}, unlV: 0

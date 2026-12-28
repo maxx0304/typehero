@@ -17,5 +17,5 @@ export { normalizeNews, sortNews, bugCmp } from '../nw-notice.js';
 export { sha256Hex } from '../nw-access.js';
 /* 人物卡（teacher/pc.js）：畫法與學生背包共用同一套，見 nw-card.js */
 export { PX } from '../pixel.js'; export { lootOn } from '../core/gear/formula.js';
-export { heroLook, HR_MAX } from '../nw-data.js';
+export { heroLook, HR_MAX } from '../nw-data.js'; export { teacherQuestText, questTotal } from '../core/progress/hard-loop.js';
 export { flowText, EQUIP_LEFT, EQUIP_RIGHT, heroOf, ownedWeapons, hrProgress, titleBadgeHtml, equipSlotHtml, mountSprites, CARD_CSS } from '../nw-card.js';

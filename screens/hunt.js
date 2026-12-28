@@ -15,7 +15,7 @@ import { SUS } from '../data/rank.js';
 import { sideEvent } from '../core/progress/side.js';
 import { checkWords } from '../core/progress/words.js';
 import { recordReward } from './hunt-rec.js';
-import { starFx } from '../core/progress/starchart.js'; import { ecoOf, coinMulOf } from '../core/gear/affix-eco.js';
+import { starFx } from '../core/progress/starchart.js'; import { afterHardLoop } from '../core/progress/hard-loop.js'; import { ecoOf, coinMulOf } from '../core/gear/affix-eco.js';
 
 /* 第一次打贏這三隻（新手最先遇到的）會問一次測試回饋；之前靠名字的「測試」標籤認，標籤拿掉後改成直接列出 */
 const FEEDBACK_MONS = ['coo', 'frog', 'shroom'];
@@ -132,7 +132,7 @@ export function installHunt(X) {
       if (sideOn()) sum.side = sideEvent(X.nw, 'run', { rk: res.rk, mk: res.mk, star: res.star, win: sum.win, flow: res.flow || 'normal', accuracy: +res.accuracy || 0, hits: Number.isFinite(+res.hits) && res.hits != null ? +res.hits : -1, secs: +res.secs || 0, prevBest: sum.prevBest, weapon: weaponBase(curWeapon(X.nw)), elite: !!res.elite }, X.now());
     }
     if (res.valid && !EL && (sum.dayN === 1 || sum.win) && eliteRoll(X.nw, X.now(), Math.random, sum.dayN === 1 ? 'run' : 'again') && X.nw.elite.on === 1) X.boardToast = X.boardToast || '👑 委託板上來了一隻菁英魔物！';   // 第 1 場一定刷，之後打贏才有機會
-    sum.quests = X.checkQuests();
+    sum.loop = afterHardLoop(X.nw, res, sum.win, EL, X.now(), X.ME.docId); sum.quests = X.checkQuests();   // 困難計數與循環要在主線判定之前
     sum.unlocked = X.pendingUnl().map(b => b.name);
     sum.words = checkWords(X.nw);
     /* 看板不給任何獎勵：只決定下次貼哪一張。打贏才撕單子；輸、逃走、撤退、不算數都留著 */

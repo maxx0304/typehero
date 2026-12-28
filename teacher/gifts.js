@@ -50,7 +50,7 @@ const GIFT_FN = {
   dex: { pick: () => Object.keys(MONSTERS).filter(k => !MONSTERS[k].wip).map(k => ({ value: k, label: monName(k) })) },
   unl: { pick: () => [{ value: '*', label: '全部（已允許的）' }, ...lvBuildings().filter(b => b.act && (!b.wip || stageOpen(b.wip))).map(b => ({ value: b.id, label: b.name, hint: `獵人等級 ${b.lv}` }))] },
   quest: {
-    pick: () => [...MAIN_QUESTS.filter(q => !q.unlock).map(q => ({ value: q.id, label: `${q.id} ${q.t}`, group: `主線 第 ${q.ch} 章 ${CHAPTERS[q.ch]}` })), ...SIDE_QUESTS.map(q => ({ value: q.id, label: q.t, group: `支線 ${SIDE_KINDS[q.kind]}` }))]
+    pick: () => [...MAIN_QUESTS.filter(q => !q.unlock && (!q.side4 || stageOpen('3q'))).map(q => ({ value: q.id, label: `${q.id} ${q.t}`, group: `主線 第 ${q.ch} 章 ${CHAPTERS[q.ch]}` })), ...SIDE_QUESTS.map(q => ({ value: q.id, label: q.t, group: `支線 ${SIDE_KINDS[q.kind]}` }))]
   },
   tut: { pick: () => TUT_LESSONS.map(([k, n]) => ({ value: k, label: `${n}課` })) }
 };

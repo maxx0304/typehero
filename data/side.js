@@ -22,7 +22,7 @@ export const SIDE_QUEST_ROWS = [
   { id: 'sx3', kind: 'challenge', stage: '2b', t: '一個字都沒打錯，打贏 ★3 以上', hint: '慢一點沒關係，每個字都要打對', need: 1, rewardText: '字元 ×60', reward: { coins: 60 } },
   { id: 'se1', kind: 'econ', stage: '3s', t: '在商店買 3 次灰色材料', hint: '商店在市集。灰色材料比較便宜', need: 3, rewardText: '獵人經驗 +30', reward: { hrExp: 30 } },
   { id: 'se2', kind: 'econ', stage: '3s', t: '在商店買 1 個綠色材料', hint: '綠色材料比較貴，一天只能買 1 個', need: 1, rewardText: '稱號詞條「精打細算」', reward: { word: 'thrift' } },
-  { id: 'se3', kind: 'econ', stage: '2b', t: '做出 3 個不同部位的裝備', hint: '頭盔、盔甲、護手、護腳、武器，是不同的部位', need: 3, rewardText: '字元 ×50', reward: { coins: 50 } },
+  { id: 'se3', kind: 'econ', stage: '2b', t: '拿到 3 個不同部位的裝備', hint: '頭盔、盔甲、護手、護腳、武器，是不同的部位', need: 3, rewardText: '字元 ×50', reward: { coins: 50 } },
   { id: 'se4', kind: 'econ', stage: '2b', t: '把一件裝備強化到 +3', hint: '鐵匠鋪的「強化」分頁', need: 3, rewardText: '字元 ×50', reward: { coins: 50 } },
   { id: 'se5', kind: 'econ', stage: '3s', enh: 1, t: '把一件裝備強化到 +6', hint: '+6 以上有時候會沒成功，沒成功也不會變差', need: 6, rewardText: '保護石 ×1', reward: { items: { protectStone: 1 } } },
   { id: 'se6', kind: 'econ', stage: '3s', enh: 1, t: '把一件裝備強化到 +8', hint: '+8 以上沒成功可能會掉一級，保護石可以擋住', need: 8, rewardText: '保護石 ×2、稱號詞條「不屈」', reward: { items: { protectStone: 2 }, word: 'unyielding' } },

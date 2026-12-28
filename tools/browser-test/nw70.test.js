@@ -1,0 +1,121 @@
+/* 主線第 4 章「困難的挑戰」與循環任務（docs/SPEC-MAIN-HARD-LOOP.md §G）：舊存檔補發、任務條與面板、去打困難、打一場、結算、段沒開時看不到（教師頁的文字由 tools/unit/core-hard-loop.test.mjs 驗）。
+   存檔用 fixtures/full-open.js；截圖放 OUT 下 nw70-*.png。 */
+const { chromium } = require('playwright');
+const { openGame, fullOpenSave } = require('./fixtures/full-open.js');
+const OUT = process.argv[2] || require('os').tmpdir();
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+const STAGES = ['1', '2a', '2b', '3a', '3s', '3q'];
+const SIZES = [['1366x768', { width: 1366, height: 768 }], ['360x740', { width: 360, height: 740 }], ['320x640', { width: 320, height: 640 }]];
+
+/* 打過困難 5 場的舊存檔（沒有 hard／loop 鍵）。normalizeNw 在 node 端段沒開，所以不會先幫忙初始化 */
+const old = async (extra = {}) => {
+  const base = await fullOpenSave();
+  return Object.assign({ zone: { grass: 5, forest: 3 }, dex: { coo: 9, frog: 3, wolf: 5 }, stat: Object.assign({}, base.stat, { hardWins: 5 }), questV: 1 }, extra);
+};
+const open = async (browser, nw, o = {}) => {
+  const p = await openGame(browser, { out: OUT, viewport: o.viewport, stages: o.stages || STAGES, flags: { __BOARD_ROT__: true }, nw, unread: false, events: false });
+  await p.waitForFunction(() => window.__NWG, null, { timeout: 15000 }); await p.waitForTimeout(900);
+  return p;
+};
+const G = (p, f) => p.evaluate(f);
+const close = async p => { for (let i = 0; i < 6; i++) { const b = await p.$('#nw-qcatch [data-x], #nw-pickgreen [data-x], #nw-gift [data-ok], #hd-help [data-hd-ok]'); if (!b) return; await b.click(); await p.waitForTimeout(300); } };
+const fits = (p, sel) => p.$$eval(sel, els => els.length > 0 && els.every(e => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= window.innerWidth + 1; }));
+const noScrollX = p => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+const shot = (p, name) => p.screenshot({ path: `${OUT}/nw70-${name}.png` });
+const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', result: 'win', diff: 'hard', secs: 90, accuracy: 0.96, answered: 12, ans: 12, cor: 60, typ: 62, keys: 120, nokey: 0, act: 60, cpm: 40, dodgeOk: 6, dodgeAll: 8, defOk: 0, defAll: 0, maxCombo: 5, flags: {}, tier: 'B', weapon: 'dagger', wk: 'dagger', atk: 105, pw: 40, valid: true, lvAcc: true, q: null, live: 80, idle: 10, frac: 1, fEff: 1, flow: 'normal', guards: 0, vines: 0, dodgeReal: 0, react: [], ...o });
+
+(async () => {
+  const browser = await chromium.launch();
+  const errs = [];
+  /* 段沒開的同一份存檔進村拿到多少字元（支線等本來就會補發的），第 4 章只能比它多 20＋30＋50 */
+  const base0 = await open(browser, await old(), { stages: ['1', '2a', '2b', '3a', '3s'] }), offCoins = await G(base0, () => window.__NWG.nw.coins); await base0.close();
+
+  for (const [tag, viewport] of SIZES) {
+    /* 1. 舊存檔第一次進村：一個視窗列出 h-1～h-6 */
+    let p = await open(browser, await old(), { viewport });
+    const catchText = (await p.$('#nw-qcatch')) ? await p.textContent('#nw-qcatch') : '';
+    ok(['困難模式打贏 1 場', '困難打贏森林 ★3'].every(s => catchText.includes(s)) && !catchText.includes('森林 ★5'), `${tag} 舊存檔：補發視窗列出 h-1～h-6、沒有 h-7`);
+    const q = await G(p, () => ({ done: window.__NWG.nw.quest.done.filter(x => x.startsWith('h-')), hard: window.__NWG.nw.hard, loop: window.__NWG.nw.loop, coins: window.__NWG.nw.coins }));
+    ok(q.done.length === 6 && q.hard.seen === 1 && q.loop.on === 1 && !!q.loop.cur, `${tag} h 完成 6 條、循環開了（${q.loop.cur}）`);
+    ok(q.coins === offCoins + 100, `${tag} 第 4 章字元只發一次（${q.coins}）`);
+    await close(p);
+    await G(p, () => window.__NWG.checkQuests()); await p.waitForTimeout(300);
+    ok((await G(p, () => window.__NWG.nw.coins)) === q.coins && !(await p.$('#nw-qcatch')), `${tag} 再判定一次不重發`);
+    const strip = await p.textContent('.nwh-quest');
+    ok(strip.includes('🔁') && strip.includes('困難挑戰 6／7') && !strip.includes('主線都做完了'), `${tag} 任務條：主行是循環、有困難挑戰小鈕`);
+    ok(await noScrollX(p) && await fits(p, '.nwh-quest button'), `${tag} 任務條不橫向超出`);
+    await shot(p, `strip-${tag}`);
+
+    /* 2. 任務面板：第 4 章剩 h-7、循環卡、換一條 */
+    await p.keyboard.press('j'); await p.waitForSelector('#nw-quests [data-loop]');
+    const body = await p.textContent('#nw-quests [data-fbody]');
+    ok(body.includes('第 4 章　困難的挑戰　6／7') && body.includes('循環任務（第 1 條）') && !body.includes('第 3 章完成了'), `${tag} 面板：第 4 章與循環卡`);
+    ok(await noScrollX(p) && await fits(p, '#nw-quests .nwq-card'), `${tag} 面板卡片不超出`);
+    await shot(p, `panel-${tag}`);
+    const cur0 = await G(p, () => window.__NWG.nw.loop.cur);
+    await p.click('#nw-quests [data-loopswap]'); await p.waitForTimeout(300);
+    const L = await G(p, () => window.__NWG.nw.loop);
+    ok(L.cur !== cur0 && L.sk === 1 && L.n === 0, `${tag} 換一條（${cur0} → ${L.cur}）`);
+
+    /* 3. 去打困難 → 委託板：難度困難、第一次跳說明 */
+    await G(p, () => { window.__NWG.nw.intro.hardDiff = 0; });
+    await p.click('#nw-quests [data-hardgo]'); await p.waitForTimeout(700);
+    ok(!!(await p.$('#hd-help')) && !(await p.$('#nw-quests')), `${tag} 去打困難：面板關掉、第一次跳困難說明`);
+    await close(p);
+    ok(!!(await p.$('[data-diff="hard"].gold')), `${tag} 難度是困難`);
+    await p.close(); errs.push(...p.errs);
+
+    /* 4. 下一條是 h-4：委託板目標標籤；打一場（循環的困難題同一場完成）→ 結算 */
+    const base = await old();
+    p = await open(browser, Object.assign(base, { stat: Object.assign({}, base.stat, { hardWins: 0 }), quest: { done: [...(await fullOpenSave()).quest.done, 'h-1', 'h-2', 'h-3'] } }), { viewport });
+    await close(p);
+    await p.click('[data-hardgo], [data-qopen="main"]'); await p.waitForSelector('#nw-quests [data-hardgo]');
+    await p.click('#nw-quests [data-hardgo]'); await p.waitForSelector('#nwbd-board'); await close(p); await p.waitForTimeout(500);
+    const tags = await p.$$eval('.qs-goal', e => e.map(x => x.textContent));
+    ok(tags.includes('📌 任務目標（困難）'), `${tag} 委託板掛「任務目標（困難）」（${tags.join('、')}）`);
+    ok(!!(await p.$('[data-diff="hard"].gold')) && await noScrollX(p), `${tag} 委託板難度困難、不橫向超出`);
+    await shot(p, `board-${tag}`);
+    const coins0 = await G(p, () => window.__NWG.nw.coins);
+    await G(p, () => { window.__NWG.nw.loop.cur = 'L4:::'; });
+    await p.evaluate(r => { r.t0 = Date.now(); window.__NWG.afterHunt(r); }, res()); await p.waitForSelector('#nw-result [data-loop-res]');
+    const line = await p.textContent('[data-loop-res]');
+    ok(line.includes('第 1 條完成！灰色材料 ×1、字元 ×10') && line.includes('下一條：'), `${tag} 結算：${line.trim()}`);
+    const after = await G(p, () => ({ hard: window.__NWG.nw.hard, done: window.__NWG.nw.quest.done, n: window.__NWG.nw.loop.n, coins: window.__NWG.nw.coins, loot: window.__LAST_HUNT.sum.coins }));
+    ok(after.hard.sg === 3 && after.hard.d === 6 && after.done.includes('h-4') && after.n === 1, `${tag} 困難草原 ★3：sg=3、h-4 完成、擋閃 +6`);
+    ok(after.coins - coins0 === after.loot + 10, `${tag} 字元＝打怪 ${after.loot}＋循環 10`);
+    await p.$eval('[data-loop-res]', e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(900);
+    ok(await noScrollX(p), `${tag} 結算不橫向超出`);
+    await shot(p, `result-${tag}`);
+    await p.close(); errs.push(...p.errs);
+  }
+
+  /* 5. 有 1-7、主線停在第 2 章：任務條照舊顯示主線，面板列出 7 條 h */
+  for (const [tag, viewport] of SIZES) {
+    const m = await open(browser, { zone: { grass: 5, forest: 0 }, quest: { done: ['1-0', '1-0a', '1-1', '1-1u', '1-2', '1-2u', '1-3', '1-4', '1-6', '1-7', '2-0u', '2-1u'] }, questV: 1 }, { viewport });
+    await close(m);
+    const s2 = await m.textContent('.nwh-quest');
+    ok(s2.includes('走進迷霧森林') && s2.includes('困難挑戰 0／7') && !s2.includes('🔁'), `${tag} 主線第 2 章：任務條仍是 2-1、有困難挑戰小鈕、沒有循環`);
+    ok(await noScrollX(m) && await fits(m, '.nwh-quest button'), `${tag} 第 2 章任務條不超出`);
+    await m.keyboard.press('j'); await m.waitForSelector('#nw-quests [data-hard-list]');
+    const n = await m.$$eval('#nw-quests [data-hard-list] .nwq-card', e => e.length);
+    ok(n === 7 && await fits(m, '#nw-quests .nwq-card') && await m.$eval('#nw-quests [data-fbody]', e => e.scrollWidth <= e.clientWidth + 1), `${tag} 面板列出 ${n} 條 h、不橫向捲動`);
+    await m.$eval('#nw-quests [data-hard-list]', e => e.scrollIntoView({ block: 'start' })); await m.waitForTimeout(200);
+    await shot(m, `panel7-${tag}`);
+    await m.close(); errs.push(...m.errs);
+  }
+
+  /* 6. 段沒開：看不到第 4 章與循環、存檔不多鍵 */
+  const p = await open(browser, await old(), { stages: ['1', '2a', '2b', '3a', '3s'], viewport: SIZES[0][1] });
+  await close(p);
+  const off = await G(p, () => ({ keys: ['hard', 'loop'].filter(k => k in window.__NWG.nw), h: window.__NWG.nw.quest.done.filter(x => x.startsWith('h-')) }));
+  const strip = await p.textContent('.nwh-quest');
+  ok(!off.keys.length && !off.h.length && strip.includes('主線都做完了') && !strip.includes('困難挑戰') && !strip.includes('🔁'), '段沒開：存檔沒有 hard／loop、任務條照舊');
+  await p.keyboard.press('j'); await p.waitForSelector('#nw-quests');
+  const body = await p.textContent('#nw-quests [data-fbody]');
+  ok(body.includes('第 3 章完成了') && !body.includes('困難的挑戰') && !body.includes('循環任務'), '段沒開：任務面板照舊');
+  await p.close(); errs.push(...p.errs);
+
+  ok(!errs.length, '沒有 page error／console error ' + errs.slice(0, 3).join(' | '));
+  await browser.close();
+  console.log('FAIL ' + fails); process.exit(fails ? 1 : 0);
+})();

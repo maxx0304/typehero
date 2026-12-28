@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { REGIONS } from '../../data/regions.js';
 import { MAIN_QUESTS } from '../../core/progress/quests.js';
 import { boardQuests } from '../../core/board/quests.js';
+import { addExtraGoals } from '../../core/progress/hard-loop.js';
 import { stdSecs } from '../../core/combat/monsters.js';
 import { defaultNw, normalizeNw } from '../../core/save/normalize.js';
 
@@ -136,7 +137,7 @@ export function goalCards(nw, events, ctx) {
       break;
     }
   }
-  return out;
+  return addExtraGoals(nw, out, { open, best, parseId, isHardBand: q => band(nw, q, F) === 'hard' });
 }
 
 /* 這塊板子要有哪些角色（依優先順序）。一般是 4 張：目標（沒有就剛好）、挑戰（目標本身是挑戰就改剛好）、剛好、輕鬆；

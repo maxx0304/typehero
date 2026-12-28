@@ -12,7 +12,7 @@ import { REGIONS } from '../data/regions.js';
 import { VILLAGE } from '../data/village.js';
 import { QUEST_CATS } from '../data/quest-cats.js';
 import { openFrame } from './frame.js';
-import { ensureLayoutCss } from './layout-css.js';
+import { ensureLayoutCss } from './layout-css.js'; import { stripLoop, panelExtra, doneExtra, hardLoopClick } from './hard-loop-ui.js';
 
 const bName = id => (VILLAGE.buildings.find(b => b.id === id) || { name: '' }).name;
 /* 這個主線要去哪：有指定建築就那棟；要打魔物就委託板；其他（閃避次數、穿裝備）沒有固定地點，不給按鈕 */
@@ -22,7 +22,7 @@ function nowMain(nw) {
   const q = currentQuest(nw); if (!q) return [];
   const out = [q];
   for (const x of MAIN_QUESTS.slice(MAIN_QUESTS.indexOf(q) + 1)) {
-    if (nw.quest.done.includes(x.id) || (x.hold && x.hold(nw))) continue;
+    if (x.side4 || nw.quest.done.includes(x.id) || (x.hold && x.hold(nw))) continue;
     if (!q.soft && !x.soft && !x.early) break;
     out.push(x); if (!x.soft) break;
   }
@@ -36,14 +36,14 @@ const pct = (n, need) => Math.max(0, Math.min(100, need ? n / need * 100 : 0));
 /** @param {import('../app/ctx.js').NwContext} X */
 export function questStripHtml(X) {
   const nw = X.nw, esc = X.escHtml, q = currentQuest(nw), b = q ? placeOf(q) : '';
-  const wl = sideOn() ? weeklyList(nw) : [], nl = lvGateOn() ? nextLock(nw) : null;
+  const wl = sideOn() ? weeklyList(nw) : [], nl = lvGateOn() ? nextLock(nw) : null, hl = stripLoop(nw, X.now(), !q);   // 第 4 章與循環（段沒開時三個都是空的）
   /* data-act="bagq" 這顆一定要在（就算主線做完）：瀏覽器測試用它的文字讀「現在的任務」 */
   return `<div class="px-panel in nwh-quest">
-    <button class="nwq-title px-title" data-act="bagq" title="看全部任務">📌 ${q ? esc(qText(nw, q)) : '主線都做完了！看看每週和支線任務'}</button>
+    <button class="nwq-title px-title" data-act="bagq" title="看全部任務">${hl.main || `📌 ${q ? esc(qText(nw, q)) : '主線都做完了！看看每週和支線任務'}`}</button>
     ${q && q.prog ? `<span class="nwq-prog">${q.prog(nw)}</span>` : ''}
     ${q ? `<span class="nwq-rew">🎁 ${esc(q.rewardText)}</span>` : ''}
     ${b ? `<button class="px-btn gold nwq-sm" data-goto="${b}">📍 帶我去</button>` : ''}
-    <span class="nwh-sp"></span>
+    ${hl.more}<span class="nwh-sp"></span>
     ${wl.length ? `<button class="px-btn nwq-sm" data-qopen="weekly">📅 本週 ${wl.filter(w => w.done).length}／${wl.length}・${daysText(X.now())}</button>` : ''}
     ${nl ? `<span class="nwq-lock" data-nextlock>🔒 下一個：${nl.b.name} Lv ${nl.b.lv}（再 ${nl.need} 經驗）</span>` : ''}
     <button class="px-btn nwq-sm" data-qopen="">📜 全部任務 J</button></div>`;
@@ -82,10 +82,10 @@ export function installQuestPanel(X) {
       const inCh = MAIN_QUESTS.filter(x => x.ch === ch && (done.includes(x.id) || !(x.hold && x.hold(nw))));
       const dn = inCh.filter(x => done.includes(x.id)).length;
       const head = `<div class="nwq-chap">主線 第 ${ch} 章　${CHAPTERS[ch]}<div class="px-bar xp"><i style="width:${pct(dn, inCh.length)}%"></i></div><span>${dn}／${inCh.length}</span></div>`;
-      if (!q) return `${head}<div class="px-panel in nwq-now"><div class="px-title nwq-big">第 3 章完成了！新的地方開放時，會有新的任務。</div></div>`;
+      const extra = panelExtra(nw, X.now(), esc); if (!q) return extra || `${head}<div class="px-panel in nwq-now"><div class="px-title nwq-big">第 3 章完成了！新的地方開放時，會有新的任務。</div></div>`;
       const now = `<div class="px-panel in nwq-now" data-qnow="${q.id}"><span class="px-chip" style="color:#ffd98a">📌 現在的任務</span><div class="px-title nwq-big">${esc(qText(nw, q))}</div><div class="px-text">${esc(q.hint)}</div>${q.prog ? `<div class="nwq-prog" style="font-size:1em;color:#ffd98a;margin-top:4px">${q.prog(nw)}</div>` : ''}<div class="nwq-row"><span class="nwq-rew">🎁 獎勵：${esc(q.rewardText)}</span>${goBtn(q, true)}</div></div>`;
       const also = list.length > 1 ? `<div class="nwq-h3">也可以先做</div><div class="nwq-grid">${list.slice(1).map(x => card(`data-qid="${x.id}"`, '⬜', qText(nw, x), x.rewardText, esc(x.hint), (x.prog ? `<div class="nwq-n">${x.prog(nw)}</div>` : '') + goBtn(x, false))).join('')}</div>` : '';
-      return head + now + also;
+      return head + now + also + extra;
     },
     weekly() {
       if (sideRoll(X.nw, X.now())) X.saveNw();
@@ -116,7 +116,7 @@ export function installQuestPanel(X) {
       const main = Object.keys(CHAPTERS).map(ch => doneGroup(`📌 主線 第 ${ch} 章　${CHAPTERS[ch]}`, MAIN_QUESTS.filter(q => q.ch === +ch && nw.quest.done.includes(q.id)).map(q => doneRow(q.t, q.rewardText)))).join('');
       const side = doneGroup('🗂 支線', SIDE_QUESTS.filter(q => nw.side.done[q.id]).map(q => doneRow(q.t, q.rewardText)));
       const week = doneGroup('📅 這週完成的每週任務', weeklyList(nw).filter(w => w.done).map(w => doneRow(w.t, weeklyRewardText(nw))));
-      return main + side + week || '<p class="px-text">還沒有完成的任務，先去做「📌 主線」吧！</p>';
+      return main + doneExtra(nw) + side + week || '<p class="px-text">還沒有完成的任務，先去做「📌 主線」吧！</p>';
     }
   };
 
@@ -135,7 +135,7 @@ export function installQuestPanel(X) {
       body: k => { X.questTab = k; return BODY[k](); },
       blockEsc: '#nw-intro, #nw-gift, #nw-qcatch, #nw-pickgreen',
       onClick: e => {
-        const t = /** @type {Element} */ (e.target);
+        const t = /** @type {Element} */ (e.target); if (hardLoopClick(X, t, f)) return;
         const g = /** @type {any} */ (t.closest('[data-goto]')); if (g) { f.close(); goTo(g.dataset.goto); return; }
         const s = /** @type {any} */ (t.closest('[data-skind]')); if (s) { kind = s.dataset.skind; f.redraw(); }
       }
@@ -144,7 +144,7 @@ export function installQuestPanel(X) {
 
   /* 村莊上的按鈕在 #nw-root 裡，app/nw.js 的 data-act 表不認得它們 */
   X.root.addEventListener('click', e => {
-    const t = /** @type {Element} */ (e.target);
+    const t = /** @type {Element} */ (e.target); if (hardLoopClick(X, t)) return;
     const o = /** @type {any} */ (t.closest('[data-qopen]')); if (o) { openQuests(o.dataset.qopen || undefined); return; }
     const g = /** @type {any} */ (t.closest('[data-goto]')); if (g) goTo(g.dataset.goto);
   });

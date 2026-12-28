@@ -278,7 +278,7 @@ export function boardView(nw, board, events, tlim, today) {
     const s = board.slots[key], q = s && s.id && byId[s.id];
     if (!q) return;
     const gi = s.k === 'goal0' ? 0 : s.k === 'goal1' ? 1 : -1, g = gi >= 0 ? ctx.goals[gi] : null, hit = g && g.match(q);
-    cards.push(Object.assign({}, q, { key, role: band(nw, q, F), tag: hit ? (g.kind === 'event' ? 'event' : g.why === 'path' ? 'path' : 'quest') : '', both: !!(hit && g.kind === 'quest' && g.ev) }));
+    cards.push(Object.assign({}, q, { key, role: band(nw, q, F), tag: hit ? (g.diff ? 'hard' : g.kind === 'event' ? 'event' : g.why === 'path' ? 'path' : 'quest') : '', both: !!(hit && g.kind === 'quest' && g.ev) }));
   });
   const locks = all.filter(q => q.locked).map(q => ({ rk: q.rk, needs: REGIONS[q.rk].needs }));
   const notes = [], cs = all.filter(q => !q.locked);

@@ -10,7 +10,7 @@ import { attacksOn, regionLv } from '../combat/monsters.js';
 import { huntExp } from '../economy/rewards.js';
 import { expTotal, hrNeed } from './hr.js';
 import { buildingOpen } from './unlocks.js';
-import { newStarLocked, starOpen, zoneOpen } from './zones.js';
+import { newStarLocked, starOpen, zoneOpen } from './zones.js'; import { HARD_FN, extraGoalOf } from './hard-loop.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
  */
@@ -88,10 +88,10 @@ function unlockQuest(id, bid, lv, stage, ch) {
   };
   return q;
 }
-const greenSlots = nw => GEAR_SLOTS.filter(([k]) => { const it = equippedItem(nw, k); return !!it && (it.c === 'green' || it.c === 'blue'); }).length;
+const greenSlots = nw => GEAR_SLOTS.filter(([k]) => { const it = equippedItem(nw, k); return !!it && it.c !== 'gray'; }).length;   // 紫橙金也是「綠色以上」
 /* 資料欄位（文字、獎勵、目標）在 data/quests.js；這裡只留要讀存檔的判斷（test／hold／prog），以 id 對上。unlock 那幾列由 unlockQuest 產生 */
 const MAIN_FN = {
-  '1-0': { test: nw => !!nw.starter },
+  ...HARD_FN, '1-0': { test: nw => !!nw.starter },
   '1-0a': { test: nw => !!(nw.tut && nw.tut.dodge && nw.tut.defend && nw.tut.attack) },
   '1-1': { test: nw => (nw.dex.frog || 0) > 0 },
   '1-5': { hold: nw => lootOn() || !buildingOpen(nw, bldOf('forge')), test: nw => ((nw.forge && nw.forge.made) || 0) >= 1 },
@@ -126,11 +126,11 @@ export const MAIN_QUESTS = MAIN_QUEST_ROWS.map(r => r.unlock ? unlockQuest(r.id,
  * @param {NwSave} nw
  * @returns {any}
  */
-export const currentQuest = nw => MAIN_QUESTS.find(q => !nw.quest.done.includes(q.id) && !(q.hold && q.hold(nw))) || null;
+export const currentQuest = nw => MAIN_QUESTS.find(q => !q.side4 && !nw.quest.done.includes(q.id) && !(q.hold && q.hold(nw))) || null;
 
 export function goalOf(nw) {
-  const q = currentQuest(nw);
-  if (!q || (!q.target && !q.targetOf && !q.building)) return null;
+  const q = currentQuest(nw); if (!q) return extraGoalOf(nw);
+  if ((!q.target && !q.targetOf && !q.building)) return null;
   const has = !!(q.target || q.targetOf), t = (q.targetOf ? q.targetOf(nw) : q.target) || {};
   return { text: qText(nw, q), building: q.building || 'board', match: x => has && (!t.rk || t.rk === x.rk) && (!t.mk || t.mk === x.mk) && (!t.star || t.star === x.star) };
 }

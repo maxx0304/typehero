@@ -142,7 +142,7 @@ export function titlesSection() {
   const root = section('稱號', '稱號由兩個詞組成，打字、升級、完成任務都能解開新的詞。');
   for (const g of WORD_GROUPS) {
     const h = document.createElement('h3'); h.textContent = g; root.appendChild(h);
-    root.appendChild(grid(kindOf('title').filter(it => { const r = WORD_ROWS.find(w => w.id === it.key); return r.g === g && (!r.price || stageOpen(r.wip)); }).map(it => {   // 商店稱號沒開賣前整張不列（鎖卡會露出詞名）
+    root.appendChild(grid(kindOf('title').filter(it => { const r = WORD_ROWS.find(w => w.id === it.key); return r.g === g && (!r.price || stageOpen(r.wip)) && (r.wip !== '3q' || stageOpen(r.wip)); }).map(it => {   // 商店稱號沒開賣前整張不列（鎖卡會露出詞名）
       if (!stageOpen(it.stage)) return lockedCard(it.name);
       const w = WORD_ROWS.find(x => x.id === it.key);
       return card({ uid: uidOf('title', it.key), name: it.name, art: () => badgeArt(tierOfWord(w)), rows: [['怎麼拿', howText(it.sources)]] });
