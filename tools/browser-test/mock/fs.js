@@ -70,7 +70,7 @@ function ruleCheck(db, op, path, data, exists) {
     if (op === 'update' && same(data, FS[path])) return;
     deny(op, path);
   }
-  /* 學生密碼（firestore-rules.txt 的 mine()、mg_accounts、mg_account_codes） */
+  /* 學生密碼（firestore-rules.txt 的 mine()、mg_accounts） */
   if (col === 'mg_scores') {
     if (op === 'delete') deny(op, path);
     const acct = FS['mg_accounts/' + id];
@@ -80,9 +80,11 @@ function ruleCheck(db, op, path, data, exists) {
   if (col === 'mg_accounts') {
     const u = userOf(db) || {};
     if (op === 'get') return;
-    if (op === 'create' && u.email && data.uid === u.uid && data.ruid !== u.uid && data.code === (FS['mg_account_codes/' + id] || {}).code
-      && Object.keys(data).every(k => ['v', 'uid', 'h', 'ruid', 'rh', 'qs', 'code', 't'].includes(k))) return;
+    const rec = d => ['ruid', 'rh', 'qs'].filter(k => k in d).length;
+    if (op === 'create' && u.email && data.uid === u.uid && data.ruid !== u.uid && (rec(data) === 0 || (rec(data) === 3 && data.qs.length === 1))
+      && Object.keys(data).every(k => ['v', 'uid', 'h', 'ruid', 'rh', 'qs', 't'].includes(k))) return;
     if (op === 'update' && u.uid === FS[path].ruid && Object.keys(data).every(k => ['uid', 'h', 'rt'].includes(k)) && data.uid !== FS[path].ruid) return;
+    if (op === 'update' && u.uid === FS[path].uid && !FS[path].ruid && data.ruid !== u.uid && rec(data) === 3 && data.qs.length === 1 && Object.keys(data).length === 3) return;
     deny(op, path);
   }
   /* 場次紀錄（firestore-rules.txt）：學生只能新增，欄位白名單、ts 要是伺服器時間、ID＝文件ID_毫秒；不能讀、不能改、不能刪 */
@@ -234,6 +236,6 @@ window.__SNAP_ERROR = () => SNAP_ERRS.forEach(f => f({ code: 'unavailable' }));
 export function onSnapshot(ref, next, err) {
   if (err) SNAP_ERRS.push(err);
   (LISTEN[ref.path] = LISTEN[ref.path] || []).push(next);
-  setTimeout(() => { try { ruleCheck(ref.db, ref.col ? 'list' : 'get', ref.col ? ref.path + '/x' : ref.path); } catch (e) { if (err) err(e); return; } next(ref.col ? runQuery(ref) : snapOf(ref.path)); }, 20);
+  setTimeout(() => { try { ruleCheck(ref.db, ref.col ? 'list' : 'get', ref.col ? ref.path + '/x' : ref.path); } catch (e) { if (err) err(e); return; } next(ref.col ? runQuery(ref) : snapOf(ref.path)); }, (ref.path === 'mg_config/settings' && window.__SETTINGS_DELAY) || 20);   // 可模擬設定晚到
   return () => { LISTEN[ref.path] = LISTEN[ref.path].filter(f => f !== next); };
 }

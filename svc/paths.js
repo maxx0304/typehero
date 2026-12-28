@@ -44,7 +44,7 @@ export const bugboardPrivateCol = () => 'mg_bugboard_private';
 export const bugboardPrivate = id => at('mg_bugboard_private', id);
 export const giftUsedCol = () => 'mg_gift_used';
 export const giftUsed = id => at('mg_gift_used', id);
-export const clockDoc = id => at('mg_clock', id);   /* 學生密碼（SPEC-ACCOUNT）：歸屬文件登入者可 get，設定碼只有老師能讀寫 */ export const accountsCol = () => 'mg_accounts', accountDoc = id => at('mg_accounts', id), accountCodesCol = () => 'mg_account_codes', accountCodeDoc = id => at('mg_account_codes', id);
+export const clockDoc = id => at('mg_clock', id);   /* 學生密碼（SPEC-ACCOUNT）：歸屬文件登入者可 get */ export const accountsCol = () => 'mg_accounts', accountDoc = id => at('mg_accounts', id);
 
 /* ── 老師身分與操作紀錄 ── */
 export const adminDoc = uid => at('mg_admins', uid);
@@ -54,7 +54,7 @@ export const adminLog = id => at('mg_admin_log', id);
 /* 所有集合名（守門與單元測試對照用；規則檔 firestore-rules.txt 由老師貼，不在這裡） */
 export const COLLECTIONS = Object.freeze([
   'mg_scores', 'mg_config', 'mg_round', 'mg_rooms', 'mg_nw_runs', 'mg_nw_flags', 'mg_nw_board', 'mg_nw_board_private',
-  'mg_mail', 'mg_events', 'mg_news', 'mg_bugboard', 'mg_bugboard_private', 'mg_gift_used', 'mg_clock', 'mg_admins', 'mg_admin_log', 'mg_accounts', 'mg_account_codes'
+  'mg_mail', 'mg_events', 'mg_news', 'mg_bugboard', 'mg_bugboard_private', 'mg_gift_used', 'mg_clock', 'mg_admins', 'mg_admin_log', 'mg_accounts'
 ]);
 
 /* ── 瀏覽器 localStorage 鍵名（不是 Firestore，但同樣以 mg_ 開頭，放一起才不會又散落各檔） ── */
@@ -66,5 +66,5 @@ export const LS = Object.freeze({
   punctLearned: id => 'mg_pl_' + id,   // 標點挑戰學過的字
   nwSave: id => 'mg_nw_' + id,         // 新世界本機存檔（與雲端 mg_scores.nw 擇新）
   nwFast: 'mg_nw_fast', nwSound: id => 'mg_nw_snd_' + id,   // nwFast＝開發用跳過動畫；nwSound＝戰鬥音效開關（本機設定、預設關、依學生分鍵）
-  acctClasses: 'mg_acct_classes', acctLock: (kind, id) => `mg_acct_${kind}_${id}`, nwNoticeTab: 'mg_nw_ntab', nwPreviewSeen: 'mg_nw_pvseen',   // 佈告欄上次停在哪一頁；新世界預告看到哪一版（登入畫面按鈕的「新」）
+  acctHas: id => 'mg_acct_has_' + id, acctLock: (kind, id) => `mg_acct_${kind}_${id}`, nwNoticeTab: 'mg_nw_ntab', nwPreviewSeen: 'mg_nw_pvseen',   // 佈告欄上次停在哪一頁；新世界預告看到哪一版（登入畫面按鈕的「新」）
 });

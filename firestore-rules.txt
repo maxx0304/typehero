@@ -83,6 +83,9 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/mg_config/settings)
         && get(/databases/$(database)/documents/mg_config/settings).data.get('acctEnforce', false) == true;
     }
+    function recovery(d) {
+      return d.ruid is string && d.ruid != request.auth.uid && d.rh is string && d.rh.size() <= 32 && d.qs is list && d.qs.size() == 1;
+    }
     function mine(id) {
       return isTeacher() || !enforce() || !exists(acct(id)) || get(acct(id)).data.uid == request.auth.uid;
     }
@@ -94,30 +97,29 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
-    // 設定碼：只有老師看得到；學生建歸屬文件時由規則拿來比對
-    match /mg_account_codes/{id} {
-      allow read, write: if isTeacher();
-    }
     // 歸屬文件（座號是誰的）：登入者可以單獨讀一份，不能列出全部。不放密碼、答案或它們的雜湊
     match /mg_accounts/{id} {
       allow get: if signedIn();
       allow list, delete: if isTeacher();
-      // 建立：用密碼帳號登入、設定碼對、uid 是自己。文件已經在了就變成 update，下面會擋
+      // 建立：用密碼帳號登入、uid 是自己。文件已經在了就變成 update，下面會擋。
+      // 沒有設定碼：第一次設定前誰知道班級座號都能搶先設，被搶走時老師刪掉就救回來。
+      // 復原帳號（ruid、rh、qs）三個一起有或一起沒有：註冊額度滿了的那一次先不建
       allow create: if signedIn() && request.auth.token.firebase.sign_in_provider == 'password'
-        && request.resource.data.keys().hasOnly(['v', 'uid', 'h', 'ruid', 'rh', 'qs', 'code', 't'])
+        && request.resource.data.keys().hasOnly(['v', 'uid', 'h', 'ruid', 'rh', 'qs', 't'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.ruid is string && request.resource.data.ruid != request.auth.uid
         && request.resource.data.h is string && request.resource.data.h.size() <= 32
-        && request.resource.data.rh is string && request.resource.data.rh.size() <= 32
-        && request.resource.data.qs is list && request.resource.data.qs.size() == 3
         && request.resource.data.t == request.time
-        && request.resource.data.code == get(/databases/$(database)/documents/mg_account_codes/$(id)).data.code;
+        && (!request.resource.data.keys().hasAny(['ruid', 'rh', 'qs']) || recovery(request.resource.data));
       // 重設密碼：只有當初建的復原帳號，而且只能換主帳號（uid、h、rt）
-      allow update: if signedIn() && request.auth.uid == resource.data.ruid
+      allow update: if signedIn() && request.auth.uid == resource.data.get('ruid', '')
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'h', 'rt'])
         && request.resource.data.uid is string && request.resource.data.uid != resource.data.ruid
         && request.resource.data.h is string && request.resource.data.h.size() <= 32
         && request.resource.data.rt == request.time;
+      // 補提問：主帳號本人、而且原本沒有復原帳號（有了就不能改，免得借用別人沒登出的電腦換掉提問）
+      allow update: if signedIn() && request.auth.uid == resource.data.uid && !('ruid' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ruid', 'rh', 'qs'])
+        && recovery(request.resource.data);
     }
 
     // ── 組隊房間（文件 ID = 班級_座號）與成員 ──

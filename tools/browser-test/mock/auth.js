@@ -34,6 +34,7 @@ window.__AUTH_USER = name => (AUTHS[name] && AUTHS[name].currentUser) || null;
 export async function updateCurrentUser(a, user) { a.currentUser = user ? { ...user } : null; keep(a); emit(a); }
 export async function createUserWithEmailAndPassword(a, email, password) {
   if (window.__MOCK_CREATE_FAIL) fail(window.__MOCK_CREATE_FAIL);
+  if (window.__SIGNUP_BUSY !== undefined && window.__SIGNUP_BUSY-- <= 0) fail('auth/too-many-requests');   // 註冊額度只剩幾個
   const db = accts();
   if (db[email]) fail('auth/email-already-in-use');
   if (password.length < 6) fail('auth/weak-password');
@@ -42,6 +43,7 @@ export async function createUserWithEmailAndPassword(a, email, password) {
 }
 const emit = a => a.subs.forEach(f => f(a.currentUser));
 export async function signInAnonymously(a) {
+  if (window.__ANON_BUSY) fail('auth/too-many-requests');   // 註冊額度也算匿名帳號
   if (!multi(a)) { a.currentUser = { uid: 'u1', isAnonymous: true }; emit(a); return { user: a.currentUser }; }
   if (!(a.currentUser && a.currentUser.isAnonymous)) { a.currentUser = { uid: 'anon' + nextId('mock_anon_n'), isAnonymous: true }; keep(a); emit(a); }
   return { user: a.currentUser };

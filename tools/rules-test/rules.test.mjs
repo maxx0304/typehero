@@ -391,11 +391,11 @@ describe('正式規則 firestore-rules.txt', () => {
     const main = () => te.authenticatedContext('main1', PW).firestore();
     const rec = () => te.authenticatedContext('rec1', PW).firestore();
     const other = () => te.authenticatedContext('other1', PW).firestore();
-    const AC = 'mg_accounts/' + ID, CODE = 'mg_account_codes/' + ID, SC = 'mg_scores/' + ID;
-    const doc1 = over => ({ v: 1, uid: 'main1', h: 'h'.repeat(16), ruid: 'rec1', rh: 'r'.repeat(16), qs: ['a1', 'a2', 'b1'], code: 'ABC234', t: serverTimestamp(), ...over });
-    const code = () => seed(te, db => setDoc(doc(db, CODE), { code: 'ABC234', t: 1 }));
+    const AC = 'mg_accounts/' + ID, SC = 'mg_scores/' + ID;
+    const doc1 = over => ({ v: 1, uid: 'main1', h: 'h'.repeat(16), ruid: 'rec1', rh: 'r'.repeat(16), qs: ['a4'], t: serverTimestamp(), ...over });
     const owned = () => seed(te, db => setDoc(doc(db, AC), { ...doc1(), t: 1 }));
     const enforce = on => seed(te, db => setDoc(doc(db, 'mg_config/settings'), { acctEnforce: on }));
+    const noRec = () => { const { ruid: _u, rh: _h, qs: _q, ...x } = doc1(); return x; };
 
     test('收緊關（沒有這個欄位）：有歸屬的座號，匿名照樣能寫', async () => {
       await owned();
@@ -428,23 +428,36 @@ describe('正式規則 firestore-rules.txt', () => {
       await assertFails(setDoc(doc(d.stu, SC), { coins: 1 }));
       await assertSucceeds(setDoc(doc(main(), SC), { coins: 1 }));
     });
-    test('建歸屬文件：碼對 → 過', async () => { await code(); await assertSucceeds(setDoc(doc(main(), AC), doc1())); });
-    test('建歸屬文件：碼錯、匿名、uid 不是自己、ruid＝自己、多欄位、少欄位 → 不過', async () => {
-      await code();
-      await assertFails(setDoc(doc(main(), AC), doc1({ code: 'ZZZ999' })));
+    test('建歸屬文件：密碼帳號、uid 是自己 → 過（不用設定碼、不用開關）', () => assertSucceeds(setDoc(doc(main(), AC), doc1())));
+    test('建歸屬文件：沒有提問（註冊額度滿了的那次）→ 過', () => assertSucceeds(setDoc(doc(main(), AC), noRec())));
+    test('建歸屬文件：匿名、uid 不是自己、ruid＝自己、多欄位、提問欄位缺一個 → 不過', async () => {
       await assertFails(setDoc(doc(d.stu, AC), doc1({ uid: 'stu1' })));
       await assertFails(setDoc(doc(main(), AC), doc1({ uid: 'other1' })));
       await assertFails(setDoc(doc(main(), AC), doc1({ ruid: 'main1' })));
       await assertFails(setDoc(doc(main(), AC), doc1({ pw: 'x' })));
-      await assertFails(setDoc(doc(main(), AC), doc1({ qs: ['a1', 'a2'] })));
+      await assertFails(setDoc(doc(main(), AC), doc1({ code: 'ABC234' })));
+      await assertFails(setDoc(doc(main(), AC), doc1({ qs: ['a1', 'a2', 'a3'] })));
+      await assertFails(setDoc(doc(main(), AC), doc1({ qs: [] })));
       await assertFails(setDoc(doc(main(), AC), doc1({ t: 1 })));
-      const { code: _c, ...noCode } = doc1();
-      await assertFails(setDoc(doc(main(), AC), noCode));
+      const { ruid: _r, ...noRuid } = doc1();
+      await assertFails(setDoc(doc(main(), AC), noRuid));
     });
-    test('建歸屬文件：沒有設定碼文件 → 不過', () => assertFails(setDoc(doc(main(), AC), doc1())));
     test('建歸屬文件：已經有了 → 不過', async () => {
-      await code(); await owned();
+      await owned();
       await assertFails(setDoc(doc(other(), AC), doc1({ uid: 'other1', ruid: 'x' })));
+    });
+    test('補提問：主帳號在沒有復原帳號時補上 → 過；之後復原帳號能換密碼、提問不能再改', async () => {
+      await seed(te, db => setDoc(doc(db, AC), { ...noRec(), t: 1 }));
+      const add = { ruid: 'rec1', rh: 'r', qs: ['a1'] };
+      await assertFails(updateDoc(doc(other(), AC), add));
+      await assertFails(updateDoc(doc(d.stu, AC), add));
+      await assertFails(updateDoc(doc(rec(), AC), { uid: 'other1', h: 'n', rt: serverTimestamp() }));
+      await assertFails(updateDoc(doc(main(), AC), { ...add, ruid: 'main1' }));
+      await assertFails(updateDoc(doc(main(), AC), { ruid: 'rec1' }));
+      await assertFails(updateDoc(doc(main(), AC), { ...add, uid: 'other1' }));
+      await assertSucceeds(updateDoc(doc(main(), AC), add));
+      await assertFails(updateDoc(doc(main(), AC), { ruid: 'x', rh: 'x', qs: ['a1'] }));
+      await assertSucceeds(updateDoc(doc(rec(), AC), { uid: 'other1', h: 'n', rt: serverTimestamp() }));
     });
     test('復原帳號改 uid／h／rt → 過；之後舊主帳號寫不了、新的寫得了', async () => {
       await owned(); await enforce(true);
@@ -455,7 +468,7 @@ describe('正式規則 firestore-rules.txt', () => {
     test('復原帳號改 ruid／rh／qs、uid 改成自己、rt 不是伺服器時間 → 不過', async () => {
       await owned();
       const up = more => updateDoc(doc(rec(), AC), { uid: 'other1', h: 'n', rt: serverTimestamp(), ...more });
-      await assertFails(up({ ruid: 'x' })); await assertFails(up({ rh: 'x' })); await assertFails(up({ qs: ['a1', 'a2', 'a3'] })); await assertFails(up({ code: 'x' }));
+      await assertFails(up({ ruid: 'x' })); await assertFails(up({ rh: 'x' })); await assertFails(up({ qs: ['a2'] })); await assertFails(up({ code: 'x' }));
       await assertFails(up({ uid: 'rec1' })); await assertFails(up({ rt: 1 }));
     });
     test('旁人與主帳號改歸屬文件 → 不過', async () => {
@@ -465,26 +478,27 @@ describe('正式規則 firestore-rules.txt', () => {
       await assertFails(updateDoc(doc(other(), AC), data));
       await assertFails(updateDoc(doc(d.stu, AC), data));
     });
-    test('學生：設定碼讀不到、列不出、寫不了；歸屬文件列不出、刪不掉，單獨讀得到', async () => {
-      await code(); await owned();
+    test('學生：歸屬文件列不出、刪不掉，單獨讀得到', async () => {
+      await owned();
       for (const s of [d.stu, main()]) {
-        await assertFails(getDoc(doc(s, CODE)));
-        await assertFails(getDocs(collection(s, 'mg_account_codes')));
-        await assertFails(setDoc(doc(s, CODE), { code: 'AAAAAA' }));
         await assertFails(getDocs(collection(s, 'mg_accounts')));
         await assertFails(deleteDoc(doc(s, AC)));
         await assertSucceeds(getDoc(doc(s, AC)));
       }
       await assertFails(getDoc(doc(d.anon, AC)));
     });
-    test('老師重設：同一批刪歸屬、寫新碼、寫紀錄 → 過', async () => {
-      await code(); await owned();
+    test('被同學搶先設走：老師刪掉後本人設得回來，搶走的人寫不了也改不了', async () => {
+      await enforce(true);
+      await assertSucceeds(setDoc(doc(other(), AC), doc1({ uid: 'other1', ruid: 'x' })));   // 同學搶先
+      await assertFails(setDoc(doc(main(), AC), doc1()));
       const b = writeBatch(d.teacher);
-      b.delete(doc(d.teacher, AC)); b.set(doc(d.teacher, CODE), { code: 'NEW234', t: 2 }); b.set(doc(d.teacher, 'mg_admin_log/l1'), { act: '重設密碼', t: 2 });
+      b.delete(doc(d.teacher, AC)); b.set(doc(d.teacher, 'mg_admin_log/l1'), { act: '重設密碼', t: 2 });
       await assertSucceeds(b.commit());
       await assertSucceeds(getDocs(collection(d.teacher, 'mg_accounts')));
-      await assertFails(setDoc(doc(main(), AC), doc1()));
-      await assertSucceeds(setDoc(doc(main(), AC), doc1({ code: 'NEW234' })));
+      await assertSucceeds(setDoc(doc(main(), AC), doc1()));
+      await assertFails(setDoc(doc(other(), SC), { coins: 1 }, { merge: true }));
+      await assertFails(updateDoc(doc(other(), AC), { uid: 'other1', h: 'n', rt: serverTimestamp() }));
+      await assertSucceeds(setDoc(doc(main(), SC), { coins: 1 }, { merge: true }));
     });
   });
 });

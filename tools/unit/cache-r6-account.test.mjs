@@ -1,4 +1,4 @@
-/* 為什麼有這個檔（快取規則 R6）：教師頁的學生分頁、設定分頁會 import teacher/acct.js。瀏覽器可能還留著線上版（3.18.43，
+/* 為什麼有這個檔（快取規則 R6）：教師頁的學生分頁會 import teacher/acct.js。瀏覽器可能還留著線上版（3.18.43，
    學生密碼之前）的 svc/paths.js、svc/fb.js、config/flags.js：分頁要照樣載得起來；旗標開著但舊檔沒有要用的名稱時，當成沒開。 */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,7 +36,7 @@ for (const files of [['svc/paths.js'], ['svc/fb.js'], ['config/flags.js'], ['svc
       for (const f of TABS) await load(f);
       const acct = await load('teacher/acct.js');
       if (files.includes('svc/paths.js')) assert.equal(acct.acctOn(), false);
-      if (files.length === 3) { assert.equal(await acct.acctStudents(), null); await acct.mountAcctSettings(null, [], {}); }
+      if (files.length === 3) { assert.equal(await acct.acctStudents(), null); }
     });
   });
 }

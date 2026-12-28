@@ -4,6 +4,7 @@
 import { fb } from './fb.js';
 import * as P from './paths.js';
 import * as R from '../core/account/rules.js';
+import { plain } from '../core/util/plain.js';
 
 /* lobby：長駐匿名，登入前的查詢都走它；預設 app：遊戲本身；recover：只在建復原帳號、重設密碼時用（記憶體保存） */
 /* SDK 函式由 svc/fb.js 交過來（全專案只有它能 import SDK）；測試版帳號一律擋下 */
@@ -40,7 +41,7 @@ const email = h => h + R.EMAIL_DOMAIN;
 const WRONG = ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-login-credentials'];
 /** 只有「帳號密碼不對」才算一次打錯；斷線、限流不算 */
 export const isWrong = e => WRONG.includes(e && e.code);
-export const isBusy = e => !!e && e.code === 'auth/too-many-requests';
+export const isBusy = e => !!e && (e.code === 'auth/too-many-requests' || e.code === 'auth/quota-exceeded');   // 打太多次、或註冊額度滿了
 
 /* 現有電腦的匿名使用者存在預設 app 底下；直接讓 lobby 匿名登入會每台多建一個，所以搬過去 */
 export async function bootLobby() {
@@ -70,7 +71,22 @@ export async function login(acct, pw) {
   if (c.user.uid !== acct.uid) { await A().signOut(def()); throw Object.assign(new Error('mismatch'), { code: 'auth/invalid-credential' }); }
 }
 
-/** 第一次設定。回傳的物件記得做到哪一步：設定碼打錯只重送文件，不會再建帳號（畫面要把做完的欄位鎖住） */
+/* 復原帳號：三個答案導出它的密碼。只在記憶體登入，建完就登出 */
+async function makeRec(qa) {
+  const rh = R.newHandle(), sorted = R.sortQa(qa);
+  const rpw = await R.recoveryPassword(sorted.map(x => x.a), rh);
+  await A().memory(recover());
+  const c = await timed(A().create(recover(), email(rh), rpw), 15000);
+  const rec = { rh, ruid: c.user.uid, qs: sorted.map(x => x.id) };
+  await A().signOut(recover());
+  return rec;
+}
+/** 已經用密碼登入、但歸屬文件還沒有提問時補上 */
+export async function addRecovery(docId, qa) {
+  await timed(fb.update(gameDb(), P.accountDoc(docId), await makeRec(qa)));
+}
+
+/** 第一次設定。回傳的物件記得做到哪一步：歸屬文件沒寫成功只重送文件，不會再建帳號 */
 export function newSetup(docId) {
   let main = null, rec = null;
   return {
@@ -85,24 +101,17 @@ export function newSetup(docId) {
     },
     /** @param {{ id: string, a: string }[]} qa */
     async makeRecover(qa) {
-      if (rec) return;
-      const rh = R.newHandle(), sorted = R.sortQa(qa);
-      const rpw = await R.recoveryPassword(sorted.map(x => x.a), rh);
-      await A().memory(recover());
-      const c = await timed(A().create(recover(), email(rh), rpw), 15000);
-      rec = { rh, ruid: c.user.uid, qs: sorted.map(x => x.id) };
-      await A().signOut(recover());
+      if (!rec) rec = await makeRec(qa);
     },
-    /** @returns {Promise<'ok'|'code'|'taken'>} 連線問題照樣丟錯 */
-    async link(code) {
+    /** 沒建成復原帳號也能寫（沒有提問，之後補）。@returns {Promise<'ok'|'taken'>} 連線問題照樣丟錯 */
+    async link() {
       try {
-        await timed(fb.set(gameDb(), P.accountDoc(docId), { v: 1, uid: main.uid, h: main.h, ruid: rec.ruid, rh: rec.rh, qs: rec.qs, code: R.normCode(code), t: fb.serverTs() }));
+        await timed(fb.set(gameDb(), P.accountDoc(docId), Object.assign({ v: 1, uid: main.uid, h: main.h, t: fb.serverTs() }, rec)));
         return 'ok';
       } catch (e) {
         /* 上次其實寫進去了只是逾時、或別人搶先設了：看文件現在是誰的 */
         const cur = await getAccount(docId).catch(() => null);
         if (cur) return cur.uid === main.uid ? 'ok' : 'taken';
-        if (e && e.code === 'permission-denied') return 'code';
         throw e;
       }
     }
@@ -147,7 +156,7 @@ export async function localAhead(docId) {
   const nw = json(P.LS.nwSave(docId)), hist = json(P.LS.hist(docId));
   if (!nw && !hist) return false;
   let cloud;
-  try { const s = await timed(fb.get(gameDb(), P.scoreDoc(docId)), 6000); cloud = s.exists() ? s.data() : {}; }
+  try { const s = await timed(fb.get(gameDb(), P.scoreDoc(docId)), 6000); cloud = s.exists() ? plain(s.data()) : {}; }   // 壞欄位不能讓登出清本機丟錯
   catch (e) { return true; }
   if (nw && (!cloud.nw || (nw.savedAt || 0) > (cloud.nw.savedAt || 0))) return true;
   if (!hist) return false;
@@ -178,10 +187,9 @@ export function practice(docId) {
   Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && banned.includes(String(k))) return; raw.call(this, k, v); };
 }
 
-/* ── 開放的班級（快取給離線用） ── */
-export const classOpen = (list, className) => Array.isArray(list) && (list.includes('*') || list.includes(className));
-export const cacheClasses = list => { try { localStorage.setItem(P.LS.acctClasses, JSON.stringify(Array.isArray(list) ? list : [])); } catch (e) { /* 不快取 */ } };
-export const cachedClasses = () => { try { return JSON.parse(localStorage.getItem(P.LS.acctClasses) || '[]'); } catch (e) { return []; } };
+/* ── 這台電腦看過哪些座號有密碼（離線時用；只記有沒有，不記密碼） ── */
+export const markAccount = (docId, has) => { try { if (has) localStorage.setItem(P.LS.acctHas(docId), '1'); else localStorage.removeItem(P.LS.acctHas(docId)); } catch (e) { /* 不記 */ } };
+export const hasAccount = docId => { try { return localStorage.getItem(P.LS.acctHas(docId)) === '1'; } catch (e) { return false; } };
 
 /* ── 打錯次數與倒數（記本機、依座號） ── */
 export const lockState = (kind, docId) => { try { return JSON.parse(localStorage.getItem(P.LS.acctLock(kind, docId)) || 'null') || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } };
@@ -193,29 +201,17 @@ export function lockFail(kind, docId) {
 export const lockClear = (kind, docId) => { try { localStorage.removeItem(P.LS.acctLock(kind, docId)); } catch (e) { /* 同上 */ } };
 
 /* ── 老師端（db 一律是 admin 連線）── */
+/** 重設後回到的預設密碼（年級班級座號）；文件 ID 是「班級_座號號」。教師頁不直接 import core，從這裡拿 */
+export const defaultForId = id => { const m = /^(.*)_(\d+)號$/.exec(id); return m ? R.defaultPw(m[1], m[2]) : ''; };
 export async function listAccounts(db) {
-  const [a, c] = await Promise.all([fb.list(db, P.accountsCol()), fb.list(db, P.accountCodesCol())]);
-  const accounts = {}, codes = {};
-  a.forEach(d => { accounts[d.id] = d.data() || {}; }); c.forEach(d => { codes[d.id] = d.data() || {}; });
-  return { accounts, codes };
+  const accounts = {};
+  (await fb.list(db, P.accountsCol())).forEach(d => { accounts[d.id] = d.data() || {}; });
+  return { accounts };
 }
-/** 只補沒有帳號也沒有碼的座號。回傳 [{ id, code }] */
-export async function makeCodes(db, ids) {
-  const { accounts, codes } = await listAccounts(db);
-  const out = ids.filter(id => !accounts[id] && !codes[id]).map(id => ({ id, code: R.newCode() }));
-  await fb.commitAll(db, out.map(x => b => b.set(P.accountCodeDoc(x.id), { code: x.code, t: Date.now() })));
-  return out;
-}
-/** 重設密碼要連設定碼一起換，舊紙條才不能拿來重搶。呼叫端把操作紀錄放進同一個 batch。 */
+/** 重設密碼＝刪歸屬文件，回到預設密碼；進度不動。呼叫端把操作紀錄放進同一個 batch。 */
 export async function resetAccount(db, id, extra) {
-  const code = R.newCode(), b = fb.batch(db);
+  const b = fb.batch(db);
   b.delete(P.accountDoc(id));
-  b.set(P.accountCodeDoc(id), { code, t: Date.now() });
   if (extra) extra(b);
   await b.commit();
-  return code;
-}
-/** 學年清空：整班的歸屬文件與設定碼 */
-export async function clearClassAccounts(db, ids) {
-  await fb.commitAll(db, ids.flatMap(id => [b => b.delete(P.accountDoc(id)), b => b.delete(P.accountCodeDoc(id))]));
 }

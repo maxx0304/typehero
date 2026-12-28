@@ -10,7 +10,7 @@ import { loadScores, loadFlags, loadClassSizes, invalidate } from './data.js';
 import { clsShort } from './nw.js';
 import { planMigration } from './migrate.js';
 import { $, esc, fmtT, log, ask, toast, errText, helpBox } from './util.js';
-import { mountSpeedExport } from './export-speed.js'; import { mountAcctSettings } from './acct.js';
+import { mountSpeedExport } from './export-speed.js';
 
 export default async function mount(el) {
   const scores = await loadScores(true);
@@ -43,7 +43,7 @@ export default async function mount(el) {
     <h3>操作紀錄（最近 100 筆）</h3>
     <div class="tscroll" style="max-height:50vh" data-log><p class="dim" style="padding:8px">讀取中…</p></div>`;
 
-  await mountAcctSettings(el, scores, sizes);   // 學生密碼（旗標關著什麼都不加）
+  /* ── 一次搬移 ── */
   const migOut = $('[data-mig-out]', el);
   async function plan() {
     const [flags, mailSnap, boardSnap] = await Promise.all([loadFlags(true), fb.list(db, P.mailCol()), fb.list(db, P.bugboardCol())]);

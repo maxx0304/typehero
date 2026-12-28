@@ -1,18 +1,8 @@
 // 學生密碼的純規則（docs/SPEC-ACCOUNT.md §6、§7）。為什麼獨立一檔：密碼檢查、答案正規化、復原密碼導出與倒數
-// 都要能在 node 用固定輸入輸出鎖住；正規化版本 v:1 一旦上線就不能改，改了學生的三個答案就再也對不上。
-export const QUESTIONS = Object.freeze([
-  { id: 'a1', g: 'A', text: '你最喜歡的一本書是什麼？' },
-  { id: 'a2', g: 'A', text: '自己想一個秘密暗號' },
-  { id: 'a3', g: 'A', text: '你幫玩偶或遊戲角色取的名字' },
-  { id: 'a4', g: 'A', text: '你最想去的一個地方是哪裡？' },
-  { id: 'a5', g: 'A', text: '你最喜歡的一首歌是什麼？' },
-  { id: 'b1', g: 'B', text: '你最喜歡的科目是什麼？' },
-  { id: 'b2', g: 'B', text: '你最喜歡的食物是什麼？' },
-  { id: 'b3', g: 'B', text: '你最喜歡的運動是什麼？' }
-]);
+// 都要能在 node 用固定輸入輸出鎖住；正規化版本 v:1 一旦上線就不能改，改了學生的答案就再也對不上。
+import { W, QUESTIONS } from './words.js';
+export { QUESTIONS };
 export const EMAIL_DOMAIN = '@acct.invalid';   // 保留網域：沒有人收得到重設信，也猜不出是誰
-export const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // 去掉 0 O 1 I L，紙條抄得錯不了
-export const CODE_LEN = 6;
 const HANDLE_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const ITER = 100000;
 
@@ -27,18 +17,37 @@ function randomFrom(chars, n) {
   return out;
 }
 export const newHandle = () => randomFrom(HANDLE_CHARS, 16);
-export const newCode = () => randomFrom(CODE_CHARS, CODE_LEN);
-export const normCode = s => String(s || '').normalize('NFKC').replace(/\s/g, '').toUpperCase();
 
 /* 大寫鎖定、全形開著也要進得去 */
 export const normPw = s => String(s || '').normalize('NFKC').toLowerCase();
 
 const CN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
-/* 「五年級4班」＋5 號拼得出來的數字片段 */
+/* 阿拉伯數字或中文 1～99；讀不出回 0 */
+function num(x) {
+  if (/^\d+$/.test(x)) return +x;
+  const m = /^([一二三四五六七八九])?十([一二三四五六七八九])?$/.exec(x);
+  return m ? (CN[m[1]] || 1) * 10 + (CN[m[2]] || 0) : CN[x] || 0;
+}
+/**
+ * 「五年級4班」→ { g: 5, c: 4 }。讀不出的部分是 0：班名沒有數字（甲班、忠班、資源班）→ c＝0。
+ * @param {string} className
+ */
+export function classParts(className) {
+  const s = String(className || '').normalize('NFKC'), N = '([0-9一二三四五六七八九十]+)';
+  const g = new RegExp(N + '\\s*年').exec(s), c = new RegExp('年(?:級)?\\s*' + N + '\\s*班').exec(s);
+  const gn = g ? num(g[1]) : 0, cn = c ? num(c[1]) : 0;
+  return { g: gn <= 9 ? gn : 0, c: cn <= 99 ? cn : 0 };
+}
+/** 還沒設過密碼的座號用的預設密碼：年級 1 碼＋班級 2 碼＋座號 2 碼（五年級4班5號 → 50405） */
+export function defaultPw(className, seat) {
+  const { g, c } = classParts(className), two = n => String(n).padStart(2, '0');
+  return String(g) + two(c) + two(parseInt(seat, 10) || 0);
+}
+export const isDefaultPw = (raw, className, seat) => normPw(raw).replace(/\s/g, '') === defaultPw(className, seat);
+/* 年級班級座號拼得出來的數字片段 */
 function seatTokens(className, seat) {
-  const m = /^\s*(.+?)年級\s*(.+?)班/.exec(String(className || ''));
-  const num = x => CN[x] || parseInt(String(x), 10) || 0;
-  const list = [m ? num(m[1]) : 0, m ? num(m[2]) : 0, parseInt(seat, 10) || 0].filter(Boolean);
+  const { g, c } = classParts(className);
+  const list = [g, c, parseInt(seat, 10) || 0];
   return [...new Set(list.flatMap(n => [String(n), String(n).padStart(2, '0')]))];
 }
 function madeOf(s, tokens) {
@@ -51,32 +60,36 @@ const isRun = s => [1, -1].some(d => [...s].every((c, i) => !i || c.charCodeAt(0
 /** 回傳給學生看的原因；'' ＝可以用。 */
 export function checkPw(raw, className, seat) {
   const p = normPw(raw);
-  if (!/^[a-z0-9]*$/.test(p)) return '密碼只能用英文和數字。';
-  if (p.length < 6) return '密碼要 6 個以上的英文或數字。';
-  if (p.length > 20) return '密碼最多 20 個字。';
-  if (/^(.)\1*$/.test(p)) return '不可以全部是同一個字。';
-  if (isRun(p)) return '不可以用 123456 這種連號。';
-  if (/^\d+$/.test(p) && madeOf(p, seatTokens(className, seat))) return '不可以用班級和座號當密碼。';
-  if (p === 'password') return '這個密碼太容易猜了，換一個。';
+  if (!/^[a-z0-9]*$/.test(p)) return W.pwChars;
+  if (p.length < 6) return W.pwShort;
+  if (p.length > 20) return W.pwLong;
+  if (/^(.)\1*$/.test(p)) return W.pwSame;
+  if (isRun(p)) return W.pwRun;
+  if (/^\d+$/.test(p) && madeOf(p, seatTokens(className, seat))) return W.pwSeat;
+  if (p === 'password') return W.pwCommon;
   return '';
 }
 
 /* v:1，之後不可改 */
 export const normAnswer = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/臺/g, '台');
 
-/** @param {{ id: string, a: string }[]} list 回傳給學生看的原因；'' ＝可以用 */
-export function checkQa(list) {
-  const qs = list.map(x => QUESTIONS.find(q => q.id === x.id));
-  if (list.length !== 3 || qs.some(q => !q) || new Set(list.map(x => x.id)).size !== 3) return '請選 3 個不一樣的問題。';
-  if (qs.filter(q => q.g === 'B').length > 1) return '「科目、食物、運動」這三題最多選 1 題。';
-  const a = list.map(x => normAnswer(x.a));
-  if (a.some(x => [...x].length < 2)) return '每個答案至少要 2 個字。';
-  if (new Set(a).size !== 3) return '三個答案不可以一樣。';
+/**
+ * @param {{ id: string, a: string }[]} list 一題
+ * @param {string} [name] 登入時填的名字（也就是暱稱）
+ * @returns 給學生看的原因；'' ＝可以用
+ */
+export function checkQa(list, className, seat, name) {
+  if (list.length !== 1 || !QUESTIONS.some(q => q.id === list[0].id)) return W.qMissing;
+  const a = normAnswer(list[0].a);
+  if ([...a].length < 2) return W.aShort;
+  /* 同學一猜就中的：自己的班級座號、名字 */
+  const own = [name, className, `${seat}號`, `${className}${seat}號`].map(normAnswer).filter(Boolean);
+  if (own.includes(a) || (/^\d+$/.test(a) && madeOf(a, seatTokens(className, seat)))) return W.aGuess;
   return '';
 }
 export const sortQa = list => [...list].sort((x, y) => (x.id < y.id ? -1 : 1));
 
-/** 復原帳號的密碼：三個答案照題號排序後導出。分隔字元是控制字元，正規化後的答案裡不可能出現 */
+/** 復原帳號的密碼：答案照題號排序後導出。分隔字元是控制字元，正規化後的答案裡不可能出現 */
 export async function recoveryPassword(answers, salt) {
   const enc = new TextEncoder(), c = globalThis.crypto.subtle;
   const key = await c.importKey('raw', enc.encode(answers.map(normAnswer).join('\u0001')), 'PBKDF2', false, ['deriveBits']);

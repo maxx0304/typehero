@@ -111,9 +111,8 @@
 
 | 文件 | 誰寫 | 內容 |
 |---|---|---|
-| `mg_accounts/{班級_座號}` | 學生（建立要設定碼；之後只有他的復原帳號能改 `uid／h／rt`）、老師可刪 | `{ v, uid, h, ruid, rh, qs, code, t, rt? }`。不放密碼、答案或它們的雜湊 |
-| `mg_account_codes/{班級_座號}` | 老師 | `{ code, t }`，學生讀不到 |
-| `mg_config/settings` 新欄位 | 老師（merge） | `acctClasses`（開放的班，`['*']`＝全校）、`acctEnforce`（規則收緊開關） |
+| `mg_accounts/{班級_座號}` | 學生（用自己的密碼帳號建；復原帳號只能改 `uid／h／rt`）、老師可刪 | `{ v, uid, h, t, ruid?, rh?, qs?, rt? }`。沒有這份文件＝第一次的密碼（班級座號）。不放密碼、答案或它們的雜湊 |
+| `mg_config/settings.acctEnforce` | 總負責人決定後在主控台加 | 規則收緊開關；沒有＝關 |
 
 ## 2. Firestore 規則（v3.14.0 起是**正式版**，逐集合權限）
 

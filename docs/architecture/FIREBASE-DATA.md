@@ -28,8 +28,7 @@
 | `mg_admins/{uid}` | 老師 uid | `ok` | 只能從主控台建 | 本人 get | 🔒 |
 | `mg_admin_log/{id}` | — | 操作紀錄 | 老師 create | 🔒 | 🔒 |
 | `competition/*`、`scores/*` | 舊站 | — | — | — | 🔴 `:40-46`（舊站遺留） |
-| `mg_accounts/{班級_座號}` | 學生密碼的歸屬（`SPEC-ACCOUNT.md` §4） | `v uid h ruid rh qs code t rt` | 學生（設定碼對才能建；復原帳號改 `uid h rt`） | 登入者可 get、老師可 list | 🟡 建立比對設定碼；改只限復原帳號；刪只限老師 |
-| `mg_account_codes/{班級_座號}` | 設定碼 | `code t` | 老師 | 老師 | 🔒 |
+| `mg_accounts/{班級_座號}` | 學生密碼的歸屬（`SPEC-ACCOUNT.md` §4）；沒有文件＝第一次的密碼 | `v uid h t ruid rh qs rt` | 學生（密碼帳號建自己的；復原帳號改 `uid h rt`；本人可補 `ruid rh qs`） | 登入者可 get、老師可 list | 🟡 建立不比對班級座號（第一次設定前可被搶先，老師刪掉救回）；刪只限老師 |
 
 `mg_config/settings.acctEnforce` 開著時，有歸屬文件的座號只有本人與老師能寫 `mg_scores`；沒開＝跟以前一樣。
 
@@ -47,6 +46,7 @@
 | `nw.rec`（魔物紀錄名次獎勵，2026-12-09） | `core/save/normalize.js`、`core/ranking/records.js` | `{ "魔物:星級": 1～3 }`，領過的最好名次；`normalizeNw` 只留格式合法的鍵 |
 | `posV` | `core/save/migrations.js`、`normalize.js` 的 `fixPos` | 不是 2 就丟座標（地圖改大） |
 | `questV` | `core/save/normalize.js`、`screens/quests.js`（補發視窗） | 第 2、3 章新任務補發視窗只跑一次 |
+| `hard`、`loop` | `core/progress/hard-loop.js`（`normalizeHardLoop` 整理、`afterHardLoop` 寫） | 第 4 章計數與循環任務；段 `'3q'` 開了才出現。`hard: { d, k, sg, sf, seen }` 整數；`loop: { on, n, sk, cur, last, wk, wn }`，`cur`／`last` 是字串。沒有陣列、不刪鍵 |
 | `scoreVer`、`balanceVer` | `mg_scores` 頂層（舊世界） | 新舊公式分數並存、排行預設只列新公式（`seg0`） |
 | `savedAt` | `svc/save.js`（`save` 蓋時間、`load` 比較） | 選雲端或本機（較新者；相等選雲端） |
 
@@ -106,7 +106,7 @@
 單文件 1 MB（`nw` 整包；`gear` 上限 60 件 `nw-data.js:591`、`runQ` 5 筆、`bugLog` 20 筆—但刪鍵不傳到雲端）；不能存 `undefined`；不能巢狀陣列；`in` 查詢最多 30 個值（`nw-events.js:391`、`nw-notice.js:90` 用 10 個）。
 
 ## 存檔的保護規則（`svc/save.js`，2026-12-28，健檢 H1／M2／M4／H4）
-- 這位學生這次還沒成功讀過雲端（確定沒有文件也算讀到；快取回的不算）之前，雲端、本機都不寫；畫面停在傳送門自動重試。
+- 這位學生這次還沒成功讀過雲端（確定沒有文件也算讀到；快取回的不算）之前，雲端、本機都不寫；畫面停在傳送門自動重試（間隔越拉越長，最多約 1 分鐘；重試不重新搶分頁寫入權，被另一個分頁接手就停）。每個 await 之後確認還是同一位學生，換人了就丟掉回覆。讀到的內容含還沒送出的寫入（`hasPendingWrites`）不記成已確認。
 - 只在本機的兩個鍵：`mg_nw_{docId}_base`（`b` 上次確定一致的 `savedAt`、`s` 送出中的、`l` 對應的本機 `savedAt`）、`mg_nw_{docId}_tab`（目前可以寫入的分頁代號）。雲端欄位沒有增加。
 - `savedAt` 用伺服器時差校正過的時間，而且只會變大。
 - 沒寫成功的，回線或下次進村時先讀雲端再補寫；別台電腦存了更新的就換成那一份。
