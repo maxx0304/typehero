@@ -96,6 +96,10 @@ const batch = (p, diff, n, extra = {}) => p.evaluate(({ diff, n, extra, base }) 
     });
     ok(ico.hard === 4 && ico.normal === 0 && ico.locked === 0, 'B：只有選困難時難度列右側有 4 個獎勵小圖示 ' + JSON.stringify(ico));
     ok(ico.heads === 2 && ico.groups === 3 && ico.imgs && !ico.emoji, 'B：說明分兩區（含單人那一小組），圖示都畫得出來、沒有 emoji');
+    await p.evaluate(async () => { const { hardHelp } = await import('/screens/guild-diff-help.js'); const t = document.createElement('button'); t.id = 'hd-t'; document.body.appendChild(t); t.focus(); hardHelp(); });
+    const inside = await p.evaluate(() => !!document.activeElement.closest('#hd-help'));
+    await p.keyboard.press('Escape');
+    ok(inside && !(await p.$('#hd-help')) && await p.evaluate(() => { const r = document.activeElement.id === 'hd-t'; document.getElementById('hd-t').remove(); return r; }), 'B：說明開啟時焦點在彈窗裡、Esc 關得掉、焦點回原按鈕');
     const n = await batch(p, 'normal', 3000), h = await batch(p, 'hard', 3000);
     console.log('normal', JSON.stringify(n), 'hard', JSON.stringify(h));
     ok(Math.abs(h.exp / n.exp - 1.5) < 0.02, `C：困難經驗 ×${(h.exp / n.exp).toFixed(3)}（預期 1.5）`);

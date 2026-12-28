@@ -14,7 +14,7 @@ const CSS = `
 .nwbd-sign{position:absolute;left:16px;top:10px;transform:rotate(-1deg);padding:5px 22px;font-weight:900;font-size:1.15em;color:#ffe9b0;text-shadow:2px 2px 0 #000;background:#4a2f16;border:4px solid #1c1008;box-shadow:inset 0 0 0 2px #8a6a3a;white-space:nowrap}
 .nwbd-sign::before,.nwbd-sign::after{content:"";position:absolute;top:-14px;width:4px;height:12px;background:#a89060;border:1px solid #1c1008}
 .nwbd-sign::before{left:16%}.nwbd-sign::after{right:16%}
-.nwbd-ev{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:10px;padding:1px 7px;font-size:12px;background:#ffe27a;color:#4a2a08;text-shadow:none;border:2px solid #1c1008}
+.nwbd-ev{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:10px;padding:1px 7px;font-size:12px;background:#ffe27a;color:#4a2a08;text-shadow:none;border:2px solid #1c1008}@media (max-width:580px),(min-width:861px) and (max-width:980px){.nwbd-guild{display:none}}
 .nwbd-tabs{position:absolute;right:16px;top:12px;display:flex;gap:6px}
 .nwbd-tab{padding:4px 12px;font-weight:900;color:#ffe9b0;background:#4a2f16;border:3px solid #1c1008;box-shadow:inset 0 0 0 2px #6a4a2a;text-shadow:1px 1px 0 #000;cursor:pointer;transform:rotate(1deg);font-family:inherit}
 .nwbd-tab[aria-pressed="true"]{background:#e8b64c;color:#2a1a00;text-shadow:none}
