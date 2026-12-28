@@ -29,10 +29,7 @@ export function settleEvents(events, all, o) {
       if (st.got.length > before) changed = true;
     } else if (e.type === 'classwar' && st.n >= e.per && !o.evDone.includes(e.id + '|' + o.cls)) {
       o.evDone.push(e.id + '|' + o.cls); changed = true;
-    } else if (e.type === 'ranking') {
-      if (e.sv && st.accSum > 0 && !Number.isFinite(st.an)) st.an = st.n;
-      if (refreshScore(e, st)) changed = true;
-    }
+    } else if (e.type === 'ranking' && refreshScore(e, st)) changed = true;
   }
   return { gifts, changed };
 }

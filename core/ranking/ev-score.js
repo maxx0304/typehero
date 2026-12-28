@@ -1,29 +1,31 @@
-/* 活動排行榜的分數算法。為什麼另開一支：老師可以在活動開始後改指標、魔物、星級、至少幾場（2026-12-28），
-   學生存檔裡舊規則算出來的分數不能直接拿來比（打倒 5 隻不能變成「5 秒」），學生端的榜單、自己的進度、教師端的名次要用同一套算法。
-   規則：改了指標／魔物／星級，活動的 sv（分數版次）加 1，分數寫到新欄位 s{sv}；
-   時間類（fastest、improve）從改的那刻重新累積，打倒隻數（n）與正確率（accSum／an）保留。 */
+/* 活動排行榜的分數算法。為什麼另開一支：老師可以在活動開始後改門檻（最低星級、神準手至少幾場，2026-12-28），
+   學生存檔裡舊門檻算出來的分數不能直接拿來比，學生端的榜單、自己的進度、教師端的名次要用同一套算法。
+   規則：最快討伐、進步獎調高最低星級，或神準手調高至少場數，活動的 sv（分數版次）加 1，分數寫到新欄位 s{sv}。
+   時間類的紀錄在版次 > 0 時也換到 b{sv}（最快）、bb{sv}（基準）、m{sv}（場數）：舊網頁只認得 best／base，
+   兩個網頁同時開著、存檔合併時，舊門檻打出來的秒數才蓋不進新紀錄。
+   打倒隻數（n）與正確率（accSum）保留；神準手的場數就是 n：新舊網頁都會一起加 n 和 accSum。 */
 
 export const scoreKey = ev => ev.sv ? 's' + ev.sv : 's';
-/* 學生還沒照新版次打過：舊魔物／舊指標的時間紀錄不能沿用 */
-const stale = (ev, st) => (st.v || 0) !== (ev.sv || 0);
-/* 正確率累積了幾場。舊資料沒有 an：以前只有神準手會寫 accSum，場數就是 n */
-const accRuns = (st, n) => Number.isFinite(st.an) ? st.an : st.accSum > 0 ? n || 0 : 0;
-/* 這一版次算分用的場數 */
-const timeRuns = (ev, st) => stale(ev, st) ? 0 : Number.isFinite(st.m) ? st.m : st.n || 0;
+const accRuns = st => st.accSum > 0 ? st.n || 0 : 0;
+/* 時間類（fastest、improve）這一版次的紀錄 */
+const timeOf = (ev, st) => ev.sv
+  ? { best: st['b' + ev.sv] || 0, base: st['bb' + ev.sv] || 0, n: st['m' + ev.sv] || 0 }
+  : { best: st.best, base: st.base, n: st.n || 0 };
 
-const storedOf = (ev, st) => !stale(ev, st) && Number.isFinite(st[scoreKey(ev)]) ? st[scoreKey(ev)] : null;
+const storedOf = (ev, st) => Number.isFinite(st[scoreKey(ev)]) ? st[scoreKey(ev)] : null;
 /* 從累積值算分數 */
 function calc(ev, st) {
   const stored = storedOf(ev, st);
   if (ev.metric === 'kills') return st.n > 0 ? st.n : stored;
   if (ev.metric === 'acc') {
-    const an = accRuns(st, st.n);
-    return an > 0 ? (an >= ev.minRuns ? Math.round(st.accSum / an) : null) : stored;
+    const n = accRuns(st);
+    /* 上限 100：正確率不可能更高，存檔數字兜不攏時多出來的不採計 */
+    return n > 0 ? (n >= ev.minRuns ? Math.min(100, Math.round(st.accSum / n)) : null) : stored;
   }
-  if (stale(ev, st)) return null;
-  if (ev.metric === 'fastest') return st.best > 0 ? st.best : stored;
-  if (!(st.base > 0) || !(st.best > 0)) return stored;
-  return timeRuns(ev, st) >= 2 ? Math.max(0, Math.round((st.base - st.best) / st.base * 100)) : null;
+  const t = timeOf(ev, st);
+  if (ev.metric === 'fastest') return t.best > 0 ? t.best : stored;
+  if (!(t.base > 0) || !(t.best > 0)) return stored;
+  return t.n >= 2 ? Math.max(0, Math.round((t.base - t.best) / t.base * 100)) : null;
 }
 
 /**
@@ -46,8 +48,8 @@ export function scoreOf(ev, st) {
  */
 export function viewOf(ev, st) {
   if (!st) return st;
-  const old = stale(ev, st), n = ev.metric === 'acc' ? accRuns(st, st.n) : ev.metric === 'improve' ? timeRuns(ev, st) : st.n || 0;
-  return Object.assign({}, st, { s: scoreOf(ev, st), n, best: old ? 0 : st.best, base: old ? 0 : st.base });
+  const t = timeOf(ev, st), n = ev.metric === 'acc' ? accRuns(st) : ev.metric === 'kills' ? st.n || 0 : t.n;
+  return Object.assign({}, st, { s: scoreOf(ev, st), n, best: t.best, base: t.base });
 }
 
 /* 把算出來的分數寫回雲端查詢用的欄位。回傳有沒有改到 */
@@ -68,21 +70,13 @@ export function refreshScore(ev, st) {
  * @param {number|undefined} prevBest
  */
 export function addRankRun(ev, st, run, prevBest) {
-  const n0 = st.n - 1, secs = Math.round(run.secs * 10) / 10;
-  /* 換走神準手之後 n 還會增加：先把累積正確率的場數記死，換回來才不會灌水 */
-  if (ev.sv) {
-    if (st.accSum > 0 && !Number.isFinite(st.an)) st.an = n0;
-    if (stale(ev, st)) Object.assign(st, { v: ev.sv, best: 0, base: 0, m: 0 });
-    st.m = (st.m || 0) + 1;
-  }
+  const secs = Math.round(run.secs * 10) / 10, v = ev.sv || '';
   st.runs = st.n;
-  if (ev.metric === 'fastest') st.best = st.best > 0 ? Math.min(st.best, secs) : secs;
-  else if (ev.metric === 'improve') {
-    if (!(st.base > 0)) st.base = prevBest > 0 ? prevBest : secs;
-    st.best = st.best > 0 ? Math.min(st.best, secs) : secs;
-  } else if (ev.metric === 'acc') {
-    if (ev.sv || Number.isFinite(st.an)) st.an = accRuns(st, n0) + 1;
-    st.accSum = (st.accSum || 0) + run.accuracy * 100;
-  }
+  if (ev.metric === 'fastest' || ev.metric === 'improve') {
+    const best = v ? 'b' + v : 'best', base = v ? 'bb' + v : 'base';
+    if (v) st['m' + v] = (st['m' + v] || 0) + 1;
+    if (ev.metric === 'improve' && !(st[base] > 0)) st[base] = prevBest > 0 ? prevBest : secs;
+    st[best] = st[best] > 0 ? Math.min(st[best], secs) : secs;
+  } else if (ev.metric === 'acc') st.accSum = (st.accSum || 0) + run.accuracy * 100;
   refreshScore(ev, st);
 }

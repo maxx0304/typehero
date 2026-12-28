@@ -287,13 +287,15 @@ allow read, delete: if isTeacher();
 - 列表：排程中／進行中／已結束。
 - 新增：選類型 → 只顯示該類型的欄位 → 預覽 → 送出。日期用 `datetime-local`。
 - **範本**：「本週電腦課經驗加倍」「咕咕鳥大量出沒（打 10 隻）」「班級挑戰（兩週，預設值照 §4.2 模擬結果）」。**不做「週末加倍」**：學生在學校上課才玩，週末加倍只對家裡能玩的人有利。
-- **開始後只鎖 `type`**（換類型進度格式不同；要換就提早結束再開一個）。其他都能改（老師 2026-12-28「允許活動開始後改活動要求含數字 沒關係」，取代原本的鎖欄位）。規則：
+- **開始後只能改時間與門檻**（老師 2026-12-28「只要能允許調整時間 以及門檻就好」）：標題、說明、`startAt`／`endAt`、`goal`、`goalPct`、`per`、運動會各階 `n`、`minRuns`、`minStar`、既有各階獎品（含 hunt／classwar 的 `items`）、`mul`。已開始＝時間到了或已有人參加。
+  - 鎖住：`type`、`mk`、`metric`、`what`、`cls`、運動會加階／刪階。畫面變灰，`teacher/ev-edit.js` 的 `reviewEdit` 也擋，`editPatch` 不寫這些欄位。還沒開始的活動照舊全部可改。
   - 已累積的進度保留；`done`／`cw`／`got`／`evDone` 只增不減，已領不收回、不重領。
   - 目標調低：學生下次進村、開佈告欄或打完一場就補領（`core/ranking/ev-settle.js`）。班級挑戰調高每人隻數時，已達標的人仍算達標。
-  - 運動會階段有固定鍵 `stages[].k`（`got` 存鍵；舊活動沒有 `k`＝索引）；新插的階用新鍵，刪掉的鍵不重用。
-  - 排行榜改指標／魔物／星級、或神準手調高至少場數：活動 `sv` 加 1，分數寫 `nw.ev.{ID}.s{sv}`；fastest、improve 重新累積，kills（`n`）與 acc（`accSum`／`an`）保留（`core/ranking/ev-score.js`）。
+  - 運動會已領記號 `got` 存階的順序（舊網頁也認順序，開始後不能加減階所以順序不變）；存檔時不寫 `stages[].k`，文件裡原本有的沿用、照樣讀得懂。
+  - 排行榜：fastest、improve 調高 `minStar`，或 acc 調高 `minRuns`，活動 `sv` 加 1，分數寫 `nw.ev.{ID}.s{sv}`；時間類的紀錄換到 `b{sv}`／`bb{sv}`／`m{sv}`（舊網頁寫不到）。kills（`n`）與 acc（`accSum`，場數＝`n`，平均上限 100）保留（`core/ranking/ev-score.js`）。
+  - 混用舊網頁的限制：舊網頁不會補領（換到新網頁才領）；fastest、improve 調高星級後，舊網頁打的場次不算分（只會少算，不會灌水）。
   - 結束時間可提早或延後，但不能改到現在以前（要馬上結束按「提早結束」）。已有名次存檔（`result`）的排行榜只能改標題、說明、結束時間。
-  - 儲存前跳確認框列「舊 → 新」與影響人數，寫 `mg_admin_log`。
+  - 儲存前跳確認框列「舊 → 新」與影響人數（用學生端同一套結算試算；開始時間在未來或結束超過 7 天＝0 人），寫 `mg_admin_log`。
 - 進行中：參加人數、各班達標率。
 - 已結束：`ranking` 的「發獎」流程：
   1. 先把名次快照寫進 `mg_events/{ID}.result`；
@@ -435,7 +437,7 @@ allow read, delete: if isTeacher();
 | 1 | 正式規則＋規則測試（或 Playground 檢查清單） | `firestore-rules.txt`、`tools/rules-test/` 或 `docs/RULES-CHECKLIST.md` | 每條規則有過／不過的案例；main 現在每一個讀寫在正式規則下都列出來是過還是改走新路 |
 | 2 | **A 版程式**：§1.7 全部（房間、序號、回報不帶 `claimed`、flags 不再被學生讀、`mg_bugboard`、`NW.bugs` 取 max、`nwCls`／`nwEvDone`、`mg_clock` 時差、admin app、舊控制台寫入改 admin、`openNwFeedback()` 換連結、冒名鎖） | `newworld.js`、`index.html`、`nw-preview.js` | 假 Firebase 下房間、序號、回報、投票照舊能跑 |
 | 3 | 信箱＋暱稱 | `newworld.js`、`nw-data.js`、`pixel.js`（郵筒） | 三種收件人、排程、過期、全部領取、未知 type、重複領不到、雙分頁、名字不同被鎖 |
-| 4 | 活動（boost、hunt、classwar） | `newworld.js`、`nw-data.js` | 時間外不算、5 分鐘緩衝、班級限制、只算有效場、開始後改要求不重領（原「欄位鎖住」2026-12-28 取消，只鎖類型）、全班獎只領一次 |
+| 4 | 活動（boost、hunt、classwar） | `newworld.js`、`nw-data.js` | 時間外不算、5 分鐘緩衝、班級限制、只算有效場、開始後只能改時間與門檻（2026-12-28）、改了不重領、全班獎只領一次 |
 | 5 | 佈告欄建築＋視窗四分頁＋抓蟲榜＋徽章 | 新檔 `nw-notice.js`、`pixel.js`、`newworld.js` | 名次、同分、班級短碼、不顯示真名、榜外文字 |
 | 6 | 村莊延伸地圖 | `nw-village.js`、`nw-data.js`、`pixel.js` | 每棟建築走得到、鏡頭不出界、點擊座標正確、小地圖傳送、手機寬度、舊座標回出生點 |
 | 7 | 教師管理頁 | 新檔 `teacher.html`、`teacher.js` | 非老師帳號被擋、各分頁讀寫、發獎重按不重複、操作紀錄 |
@@ -501,7 +503,7 @@ allow read, delete: if isTeacher();
 - **名次獎的信件 ID 用「位置 `pos`」**（1、2、3…不重複），不是規格的「名次」：同分的人名次一樣，用名次會寫到同一封信、後寄的蓋掉先寄的。同分仍是同一級獎品。參加獎 ID 不變 `ev_{ID}_p_{學生}`。
 - **被 ⚠ 擋下的人仍保留參加獎**（老師 2026-11-17 決定；規格原本寫 ⚠ 預設不發獎、含參加獎）：⚠ 只是不拿名次獎。老師自己手動取消勾選的正常分數的人，仍然連參加獎都沒有。名次在勾掉的人之後才算（被擋的人不佔名次）。
 - **活動榜在學生端就先濾掉超出合理範圍的分數**（查詢帶 `where(分數 <= 60)`／`>= 下限`），本人自己看得到；規格只寫教師頁標 ⚠。
-- **開始後鎖的欄位比規格多**：除了 `type`／`mk`／`minStar`／`goal`／`per`／`goalPct`／`metric`，還鎖 `mul`、`what`、`minRuns`、對象班級 `cls`；**達標獎勵 `items` 仍可改**（老師想加碼）。（2026-12-28 起只鎖 `type`，見 §4.4。）
+- **開始後鎖的欄位比規格多**：除了 `type`／`mk`／`minStar`／`goal`／`per`／`goalPct`／`metric`，還鎖 `mul`、`what`、`minRuns`、對象班級 `cls`；**達標獎勵 `items` 仍可改**（老師想加碼）。（2026-12-28 起的可改範圍見 §4.4。）
 - 預設值由 `tools/nw-sim/events.mjs` 模擬決定：班級挑戰每人 3 隻、全班 **50%**（規格初步 60%，平均打 2 場的班會卡住）；限時討伐範本 **5 隻**（不是 10 隻）。
 - 名次快照最多存前 200 筆有分數的人，不放真名。
 

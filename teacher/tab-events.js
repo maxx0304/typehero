@@ -1,5 +1,5 @@
 /* 🎪 活動（SPEC §4.4）：列表（排程中／進行中／已結束）、新增（選類型→範本預填→預覽→送出）、
-   開始後除了類型都能改（ev-edit.js）、提早結束、刪除、再開一次、進行中的參加人數／各班達標率／前 10 名、ranking 發獎。
+   開始後只能改時間與門檻（ev-edit.js）、提早結束、刪除、再開一次、進行中的參加人數／各班達標率／前 10 名、ranking 發獎。
 
    mg_events/{ID} 的欄位寫在 nw-events.js 檔頭，學生端怎麼算也看那裡。
    活動 ID 會變成學生存檔的欄位路徑（nw.ev.{ID}.s），所以只能用英數、底線、連字號。
@@ -109,7 +109,7 @@ export default async function mount(el, ctx, params) {
     ['mul', 'what', 'mk', 'minStar', 'goal', 'per', 'goalPct', 'metric', 'minRuns'].forEach(k => { if (e[k] !== undefined && e[k] !== '') o[k] = e[k]; });
     o.items = (e.items || []).map(i => Object.assign({}, i));
     if (e.type === 'ranking') o.mk = e.mk;   // 「不指定魔物」不能被預設值換成咕咕鳥
-    if (e.stages) o.stages = cloneStages(keyedStages(e.stages));
+    if (e.stages) o.stages = cloneStages(e.stages);
     o.startAt = toInput(e.startAt); o.endAt = toInput(e.endAt);
     if (asCopy) {
       const len = e.endAt - e.startAt, start = minute();
@@ -177,7 +177,7 @@ export default async function mount(el, ctx, params) {
       <td class="acts"><button class="px-btn sm" data-open="${esc(ev.id)}">管理</button> <button class="px-btn sm" data-again="${esc(ev.id)}">再開一次</button> <button class="px-btn sm danger" data-del="${esc(ev.id)}">刪除</button></td></tr>`).join('')
       || `<tr><td colspan="6" class="dim">${empty}</td></tr>`}</tbody></table></div>`;
     el.innerHTML = `<h2>🎪 活動</h2>
-      ${helpBox(['想開活動：按下面的範本（例如「咕咕鳥大量出沒」），確認時間和對象，按「預覽並送出」。', '活動開始後，除了類型都能改（魔物、目標、時間、獎品⋯）：按「管理」→「修改」。已經累積的進度保留、領過的獎不收回也不重領。要停就按「提早結束」。', '「活動排行榜」結束後，要到「管理」按「發獎」，獎品才會寄到學生信箱。', '類型開錯了：已經開始的話，按「提早結束」後再開一個新的。'])}
+      ${helpBox(['想開活動：按下面的範本（例如「咕咕鳥大量出沒」），確認時間和對象，按「預覽並送出」。', '活動開始後，可以改時間、門檻數字、獎品、倍數、標題和說明：按「管理」→「修改」。已經累積的進度保留、領過的獎不收回也不重領。要停就按「提早結束」。', '「活動排行榜」結束後，要到「管理」按「發獎」，獎品才會寄到學生信箱。', '類型、魔物、對象開錯了：已經開始的話，按「提早結束」後再開一個新的。'])}
       ${pend.length ? `<div class="note bad" data-pendaward>有 <b>${pend.length}</b> 個排行榜活動結束了，還沒發獎。學生看到的是「老師可能會寄獎品到信箱」，別忘了：
         <div class="row" style="margin-top:6px">${pend.map(ev => `<button class="px-btn sm gold" data-open="${esc(ev.id)}" data-toaward="1">去發獎：${esc(ev.title)}</button>`).join('')}</div></div>` : ''}
       <div class="px-panel in" data-tplbar><b>開新活動</b><span class="dim">　選一個範本，內容會先幫你填好，再改就好。</span>
@@ -191,14 +191,14 @@ export default async function mount(el, ctx, params) {
   }
 
   function paintForm() {
-    const edit = view.editing, started = edit && (Date.now() >= view.startedAt || joined(edit) > 0);
+    const edit = view.editing, started = edit && (Date.now() >= view.startedAt || joined(edit) > 0), lock = started ? 'disabled style="opacity:.45"' : '';
     const has = k => FIELDS[f.type].includes(k);
     const monOpts = (allowNone) => `${allowNone ? `<option value="" ${!f.mk ? 'selected' : ''}>不指定魔物</option>` : ''}${Object.keys(MONSTERS).filter(k => !MONSTERS[k].wip || k === f.mk).map(k => `<option value="${k}" ${f.mk === k ? 'selected' : ''}>${esc(mkName(k))}</option>`).join('')}`;
     const tpls = EVENT_TEMPLATES.filter(t => t.fields.type === f.type);
     const num = (k, lbl, min, max, unit = '') => `<label>${lbl} <input class="inp" type="number" min="${min}" max="${max}" step="1" data-f="${k}" value="${esc(f[k])}" style="width:80px"> ${unit}</label>`;
     el.innerHTML = `<h2>🎪 ${edit ? '修改活動' : '新增活動'}</h2>
       ${view.again && f.items.length ? '<div class="note" data-againnote>這是「再開一次」：會變成一個全新的活動。<b>已經達標領過獎的同學，這次達標會再領一次。</b>不想讓他們再領的話，把「對象班級」改掉，或先不要開。</div>' : ''}
-      ${started ? '<div class="note" data-lockednote>活動開始了：<b>除了活動類型，其他都能改</b>；按儲存時會列出改了什麼。要換類型請按「提早結束」，再開一個新的。</div>' : ''}
+      ${started ? '<div class="note" data-lockednote>活動開始了：<b>只能改時間、門檻數字、獎品、倍數、標題和說明</b>。灰色的不能改；要換的話請按「提早結束」，另外開一個。</div>' : ''}
       <div class="grid2"><div class="px-panel in" data-form>
         <div><b>活動類型</b><div class="row" data-types style="margin-top:4px">${Object.keys(TYPE_NAME).map(t => `<label class="chk"><input type="radio" name="etype" value="${t}" ${f.type === t ? 'checked' : ''} ${edit ? 'disabled' : ''}> ${TYPE_ICON[t]} ${TYPE_NAME[t]}</label>`).join('')}</div></div>
         ${edit ? '' : `<div style="margin-top:8px"><b>改用別的範本</b> <select class="inp" data-tpl><option value="">（不用範本）</option>${tpls.map(t => `<option value="${t.id}" ${f.tpl === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>`}
@@ -206,12 +206,12 @@ export default async function mount(el, ctx, params) {
         <div style="margin-top:8px"><b>說明</b> <textarea class="inp" data-f="desc" rows="3" maxlength="200" placeholder="給學生看，用白話">${esc(f.desc)}</textarea></div>
         <div class="row gap" style="margin-top:8px"><label>開始 <input class="inp" type="datetime-local" data-f="startAt" value="${esc(f.startAt)}"></label>
           <label>結束 <input class="inp" type="datetime-local" data-f="endAt" value="${esc(f.endAt)}"></label></div>
-        <div style="margin-top:8px"><b>對象班級</b> <span class="dim">（都不勾＝全校）</span><div class="row" style="margin-top:4px">${classes.map(c => `<label class="chk"><input type="checkbox" data-cls="${esc(c)}" ${f.cls.has(c) ? 'checked' : ''}> ${esc(clsShort(c))}</label>`).join('') || '<span class="dim">還沒有學生存檔，先當全校</span>'}</div></div>
+        <div style="margin-top:8px"><b>對象班級</b> <span class="dim">（都不勾＝全校）</span><div class="row" style="margin-top:4px">${classes.map(c => `<label class="chk"><input type="checkbox" data-cls="${esc(c)}" ${f.cls.has(c) ? 'checked' : ''} ${lock}> ${esc(clsShort(c))}</label>`).join('') || '<span class="dim">還沒有學生存檔，先當全校</span>'}</div></div>
         <div class="row gap" style="margin-top:8px" data-typefields>
           ${has('mul') ? `<label>倍數 <select class="inp" data-f="mul">${[1.5, 2, 3].map(v => `<option value="${v}" ${+f.mul === v ? 'selected' : ''}>×${v}</option>`).join('')}</select></label>
-            <label>加倍什麼 <select class="inp" data-f="what"><option value="exp" ${f.what === 'exp' ? 'selected' : ''}>獵人經驗</option><option value="coins" ${f.what === 'coins' ? 'selected' : ''}>字元</option></select></label>` : ''}
-          ${has('metric') ? `<label>指標 <select class="inp" data-f="metric">${Object.keys(METRIC_NAME).map(k => `<option value="${k}" ${f.metric === k ? 'selected' : ''}>${METRIC_NAME[k]}</option>`).join('')}</select></label>` : ''}
-          ${has('mk') ? `<label>魔物 <select class="inp" data-f="mk">${monOpts(f.type === 'ranking' && f.metric !== 'improve')}</select></label>` : ''}
+            <label>加倍什麼 <select class="inp" data-f="what" ${lock}><option value="exp" ${f.what === 'exp' ? 'selected' : ''}>獵人經驗</option><option value="coins" ${f.what === 'coins' ? 'selected' : ''}>字元</option></select></label>` : ''}
+          ${has('metric') ? `<label>指標 <select class="inp" data-f="metric" ${lock}>${Object.keys(METRIC_NAME).map(k => `<option value="${k}" ${f.metric === k ? 'selected' : ''}>${METRIC_NAME[k]}</option>`).join('')}</select></label>` : ''}
+          ${has('mk') ? `<label>魔物 <select class="inp" data-f="mk" ${lock}>${monOpts(f.type === 'ranking' && f.metric !== 'improve')}</select></label>` : ''}
           ${has('minStar') ? num('minStar', '最低星級 ★', 1, 5) : ''}
           ${has('goal') ? num('goal', '要打倒', 1, 100, '隻') : ''}
           ${has('per') ? num('per', '每人要打倒', 1, 50, '隻') : ''}
@@ -219,7 +219,7 @@ export default async function mount(el, ctx, params) {
           ${has('minRuns') && f.metric === 'acc' ? num('minRuns', '至少打', 1, 20, '場') : ''}
         </div>
         ${has('items') ? `<div style="margin-top:8px"><b>達標獎勵</b> <span class="dim">（${f.type === 'hunt' ? '每人達標自己領一次' : '全班達標，每個有參加的人自己領'}）</span><div data-items></div></div>` : ''}
-        ${has('stages') ? stagesHtml(f.stages) : ''}
+        ${has('stages') ? stagesHtml(f.stages, lock) : ''}
         ${f.type === 'ranking' ? '<p class="dim" style="margin-top:8px">名次獎品等活動結束後，在「管理」裡按「發獎」才設定。</p>' : ''}
         <details data-advanced style="margin-top:10px"><summary class="dim" style="cursor:pointer">進階（活動代號，通常不用改）</summary>
           <div style="margin-top:6px"><b>活動代號</b> <input class="inp mono" data-f="id" value="${esc(f.id)}" maxlength="60" style="width:100%" ${edit ? 'disabled' : ''}>
@@ -297,7 +297,7 @@ export default async function mount(el, ctx, params) {
   function rankingHtml(ev, r, ph) {
     const rows = rankRowsOf(ev), scored = rows.filter(x => x.s !== null);
     const top = rankRows(ev, rows, () => true).filter(x => x.s !== null).slice(0, 10);
-    const table = `<h3>${ph === 'ended' ? '最後' : '目前'}前 10 名</h3><div class="tscroll"><table class="tbl" data-ranktable><thead><tr><th>名次</th><th>學生</th><th>榜上名字</th><th>分數</th><th>有效場次</th><th></th></tr></thead><tbody>${top.map(x => `<tr><td>${x.rank}</td><td>${esc(who(x.id))}</td><td>${esc(x.nick || '—')}</td><td>${esc(scoreText(ev, x.s))}</td><td>${x.n}</td><td>${x.warn ? '<span class="chip warn" title="分數超出合理範圍，請確認">⚠ 請確認</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="dim">還沒有人有分數</td></tr>'}</tbody></table></div>
+    const table = `<h3>${ph === 'ended' ? '最後' : '目前'}前 10 名</h3><div class="tscroll"><table class="tbl" data-ranktable><thead><tr><th>名次</th><th>學生</th><th>榜上名字</th><th>分數</th><th>有效場次</th><th></th></tr></thead><tbody>${top.map(x => `<tr><td>${x.rank}</td><td>${esc(who(x.id))}</td><td>${esc(x.nick || '—')}</td><td>${esc(scoreText(ev, x.s))}</td><td>${x.runs ?? x.n}</td><td>${x.warn ? '<span class="chip warn" title="分數超出合理範圍，請確認">⚠ 請確認</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="dim">還沒有人有分數</td></tr>'}</tbody></table></div>
       <p class="dim" style="margin-top:6px">有分數 ${scored.length} 人、參加 ${rows.length} 人。⚠＝分數超出合理範圍（進步獎超過 ${IMPROVE_SANE_MAX}%、或比魔物的合理下限還快），分數是學生端算的，請確認再發獎。</p>`;
     if (ph !== 'ended') return table;
     const snap = r.result && r.result.rows ? r.result : null;
@@ -382,8 +382,8 @@ export default async function mount(el, ctx, params) {
     const edit = view.editing;
     if (edit) await reload();   // 「幾人已領、幾人直接達標」要用現在的存檔算
     const old = edit ? byId(edit) : null; if (edit && !old) { err.textContent = '這個活動已經被刪掉了'; return; }
-    const started = edit && (Date.now() >= view.startedAt || joined(edit) > 0), oldEv = old && normalizeEvent(edit, old);
-    const rv = started ? reviewEdit(old, oldEv, d, x => normalizeEvent(edit, x), scores, { mkName, itemLabel, fmtT, clsShort, metricName: METRIC_NAME }, Date.now()) : null; if (rv && rv.error) { err.textContent = rv.error; return; }
+    const oldEv = old && normalizeEvent(edit, old), started = edit && (Date.now() >= Math.min(view.startedAt, oldEv ? oldEv.startAt : view.startedAt) || joined(edit) > 0);
+    const rv = started ? reviewEdit(old, oldEv, d, x => normalizeEvent(edit, x), scores, { itemLabel, fmtT }, Date.now()) : null; if (rv && rv.error) { err.textContent = rv.error; return; }
     if (d.type === 'hunt' || d.type === 'classwar') if (!await confirmBig(d.items)) return;
     if (d.type === 'sports') if (!await confirmBig(d.stages.flatMap(s => s.items))) return;
     const id = edit || f.id, ev = normalizeEvent(id, d);
@@ -434,7 +434,7 @@ export default async function mount(el, ctx, params) {
       const rows = rankRowsOf(ev), st = { pick: new Map(rows.map(x => [x.id, !x.warn])), t1: [], t23: [], t410: [], part: [], partOn: false };
       const tbl = () => {
         const ranked = rankRows(ev, rows, x => st.pick.get(x.id));
-        return `<div class="tscroll" style="max-height:34vh"><table class="tbl" data-award-table><thead><tr><th>發獎</th><th>名次</th><th>學生</th><th>榜上名字</th><th>分數</th><th>有效場次</th><th></th></tr></thead><tbody>${ranked.filter(x => x.s !== null).map(x => `<tr data-arow="${esc(x.id)}"><td><input type="checkbox" data-pick="${esc(x.id)}" ${x.pick ? 'checked' : ''} aria-label="發獎給他"></td><td>${x.rank || '—'}</td><td>${esc(who(x.id))}</td><td>${esc(x.nick || '—')}</td><td>${esc(scoreText(ev, x.s))}</td><td>${x.n}</td><td>${x.warn ? '<span class="chip warn">⚠ 請確認</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="dim">還沒有人有分數</td></tr>'}</tbody></table></div>`;
+        return `<div class="tscroll" style="max-height:34vh"><table class="tbl" data-award-table><thead><tr><th>發獎</th><th>名次</th><th>學生</th><th>榜上名字</th><th>分數</th><th>有效場次</th><th></th></tr></thead><tbody>${ranked.filter(x => x.s !== null).map(x => `<tr data-arow="${esc(x.id)}"><td><input type="checkbox" data-pick="${esc(x.id)}" ${x.pick ? 'checked' : ''} aria-label="發獎給他"></td><td>${x.rank || '—'}</td><td>${esc(who(x.id))}</td><td>${esc(x.nick || '—')}</td><td>${esc(scoreText(ev, x.s))}</td><td>${x.runs ?? x.n}</td><td>${x.warn ? '<span class="chip warn">⚠ 請確認</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="dim">還沒有人有分數</td></tr>'}</tbody></table></div>`;
       };
       const anyWarn = rows.some(x => x.warn);
       const html = `${anyWarn ? '<p class="dim" style="margin:0 0 6px">⚠ 的人分數超出合理範圍，預設<b>不拿名次獎</b>（名次由後面的人遞補），但<b>仍然有參加獎</b>（有送參加獎的話）。確認沒問題再勾回來就能拿名次獎。其他人如果你自己取消勾選，連參加獎也不會有。</p>' : '<p class="dim" style="margin:0 0 6px">沒有勾的人不會拿名次獎，連參加獎也不會有。</p>'}

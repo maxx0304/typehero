@@ -1,14 +1,13 @@
-/* 活動開始後改要求（老師 2026-12-28：除了類型都能改）的純計算：階段的固定鍵、改了什麼、影響多少人、要寫進 Firestore 的欄位。
+/* 活動開始後改要求（老師 2026-12-28「能調整時間和門檻就好」）的純計算：能改什麼、改了什麼、影響多少人、要寫進 Firestore 的欄位。
    為什麼另開一支：tab-events.js 已經很大；這裡不碰畫面與 Firebase，node 可以直接測。 */
-/* 階段的已領記號靠鍵 k。舊活動沒有 k，用的是順序（got:[0,1]），所以補上的 k 就是順序，才不會重領或漏領 */
+/* 整包拿、用到時才取：Pages 快取裡還是舊的 nw.js 時，具名 import 會讓整個活動分頁載不起來 */
+import * as N from './nw.js';
+/* 階段的已領記號靠鍵 k，沒有 k 就是順序（got:[0,1]）。開始後不能加減階，所以順序不會變 */
 export const keyedStages = stages => stages.map((s, i) => Object.assign({}, s, { k: s.k !== undefined ? s.k : i }));
-let seq = 0;
-const newKey = () => 'n' + Date.now().toString(36) + (seq++).toString(36);
-/* 在第 i 階後面插一階（直接改陣列）。新階用沒出現過的鍵：刪掉的鍵不重用，不然領過舊階的人會領不到新階 */
+/* 在第 i 階後面插一階（直接改陣列）。只有還沒開始的活動能按 */
 export function addStage(stages, i) {
-  stages.splice(0, stages.length, ...keyedStages(stages));
   const a = +stages[i].n, b = stages[i + 1] ? +stages[i + 1].n : 0;
-  stages.splice(i + 1, 0, { n: b ? Math.floor((a + b) / 2) : a + 5, items: [], k: newKey() });
+  stages.splice(i + 1, 0, { n: b ? Math.floor((a + b) / 2) : a + 5, items: [] });
 }
 
 /* 階段區的兩顆按鈕（data-stadd 插一階、data-stdel 刪一階） */
@@ -27,33 +26,35 @@ export const rulesChanged = (a, b) => RULES.some(k => norm(a, k) !== norm(b, k))
  * 「改了什麼：舊 → 新」
  * @param {any} a 改之前（normalizeEvent 過的）
  * @param {any} b 改之後
- * @param {{ mkName: Function, itemLabel: Function, fmtT: Function, clsShort: Function, metricName: Record<string, string> }} L
+ * @param {{ itemLabel: Function, fmtT: Function }} L
  * @returns {string[]}
  */
 export function editChanges(a, b, L) {
   const prize = items => (items || []).map(L.itemLabel).join('、') || '（沒有）';
-  const mon = v => v ? L.mkName(v) : '不指定魔物';
-  const who = c => c.length ? c.map(L.clsShort).join('、') : '全校';
   const out = [], same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   const add = (name, x, y) => { if (x !== y) out.push(`${name}：${x} → ${y}`); };
   add('標題', a.title, b.title);
   if (a.desc !== b.desc) out.push('說明：有修改');
   add('開始時間', L.fmtT(a.startAt), L.fmtT(b.startAt));
   add('結束時間', L.fmtT(a.endAt), L.fmtT(b.endAt));
-  if (norm(a, 'cls') !== norm(b, 'cls')) add('對象班級', who(a.cls), who(b.cls));
-  if (a.type === 'boost') { add('倍數', '×' + a.mul, '×' + b.mul); add('加倍什麼', a.what === 'coins' ? '字元' : '獵人經驗', b.what === 'coins' ? '字元' : '獵人經驗'); }
-  if (a.type === 'ranking') add('指標', L.metricName[a.metric], L.metricName[b.metric]);
-  if (a.type !== 'boost' && a.type !== 'sports') { add('魔物', mon(a.mk), mon(b.mk)); add('最低星級', '★' + a.minStar, '★' + b.minStar); }
+  if (a.type === 'boost') add('倍數', '×' + a.mul, '×' + b.mul);
+  if (a.type !== 'boost' && a.type !== 'sports') add('最低星級', '★' + a.minStar, '★' + b.minStar);
   if (a.type === 'hunt') add('要打倒', String(a.goal), String(b.goal));
   if (a.type === 'classwar') { add('每人要打倒', String(a.per), String(b.per)); add('全班達標比例', a.goalPct + '%', b.goalPct + '%'); }
-  if (a.metric === 'acc' || b.metric === 'acc') add('至少打幾場', String(a.minRuns), String(b.minRuns));
+  if (a.metric === 'acc') add('至少打幾場', String(a.minRuns), String(b.minRuns));
   if (a.type === 'hunt' || a.type === 'classwar') add('獎勵', prize(a.items), prize(b.items));
   if (a.type === 'sports') {
-    const A = keyedStages(a.stages), B = keyedStages(b.stages), of = s => `${s.n} 場（${prize(s.items)}）`;
-    B.forEach(s => { const o = A.find(x => x.k === s.k); if (!o) out.push(`新增一階：${of(s)}`); else if (o.n !== s.n || !same(o.items, s.items)) out.push(`階段：${of(o)} → ${of(s)}`); });
-    A.filter(o => !B.some(s => s.k === o.k)).forEach(o => out.push(`刪掉一階：${of(o)}`));
+    const of = s => `${s.n} 場（${prize(s.items)}）`;
+    b.stages.forEach((s, i) => { const o = a.stages[i]; if (o.n !== s.n || !same(o.items, s.items)) out.push(`第 ${i + 1} 階：${of(o)} → ${of(s)}`); });
   }
   return out;
+}
+
+/* 用學生端同一套結算（core/ranking/ev-settle.js）試算：這位學生現在進村會不會多拿到什麼。不發東西、不改原資料 */
+function trySettle(b, x, now) {
+  const all = { [b.id]: structuredClone(x.st) }, evDone = [...x.evDone];
+  if (b.endAt >= now - N.WINDOW_MS) N.settleEvents([b], all, { cls: x.cls, t: now, evDone, grant: () => [] });
+  return { st: all[b.id], evDone };
 }
 
 /**
@@ -61,35 +62,47 @@ export function editChanges(a, b, L) {
  * @param {any} a 改之前
  * @param {any} b 改之後
  * @param {any[]} scores loadScores() 的列
+ * @param {number} now
  * @returns {string[]}
  */
-export function editImpact(a, b, scores) {
-  const rows = scores.map(s => ({ cls: s.className, st: s.raw && s.raw.nw && s.raw.nw.ev ? s.raw.nw.ev[b.id] : null, evDone: (s.raw && s.raw.nwEvDone) || [] })).filter(x => x.st && x.st.n >= 1);
-  const count = f => rows.filter(f).length, mine = x => !b.cls.length || b.cls.includes(x.cls);
+export function editImpact(a, b, scores, now) {
+  const rows = scores.map(s => ({ cls: s.className, st: s.raw && s.raw.nw && s.raw.nw.ev ? s.raw.nw.ev[b.id] : null, evDone: s.raw && Array.isArray(s.raw.nwEvDone) ? s.raw.nwEvDone : [] })).filter(x => x.st && x.st.n >= 1)
+    .map(x => Object.assign(x, { after: trySettle(b, x, now) }));
+  const count = f => rows.filter(f).length;
   const out = ['已經累積的進度都保留；已經領到的獎不收回，也不會再領一次。'];
   const later = '下次進村、開佈告欄或打完一場';
+  if (b.endAt < now - N.WINDOW_MS) out.push('這個活動結束超過 7 天，學生已經看不到了：改了也是 0 人領得到。');
+  else if (now < b.startAt) out.push('開始時間在未來：活動開始後才領得到，現在 0 人會領。');
   if (b.type === 'boost') out.push('之後打贏的場次照新的倍數算；已經拿到的不變。');
-  if (b.type === 'hunt') out.push(`目前 ${count(x => x.st.done)} 人已經領過（不受影響）；${count(x => mine(x) && !x.st.done && x.st.n >= b.goal)} 人改完就達標，${later}就會領到。`);
+  if (b.type === 'hunt') {
+    const m = count(x => !x.st.done && x.after.st.done);
+    out.push(`目前 ${count(x => x.st.done)} 人已經領過（不受影響）；${m} 人改完就達標${m ? `，${later}就會領到` : ''}。`);
+  }
   if (b.type === 'classwar') {
-    const reached = x => x.evDone.includes(b.id + '|' + x.cls);
-    out.push(`目前 ${count(reached)} 人已達標、${count(x => x.st.cw)} 人領過全班獎（不受影響）；${count(x => mine(x) && !reached(x) && x.st.n >= b.per)} 人改完就達標，要等他們${later}才會算進全班達標率。`);
+    if (a.goalPct !== b.goalPct) out.push('全班比例改了：達標人數夠的班，打倒過 1 隻以上的人，下次進村或開佈告欄會領到全班獎。');
+    const key = x => b.id + '|' + x.cls, reached = x => x.evDone.includes(key(x));
+    const m = count(x => !reached(x) && x.after.evDone.includes(key(x)));
+    out.push(`目前 ${count(reached)} 人已達標、${count(x => x.st.cw)} 人領過全班獎（不受影響）；${m} 人改完就達標${m ? `，要等他們${later}才會算進全班達標率` : ''}。`);
   }
   if (b.type === 'sports') {
-    const old = keyedStages(a.stages), got = (x, k) => Array.isArray(x.st.got) && x.st.got.includes(k);
-    keyedStages(b.stages).forEach((s, i) => out.push(`第 ${i + 1} 階（${s.n} 場）：已領 ${count(x => got(x, s.k))} 人、改完可領 ${count(x => mine(x) && !got(x, s.k) && x.st.n >= s.n)} 人${old.some(o => o.k === s.k) ? '' : '（新加的階）'}。`));
-    out.push(`可領的人${later}就會領到。`);
+    const got = (st, k) => Array.isArray(st.got) && st.got.includes(k);
+    let any = 0;
+    keyedStages(b.stages).forEach((s, i) => {
+      const m = count(x => !got(x.st, s.k) && got(x.after.st, s.k)); any += m;
+      out.push(`第 ${i + 1} 階（${s.n} 場）：已領 ${count(x => got(x.st, s.k))} 人、改完可領 ${m} 人。`);
+    });
+    if (any) out.push(`可領的人${later}就會領到。`);
   }
   if (b.type === 'ranking') {
     out.push(`目前 ${rows.length} 人參加。`);
-    if (a.metric !== b.metric || a.mk !== b.mk || a.minStar !== b.minStar) {
-      out.push(b.metric === 'kills' ? '打倒的隻數保留（改之前打的也算）。'
-        : b.metric === 'acc' ? (a.metric === 'acc' ? '累積的正確率保留（改之前打的也算）。' : '正確率從現在開始累積。')
-          : '原本的分數不算了，要從改的這一刻重新打。');
-    }
-    if (a.metric !== b.metric || a.mk !== b.mk || a.minStar !== b.minStar || raisedRuns(a, b)) out.push('學生的榜上要等他上線才會出現新分數；發獎名單一律照新的規則算每一個人。');
+    const star = a.minStar !== b.minStar, runs = a.metric === 'acc' && a.minRuns !== b.minRuns;
+    if (star) out.push(b.metric === 'kills' ? '打倒的隻數保留（改之前打的也算）。'
+      : b.metric === 'acc' ? '累積的正確率保留（改之前打的也算）。'
+        : raisedStar(a, b) ? '原本的分數不算了，要從改的這一刻重新打。還開著舊網頁的人，重新整理後打的才算。' : '原本的分數保留。');
+    if (runs) out.push('至少場數改了：學生打下一場才會更新分數（重新整理後進村、開佈告欄也會更新）。');
+    if (raisedStar(a, b) || raisedRuns(a, b)) out.push('學生的榜上要等他上線才會出現新分數。');
+    if (star || runs) out.push('發獎名單一律照新的規則算每一個人。');
   }
-  if (norm(a, 'cls') !== norm(b, 'cls') && b.cls.length) out.push('被移出對象的班級會看不到這個活動；他們的進度留著，加回來就還在。');
-  if (a.mk !== b.mk && b.type !== 'ranking') out.push('換魔物前打的場數照樣算數，之後只算新的魔物。');
   return out;
 }
 
@@ -97,17 +110,32 @@ export function editImpact(a, b, scores) {
 export const CACHE_NOTE = '學生重新整理網頁，或 1 分鐘後打開佈告欄，就會看到新要求；一直在打怪、沒開佈告欄的人，要打開一次才換。';
 
 const raisedRuns = (a, b) => b.metric === 'acc' && b.minRuns > a.minRuns;
+/* 只有時間類的舊紀錄會因為星級調高而不算數；隻數與正確率是累積的，調低時舊紀錄本來就符合 */
+const raisedStar = (a, b) => (b.metric === 'fastest' || b.metric === 'improve') && b.minStar > a.minStar;
 
-/* 進行中活動要用 update（set 會洗掉 awarded、result、clsSize）。update 不會清掉沒寫的欄位，所以「不指定魔物」要明寫空字串。
-   指標／魔物／星級改了，分數版次 sv 加 1（core/ranking/ev-score.js）。神準手調高場數也要加：
-   不然榜單查詢的前 10 名會被「場數不夠」的舊分數佔滿，夠格的人排不進來 */
+/* 進行中活動要用 update（set 會洗掉 awarded、result、clsSize）。開始後不能改的欄位一律不寫；
+   階段沿用原文件的鍵（沒有就不寫）。
+   調高至少場數也要換分數版次：不然榜單查詢的前 10 名會被「場數不夠」的舊分數佔滿，夠格的人排不進來 */
 export function editPatch(oldDoc, oldEv, d) {
-  const { type, ...p } = d;   // 類型不寫（不能改）
-  if (d.type === 'ranking') {
-    p.mk = d.mk || '';
-    if (oldEv.metric !== d.metric || oldEv.mk !== p.mk || oldEv.minStar !== d.minStar || raisedRuns(oldEv, d)) p.sv = (+oldDoc.sv || 0) + 1;
-  }
+  const { type, cls, mk, metric, what, ...p } = d;
+  if (p.stages) p.stages = p.stages.map((s, i) => Object.assign({}, s, oldEv.stages[i].k !== undefined && { k: oldEv.stages[i].k }));
+  if (type === 'ranking' && (raisedStar(oldEv, d) || raisedRuns(oldEv, d))) p.sv = (+oldDoc.sv || 0) + 1;
   return p;
+}
+
+/* 開始後鎖住的東西被改了就回錯誤。畫面已經鎖住，這裡再擋一次（表單可能是開始前打開的） */
+function lockError(a, d) {
+  const bad = name => `活動開始後不能改${name}，請另外開一個`;
+  if (d.type !== a.type) return bad('活動種類');
+  if (norm(a, 'cls') !== [...d.cls].sort().join()) return bad('對象班級');
+  if (['hunt', 'classwar', 'ranking'].includes(a.type) && (d.mk || '') !== a.mk) return bad('魔物');
+  if (a.type === 'ranking' && d.metric !== a.metric) return bad('指標');
+  if (a.type === 'boost' && d.what !== a.what) return bad('加倍什麼');
+  if (a.type === 'sports') {
+    if (d.stages.length !== a.stages.length) return '活動開始後不能加減階段，請另外開一個';
+    if (d.stages.some((s, i) => i && s.n <= d.stages[i - 1].n)) return '場數要一階比一階多';
+  }
+  return '';
 }
 
 /**
@@ -126,9 +154,11 @@ export function reviewEdit(old, a, d, norm, scores, L, now) {
   const b = norm(d);
   if (!b) return Object.assign({ error: '' }, none);
   if (old.result && rulesChanged(a, b)) return Object.assign({ error: '名次已經存檔（發過獎，或發獎做到一半），條件不能再改，只能改標題、說明、結束時間。要改條件請再開一個活動。' }, none);
+  const locked = lockError(a, d);
+  if (locked) return Object.assign({ error: locked }, none);
   const changes = editChanges(a, b, L);
   const rules = changes.some(t => !/^(標題|說明)/.test(t));
-  return { error: '', changes, impact: rules ? editImpact(a, b, scores) : [] };
+  return { error: '', changes, impact: rules ? editImpact(a, b, scores, now) : [] };
 }
 /* 確認視窗裡的「改了什麼」。esc＝教師頁的 HTML 跳脫 */
 export function reviewHtml(r, esc) {

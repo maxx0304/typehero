@@ -240,12 +240,12 @@ const saveForm = async p => { await submitForm(p); await waitModal(p); await cli
     noErr(S, '學生端沒有 JS 錯誤'); await S.close();
   }
 
-  /* 開始後：除了類型都能改（老師 2026-12-28）；改時間、獎品照樣存得進去 */
+  /* 開始後：只能改時間與門檻（老師 2026-12-28）；改時間、獎品照樣存得進去 */
   {
     const dis = async s => await T.isDisabled(s);
     await T.click('[data-evtable="active"] [data-open="T_hunt"]');
     await T.click('[data-edit="T_hunt"]'); await T.waitForSelector('[data-form]');
-    ok(await T.$('[data-lockednote]') !== null && !(await dis('[data-f="goal"]')) && !(await dis('[data-f="mk"]')) && !(await dis('[data-f="minStar"]')) && !(await dis('[data-f="startAt"]')) && await dis('input[name="etype"][value="hunt"]'), '開始後：只有類型鎖住，魔物、星級、目標、開始時間都能改');
+    ok(await T.$('[data-lockednote]') !== null && !(await dis('[data-f="goal"]')) && await dis('[data-f="mk"]') && !(await dis('[data-f="minStar"]')) && !(await dis('[data-f="startAt"]')) && await dis('input[name="etype"][value="hunt"]'), '開始後：類型、魔物鎖住；星級、目標、開始時間能改');
     const before = await FS(T, 'mg_events/T_hunt');
     await T.fill('[data-f="startAt"]', inp(before.startAt - 3 * H)); await T.fill('[data-f="endAt"]', inp(Date.now() - H)); await submitForm(T);
     ok((await T.textContent('[data-err]')).includes('提早結束') && await modalOpen(T) === 0 && (await FS(T, 'mg_events/T_hunt')).endAt === before.endAt, '結束時間改到現在以前：擋下，沒寫入');
@@ -269,7 +269,7 @@ const saveForm = async p => { await submitForm(p); await waitModal(p); await cli
     ok((await FS(T, 'mg_events/T_acc')).minRuns === 4, '新增神準手：至少打 4 場');
     await toList();
     await T.click('[data-evtable="active"] [data-open="T_cw"]'); await T.click('[data-edit="T_cw"]'); await T.waitForSelector('[data-form]');
-    ok(!(await dis(`[data-cls="${C3}"]`)) && !(await dis('[data-f="per"]')) && !(await dis('[data-f="goalPct"]')), '開始後的 classwar：對象班級、每人隻數、達標比例都能改');
+    ok(await dis(`[data-cls="${C3}"]`) && !(await dis('[data-f="per"]')) && !(await dis('[data-f="goalPct"]')), '開始後的 classwar：對象班級鎖住；每人隻數、達標比例能改');
     const cwBefore = await FS(T, 'mg_events/T_cw');
     await T.selectOption('[data-gadd]', 'coins'); await T.fill('[data-gn="1"]', '7');
     await saveForm(T);

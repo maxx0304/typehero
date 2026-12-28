@@ -10,8 +10,8 @@
      classwar：per、goalPct、mk、minStar、items、clsSize（{班級: 人數}，教師手動覆寫分母；沒填就讀 mg_config/class_sizes.sizes）
      ranking：metric（improve｜kills｜fastest｜acc）、mk、minStar、minRuns
      sports（運動會）：stages［{ n 場數, items 獎勵, k? }…，n 由小到大］；mk 不填＝任何魔物任何區域，打贏一場算一場（菁英也算）；每階各領一次，已領的階存在學生進度 got（階的鍵 k，沒有 k 的舊活動是索引）
-   學生個人進度：NW.ev[ID] = { e, t, n, done, cw, s, base, best, runs, accSum, gone, v, m, an, s1… }
-   活動開始後老師改了指標／魔物／星級：活動的 sv 加 1、分數改寫 s{sv}（見 ev-score.js）。
+   學生個人進度：NW.ev[ID] = { e, t, n, done, cw, s, base, best, runs, accSum, gone, s1, b1, bb1, m1… }
+   活動開始後老師調高門檻（最低星級、神準手至少場數）：活動的 sv 加 1、分數改寫 s{sv}（見 ev-score.js）。
      e＝活動結束時間（活動文件被刪了也能判斷何時清掉）、t＝標題（取消提示用）。 */
 import { MONSTERS } from '../../data/monsters.js';
 import { EVENT_DEFAULTS, IMPROVE_SANE_MAX } from '../../data/events.js';

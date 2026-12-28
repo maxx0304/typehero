@@ -1,4 +1,4 @@
-/* 活動開始後改要求（老師 2026-12-28）：教師頁改進行中的活動（確認框列出舊 → 新與影響），學生端進村就看到新要求、已經夠的直接領到、領過的不重領。
+/* 活動開始後改時間與門檻（老師 2026-12-28）：教師頁改進行中的活動（不能改的欄位變灰、確認框列出舊 → 新與影響人數），學生端進村就看到新要求、已經夠的直接領到、領過的不重領。
    假 Firebase；學生用全開測試存檔。截圖放 $TH_SHOTS（預設 OUT）：evedit-*.png。 */
 const { chromium } = require('playwright'); const fs = require('fs');
 const path = require('path'); const M = path.join(__dirname, 'mock') + '/'; const OUT = process.argv[2] || require('os').tmpdir();
@@ -12,12 +12,15 @@ const coins = n => [{ type: 'coins', n }];
 const stu = (id, seat, ev) => [`mg_scores/${id}`, { className: CLASS, seat, name: '假名' + seat, nwCls: CLASS, nw: { v: 1, savedAt: NOW, ev } }];
 const seed = () => Object.fromEntries([
   ['mg_admins/T1', { ok: true }],
-  stu(ID, 5, { H: { n: 4, e: NOW + 6 * D }, S: { n: 8, got: [0], e: NOW + 6 * D }, R: { n: 7, s: 7, e: NOW + 6 * D } }),
+  stu(ID, 5, { H: { n: 4, e: NOW + 6 * D }, S: { n: 8, got: [0], e: NOW + 6 * D }, R: { n: 7, s: 7, e: NOW + 6 * D }, F: { n: 3, best: 9, s: 9, e: NOW + 6 * D }, G: { n: 7, best: 8, s: 8, b1: 20, m1: 2, s1: 20, e: NOW + 6 * D }, O: { n: 4, e: NOW - 9 * D } }),
   stu(CLASS + '_6號', 6, { H: { n: 12, done: 1, e: NOW + 6 * D }, S: { n: 11, got: [0, 1], e: NOW + 6 * D } }),
   ['mg_events/H', base({ type: 'hunt', title: '咕咕鳥討伐', mk: 'coo', minStar: 1, goal: 10, items: coins(123) })],
   ['mg_events/S', base({ type: 'sports', title: '全校運動會', stages: [{ n: 5, items: coins(11) }, { n: 10, items: coins(22) }] })],
   ['mg_events/R', base({ type: 'ranking', title: '討伐王', metric: 'kills', mk: 'coo', minStar: 1 })],
-  ['mg_events/A', base({ type: 'ranking', title: '神準手', metric: 'acc', mk: '', minStar: 1, minRuns: 3 })]
+  ['mg_events/A', base({ type: 'ranking', title: '神準手', metric: 'acc', mk: '', minStar: 1, minRuns: 3 })],
+  ['mg_events/F', base({ type: 'ranking', title: '最快討伐', metric: 'fastest', mk: 'coo', minStar: 1 })],
+  ['mg_events/G', base({ type: 'ranking', title: '調過星級的榜', metric: 'fastest', mk: 'coo', minStar: 2, sv: 1 })],
+  ['mg_events/O', base({ type: 'hunt', title: '很久以前的討伐', mk: 'coo', minStar: 1, goal: 10, items: coins(5), startAt: NOW - 20 * D, endAt: NOW - 9 * D })]
 ]);
 
 async function teacher(browser) {
@@ -53,40 +56,72 @@ const changes = p => p.textContent('[data-changes]').then(t => t.replace(/\s+/g,
   const b = await chromium.launch();
   const T = await teacher(b);
 
+  const off = sel => T.isDisabled(sel), cancel = () => T.click('[data-modal] [data-btn]:not([data-btn="ok"])');
   await edit(T, 'H');
-  ok(!(await T.isDisabled('[data-f="goal"]')) && !(await T.isDisabled('[data-f="mk"]')) && await T.isDisabled('input[name="etype"][value="hunt"]'), '進行中：只有類型鎖住');
-  await T.fill('[data-f="goal"]', '3'); await submit(T);
-  let t = await changes(T);
+  ok(!(await off('[data-f="goal"]')) && !(await off('[data-f="startAt"]')) && await off('[data-f="mk"]') && await off(`[data-cls="${CLASS}"]`) && await off('input[name="etype"][value="hunt"]'), '進行中：魔物、班級、類型變灰；目標、時間能改');
+  const s0 = JSON.stringify(await FS(T, 'mg_events/H'));
+  await T.fill('[data-f="goal"]', '3');
+  const later = new Date(NOW + 2 * D - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const orig = await T.inputValue('[data-f="startAt"]');
+  await T.fill('[data-f="startAt"]', later); await submit(T); let t = await changes(T);
+  ok(t.includes('活動開始後才領得到') && t.includes('0 人改完就達標'), '開始時間改到未來：現在 0 人：' + t);
+  await cancel(); ok(JSON.stringify(await FS(T, 'mg_events/H')) === s0, '取消：沒寫入');
+  await T.fill('[data-f="startAt"]', orig); await submit(T); t = await changes(T);
   ok(t.includes('要打倒：10 → 3') && t.includes('1 人已經領過') && t.includes('1 人改完就達標') && t.includes('重新整理'), '確認框：舊 → 新、影響人數、多久會看到：' + t);
   await T.screenshot({ path: SHOTS + '/evedit-confirm-hunt.png' });
   await confirm(T);
   let h = await FS(T, 'mg_events/H');
-  ok(h.goal === 3 && h.type === 'hunt' && h.mk === 'coo', '寫入：目標 3、類型沒動');
+  ok(h.goal === 3 && h.type === 'hunt' && h.mk === 'coo', '寫入：目標 3、魔物沒動');
+
+  await T.click('[data-back]'); await T.click('[data-evtable="ended"] [data-open="O"]'); await T.click('[data-edit="O"]'); await T.waitForSelector('[data-form]');
+  await T.fill('[data-f="goal"]', '3'); await submit(T); t = await changes(T);
+  ok(t.includes('超過 7 天') && t.includes('0 人改完就達標'), '結束超過 7 天：0 人、學生看不到：' + t);
+  await cancel(); await T.click('[data-cancel]');
 
   await edit(T, 'S');
-  await T.fill('[data-stn="0"]', '3');
-  await T.click('[data-stadd="0"]'); await T.selectOption('[data-stitems="1"] [data-gadd]', 'coins'); await T.fill('[data-stitems="1"] [data-gn="0"]', '33');
+  ok(await off('[data-stadd="0"]') && await off('[data-stdel="1"]') && !(await off('[data-stn="0"]')) && !(await off('[data-stitems="0"] [data-gadd]')) && (await T.textContent('[data-stlock]')).includes('另外開一個'), '進行中的運動會：加階、刪階變灰並說明；場數、獎品能改');
+  await T.fill('[data-stn="0"]', '3'); await T.fill('[data-stn="1"]', '7');
   await T.screenshot({ path: SHOTS + '/evedit-form-sports.png', fullPage: true });
   await submit(T); t = await changes(T);
-  ok(t.includes('階段：5 場') && t.includes('新增一階') && t.includes('第 1 階（3 場）：已領 2 人'), '確認框列出階段改動與已領人數：' + t);
+  ok(t.includes('第 1 階：5 場') && t.includes('第 1 階（3 場）：已領 2 人、改完可領 0 人') && t.includes('第 2 階（7 場）：已領 1 人、改完可領 1 人'), '確認框列出階段改動與人數：' + t);
   await T.screenshot({ path: SHOTS + '/evedit-confirm-sports.png' });
   await confirm(T);
   const s = await FS(T, 'mg_events/S');
-  ok(s.stages.length === 3 && s.stages[0].k === 0 && s.stages[0].n === 3 && typeof s.stages[1].k === 'string' && s.stages[2].k === 1, '寫入：舊的階沿用原本的鍵、插進去的是新鍵：' + JSON.stringify(s.stages.map(x => [x.n, x.k])));
+  ok(JSON.stringify(s.stages.map(x => [x.n, x.items[0].n])) === '[[3,11],[7,22]]', '寫入：兩階、只改場數：' + JSON.stringify(s.stages));
 
   await edit(T, 'R');
-  await T.selectOption('[data-f="metric"]', 'fastest'); await submit(T); t = await changes(T);
-  ok(t.includes('指標：討伐王 → 最快討伐') && t.includes('重新打'), '換指標的影響說明：' + t);
+  ok(await off('[data-f="metric"]') && await off('[data-f="mk"]') && !(await off('[data-f="minStar"]')), '進行中的排行榜：指標、魔物變灰');
+  await T.fill('[data-f="minStar"]', '2'); await submit(T); t = await changes(T);
+  ok(t.includes('打倒的隻數保留'), '討伐王調高星級：' + t);
   await confirm(T);
   const r = await FS(T, 'mg_events/R');
-  ok(r.metric === 'fastest' && r.sv === 1, '寫入：指標換了、分數版次 1');
-  ok((await T.textContent('[data-ranktable]')).includes('還沒有人有分數'), '舊的「7 隻」不會變成「7 秒」上榜');
+  ok(r.minStar === 2 && r.metric === 'kills' && r.sv === undefined, '寫入：星級 2、分數版次不用換');
+  ok((await T.textContent('[data-ranktable]')).includes('7 隻'), '隻數保留');
+
+  await edit(T, 'F');
+  /* 表單開著時硬把鎖拿掉（等於開始前打開的舊表單）：存檔那一層也要擋 */
+  await T.evaluate(() => document.querySelector('[data-f="metric"]').removeAttribute('disabled'));
+  await T.selectOption('[data-f="metric"]', 'kills'); await T.click('[data-submit]'); await T.waitForTimeout(800);
+  ok((await T.textContent('[data-err]')).includes('不能改指標') && !(await T.$('[data-modal]')) && (await FS(T, 'mg_events/F')).metric === 'fastest', '資料層擋住改指標');
+  await T.click('[data-cancel]'); await edit(T, 'F');
+  await T.fill('[data-f="minStar"]', '2'); await submit(T); t = await changes(T);
+  ok(t.includes('重新打'), '最快討伐調高星級：' + t);
+  await confirm(T);
+  ok((await FS(T, 'mg_events/F')).sv === 1 && (await T.textContent('[data-ranktable]')).includes('還沒有人有分數'), '舊秒數不上榜、分數版次 1');
+
+  await T.click('[data-back]'); await T.click('[data-evtable="active"] [data-open="G"]');
+  const cells = await T.$$eval('[data-ranktable] tbody tr:first-child td', tds => tds.map(x => x.textContent));
+  ok(cells[3] === '20 秒' && cells[4] === '2', '教師表的有效場次＝算分用的場數（打過 7 場、算 2 場）：' + cells.join('|'));
 
   await edit(T, 'A');
   await T.fill('[data-f="title"]', '神準手改名'); await submit(T);
   ok(await T.$('[data-changes]') === null, '只改標題：不跳改要求的清單');
   await confirm(T);
   ok((await FS(T, 'mg_events/A')).mk === '', '「不指定魔物」的活動改標題後仍然不指定');
+  await edit(T, 'A');
+  await T.fill('[data-f="minRuns"]', '2'); await submit(T); t = await changes(T);
+  ok(t.includes('打下一場才會更新'), '至少場數調低的提醒：' + t);
+  await confirm(T);
   const logs = await T.evaluate(() => Object.entries(window.__FS).filter(([k]) => k.startsWith('mg_admin_log/')).map(([, v]) => v.summary));
   ok(logs.some(x => x.includes('要打倒：10 → 3')), '操作紀錄寫了改了什麼');
   ok(T.errs.length === 0, '教師頁沒有 JS 錯誤 ' + T.errs.join(' | '));
@@ -104,13 +139,13 @@ const changes = p => p.textContent('[data-changes]').then(t => t.replace(/\s+/g,
   for (let i = 0; i < 8 && await p.$('#nw-gift'); i++) { if (i === 0) await p.screenshot({ path: SHOTS + '/evedit-student-gift.png' }); await p.click('#nw-gift [data-ok]'); await p.waitForTimeout(200); }
   const nw = await p.evaluate(() => JSON.parse(JSON.stringify(window.__NWG.nw)));
   ok(nw.ev.H.done === 1 && nw.ev.H.n === 4, '限時討伐：進村就達標領獎，進度 4 保留');
-  ok(nw.ev.S.got.length === 2 && nw.ev.S.got[0] === 0 && typeof nw.ev.S.got[1] === 'string', '運動會：只領新插的那一階（7 場），領過的第 1 階不重領：' + JSON.stringify(nw.ev.S.got));
-  ok(nw.coins - before === 123 + 33, '字元只多 123＋33：' + nw.coins);
+  ok(JSON.stringify(nw.ev.S.got) === '[0,1]', '運動會：第 2 階調低到 7 場後領到，領過的第 1 階不重領：' + JSON.stringify(nw.ev.S.got));
+  ok(nw.coins - before === 123 + 22, '字元只多 123＋22：' + nw.coins);
   await p.click('[data-act="notice"]'); await p.waitForSelector('#nw-notice'); await p.click('#nw-notice [data-ntab="ev"]'); await p.waitForSelector('[data-evcard="S"] [data-sports]');
   const hc = (await p.textContent('#nw-notice [data-evcard="H"]')).replace(/\s+/g, ' ');
   ok(hc.includes('已達標'), '佈告欄：限時討伐顯示已達標：' + hc);
   await p.screenshot({ path: SHOTS + '/evedit-student-board.png' });
-  ok(await p.evaluate(() => [...document.querySelectorAll('[data-evcard="S"] [data-spstage]')].length) === 3, '佈告欄：運動會是新的三階');
+  ok(await p.evaluate(() => [...document.querySelectorAll('[data-evcard="S"] [data-spstage]')].length) === 2, '佈告欄：運動會兩階');
   await (await p.$('[data-evcard="S"]')).screenshot({ path: SHOTS + '/evedit-student-sports.png' });
   ok(p.errs.length === 0, '學生端沒有 JS 錯誤 ' + p.errs.join(' | '));
 

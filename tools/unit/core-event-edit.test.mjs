@@ -1,4 +1,5 @@
-/* 活動開始後改要求（老師 2026-12-28）：已累積的進度保留、已領不重領、調低目標下次檢查就領得到、舊活動資料相容。
+/* 活動開始後改時間與門檻（老師 2026-12-28）：已累積的進度保留、已領不重領、調低目標下次檢查就領得到、舊活動資料相容、
+   不能改的東西資料層也擋、舊網頁混用不灌水。
    學生端用 createEvents（假的 Firestore 與 grant）跑真的領獎流程。 */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,22 +99,12 @@ test('sports 改場數（5→3）不重領；調低後達標的下次檢查就�
   docs.s = sports(keyedStages(st3([3, 7, 15])));
   assert.equal((await s.check()).length, 1); assert.deepEqual(s.got, [20]); assert.deepEqual(s.nw.ev.s.got, [0, 1]);
 });
-test('sports 中間插一階、刪中間一階：已領的不重領、沒領的不漏', async () => {
-  let stages = keyedStages(st3([5, 10, 15]));
-  addStage(stages, 0); stages[1].items = coins(77);
-  assert.deepEqual(stages.map(x => x.n), [5, 7, 10, 15]);
+test('sports 階段有鍵 k 的活動文件：照鍵認已領，沒領的不漏', async () => {
+  const stages = [{ n: 5, items: coins(10), k: 0 }, { n: 7, items: coins(77), k: 'x' }, { n: 10, items: coins(20), k: 1 }];
   const s = student({ s: sports(stages) }, { s: { n: 11, got: [0, 1] } });
   assert.equal((await s.check()).length, 1); assert.deepEqual(s.got, [77]);
   assert.equal((await s.check()).length, 0);
-  const del = keyedStages(st3([5, 10, 15])); del.splice(1, 1);   // 刪掉第 2 階：第 3 階的 k 還是 2
-  const s2 = student({ s: sports(del) }, { s: { n: 15, got: [0, 1] } });
-  assert.equal((await s2.check()).length, 1); assert.deepEqual(s2.got, [30]);
-});
-test('sports 刪掉的階不重用鍵：新加的階不會被當成領過', () => {
-  const stages = keyedStages(st3([5, 10])); stages.splice(1, 1); addStage(stages, 0);
-  assert.notEqual(stages[1].k, 1);
-  const ev = normalizeEvent('s', sports(stages));
-  assert.equal(sportsState(ev, { n: 99, got: [0, 1] }).pending.length, 1);
+  assert.equal(sportsState(normalizeEvent('s', sports(stages)), { n: 99, got: [0, 'x'] }).pending.length, 1);
 });
 test('sports 調高場數：已領的顯示已領，下一階提示跳過已領的', () => {
   const ev = normalizeEvent('s', sports(keyedStages(st3([20, 30]))));
@@ -138,41 +129,34 @@ test('ranking 神準手調至少場數：調低用累積的算出分數、調高
   const s = student({ r: rank('acc', { minRuns: 2 }) }, { r: { n: 2, accSum: 180 } });
   await s.check(); assert.equal(s.nw.ev.r.s, 90);
 });
-test('ranking 換指標 kills→fastest：舊分數不能當秒數，不上榜、不進發獎；重新打才有分', () => {
-  const ev = normalizeEvent('r', rank('fastest', { sv: 1 }));
-  const st = { n: 7, s: 7 };
-  assert.equal(scoreOf(ev, st), null); assert.equal(scoreKey(ev), 's1');
-  assert.equal(rankingRows(ev, [{ id: ME, raw: { nw: { ev: { r: st } } } }])[0].s, null);
-  const after = play(ev, [{ secs: 12 }], st);
-  assert.equal(after.s1, 12); assert.equal(after.n, 8); assert.equal(after.s, 7);
+/* 舊網頁（5f1a151）打贏一場只做這些事：n 加 1、accSum／best 照舊欄位寫 */
+const oldPage = (st, { secs = 10, accuracy = 0.9 } = {}) => Object.assign(st, { n: st.n + 1, runs: st.n + 1, accSum: (st.accSum || 0) + accuracy * 100, best: Math.min(st.best || Infinity, secs) });
+test('ranking 神準手：調高場數後新舊網頁交替打，平均＝全部場次的平均，不超過 100', () => {
+  const ev = normalizeEvent('r', rank('acc', { minRuns: 3, sv: 1 }));
+  let st = play(normalizeEvent('r', rank('acc', { minRuns: 2 })), [{ accuracy: 0.9 }, { accuracy: 0.9 }], undefined);
+  st = play(ev, [{ accuracy: 0.9 }], st);
+  for (let i = 0; i < 3; i++) oldPage(st, { accuracy: 1 });
+  st = play(ev, [{ accuracy: 1 }], st);
+  assert.equal(st.s1, 96); assert.equal(scoreOf(ev, st), 96); assert.equal(st.an, undefined);
+  assert.equal(scoreOf(ev, { n: 3, accSum: 900 }), 100);
 });
-test('ranking 換成 kills：已打的場數全部保留', async () => {
-  const ev = normalizeEvent('r', rank('kills', { sv: 2 }));
-  assert.equal(scoreOf(ev, { n: 7, s: 12.5 }), 7);
-  const s = student({ r: rank('kills', { sv: 2 }) }, { r: { n: 7, s: 12.5 } });
-  await s.check(); assert.equal(s.nw.ev.r.s2, 7);
+test('ranking 最快討伐調高星級：舊秒數不算；舊網頁寫的秒數蓋不進新版次的紀錄', () => {
+  const ev = normalizeEvent('r', rank('fastest', { minStar: 2, sv: 1 }));
+  const st = { n: 2, best: 8, s: 8 };
+  assert.equal(scoreOf(ev, st), null); assert.equal(scoreKey(ev), 's1'); assert.equal(viewOf(ev, st).n, 0);
+  let after = play(ev, [{ star: 2, secs: 30 }], st);
+  oldPage(after, { secs: 3 });   // 舊網頁記的是舊欄位（合併存檔也只蓋得到 best／s）
+  assert.equal(scoreOf(ev, after), 30); assert.equal(after.s1, 30); assert.equal(viewOf(ev, after).n, 1);
+  assert.equal(rankingRows(ev, [{ id: ME, raw: { nw: { ev: { r: after } } } }])[0].runs, 1);
 });
-test('ranking 神準手換魔物：累積的正確率保留', () => {
-  const ev = normalizeEvent('r', rank('acc', { mk: 'frog', sv: 1 }));
-  assert.equal(scoreOf(ev, { n: 4, accSum: 360, s: 90 }), 90);
-  const st = play(ev, [{ mk: 'frog', accuracy: 0.8 }], { n: 4, accSum: 360, s: 90 });
-  assert.equal(st.an, 5); assert.equal(st.s1, 88);
-});
-test('ranking 別的指標換到神準手：從現在開始累積；換走再換回來不灌水', () => {
-  const acc = normalizeEvent('r', rank('acc', { sv: 1 }));
-  assert.equal(play(acc, [{ accuracy: 0.9 }, { accuracy: 0.9 }, { accuracy: 0.9 }], { n: 10, s: 10 }).s1, 90);
-  const kills = normalizeEvent('r', rank('kills', { sv: 2 }));
-  const st = play(kills, [{}, {}], { n: 3, accSum: 270, s: 90 });
-  assert.equal(scoreOf(normalizeEvent('r', rank('acc', { sv: 3 })), st), 90);
-});
-test('ranking 進步獎換魔物：舊魔物的基準不沿用，要重新打 2 場', () => {
-  const ev = normalizeEvent('r', rank('improve', { mk: 'frog', sv: 1 }));
-  const old = { n: 5, base: 20, best: 10, s: 50 };
-  assert.equal(scoreOf(ev, old), null); assert.equal(viewOf(ev, old).n, 0);
-  let st = play(ev, [{ mk: 'frog', secs: 30 }], old, 40);
-  assert.equal(st.s1, undefined); assert.equal(st.base, 40); assert.equal(viewOf(ev, st).n, 1);
-  st = play(ev, [{ mk: 'frog', secs: 20 }], st, 40);
-  assert.equal(st.s1, 50);
+test('ranking 進步獎調高星級：基準重新抓、要再打 2 場；場次欄顯示算分的場數', () => {
+  const ev = normalizeEvent('r', rank('improve', { minStar: 2, sv: 1 }));
+  let st = play(ev, [{ star: 2, secs: 30 }], { n: 5, base: 20, best: 10, s: 50 }, 40);
+  assert.equal(st.s1, undefined); assert.equal(st.bb1, 40); assert.equal(viewOf(ev, st).n, 1);
+  st = play(ev, [{ star: 2, secs: 20 }], st, 40);
+  assert.equal(st.s1, 50); assert.equal(st.base, 20);
+  const row = rankingRows(ev, [{ id: ME, raw: { nw: { ev: { r: st } } } }])[0];
+  assert.equal(row.n, 7); assert.equal(row.runs, 2);   // n 留著給參加獎用
 });
 
 test('addRankRun／refreshScore：沒改過規則的活動不多寫欄位', () => {
@@ -200,34 +184,86 @@ test('延長結束時間後：很久沒打的人進度不會被當成舊紀錄�
 });
 
 /* ── 教師端 ── */
-const L = { mkName: k => ({ coo: '咕咕鳥', frog: '泡泡蛙' }[k] || k), itemLabel: i => i.n + ' 字元', fmtT: t => 'T' + Math.round((t - T) / DAY), clsShort: c => c, metricName: { kills: '討伐王' } };
+const L = { itemLabel: i => i.n + ' 字元', fmtT: t => 'T' + Math.round((t - T) / DAY) };
 const score = (id, ev, o = {}) => ({ id, className: CLS, raw: Object.assign({ nw: { ev } }, o) });
 test('editChanges：只列改過的，格式「舊 → 新」', () => {
-  const a = normalizeEvent('h', hunt()), b = normalizeEvent('h', hunt({ mk: 'frog', goal: 3, items: coins(200) }));
-  const t = editChanges(a, b, L);
-  assert.deepEqual(t, ['魔物：咕咕鳥 → 泡泡蛙', '要打倒：5 → 3', '獎勵：100 字元 → 200 字元']);
+  const a = normalizeEvent('h', hunt()), b = normalizeEvent('h', hunt({ goal: 3, items: coins(200) }));
+  assert.deepEqual(editChanges(a, b, L), ['要打倒：5 → 3', '獎勵：100 字元 → 200 字元']);
   assert.deepEqual(editChanges(a, a, L), []);
-  const x = normalizeEvent('s', sports(st3([5, 10]))), y = normalizeEvent('s', sports(keyedStages(st3([3, 10]))));
-  assert.equal(editChanges(x, y, L).length, 1);
+  const x = normalizeEvent('s', sports(st3([5, 10]))), y = normalizeEvent('s', sports(st3([3, 10])));
+  assert.deepEqual(editChanges(x, y, L), ['第 1 階：5 場（10 字元） → 3 場（10 字元）']);
 });
 test('editImpact：列已領人數與改完直接達標人數', () => {
   const a = normalizeEvent('h', hunt()), b = normalizeEvent('h', hunt({ goal: 3 }));
   const scores = [score('a', { h: { n: 6, done: 1 } }), score('b', { h: { n: 4 } }), score('c', { h: { n: 1 } })];
-  const t = editImpact(a, b, scores).join('');
+  const t = editImpact(a, b, scores, T).join('');
   assert.ok(t.includes('1 人已經領過') && t.includes('1 人改完就達標'), t);
-  const x = normalizeEvent('s', sports(st3([5, 10]))), y = normalizeEvent('s', sports(keyedStages(st3([3, 10]))));
-  const u = editImpact(x, y, [score('a', { s: { n: 4 } }), score('b', { s: { n: 6, got: [0] } })]).join('');
+  const x = normalizeEvent('s', sports(st3([5, 10]))), y = normalizeEvent('s', sports(st3([3, 10])));
+  const all = [score('a', { s: { n: 4 } }), score('b', { s: { n: 6, got: [0] } })], before = JSON.stringify(all);
+  const u = editImpact(x, y, all, T).join('');
   assert.ok(u.includes('第 1 階（3 場）：已領 1 人、改完可領 1 人'), u);
+  assert.equal(JSON.stringify(all), before);   // 試算不能改到讀進來的存檔
 });
-test('editPatch：不寫類型；換指標、魔物、星級才換分數版次；不指定魔物要清掉', () => {
-  const doc = rank('kills'), a = normalizeEvent('r', doc);
-  const d = rank('kills'); delete d.mk;
-  const p = editPatch(doc, a, d);
-  assert.equal(p.type, undefined); assert.equal(p.mk, ''); assert.equal(p.sv, 1);
-  assert.equal(editPatch(rank('kills', { sv: 1 }), a, rank('kills', { title: '新' })).sv, undefined);
-  const acc = normalizeEvent('r', rank('acc'));
-  assert.equal(editPatch(rank('acc'), acc, rank('acc', { minRuns: 5 })).sv, 1);
-  assert.equal(editPatch(rank('acc'), acc, rank('acc', { minRuns: 2 })).sv, undefined);
-  assert.ok(editImpact(acc, normalizeEvent('r', rank('acc', { minRuns: 5 })), []).join('').includes('上線'));
-  assert.ok(!('mk' in editPatch(sports(st3([5])), normalizeEvent('s', sports(st3([5]))), sports(st3([5])))));
+test('editImpact：開始時間在未來、結束超過 7 天、被取消的紀錄、別班 → 跟學生端一樣是 0 人', async () => {
+  const a = normalizeEvent('h', hunt({ goal: 10 })), scores = [score('b', { h: { n: 4 } })];
+  const soon = editImpact(a, normalizeEvent('h', hunt({ goal: 3, startAt: T + DAY })), scores, T).join('');
+  assert.ok(soon.includes('活動開始後才領得到') && soon.includes('0 人改完就達標'), soon);
+  const old = hunt({ goal: 3, startAt: T - 20 * DAY, endAt: T - 9 * DAY });
+  const gone = editImpact(a, normalizeEvent('h', old), scores, T).join('');
+  assert.ok(gone.includes('學生已經看不到') && gone.includes('0 人改完就達標'), gone);
+  const recent = editImpact(a, normalizeEvent('h', hunt({ goal: 3, endAt: T - 3 * DAY, startAt: T - 9 * DAY })), scores, T).join('');
+  assert.ok(recent.includes('1 人改完就達標'), recent);
+  const b = normalizeEvent('h', hunt({ goal: 3 }));
+  assert.ok(editImpact(a, b, [score('b', { h: { n: 4, gone: 1 } })], T).join('').includes('0 人改完就達標'));
+  assert.ok(editImpact(a, normalizeEvent('h', hunt({ goal: 3, cls: ['五年級4班'] })), scores, T).join('').includes('0 人改完就達標'));
+});
+/* 教師頁存檔那條路：reviewEdit 擋 → editPatch 寫 */
+const form = (doc, o) => Object.assign(structuredClone(doc), o);
+const review = (doc, o) => reviewEdit(doc, normalizeEvent('x', doc), form(doc, o), x => normalizeEvent('x', x), [], L, T);
+test('開始後不能改的：種類、班級、魔物、指標、加倍什麼、加減階，資料層都擋', () => {
+  const s = sports(st3([5, 10]));
+  const cases = [[hunt(), { mk: 'frog' }, '魔物'], [hunt(), { cls: ['五年級4班'] }, '對象班級'], [hunt(), { type: 'classwar', per: 3, goalPct: 50 }, '活動種類'],
+    [rank('kills'), { metric: 'fastest' }, '指標'], [rank('kills'), { mk: '' }, '魔物'], [base({ type: 'boost', mul: 2, what: 'exp' }), { what: 'coins' }, '加倍什麼'],
+    [s, { stages: st3([10]) }, '加減階段'], [s, { stages: st3([3, 5, 10]) }, '加減階段'], [s, { stages: st3([10, 5]) }, '一階比一階多']];
+  for (const [doc, o, word] of cases) assert.ok(review(doc, o).error.includes(word), word + '：' + review(doc, o).error);
+  /* 刪掉第一階存檔被擋，就沒有「下次再加回來重領」這回事 */
+  assert.ok(review(s, { stages: [s.stages[1]] }).error);
+});
+test('開始後可以改的：時間、門檻、獎品、倍數、標題', () => {
+  const cases = [[hunt(), { goal: 2, minStar: 2, items: coins(1), title: '新', startAt: T - 2 * DAY, endAt: T + DAY }], [war(), { per: 1, goalPct: 10 }],
+    [rank('acc'), { minRuns: 9, minStar: 2 }], [base({ type: 'boost', mul: 2, what: 'exp' }), { mul: 3 }], [sports(st3([5, 10])), { stages: st3([1, 2]) }]];
+  for (const [doc, o] of cases) assert.equal(review(doc, o).error, '');
+});
+test('editPatch：不寫鎖住的欄位；只有調高星級（時間類）與調高至少場數才換分數版次', () => {
+  const patch = (doc, o) => editPatch(doc, normalizeEvent('r', doc), form(doc, o));
+  const p = patch(rank('fastest'), { minStar: 2 });
+  assert.equal(p.sv, 1); for (const k of ['type', 'cls', 'mk', 'metric']) assert.ok(!(k in p), k);
+  assert.equal(patch(rank('improve', { sv: 1, minStar: 2 }), { minStar: 3 }).sv, 2);
+  assert.equal(patch(rank('fastest', { minStar: 2 }), { minStar: 1 }).sv, undefined);
+  assert.equal(patch(rank('kills'), { minStar: 3 }).sv, undefined);
+  assert.equal(patch(rank('acc'), { minStar: 3 }).sv, undefined);
+  assert.equal(patch(rank('acc'), { minRuns: 5 }).sv, 1);
+  assert.equal(patch(rank('acc'), { minRuns: 2 }).sv, undefined);
+  const impact = o => editImpact(normalizeEvent('r', rank('acc')), normalizeEvent('r', rank('acc', o)), [], T).join('');
+  assert.ok(impact({ minRuns: 2 }).includes('打下一場才會更新'));
+});
+test('運動會階段的鍵：開始後沿用原文件的 k；沒有 k 的不寫', () => {
+  const keyed = sports([{ n: 5, items: coins(1), k: 0 }, { n: 7, items: coins(2), k: 'x' }]), bare = { stages: st3([3, 8]) };
+  assert.deepEqual(editPatch(keyed, normalizeEvent('s', keyed), form(keyed, bare)).stages.map(x => x.k), [0, 'x']);
+  const plain = sports(st3([5, 7]));
+  assert.ok(editPatch(plain, normalizeEvent('s', plain), form(plain, bare)).stages.every(x => !('k' in x)));
+});
+test('開始前插階、刪階：插進去的階不帶鍵（存檔時整份重編），舊網頁與新網頁記的已領記號一樣', () => {
+  const stages = keyedStages(st3([5, 10])); addStage(stages, 0);
+  assert.deepEqual(stages.map(x => x.n), [5, 7, 10]); assert.ok(!('k' in stages[1]));
+});
+
+test('教師表的場數：存檔裡不是數字的值不會原樣帶出去；nwEvDone 壞掉不會讓確認框出錯', () => {
+  const row = (ev, st) => rankingRows(normalizeEvent('r', ev), [{ id: ME, raw: { nw: { ev: { r: st } } } }])[0];
+  const a = row(rank('kills'), { n: '<img src=x>', s: 9 });
+  assert.equal(a.n, 0); assert.ok(!('runs' in a));
+  const b = row(rank('fastest', { sv: 1 }), { n: 3, m1: '<img src=x>', b1: 9, s1: 9 });
+  assert.equal(typeof b.runs, 'number');
+  const w = normalizeEvent('c', war()), v = normalizeEvent('c', war({ goalPct: 10 }));
+  assert.ok(editImpact(w, v, [score('a', { c: { n: 1 } }, { nwEvDone: 5 })], T).join('').includes('全班比例改了'));
 });

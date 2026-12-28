@@ -106,7 +106,7 @@ flowchart LR
 | 菁英 | 經驗 ×2、材料 ×1.5 進位＋綠 +1、裝備必掉、保護石 20%、每週最多 3 次獎勵 | `data/side.js`（`ELITE`）、`core/combat/elite.js` |
 
 ### 2.5 活動（運動會、加倍）
-- **運動會**【現行】：活動期間打贏任何魔物累積場數，**5／10／15／30 場領綠／藍／紫／橙隨機裝備箱**（門檻教師頁可調）；開箱＝從該顏色的裝備池抽一件，等級 3／6／8／10。出處：`data/events.js`（`EVENT_DEFAULTS.sports`、`EVENT_TEMPLATES` 的運動會項）、`core/ranking/sports.js`、`core/gear/gearbox.js`、`screens/sports-bar.js`、`teacher/ev-sports.js`。活動進行中老師也能改場數、獎品、加減階（2026-12-28）：已領的不重領；調低後達標的人，下次進村、開佈告欄或打完一場就領到。
+- **運動會**【現行】：活動期間打贏任何魔物累積場數，**5／10／15／30 場領綠／藍／紫／橙隨機裝備箱**（門檻教師頁可調）；開箱＝從該顏色的裝備池抽一件，等級 3／6／8／10。出處：`data/events.js`（`EVENT_DEFAULTS.sports`、`EVENT_TEMPLATES` 的運動會項）、`core/ranking/sports.js`、`core/gear/gearbox.js`、`screens/sports-bar.js`、`teacher/ev-sports.js`。活動進行中老師能改各階場數與獎品、不能加減階（2026-12-28）：已領的不重領；調低後達標的人，下次進村、開佈告欄或打完一場就領到。
 - 加倍活動（boost）：字元／經驗 ×1～5，只取最大、不疊加（引自 RESOURCE-MAP；出處 `core/ranking/events.js`，數值**本次未重驗**）。
 
 ### 2.6 老師寄信（GIFT_KINDS）

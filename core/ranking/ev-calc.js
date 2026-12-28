@@ -2,7 +2,7 @@
    名次與信件 ID 的規則（SPEC §4.2b、§4.4）：
    - 同分的人名次一樣（rank），決定拿哪一級獎品；
    - 但信件固定 ID 用「位置 pos」（1、2、3…不重複），不然同分兩個人會寫到同一封信、後寄的蓋掉先寄的。 */
-import { saneScore, sortDir, scoreText, awardTierOf } from './events.js'; import { scoreOf } from './ev-score.js';
+import { saneScore, sortDir, scoreText, awardTierOf } from './events.js'; import { scoreOf, viewOf } from './ev-score.js';
 
 /**
  * @param {any} s
@@ -28,8 +28,8 @@ export function rankingRows(ev, scores) {
   const rows = [];
   scores.forEach(s => {
     const st = stOf(s, ev.id); if (!st) return;
-    const sc = scoreOf(ev, st);   // 沒上線的人存檔還是舊規則的分數，一律照現在的規則重算
-    rows.push({ id: s.id, className: s.className, seat: s.seat, nick: s.nick || '', s: sc, n: Math.max(0, Math.round(+st.n || 0)), warn: sc !== null && !saneScore(ev, sc) });
+    const sc = scoreOf(ev, st), n = Math.max(0, Math.round(+st.n || 0)), runs = Math.max(0, Math.round(+viewOf(ev, st).n || 0));   // 沒上線的人也照現在的規則重算。n＝打過幾場（參加獎看這個），算分只用到一部分時另帶 runs（有效場次）
+    rows.push(Object.assign({ id: s.id, className: s.className, seat: s.seat, nick: s.nick || '', s: sc, n, warn: sc !== null && !saneScore(ev, sc) }, runs !== n && { runs }));
   });
   const dir = sortDir(ev) === 'asc' ? 1 : -1;
   // @ts-ignore 布林相減是原本的寫法，行為不能改
@@ -70,7 +70,7 @@ export function rankRows(ev, rows, pick) {
  */
 export function buildSnapshot(ev, rows, pick, prizes, part, now) {
   const ranked = rankRows(ev, rows, pick);
-  const slim = ranked.filter(r => r.s !== null).slice(0, 200).map(r => ({ id: r.id, nick: r.nick, s: r.s, n: r.n, warn: r.warn, pick: r.pick, rank: r.rank, pos: r.pos }));
+  const slim = ranked.filter(r => r.s !== null).slice(0, 200).map(r => ({ id: r.id, nick: r.nick, s: r.s, n: r.runs ?? r.n, warn: r.warn, pick: r.pick, rank: r.rank, pos: r.pos }));
   /* 參加獎：有參加（n>=1）的人都有。被 ⚠ 擋下的人只是不拿名次獎，參加獎還是給（老師 2026-11-17 決定：
      分數可疑不代表他沒有認真打）。只有老師「自己手動取消勾選」的正常分數的人，才連參加獎一起不給。 */
   const blocked = new Set(ranked.filter(r => r.s !== null && !r.pick && !r.warn).map(r => r.id));
