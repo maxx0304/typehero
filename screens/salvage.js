@@ -29,17 +29,17 @@ export function renderSalvage(o) {
   if (!host.dataset.salv) {
     host.dataset.salv = '1';
     host.addEventListener('click', async e => {
-      if (st.tab !== 'salvage' || st.busy || !(e.target instanceof Element)) return;
+      if (st.tab !== 'salvage' || st.salvWait || !(e.target instanceof Element)) return;
       const p = e.target.closest('[data-salv-pick]');
       if (p) { const id = /** @type {HTMLElement} */ (p).dataset.salvPick || ''; st.salv = st.salv.includes(id) ? st.salv.filter(x => x !== id) : [...st.salv, id]; st.msg = ''; renderSalvage(o); return; }
-      if (!e.target.closest('[data-do-salv]') || !st.salv.length) return;
-      st.busy = true; const ids = [...st.salv];   // 要分解哪幾件，在等雲端之前就定下來
+      if (!e.target.closest('[data-do-salv]') || !st.salv.length) return; if (st.busy) { ctx.toast('上一次還在處理中，請等一下再按。'); return; }
+      st.busy = st.salvWait = true; const ids = [...st.salv];   // 要分解哪幾件，在等雲端之前就定下來
       try {
         await ctx.sync();
         const wait = reforgeOn() ? pendingOf(ctx.NW())?.id : null, r = doSalvage(ctx.NW(), ids), why = r.skipped.includes(wait) ? '有 1 件在等你選打磨結果，沒有分解。先到「重新打磨」選好。' : r.done.length ? '' : '那些裝備已經不在了，再看一下。'; st.salv = [];
         if (r.done.length) { ctx.save(); ctx.saveNow(); if (ctx.after) ctx.after(); ctx.toast(`分解了 ${r.done.length} 件，拿到 ${r.coins} 字元${Object.keys(r.mats).length ? '和材料' : ''}！`, 2800); }
-        if (st.tab === 'salvage') { st.msg = why; renderSalvage(o); } else { const c = host.querySelector('[data-coins]'); if (c) c.textContent = ctx.NW().coins.toLocaleString(); if (why) ctx.toast(why, 3600); }
-      } finally { st.busy = false; }
+        if (st.tab === 'salvage' && host.isConnected) { st.msg = why; renderSalvage(o); } else { if (why) ctx.toast(r.done.length ? why : `分解沒有做成：${why}`, 3600); o.redraw?.(); }
+      } finally { st.busy = st.salvWait = false; }
     });
   }
 }

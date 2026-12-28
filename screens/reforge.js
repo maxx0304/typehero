@@ -36,6 +36,8 @@ function css() {
   if (document.getElementById('nw-reforge-css')) return;
   const el = document.createElement('style'); el.id = 'nw-reforge-css'; el.textContent = CSS; document.head.appendChild(el);
 }
+/* 整件詞條的樣子：別條被換掉，公開的機會也就不一樣了 */
+const afKey = it => (it && it.af ? it.af.map(a => `${a.k}:${a.v}`).join() : '');
 /* 資料表裡有些說明用了給老師看的詞，學生畫面一律說「機會」（用詞表：core/gear 與畫面不寫那個詞） */
 const plain = (/** @type {string} */ s) => s.replace(/\u6a5f\u7387/g, '機會');
 const NUM = /(\d+(?:\.\d+)?)/;
@@ -102,7 +104,7 @@ function pickHtml(o, nw, it, now, sprite, msg) {
   let act = '<p class="px-text mt-2">點一條想換掉的詞條。</p>';
   if (sel != null) {
     const ck = reforgeCheck(nw, it.id, sel, now), { cost, mat } = ck, okC = nw.coins >= cost.coins, matName = /** @type {any} */ (UST_NAME)[mat.color];
-    st.rfSeen = { id: it.id, i: sel, k: it.af[sel].k, v: it.af[sel].v, coins: cost.coins, mat: mat.id };   // 學生看到什麼，按下去就只做那個
+    st.rfSeen = { id: it.id, i: sel, af: afKey(it), coins: cost.coins, mat: mat.id };   // 學生看到什麼，按下去就只做那個
     const odds = reforgeOdds(it, sel).map(g => `<div class="rf-odd" data-rf-odd="${g.k}"><div class="rf-head"><span>${esc(/** @type {any} */ (AFFIX)[g.k].name)}</span><b>機會 <span data-rf-pct>${pctText(g.pct)}</span></b></div><span class="rf-sub" style="color:#fff">${esc(rangeDesc(g.k, g.min, g.max, lv))}</span>${g.tiers.map(t => `<span class="rf-tier" style="color:${TIER_COLOR[t.t - 1]}">抽到這種時，${esc(tierName(g.k, t.t))}（${t.min === t.max ? t.min : `${t.min}～${t.max}`}）：${pctText(t.pct)}</span>`).join('')}</div>`).join('');
     act = `${msg}<div class="rf-cost">
         <div class="fg-mrow ${okC ? '' : 'bad'}" data-rf-cost="coins"><span>🪙 字元 × ${cost.coins}</span><b>有 ${nw.coins} ${okC ? '✅' : '❌'}</b></div>
@@ -130,17 +132,18 @@ function resultHtml(nw, it, pend, isWorn, esc, sprite, msg) {
 }
 
 async function onClick(o, e) {
-  const { st } = o;
+  const { ctx, st } = o;
   if (st.tab !== 'reforge' || !(e.target instanceof Element)) return;
   const t = /** @type {Element} */ (e.target);
   if (t.closest('[data-rf-odds] summary')) { st.rfClosed = /** @type {HTMLDetailsElement} */ (t.closest('details')).open; return; }
-  if (st.busy) return;
+  if (st.rfWait) return;
   const item = t.closest('[data-rf-item]');
   if (item) { st.rfId = /** @type {HTMLElement} */ (item).dataset.rfItem; st.rfI = null; st.msg = ''; renderReforge(o); return; }
   const aff = t.closest('[data-rf-aff]');
   if (aff) { st.rfI = +(/** @type {HTMLElement} */ (aff).dataset.rfAff || 0); st.msg = ''; renderReforge(o); return; }
   const go = t.closest('[data-rf-go]'), take = t.closest('[data-rf-new]');
   if (!(go || take || t.closest('[data-rf-keep]'))) return;
+  if (st.busy) { ctx.toast('上一次還在處理中，請等一下再按。'); return; }
   /* 要做哪一件、哪一條、選哪一筆，在等雲端之前就定下來 */
   const want = st.rfSeen, seen = /** @type {HTMLElement | null} */ (t.closest('[data-rf-result]'))?.dataset.rfKey;
   st.busy = true; st.rfWait = true; st.msg = '';
@@ -148,31 +151,31 @@ async function onClick(o, e) {
   try { await (go ? polish(o, want) : choose(o, !!take, seen)); }
   finally {
     st.busy = false; st.rfWait = false;
-    if (st.tab === 'reforge') { renderReforge(o); o.host.querySelector('[data-rf-msg]')?.scrollIntoView({ block: 'nearest' }); }   // 沒做成的原因要讓學生看到
-    else coinsNow(o);   // 等的時候切到別頁了：不蓋掉那一頁，只更新上方字元
+    if (away(o)) o.redraw?.();   // 等的時候切走或關掉了：不蓋掉別頁，只把現在看的那一頁換成新數字
+    else { renderReforge(o); o.host.querySelector('[data-rf-msg]')?.scrollIntoView({ block: 'nearest' }); }   // 沒做成的原因要讓學生看到
   }
 }
-const coinsNow = o => { const b = o.host.querySelector('[data-coins]'); if (b) b.textContent = o.ctx.NW().coins.toLocaleString(); };
-/* 訊息只留給打磨分頁，切走了就不要出現在別頁 */
-const say = (st, m) => { if (st.tab === 'reforge') st.msg = m; };
+const away = o => o.st.tab !== 'reforge' || !o.host.isConnected;
+/* 沒做成：還在這一頁就寫在畫面上，走開了用提示講（訊息不要跑到別的分頁上） */
+const fail = (o, what, why, here = why) => { if (away(o)) o.ctx.toast(`${what}沒有做成：${why}。沒有扣字元和材料。`, 4000); else o.st.msg = here; };
 
 async function polish(o, want) {
   const { host, ctx, st } = o;
   await ctx.sync();
   const nw = ctx.NW(), now = ctx.now ? ctx.now() : Date.now();
   const ck = reforgeCheck(nw, want.id, want.i, now), a = ck.it && ck.it.af && ck.it.af[want.i];
-  if (pendingOf(nw)) { say(st, ck.why); return; }
-  if (!a || a.k !== want.k || a.v !== want.v || ck.cost.coins !== want.coins || ck.mat.id !== want.mat) { say(st, '裝備或材料剛剛有變動，沒有扣字元和材料。請看清楚，再確認一次。'); return; }
-  if (!doReforge(nw, want.id, want.i, { now })) { say(st, ck.why); return; }
+  if (pendingOf(nw)) { fail(o, '重新打磨', ck.why); return; }
+  if (!a || afKey(ck.it) !== want.af || ck.cost.coins !== want.coins || ck.mat.id !== want.mat) { fail(o, '重新打磨', '裝備或材料剛剛有變動', '裝備或材料剛剛有變動，沒有扣字元和材料。請看清楚，再確認一次。'); return; }
+  if (!doReforge(nw, want.id, want.i, { now })) { fail(o, '重新打磨', ck.why); return; }
   ctx.save(); ctx.saveNow();   // 先存、之後才給看：重整不能重抽，也不會扣了沒結果
   const big = st.tab === 'reforge' && host.querySelector('[data-big]');
   if (big && !ctx.fast) { big.classList.add('hit'); await new Promise(res => setTimeout(res, 900)); }
 }
 async function choose(o, take, seen) {
-  const { ctx, st } = o;
+  const { ctx } = o;
   await ctx.sync();
   const r = chooseReforge(ctx.NW(), take, seen);
-  if (!r) { say(st, '已經在別的地方選好了'); return; }
+  if (!r) { fail(o, '剛剛的選擇', '已經在別的地方選好了'); return; }
   ctx.save(); ctx.saveNow();
   const fx = ctx.after ? ctx.after() : null;
   ctx.toast(r.changed ? '換好了！' : '留下原本的詞條。', 2400);

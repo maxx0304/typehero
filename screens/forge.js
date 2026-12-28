@@ -92,11 +92,13 @@ const sprite = (key, scale) => `<span class="px-img" data-sprite="${spriteOf(key
 const specText = (d, c, p) => valueText(d.slot, slotValue(d.slot, c, p, d.fixed ? d.fixed.atk : null));
 
 /* ───────────────────────── 鐵匠鋪 ───────────────────────── */
+/* 「處理中」要跨視窗記：等雲端時關掉鐵匠鋪再開、再按，不然會扣兩次。live＝現在開著的那一個的重畫 */
+const gate = { busy: false }; let live = null;
 export function openForge(ctx, opts = {}) {
   css();
   const old = document.getElementById('nw-forge'); if (old) old.remove();
   const { PX, esc } = ctx;
-  const st = { tab: opts.tab || (lootOn() ? 'up' : 'make'), pick: null, prefer: [], upId: opts.upId || null, busy: false, msg: '' };
+  const st = { tab: opts.tab || (lootOn() ? 'up' : 'make'), pick: null, prefer: [], upId: opts.upId || null, get busy() { return gate.busy; }, set busy(v) { gate.busy = v; }, msg: '' };
   if (st.tab === 'reforge' && !reforgeOn()) st.tab = 'up';
   const NW = () => ctx.NW();
   const sheet = document.createElement('div');
@@ -119,9 +121,18 @@ export function openForge(ctx, opts = {}) {
       ${lootOn() ? '<button class="px-btn" data-open-manual aria-label="裝備手冊">📖<span class="fg-more"> 裝備手冊</span></button>' : ''}<button class="px-btn" data-forge-close>關閉</button></div>`;
   }
 
-  /* 等雲端或動畫的時候學生可能切了分頁：做完只在還停在原分頁時重畫，不然會蓋掉別頁；上方字元一律更新 */
-  const paint = (tab, draw) => { if (st.tab === tab) return draw(); const b = host.querySelector('[data-coins]'); if (b) b.textContent = NW().coins.toLocaleString(); };
-  const say = (tab, m) => { if (st.tab === tab) st.msg = m; };
+  /* 等雲端或動畫的時候學生可能切了分頁、關掉或重開：做完不蓋掉別頁，改成把現在看的那一頁照原本的選擇重畫（費用、件數才是新的） */
+  const away = tab => st.tab !== tab || !host.isConnected;
+  const redraw = () => {
+    if (!host.isConnected) { if (live !== redraw && live) live(); return; }
+    const box = () => [sheet, host, host.querySelector('[data-list]')], y = box().map(x => (x ? x.scrollTop : 0));
+    render(); box().forEach((x, i) => { if (x) x.scrollTop = y[i]; });
+  };
+  const paint = (tab, draw) => (away(tab) ? redraw() : draw());
+  const say = (tab, m) => { if (!away(tab)) st.msg = m; };
+  /* 沒做成：還在那一頁就寫在畫面上，走開了用提示講 */
+  const fail = (tab, what, why, moved) => { if (moved || away(tab)) ctx.toast(`${what}沒有做成：${why}沒有扣字元和材料。`, 4000); else st.msg = why; };
+  const taken = () => { if (st.busy) ctx.toast('上一次還在處理中，請等一下再按。'); return st.busy; };
 
   /* ── 打造 ── */
   function matRows(ck) {
@@ -197,14 +208,14 @@ export function openForge(ctx, opts = {}) {
   }
 
   async function onCraft() {
-    if (st.busy) return;
+    if (taken()) return;
     st.busy = true;
     try {
       await ctx.sync();
       const list = entries(), e = curEntry(list);
       if (!e) return;
       const ck = craftCheck(NW(), e.key, e.c, st.prefer);
-      if (!ck.ok) { say('make', '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。'); paint('make', renderMake); return; }
+      if (!ck.ok) { fail('make', '打造', '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。'); paint('make', renderMake); return; }
       say('make', '');
       const big = host.querySelector('[data-big]');
       if (big && !ctx.fast) { big.classList.add('hit'); await new Promise(r => setTimeout(r, 900)); }
@@ -262,30 +273,31 @@ export function openForge(ctx, opts = {}) {
     mountSprites(PX, host);
   }
   async function onUp() {
-    if (st.busy) return;
+    if (taken()) return;
     st.busy = true;
     const id = st.upId, prefer = st.prefer.slice(), useStone = st.useStone;   // 按下的是哪一件、用什麼材料，在等雲端之前就定下來
+    const was = gearItem(NW(), id), name = was ? gearDef(was.k).name : '', moved = () => st.upId !== id;   // 等的時候改點別件：訊息不能算在那件頭上，要講是哪一件
     try {
       await ctx.sync();
       const nw = NW(), it0 = gearItem(nw, id);
-      if (!it0) { paint('up', renderUp); return; }
+      if (!it0) { fail('up', `${name}強化`, '找不到那件裝備了。', moved()); paint('up', renderUp); return; }
       const ck = upCheck(nw, it0.id, prefer);
-      if (!ck.ok) { say('up', '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。'); paint('up', renderUp); return; }
+      if (!ck.ok) { fail('up', `${name}強化`, '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。', moved()); paint('up', renderUp); return; }
       say('up', '');
       const r = doUpgradeX(nw, it0.id, prefer, { useStone: stoneOn({ useStone }, ck.stoneHave | 0), now: ctx.now ? ctx.now() : Date.now() }), it = r.it;
-      ctx.save(); ctx.saveNow(); st.prefer = [];   // 先存、之後才播動畫：重整不能重擲
+      ctx.save(); ctx.saveNow(); if (st.upId === id) st.prefer = [];   // 先存、之後才播動畫：重整不能重擲
       if (ctx.event) ctx.event('up', { p: it.p });
       const fx = ctx.after ? ctx.after() : null;
       paint('up', renderUp);
-      const big = st.tab === 'up' && host.querySelector('[data-big]');
+      const big = !away('up') && !moved() && host.querySelector('[data-big]');   // 中途改點別件，閃光不要播在那件上
       const er = enhResult(r);
       if (big && !ctx.fast) big.classList.add(er.cls);
-      ctx.toast(r.out === 'ok' ? (it.p === 5 ? `${itemName(it)}！花邊變成金色，閃閃發亮！` : `${er.text} ${itemText(it)}`) : er.text, 2800);
+      ctx.toast(r.out === 'ok' ? (it.p === 5 ? `${itemName(it)}！花邊變成金色，閃閃發亮！` : `${name}：${er.text} ${itemText(it)}`) : `${name}：${er.text}`, 2800);
       if (fx && fx.note) setTimeout(() => ctx.toast(fx.note, 3600), 2900);
     } finally { st.busy = false; }
   }
 
-  const render = () => (st.tab === 'up' ? renderUp() : st.tab === 'reforge' ? renderReforge({ host, head, ctx, st, spriteOf }) : st.tab === 'salvage' ? renderSalvage({ host, head, ctx, st, spriteOf }) : renderMake());
+  const render = () => (st.tab === 'up' ? renderUp() : st.tab === 'reforge' ? renderReforge({ host, head, ctx, st, spriteOf, redraw }) : st.tab === 'salvage' ? renderSalvage({ host, head, ctx, st, spriteOf, redraw }) : renderMake());
   sheet.addEventListener('click', e => {
     if (e.target === sheet || e.target.closest('[data-forge-close]')) { close(); return; }
     const t = e.target.closest('[data-tab]'); if (t) { st.tab = t.dataset.tab; st.result = null; st.prefer = []; st.msg = ''; render(); return; }
@@ -302,7 +314,7 @@ export function openForge(ctx, opts = {}) {
   addEventListener('keydown', onKey);
   function close() { removeEventListener('keydown', onKey); sheet.remove(); if (opts.onClose) opts.onClose(); }
   document.body.appendChild(sheet);
-  render();
+  render(); live = redraw;
   return { close, state: st, el: sheet };
 }
 
