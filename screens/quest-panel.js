@@ -44,9 +44,9 @@ export function questStripHtml(X) {
     ${q ? `<span class="nwq-rew">🎁 ${esc(q.rewardText)}</span>` : ''}
     ${b ? `<button class="px-btn gold nwq-sm" data-goto="${b}">📍 帶我去</button>` : ''}
     ${hl.more}<span class="nwh-sp"></span>
-    ${wl.length ? `<button class="px-btn nwq-sm" data-qopen="weekly">📅 本週 ${wl.filter(w => w.done).length}／${wl.length}・${daysText(X.now())}</button>` : ''}
+    ${wl.length ? `<button class="px-btn nwq-sm" data-qopen="weekly" aria-label="本週任務 ${wl.filter(w => w.done).length}／${wl.length}，${daysText(X.now())}"><span>📅 <span class="nwq-long">本週 </span>${wl.filter(w => w.done).length}／${wl.length}<span class="nwq-long">・${daysText(X.now())}</span></span></button>` : ''}
     ${nl ? `<span class="nwq-lock" data-nextlock>🔒 下一個：${nl.b.name} Lv ${nl.b.lv}（再 ${nl.need} 經驗）</span>` : ''}
-    <button class="px-btn nwq-sm" data-qopen="">📜 全部任務 J</button></div>`;
+    <button class="px-btn nwq-sm" data-qopen="" aria-label="全部任務"><span>📜<span class="nwq-long"> 全部任務 J</span></span></button></div>`;
 }
 
 /** @param {import('../app/ctx.js').NwContext} X */

@@ -193,7 +193,8 @@ test('目標單與目前任務：主線、第 4 章、循環，最多 2 張；�
   const ctx = ctxOf(nw, {}, T0, [], 480), goals = goalCards(nw, [], ctx);
   assert.deepEqual(goals.map(g => [g.kind, g.id.split(':')[0], g.diff]), [['hard', 'grass', 'hard'], ['loop', 'forest', '']]);
   assert.equal(goals[1].id, 'forest:wolf:2');
-  assert.match(goalOf(nw).text, /困難打贏草原 ★3/); assert.equal(goalOf(nw).building, 'board');
+  /* 委託板上方跟村莊任務條一致：主行是循環、第 4 章是第二個 */
+  assert.equal(goalOf(nw).text, '打贏炎牙狼（★2 以上）'); assert.equal(goalOf(nw).sub, '🔥 困難挑戰 3／7'); assert.equal(goalOf(nw).building, 'board');
   nw.quest.done.push('h-4', 'h-5', 'h-6', 'h-7');
   assert.match(HL.extraGoalOf(nw).text, /打贏炎牙狼/);
   assert.equal(HL.extraGoalOf(nw).match({ rk: 'forest', mk: 'wolf', star: 2 }), true);
@@ -219,4 +220,18 @@ test('雙分頁：同一份存檔各打完同一場，合併寫入後條數與�
   const merged = Object.assign({}, a, b);
   assert.deepEqual([merged.loop.n, merged.coins - nw.coins], [1, 10]);
   assert.deepEqual(Object.keys(a.loop), Object.keys(nw.loop), 'merge 寫入不會掉鍵');
+});
+
+test('3-3：紫、橙、金也算「綠色以上」，灰色不算', () => {
+  open(false);
+  const q = MAIN_QUESTS.find(x => x.id === '3-3');
+  const wear = (...colors) => {
+    const slots = ['helm', 'armor', 'gloves', 'boots'], keys = ['cloth_hat', 'cloth_vest', 'cloth_gloves', 'cloth_shoes'];
+    const gear = colors.map((c, i) => ({ id: 'e' + i, k: keys[i], c, p: 0, t: i + 2 }));
+    return normalizeNw({ v: 1, gearV: 1, gear, eq: Object.fromEntries(gear.map((g, i) => [slots[i], g.id])), unlV: 1 });
+  };
+  for (const colors of [['purple', 'purple', 'purple'], ['orange', 'orange', 'orange'], ['gold', 'gold', 'gold'], ['green', 'purple', 'gold']]) {
+    const nw = wear(...colors); assert.equal(q.test(nw), true, colors.join()); assert.equal(q.prog(nw), '3／3 格');
+  }
+  assert.equal(q.test(wear('gray', 'purple', 'orange')), false);
 });

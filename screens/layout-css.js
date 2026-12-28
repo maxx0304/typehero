@@ -96,7 +96,7 @@ export const LAYOUT_CSS = `
 .nwq-drow{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #2a2450}
 .nwq-drow small{color:#8a86b0}
 /* 小螢幕（手機）：村莊資訊列與任務條縮小字與間距、圖例不蓋小地圖，整頁不橫向捲（地圖本身照舊在框裡捲） */
-@media (max-width:699px){#nw-root>.nwv-wide{padding:6px 6px 4px}.nwh-hud{gap:6px;padding:6px 8px!important}.nwh-name{font-size:15px;max-width:42vw}.nwh-lv{font-size:13px}.nwh-lv .px-bar{width:64px}.nwh-res{gap:6px;font-size:13px}.nwh-quest{gap:6px;padding:6px 8px!important}.nwq-title{font-size:16px}.nwh-legend{max-width:46vw;font-size:11px}}
+@media (max-width:699px){#nw-root>.nwv-wide{padding:6px 6px 4px}.nwh-hud{gap:6px;padding:6px 8px!important}.nwh-name{font-size:15px;max-width:42vw}.nwh-lv{font-size:13px}.nwh-lv .px-bar{width:64px}.nwh-res{gap:6px;font-size:13px}.nwh-quest{gap:6px;padding:6px 8px!important}.nwh-legend{max-width:46vw;font-size:11px}.nwh-quest{row-gap:3px;padding:4px 8px!important}.nwh-quest .nwq-title{flex:0 0 100%;text-align:left;font-size:15px;white-space:nowrap}.nwh-quest .nwq-prog,.nwh-quest .nwq-rew{order:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.nwh-quest .nwq-rew{flex:1 1 0}.nwh-quest [data-goto],.nwh-quest [data-loopgo]{order:1}.nwh-quest .nwh-sp{order:2;flex:0 0 100%;height:0}.nwh-quest [data-qopen]{order:3}.nwh-quest .nwq-sm{padding:1px 8px!important;font-size:13px}.nwq-long{display:none}}
 @media (max-width:420px){.nwh-sec .px-btn{padding:4px 6px;font-size:12px}}
 /* 窄視窗：卡片欄寬的下限不能比內容區寬，不然 390 寬會橫向捲 */
 @media (max-width:699px){.nwq-grid,.nwq-grid3,.nwq-done{grid-template-columns:minmax(0,1fr)}.nwq-chap{flex-wrap:wrap}}

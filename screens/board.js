@@ -115,7 +115,7 @@ export function mountBoard(host, env) {
     <div class="nwbd-wrap">
       <div class="nwbd-board" id="nwbd-board" style="background-image:url(${wood});background-size:144px 144px;image-rendering:pixelated">
         <div class="nwbd-sign"><span class="nwbd-guild">冒險者公會・</span>委託板${rot && env.evAny ? '<span class="nwbd-ev" title="打贏哪一張都算">🎪 活動中</span>' : ''}</div>
-        ${goal ? `<div class="nwbd-goal">📌 現在的任務：<b>${goal.text}</b>${rot && goal.building && goal.building !== 'board' ? `　→ 去村莊的「${BLD_NAME[goal.building] || '建築'}」` : ''}</div>` : ''}
+        ${goal ? `<div class="nwbd-goal">📌 現在的任務：<b>${goal.text}</b>${goal.sub ? `<small data-goal-sub style="margin-left:10px;white-space:nowrap">${goal.sub}</small>` : ''}${rot && goal.building && goal.building !== 'board' ? `　→ 去村莊的「${BLD_NAME[goal.building] || '建築'}」` : ''}</div>` : ''}
         ${rot ? (env.notes || []).map(t => `<div class="nwbd-note">${t}</div>`).join('') : ''}
         ${rot ? `<div class="nwbd-bar"><button class="px-btn nwbd-swap" data-swap disabled>🔄 刷新</button>${env.left > 0 ? `<span class="nwbd-prog" data-prog title="打完就送來新的一批">還剩 ${env.left} 張</span>` : ''}</div>` : ''}
         <div class="nwbd-tabs"><button class="nwbd-tab" data-tab="quests">📜 委託單</button><button class="nwbd-tab" data-tab="rooms">🚪 房間 <span id="nwbd-rc">0</span></button></div>

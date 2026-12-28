@@ -193,10 +193,11 @@ const loopGoal = nw => {
   const k = loopTask(nw); if (!k) return null;
   return { kind: 'loop', text: taskText(k), rk: k.rk, mk: k.mk, star: k.hard ? Math.max(1, hardOf(nw)[STAR_KEY[k.rk]]) : k.star, hard: k.hard };
 };
-/** 主線做完之後的「現在的任務」：先第 4 章、再循環 */
+/** 主線做完之後的「現在的任務」：循環是主行（跟村莊任務條一樣）、第 4 章排第二（sub：委託板上方的小字） */
 export function extraGoalOf(nw) {
-  const g = hardLoopOn() ? hardGoal(nw) || loopGoal(nw) : null;
-  return g ? { text: g.text, building: 'board', match: x => !!g.rk && g.rk === x.rk && (!g.mk || g.mk === x.mk) && (g.kind === 'loop' && g.hard ? true : g.star === x.star) } : null;
+  const g = hardLoopOn() ? loopGoal(nw) || hardGoal(nw) : null;
+  const sub = g && g.kind === 'loop' && hardLeft(nw).length ? `🔥 困難挑戰 ${hardDone(nw)}／${HARD_ROWS.length}` : '';
+  return g ? { text: g.text, sub, building: 'board', match: x => !!g.rk && g.rk === x.rk && (!g.mk || g.mk === x.mk) && (g.kind === 'loop' && g.hard ? true : g.star === x.star) } : null;
 }
 /**
  * 目標單的後半：主線、活動之後接第 4 章、循環，最多 2 張（core/board/rot-goal.js 與 tools/nw-sim/board.mjs 共用）。

@@ -11,8 +11,8 @@ export function stripLoop(nw, now, noMain) {
   if (!hardLoopOn()) return { main: '', more: '' };
   const k = loopTask(nw), main = noMain && k ? `🔁 ${escHtml(taskText(k))}` : '';
   const loop = main ? `<span class="nwq-rew">🎁 ${loopRewardText(nw, now)}</span><button class="px-btn gold nwq-sm" data-loopgo>📍 帶我去</button>`
-    : k ? '<button class="px-btn nwq-sm" data-qopen="main">🔁 循環</button>' : '';
-  return { main, more: loop + (hardLeft(nw).length ? `<button class="px-btn nwq-sm" data-qopen="main">🔥 ${chapter(nw)}</button>` : '') };
+    : k ? '<button class="px-btn nwq-sm" data-qopen="main" aria-label="循環任務"><span>🔁<span class="nwq-long"> 循環</span></span></button>' : '';
+  return { main, more: loop + (hardLeft(nw).length ? `<button class="px-btn nwq-sm" data-qopen="main" aria-label="${chapter(nw)}"><span>🔥 <span class="nwq-long">困難挑戰 </span>${hardDone(nw)}／${HARD_ROWS.length}</span></button>` : '') };
 }
 
 /** 任務面板主線分頁：第 4 章未完成的列＋循環任務卡 */

@@ -1,6 +1,7 @@
-/* 主線第 4 章「困難的挑戰」與循環任務（docs/SPEC-MAIN-HARD-LOOP.md §G）：舊存檔補發、任務條與面板、去打困難、打一場、結算、段沒開時看不到（教師頁的文字由 tools/unit/core-hard-loop.test.mjs 驗）。
+/* 主線第 4 章「困難的挑戰」與循環任務（docs/SPEC-MAIN-HARD-LOOP.md §G）：舊存檔補發、任務條與面板、去打困難、打一場、結算、段沒開時看不到（教師頁學生卡也實際打開看）。
    存檔用 fixtures/full-open.js；截圖放 OUT 下 nw70-*.png。 */
 const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
 const { openGame, fullOpenSave } = require('./fixtures/full-open.js');
 const OUT = process.argv[2] || require('os').tmpdir();
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -21,6 +22,11 @@ const G = (p, f) => p.evaluate(f);
 const close = async p => { for (let i = 0; i < 6; i++) { const b = await p.$('#nw-qcatch [data-x], #nw-pickgreen [data-x], #nw-gift [data-ok], #hd-help [data-hd-ok]'); if (!b) return; await b.click(); await p.waitForTimeout(300); } };
 const fits = (p, sel) => p.$$eval(sel, els => els.length > 0 && els.every(e => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= window.innerWidth + 1; }));
 const noScrollX = p => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+/* 手機寬任務條太高會把地圖壓小：110px 內、小鈕只剩圖示數字但名稱要完整 */
+const short = async (p, tag) => {
+  const s = await p.$eval('.nwh-quest', e => ({ h: Math.round(e.getBoundingClientRect().height), tops: [...e.querySelectorAll('[data-qopen]')].map(b => Math.round(b.getBoundingClientRect().top)), names: [...e.querySelectorAll('[data-qopen]')].map(b => b.getAttribute('aria-label') || '') }));
+  ok(s.h <= 110 && new Set(s.tops).size === 1 && s.names.every(Boolean), `${tag} 任務條高 ${s.h}px、小鈕同一列（${s.names.join('｜')}）`);
+};
 const shot = (p, name) => p.screenshot({ path: `${OUT}/nw70-${name}.png` });
 const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', result: 'win', diff: 'hard', secs: 90, accuracy: 0.96, answered: 12, ans: 12, cor: 60, typ: 62, keys: 120, nokey: 0, act: 60, cpm: 40, dodgeOk: 6, dodgeAll: 8, defOk: 0, defAll: 0, maxCombo: 5, flags: {}, tier: 'B', weapon: 'dagger', wk: 'dagger', atk: 105, pw: 40, valid: true, lvAcc: true, q: null, live: 80, idle: 10, frac: 1, fEff: 1, flow: 'normal', guards: 0, vines: 0, dodgeReal: 0, react: [], ...o });
 
@@ -44,6 +50,7 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     const strip = await p.textContent('.nwh-quest');
     ok(strip.includes('🔁') && strip.includes('困難挑戰 6／7') && !strip.includes('主線都做完了'), `${tag} 任務條：主行是循環、有困難挑戰小鈕`);
     ok(await noScrollX(p) && await fits(p, '.nwh-quest button'), `${tag} 任務條不橫向超出`);
+    if (viewport.width < 700) await short(p, tag);
     await shot(p, `strip-${tag}`);
 
     /* 2. 任務面板：第 4 章剩 h-7、循環卡、換一條 */
@@ -69,11 +76,16 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     const base = await old();
     p = await open(browser, Object.assign(base, { stat: Object.assign({}, base.stat, { hardWins: 0 }), quest: { done: [...(await fullOpenSave()).quest.done, 'h-1', 'h-2', 'h-3'] } }), { viewport });
     await close(p);
+    /* 同一份存檔的任務條主行，等一下要跟委託板上方一字不差 */
+    const stripMain = (await p.textContent('.nwq-title')).replace('🔁', '').trim();
     await p.click('[data-hardgo], [data-qopen="main"]'); await p.waitForSelector('#nw-quests [data-hardgo]');
     await p.click('#nw-quests [data-hardgo]'); await p.waitForSelector('#nwbd-board'); await close(p); await p.waitForTimeout(500);
     const tags = await p.$$eval('.qs-goal', e => e.map(x => x.textContent));
     ok(tags.includes('📌 任務目標（困難）'), `${tag} 委託板掛「任務目標（困難）」（${tags.join('、')}）`);
     ok(!!(await p.$('[data-diff="hard"].gold')) && await noScrollX(p), `${tag} 委託板難度困難、不橫向超出`);
+    const banner = await p.textContent('.nwbd-goal');
+    const main = await p.$eval('.nwbd-goal b', e => e.textContent);
+    ok(main === stripMain && (await p.textContent('.nwbd-goal [data-goal-sub]')).includes('困難挑戰 3／7'), `${tag} 委託板上方：主行循環、第二個是困難挑戰（${banner.replace(/\s+/g, ' ').trim()}）`);
     await shot(p, `board-${tag}`);
     const coins0 = await G(p, () => window.__NWG.nw.coins);
     await G(p, () => { window.__NWG.nw.loop.cur = 'L4:::'; });
@@ -101,6 +113,7 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     ok(n === 7 && await fits(m, '#nw-quests .nwq-card') && await m.$eval('#nw-quests [data-fbody]', e => e.scrollWidth <= e.clientWidth + 1), `${tag} 面板列出 ${n} 條 h、不橫向捲動`);
     await m.$eval('#nw-quests [data-hard-list]', e => e.scrollIntoView({ block: 'start' })); await m.waitForTimeout(200);
     await shot(m, `panel7-${tag}`);
+    if (viewport.width < 700) { await m.keyboard.press('Escape'); await m.waitForTimeout(300); await short(m, `${tag} 第 2 章`); }
     await m.close(); errs.push(...m.errs);
   }
 
@@ -114,6 +127,31 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
   const body = await p.textContent('#nw-quests [data-fbody]');
   ok(body.includes('第 3 章完成了') && !body.includes('困難的挑戰') && !body.includes('循環任務'), '段沒開：任務面板照舊');
   await p.close(); errs.push(...p.errs);
+
+  /* 7. 教師頁：實際打開學生卡看第 4 章與循環進度 */
+  const M = path.join(__dirname, 'mock') + '/', css = require('./tw.js')(OUT);
+  const t = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  t.on('pageerror', e => errs.push('teacher: ' + e.message));
+  await t.route('**/*', r => {
+    const u = r.request().url();
+    if (u.startsWith('http://localhost')) return r.continue();
+    if (u.includes('cdn.tailwindcss.com')) return r.fulfill({ contentType: 'application/javascript', body: `const s=document.createElement('style');s.textContent=${JSON.stringify(css)};document.head.appendChild(s);` });
+    const m = u.includes('firebase-app') ? 'app.js' : u.includes('firebase-auth') ? 'auth.js' : u.includes('firebase-firestore') ? 'fs.js' : null;
+    return m ? r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(M + m, 'utf8') }) : r.abort();
+  });
+  const full = await fullOpenSave();
+  const nw = Object.assign({}, full, { quest: { done: [...full.quest.done, 'h-1', 'h-2', 'h-3'] }, loop: { on: 1, n: 4, cur: 'L4:::', wk: '', paid: 0 } });
+  await t.addInitScript(a => { window.__FS = a.s; window.__RULES = true; window.__NW_STAGES__ = a.st; localStorage.clear(); window.__ADMIN_PRESIGNED = { uid: 'T1', email: 'teacher@example.test' }; },
+    { st: STAGES, s: { 'mg_admins/T1': { ok: true }, 'mg_scores/五年級3班_5號': { className: '五年級3班', seat: 5, name: '小明', nwCls: '五年級3班', scoreVer: 2, plays: 9, lastPlayedAt: { __ts: Date.now() }, nw } } });
+  await t.goto((process.env.TH_BASE || 'http://localhost:8765') + '/teacher.html');
+  await t.waitForSelector('#app:not(.hidden)', { timeout: 8000 });
+  await t.click('#nav [data-tab="students"]');
+  await t.click('tr[data-id="五年級3班_5號"] td:nth-child(3)');
+  await t.waitForSelector('[data-modal] >> text=目前：', { timeout: 8000 });
+  const card = (await t.textContent('[data-modal]')).replace(/\s+/g, ' ');
+  const line = (card.match(/任務\s*完成 .{0,60}/) || [''])[0];
+  ok(line.includes('困難挑戰 3／7') && line.includes('循環任務（做完 4 條）'), `教師頁學生卡：${line}`);
+  await t.screenshot({ path: `${OUT}/nw70-teacher.png` }); await t.close();
 
   ok(!errs.length, '沒有 page error／console error ' + errs.slice(0, 3).join(' | '));
   await browser.close();
