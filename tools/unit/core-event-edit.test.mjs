@@ -9,7 +9,7 @@ import { sportsState } from '../../core/ranking/sports.js';
 import { rankingRows } from '../../core/ranking/ev-calc.js';
 import { scoreOf, scoreKey, viewOf, addRankRun, refreshScore } from '../../core/ranking/ev-score.js';
 import { settleEvents, progressOf } from '../../core/ranking/ev-settle.js';
-import { addStage, editChanges, editImpact, editPatch, keyedStages, reviewEdit } from '../../teacher/ev-edit.js';
+import { addStage, editChanges, editImpact, editPatch, hasStarted, keyedStages, reviewEdit } from '../../teacher/ev-edit.js';
 
 const DAY = 86400000, T = Date.UTC(2026, 11, 28, 2), CLS = '五年級3班', ME = CLS + '_5號';
 const coins = n => [{ type: 'coins', n }];
@@ -265,5 +265,44 @@ test('教師表的場數：存檔裡不是數字的值不會原樣帶出去；nw
   const b = row(rank('fastest', { sv: 1 }), { n: 3, m1: '<img src=x>', b1: 9, s1: 9 });
   assert.equal(typeof b.runs, 'number');
   const w = normalizeEvent('c', war()), v = normalizeEvent('c', war({ goalPct: 10 }));
-  assert.ok(editImpact(w, v, [score('a', { c: { n: 1 } }, { nwEvDone: 5 })], T).join('').includes('全班比例改了'));
+  assert.ok(editImpact(w, v, [score('a', { c: { n: 1 } }, { nwEvDone: 5 })], T).join('').includes('改完後會有'));
+});
+
+test('班級挑戰確認框：領全班獎的人數＝比例跨過後打過 1 隻以上、還沒領的人', () => {
+  const who = (n, o = {}, extra = {}) => ({ id: 'x', className: CLS, raw: Object.assign({ nwCls: CLS, nw: { ev: n ? { c: Object.assign({ n }, o) } : {} } }, extra) });
+  const all = [who(3), who(3), who(1), who(0)];
+  const text = (x, y, rows = all, sizes) => editImpact(normalizeEvent('c', war(x)), normalizeEvent('c', war(y)), rows, T, sizes).join('');
+  assert.ok(text({ goalPct: 100 }, { goalPct: 50 }).includes('改完後會有 3 人領到全班獎'));
+  assert.ok(text({ per: 5, goalPct: 50 }, { per: 2, goalPct: 50 }).includes('改完後會有 3 人領到全班獎'));
+  assert.ok(text({ goalPct: 100 }, { goalPct: 90 }).includes('改完後會有 0 人領到全班獎'));
+  /* 分母：活動自己的 clsSize > 設定的班級人數 > 進過新世界的人數 */
+  assert.ok(text({ goalPct: 100 }, { goalPct: 50 }, all, { [CLS]: 10 }).includes('會有 0 人'));
+  assert.ok(text({ goalPct: 100, clsSize: { [CLS]: 4 } }, { goalPct: 50 }, all, { [CLS]: 10 }).includes('會有 3 人'));
+  assert.ok(text({ goalPct: 100 }, { goalPct: 50 }, [who(3, { cw: 1 }, { nwEvDone: ['c|' + CLS] }), who(1)]).includes('會有 1 人'));
+  assert.ok(text({ goalPct: 100 }, { goalPct: 50, startAt: T + DAY }).includes('會有 0 人'));
+});
+test('開始過的記號：存檔就寫 started；開始時間改到未來仍算開始過', () => {
+  const doc = hunt(), moved = form(doc, { startAt: T + 2 * DAY });
+  const p = editPatch(doc, normalizeEvent('h', doc), moved);
+  assert.equal(p.started, true);
+  const saved = Object.assign({}, doc, p);
+  assert.equal(hasStarted(saved, saved.startAt, 0, T), true);
+  assert.ok(review(saved, { mk: 'frog' }).error.includes('魔物'));
+  assert.equal(hasStarted(hunt({ startAt: T + DAY }), T + DAY, 0, T), false);   // 沒開始過、沒人參加
+  assert.equal(hasStarted(hunt(), T - DAY, 0, T), true);   // 舊資料沒有記號：照時間
+  assert.equal(hasStarted(hunt({ startAt: T + DAY }), T + DAY, 1, T), true);
+});
+test('直接呼叫 editPatch 也擋加減階段與鎖住的欄位', () => {
+  const s = sports(st3([5, 10])), ev = normalizeEvent('s', s);
+  assert.throws(() => editPatch(s, ev, form(s, { stages: st3([10]) })), /加減階段/);
+  assert.throws(() => editPatch(s, ev, form(s, { stages: st3([3, 5, 10]) })), /加減階段/);
+  assert.throws(() => editPatch(hunt(), normalizeEvent('h', hunt()), form(hunt(), { mk: 'frog' })), /魔物/);
+});
+test('結束超過 30 天（學生端紀錄已清掉）不能延長；30 天內可以', async () => {
+  const at = days => hunt({ startAt: T - 60 * DAY, endAt: T - days * DAY });
+  assert.ok(review(at(31), { endAt: T + DAY }).error.includes('超過 30 天'));
+  assert.equal(review(at(31), { title: '新' }).error, '');
+  assert.equal(review(at(29), { endAt: T + DAY }).error, '');
+  const s = student({ h: at(31) }, { h: { n: 9, done: 1, e: T - 31 * DAY } });   // 為什麼要擋：紀錄真的會被清
+  await s.check(); assert.equal(s.nw.ev.h, undefined);
 });

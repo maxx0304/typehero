@@ -10,6 +10,10 @@ export function addStage(stages, i) {
   stages.splice(i + 1, 0, { n: b ? Math.floor((a + b) / 2) : a + 5, items: [] });
 }
 
+/* 活動開始過沒有。開始時間改得動，只看 startAt 會被「延後開始 → 改鎖住的欄位 → 改回來」繞過：
+   開始過的活動存檔時在文件留 started:true。舊資料沒有記號，照時間與參加人數判斷，第一次存檔就補上 */
+export const hasStarted = (doc, startAt, joined, now = Date.now()) => !!(doc && doc.started) || now >= startAt || joined > 0;
+
 /* 階段區的兩顆按鈕（data-stadd 插一階、data-stdel 刪一階） */
 export function stageButton(stages, data) {
   if (data.stadd !== undefined) addStage(stages, +data.stadd);
@@ -63,11 +67,12 @@ function trySettle(b, x, now) {
  * @param {any} b 改之後
  * @param {any[]} scores loadScores() 的列
  * @param {number} now
+ * @param {Record<string, number>} [sizes] 教師頁「設定」的班級人數
  * @returns {string[]}
  */
-export function editImpact(a, b, scores, now) {
-  const rows = scores.map(s => ({ cls: s.className, st: s.raw && s.raw.nw && s.raw.nw.ev ? s.raw.nw.ev[b.id] : null, evDone: s.raw && Array.isArray(s.raw.nwEvDone) ? s.raw.nwEvDone : [] })).filter(x => x.st && x.st.n >= 1)
-    .map(x => Object.assign(x, { after: trySettle(b, x, now) }));
+export function editImpact(a, b, scores, now, sizes = {}) {
+  const all = scores.map(s => ({ cls: s.className, nwCls: s.raw && s.raw.nwCls, st: s.raw && s.raw.nw && s.raw.nw.ev ? s.raw.nw.ev[b.id] : null, evDone: s.raw && Array.isArray(s.raw.nwEvDone) ? s.raw.nwEvDone : [] }));
+  const rows = all.filter(x => x.st && x.st.n >= 1).map(x => Object.assign(x, { after: trySettle(b, x, now) }));
   const count = f => rows.filter(f).length;
   const out = ['已經累積的進度都保留；已經領到的獎不收回，也不會再領一次。'];
   const later = '下次進村、開佈告欄或打完一場';
@@ -79,10 +84,15 @@ export function editImpact(a, b, scores, now) {
     out.push(`目前 ${count(x => x.st.done)} 人已經領過（不受影響）；${m} 人改完就達標${m ? `，${later}就會領到` : ''}。`);
   }
   if (b.type === 'classwar') {
-    if (a.goalPct !== b.goalPct) out.push('全班比例改了：達標人數夠的班，打倒過 1 隻以上的人，下次進村或開佈告欄會領到全班獎。');
     const key = x => b.id + '|' + x.cls, reached = x => x.evDone.includes(key(x));
     const m = count(x => !reached(x) && x.after.evDone.includes(key(x)));
     out.push(`目前 ${count(reached)} 人已達標、${count(x => x.st.cw)} 人領過全班獎（不受影響）；${m} 人改完就達標${m ? `，要等他們${later}才會算進全班達標率` : ''}。`);
+    /* 全班獎由學生端自己領（svc/events-io.js claimClassWar）：分子是試算後 evDone 有這個活動的人數，分母的順序同學生端 */
+    const size = cn => a.clsSize[cn] > 0 ? +a.clsSize[cn] : sizes[cn] > 0 ? +sizes[cn] : all.filter(x => x.nwCls === cn).length;
+    const done = cn => all.filter(x => (x.after || x).evDone.includes(b.id + '|' + cn)).length;
+    const live = b.endAt >= now - N.WINDOW_MS && now >= b.startAt;
+    const g = live ? count(x => !x.st.cw && !x.st.gone && N.clsMatch(b, x.cls) && N.classReached(b, done(x.cls), size(x.cls))) : 0;
+    out.push(`改完後會有 ${g} 人領到全班獎${g ? `（${m ? '達標的人都進村算進比例後，' : ''}下次進村或開佈告欄領）` : ''}。`);
   }
   if (b.type === 'sports') {
     const got = (st, k) => Array.isArray(st.got) && st.got.includes(k);
@@ -117,7 +127,10 @@ const raisedStar = (a, b) => (b.metric === 'fastest' || b.metric === 'improve') 
    階段沿用原文件的鍵（沒有就不寫）。
    調高至少場數也要換分數版次：不然榜單查詢的前 10 名會被「場數不夠」的舊分數佔滿，夠格的人排不進來 */
 export function editPatch(oldDoc, oldEv, d) {
+  const locked = lockError(oldEv, d);
+  if (locked) throw new Error(locked);
   const { type, cls, mk, metric, what, ...p } = d;
+  p.started = true;   // 見 hasStarted
   if (p.stages) p.stages = p.stages.map((s, i) => Object.assign({}, s, oldEv.stages[i].k !== undefined && { k: oldEv.stages[i].k }));
   if (type === 'ranking' && (raisedStar(oldEv, d) || raisedRuns(oldEv, d))) p.sv = (+oldDoc.sv || 0) + 1;
   return p;
@@ -148,9 +161,13 @@ function lockError(a, d) {
  */
 export function reviewEdit(old, a, d, norm, scores, L, now) {
   const none = { changes: [], impact: [] };
+  /* 快取裡還是舊的 nw.js 時算不出影響：寧可不存，也不要給老師錯的數字 */
+  if (!N.settleEvents || !N.classReached || !N.clsMatch || !N.WINDOW_MS || !N.KEEP_MS) return Object.assign({ error: '教師頁有更新，請重新整理網頁再改（這次沒有儲存）' }, none);
   /* 表單的時間只到分鐘：沒改就用原值，不然會被當成「改了時間」 */
   for (const k of ['startAt', 'endAt']) if (Math.floor(d[k] / 60000) === Math.floor(a[k] / 60000)) d[k] = a[k];
   if (d.endAt !== a.endAt && d.endAt <= now) return Object.assign({ error: '結束時間不能改到現在以前（要馬上結束請按「提早結束」）' }, none);
+  /* 學生端結束超過 KEEP_MS 就把紀錄清掉（events-io.js sweep）：再延長，領過的人會重打重領 */
+  if (d.endAt !== a.endAt && now - a.endAt > N.KEEP_MS) return Object.assign({ error: `這個活動結束超過 ${N.KEEP_MS / 86400000} 天了，不能延長（領過獎的人可能再領一次）。要再辦請按「再開一次」。` }, none);
   const b = norm(d);
   if (!b) return Object.assign({ error: '' }, none);
   if (old.result && rulesChanged(a, b)) return Object.assign({ error: '名次已經存檔（發過獎，或發獎做到一半），條件不能再改，只能改標題、說明、結束時間。要改條件請再開一個活動。' }, none);
@@ -158,7 +175,7 @@ export function reviewEdit(old, a, d, norm, scores, L, now) {
   if (locked) return Object.assign({ error: locked }, none);
   const changes = editChanges(a, b, L);
   const rules = changes.some(t => !/^(標題|說明)/.test(t));
-  return { error: '', changes, impact: rules ? editImpact(a, b, scores, now) : [] };
+  return { error: '', changes, impact: rules ? editImpact(a, b, scores, now, L.sizes) : [] };
 }
 /* 確認視窗裡的「改了什麼」。esc＝教師頁的 HTML 跳脫 */
 export function reviewHtml(r, esc) {

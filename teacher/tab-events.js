@@ -14,7 +14,7 @@ import { loadScores, loadEvents, loadClassSizes, loadBoard, invalidate, pendingA
 import { EVENT_TEMPLATES, EVENT_DEFAULTS, IMPROVE_SANE_MAX, MONSTERS, clsShort, normalizeEvent, phaseOf, timeText, scoreText, pctOf, classReached, ruleLines, rankBoardHtml, METRIC_UNIT } from './nw.js';
 import { itemLabel, itemError } from './gifts.js';
 import { mountItems } from './gift-ui.js';
-import { keyedStages, stageButton, editPatch, reviewEdit, reviewHtml } from './ev-edit.js';
+import { keyedStages, stageButton, hasStarted, editPatch, reviewEdit, reviewHtml } from './ev-edit.js';
 import { sportsPreviewHtml, sportsDoc, stagesHtml, mountStages, SPORTS_DEFAULT_STAGES } from './ev-sports.js';
 import { rankingRows, rankRows, buildSnapshot, snapshotMails, snapshotSummary, tierOf, TIER_NAME } from './ev-calc.js';
 import { $, esc, fmtT, toInput, fromInput, log, ask, modal, toast, errText, confirmBig, previewConfirm, mailCardHtml, helpBox } from './util.js';
@@ -191,20 +191,20 @@ export default async function mount(el, ctx, params) {
   }
 
   function paintForm() {
-    const edit = view.editing, started = edit && (Date.now() >= view.startedAt || joined(edit) > 0), lock = started ? 'disabled style="opacity:.45"' : '';
+    const edit = view.editing, doc = edit && byId(edit), done = !!(doc && doc.result), started = edit && (done || hasStarted(doc, view.startedAt, joined(edit))), lock = started ? 'disabled style="opacity:.45"' : '', fix = done ? lock : '';
     const has = k => FIELDS[f.type].includes(k);
     const monOpts = (allowNone) => `${allowNone ? `<option value="" ${!f.mk ? 'selected' : ''}>不指定魔物</option>` : ''}${Object.keys(MONSTERS).filter(k => !MONSTERS[k].wip || k === f.mk).map(k => `<option value="${k}" ${f.mk === k ? 'selected' : ''}>${esc(mkName(k))}</option>`).join('')}`;
     const tpls = EVENT_TEMPLATES.filter(t => t.fields.type === f.type);
-    const num = (k, lbl, min, max, unit = '') => `<label>${lbl} <input class="inp" type="number" min="${min}" max="${max}" step="1" data-f="${k}" value="${esc(f[k])}" style="width:80px"> ${unit}</label>`;
+    const num = (k, lbl, min, max, unit = '') => `<label>${lbl} <input class="inp" type="number" min="${min}" max="${max}" step="1" data-f="${k}" value="${esc(f[k])}" style="width:80px" ${fix}> ${unit}</label>`;
     el.innerHTML = `<h2>🎪 ${edit ? '修改活動' : '新增活動'}</h2>
       ${view.again && f.items.length ? '<div class="note" data-againnote>這是「再開一次」：會變成一個全新的活動。<b>已經達標領過獎的同學，這次達標會再領一次。</b>不想讓他們再領的話，把「對象班級」改掉，或先不要開。</div>' : ''}
-      ${started ? '<div class="note" data-lockednote>活動開始了：<b>只能改時間、門檻數字、獎品、倍數、標題和說明</b>。灰色的不能改；要換的話請按「提早結束」，另外開一個。</div>' : ''}
+      ${done ? '<div class="note" data-lockednote><b>獎已經發了，只能改標題、說明、結束時間。</b></div>' : started ? '<div class="note" data-lockednote>活動開始了：<b>只能改時間、門檻數字、獎品、倍數、標題和說明</b>。灰色的不能改；要換的話請按「提早結束」，另外開一個。</div>' : ''}
       <div class="grid2"><div class="px-panel in" data-form>
         <div><b>活動類型</b><div class="row" data-types style="margin-top:4px">${Object.keys(TYPE_NAME).map(t => `<label class="chk"><input type="radio" name="etype" value="${t}" ${f.type === t ? 'checked' : ''} ${edit ? 'disabled' : ''}> ${TYPE_ICON[t]} ${TYPE_NAME[t]}</label>`).join('')}</div></div>
         ${edit ? '' : `<div style="margin-top:8px"><b>改用別的範本</b> <select class="inp" data-tpl><option value="">（不用範本）</option>${tpls.map(t => `<option value="${t.id}" ${f.tpl === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>`}
         <div style="margin-top:8px"><b>標題</b> <input class="inp" data-f="title" maxlength="30" value="${esc(f.title)}" style="width:100%"></div>
         <div style="margin-top:8px"><b>說明</b> <textarea class="inp" data-f="desc" rows="3" maxlength="200" placeholder="給學生看，用白話">${esc(f.desc)}</textarea></div>
-        <div class="row gap" style="margin-top:8px"><label>開始 <input class="inp" type="datetime-local" data-f="startAt" value="${esc(f.startAt)}"></label>
+        <div class="row gap" style="margin-top:8px"><label>開始 <input class="inp" type="datetime-local" data-f="startAt" value="${esc(f.startAt)}" ${fix}></label>
           <label>結束 <input class="inp" type="datetime-local" data-f="endAt" value="${esc(f.endAt)}"></label></div>
         <div style="margin-top:8px"><b>對象班級</b> <span class="dim">（都不勾＝全校）</span><div class="row" style="margin-top:4px">${classes.map(c => `<label class="chk"><input type="checkbox" data-cls="${esc(c)}" ${f.cls.has(c) ? 'checked' : ''} ${lock}> ${esc(clsShort(c))}</label>`).join('') || '<span class="dim">還沒有學生存檔，先當全校</span>'}</div></div>
         <div class="row gap" style="margin-top:8px" data-typefields>
@@ -362,7 +362,7 @@ export default async function mount(el, ctx, params) {
   async function endNow(id) {
     const r = byId(id); if (!r) return;
     if (!await ask('提早結束？', `<p>「<b>${esc(r.title)}</b>」現在就結束。結束後 5 分鐘內打完的場次還是會算。</p>`, '提早結束', '先不要', true)) return;
-    try { await fb.update(db, P.event(id), { endAt: minute() }); } catch (e) { toast('失敗：' + errText(e), true); return; }
+    try { await fb.update(db, P.event(id), { endAt: minute(), started: true }); } catch (e) { toast('失敗：' + errText(e), true); return; }
     await log('提早結束活動', id, r.title);
     await reload(); paint(); toast('已結束');
   }
@@ -382,8 +382,8 @@ export default async function mount(el, ctx, params) {
     const edit = view.editing;
     if (edit) await reload();   // 「幾人已領、幾人直接達標」要用現在的存檔算
     const old = edit ? byId(edit) : null; if (edit && !old) { err.textContent = '這個活動已經被刪掉了'; return; }
-    const oldEv = old && normalizeEvent(edit, old), started = edit && (Date.now() >= Math.min(view.startedAt, oldEv ? oldEv.startAt : view.startedAt) || joined(edit) > 0);
-    const rv = started ? reviewEdit(old, oldEv, d, x => normalizeEvent(edit, x), scores, { itemLabel, fmtT }, Date.now()) : null; if (rv && rv.error) { err.textContent = rv.error; return; }
+    const oldEv = old && normalizeEvent(edit, old), started = edit && hasStarted(old, Math.min(view.startedAt, oldEv ? oldEv.startAt : view.startedAt), joined(edit));
+    const rv = started ? reviewEdit(old, oldEv, d, x => normalizeEvent(edit, x), scores, { itemLabel, fmtT, sizes }, Date.now()) : null; if (rv && rv.error) { err.textContent = rv.error; return; }
     if (d.type === 'hunt' || d.type === 'classwar') if (!await confirmBig(d.items)) return;
     if (d.type === 'sports') if (!await confirmBig(d.stages.flatMap(s => s.items))) return;
     const id = edit || f.id, ev = normalizeEvent(id, d);

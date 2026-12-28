@@ -12,18 +12,21 @@ const coins = n => [{ type: 'coins', n }];
 const stu = (id, seat, ev) => [`mg_scores/${id}`, { className: CLASS, seat, name: '假名' + seat, nwCls: CLASS, nw: { v: 1, savedAt: NOW, ev } }];
 const seed = () => Object.fromEntries([
   ['mg_admins/T1', { ok: true }],
-  stu(ID, 5, { H: { n: 4, e: NOW + 6 * D }, S: { n: 8, got: [0], e: NOW + 6 * D }, R: { n: 7, s: 7, e: NOW + 6 * D }, F: { n: 3, best: 9, s: 9, e: NOW + 6 * D }, G: { n: 7, best: 8, s: 8, b1: 20, m1: 2, s1: 20, e: NOW + 6 * D }, O: { n: 4, e: NOW - 9 * D } }),
-  stu(CLASS + '_6號', 6, { H: { n: 12, done: 1, e: NOW + 6 * D }, S: { n: 11, got: [0, 1], e: NOW + 6 * D } }),
+  stu(ID, 5, { H: { n: 4, e: NOW + 6 * D }, S: { n: 8, got: [0], e: NOW + 6 * D }, R: { n: 7, s: 7, e: NOW + 6 * D }, F: { n: 3, best: 9, s: 9, e: NOW + 6 * D }, G: { n: 7, best: 8, s: 8, b1: 20, m1: 2, s1: 20, e: NOW + 6 * D }, O: { n: 4, e: NOW - 9 * D }, C: { n: 3, e: NOW + 6 * D } }),
+  stu(CLASS + '_6號', 6, { C: { n: 1, e: NOW + 6 * D }, H: { n: 12, done: 1, e: NOW + 6 * D }, S: { n: 11, got: [0, 1], e: NOW + 6 * D } }),
   ['mg_events/H', base({ type: 'hunt', title: '咕咕鳥討伐', mk: 'coo', minStar: 1, goal: 10, items: coins(123) })],
   ['mg_events/S', base({ type: 'sports', title: '全校運動會', stages: [{ n: 5, items: coins(11) }, { n: 10, items: coins(22) }] })],
   ['mg_events/R', base({ type: 'ranking', title: '討伐王', metric: 'kills', mk: 'coo', minStar: 1 })],
   ['mg_events/A', base({ type: 'ranking', title: '神準手', metric: 'acc', mk: '', minStar: 1, minRuns: 3 })],
   ['mg_events/F', base({ type: 'ranking', title: '最快討伐', metric: 'fastest', mk: 'coo', minStar: 1 })],
   ['mg_events/G', base({ type: 'ranking', title: '調過星級的榜', metric: 'fastest', mk: 'coo', minStar: 2, sv: 1 })],
-  ['mg_events/O', base({ type: 'hunt', title: '很久以前的討伐', mk: 'coo', minStar: 1, goal: 10, items: coins(5), startAt: NOW - 20 * D, endAt: NOW - 9 * D })]
+  ['mg_events/O', base({ type: 'hunt', title: '很久以前的討伐', mk: 'coo', minStar: 1, goal: 10, items: coins(5), startAt: NOW - 20 * D, endAt: NOW - 9 * D })],
+  ['mg_events/C', base({ type: 'classwar', title: '班級挑戰', mk: 'coo', minStar: 1, per: 3, goalPct: 100, items: coins(7), clsSize: { [CLASS]: 2 } })],
+  ['mg_events/B', base({ type: 'boost', title: '加倍', mul: 2, what: 'exp' })],
+  ['mg_events/W', base({ type: 'ranking', title: '已發獎榜', metric: 'acc', mk: '', minStar: 1, minRuns: 3, awarded: true, result: { rows: [] }, startAt: NOW - 5 * D, endAt: NOW - D })]
 ]);
 
-async function teacher(browser) {
+async function teacher(browser, oldNw) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   p.errs = [];
   p.on('pageerror', e => p.errs.push('pageerror: ' + e.message));
@@ -31,6 +34,8 @@ async function teacher(browser) {
   await p.addInitScript(a => { window.__FS = a.s; window.__RULES = true; localStorage.clear(); window.__ADMIN_PRESIGNED = { uid: 'T1', email: 'teacher@example.test' }; }, { s: seed() });
   await p.route('**/*', r => {
     const u = r.request().url();
+    /* 模擬 Pages 快取裡還是舊版的 teacher/nw.js：沒有這次新增的那幾個函式 */
+    if (oldNw && /\/teacher\/nw\.js/.test(u)) return r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, '../../teacher/nw.js'), 'utf8').replace(/export \{ settleEvents \}[^;]*; export \{ WINDOW_MS, KEEP_MS \}[^;]*;/, '') });
     if (u.startsWith('http://localhost')) return r.continue();
     if (u.includes('cdn.tailwindcss.com')) return r.fulfill({ contentType: 'application/javascript', body: `const s=document.createElement('style');s.textContent=${JSON.stringify(css)};document.head.appendChild(s);` });
     const m = u.includes('firebase-app') ? 'app.js' : u.includes('firebase-auth') ? 'auth.js' : u.includes('firebase-firestore') ? 'fs.js' : null;
@@ -122,12 +127,30 @@ const changes = p => p.textContent('[data-changes]').then(t => t.replace(/\s+/g,
   await T.fill('[data-f="minRuns"]', '2'); await submit(T); t = await changes(T);
   ok(t.includes('打下一場才會更新'), '至少場數調低的提醒：' + t);
   await confirm(T);
+  await edit(T, 'C');
+  await T.fill('[data-f="goalPct"]', '50'); await submit(T); t = await changes(T);
+  ok(t.includes('改完後會有 2 人領到全班獎'), '班級挑戰：列出會領到全班獎的人數：' + t);
+  await cancel(); await T.click('[data-cancel]');
+
+  await T.click('[data-back]'); await T.click('[data-evtable="ended"] [data-open="W"]'); await T.click('[data-edit="W"]'); await T.waitForSelector('[data-form]');
+  ok(await off('[data-f="startAt"]') && await off('[data-f="minStar"]') && await off('[data-f="minRuns"]') && await off('[data-f="metric"]') && !(await off('[data-f="title"]')) && !(await off('[data-f="desc"]')) && !(await off('[data-f="endAt"]')), '已發獎：只有標題、說明、結束時間能改');
+  ok((await T.textContent('[data-lockednote]')).includes('獎已經發了，只能改標題、說明、結束時間'), '已發獎的說明');
+  await T.click('[data-cancel]');
+
+  /* 沒人參加的加倍活動：開始時間延後存檔，鎖定不能因此解開 */
+  await edit(T, 'B');
+  await T.fill('[data-f="startAt"]', later); await submit(T); await confirm(T);
+  ok((await FS(T, 'mg_events/B')).started === true, '存檔留下「開始過」記號');
+  await T.click('[data-back]'); await T.click('[data-evtable="soon"] [data-open="B"]'); await T.click('[data-edit="B"]'); await T.waitForSelector('[data-form]');
+  ok(await off('[data-f="what"]') && await off(`[data-cls="${CLASS}"]`), '延後開始後，加倍什麼、班級仍然鎖住');
+  await T.click('[data-cancel]');
+
   const logs = await T.evaluate(() => Object.entries(window.__FS).filter(([k]) => k.startsWith('mg_admin_log/')).map(([, v]) => v.summary));
   ok(logs.some(x => x.includes('要打倒：10 → 3')), '操作紀錄寫了改了什麼');
   ok(T.errs.length === 0, '教師頁沒有 JS 錯誤 ' + T.errs.join(' | '));
 
   /* 學生：不用再打一場，進村就領到調低後的獎 */
-  const docs = await T.evaluate(() => Object.fromEntries(Object.entries(window.__FS).filter(([k]) => k.startsWith('mg_events/'))));
+  const docs = await T.evaluate(() => Object.fromEntries(Object.entries(window.__FS).filter(([k]) => /^mg_events\/(H|S|R|A)$/.test(k))));
   const mine = seed()[`mg_scores/${ID}`].nw.ev;
   /* 全開存檔有 79 件裝備，超過背包上限 60 時活動獎勵整份不發（app/store.js 的 grant），所以只留身上穿的與前幾件 */
   const full = await fullOpenSave(), worn = new Set(Object.values(full.eq)), gear = full.gear.filter((g, i) => worn.has(g.id) || i < 20);
@@ -148,6 +171,13 @@ const changes = p => p.textContent('[data-changes]').then(t => t.replace(/\s+/g,
   ok(await p.evaluate(() => [...document.querySelectorAll('[data-evcard="S"] [data-spstage]')].length) === 2, '佈告欄：運動會兩階');
   await (await p.$('[data-evcard="S"]')).screenshot({ path: SHOTS + '/evedit-student-sports.png' });
   ok(p.errs.length === 0, '學生端沒有 JS 錯誤 ' + p.errs.join(' | '));
+
+  const X = await teacher(b, true);
+  await edit(X, 'H');
+  const was = JSON.stringify(await FS(X, 'mg_events/H'));
+  await X.fill('[data-f="goal"]', '3'); await X.click('[data-submit]'); await X.waitForTimeout(1000);
+  ok((await X.textContent('[data-err]')).includes('重新整理網頁') && !(await X.$('[data-modal]')) && JSON.stringify(await FS(X, 'mg_events/H')) === was, '舊的 nw.js：提示重新整理、不存檔');
+  ok(X.errs.length === 0, '舊的 nw.js：沒有 JS 錯誤 ' + X.errs.join(' | '));
 
   await b.close(); console.log('FAIL ' + fails); process.exit(fails ? 1 : 0);
 })();
