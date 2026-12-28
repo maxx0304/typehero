@@ -225,7 +225,7 @@ async function browserPart() {
     const p = await open({ docs: DOCS });
     await p.click('.vb[data-bld="board"]'); await p.waitForSelector('#nwbd-info', { timeout: 6000 }); await p.waitForTimeout(1500);
     const info = await T(p, '#nwbd-info');
-    ok(info.includes('🏆 紀錄保持人') && info.includes('打贏擠進前三名，有字元獎勵'), '委託板：魔物資訊有「紀錄保持人」與獎勵提示（' + info.slice(-80) + '）');
+    ok(info.includes('🏆 紀錄保持人') && (await p.getAttribute('#nwbd-info [data-rec]', 'title') || '').includes('打贏擠進前三名，有字元獎勵'), '委託板：魔物資訊有「紀錄保持人」與獎勵提示（' + info.slice(-80) + '）');
     ok((await p.$$eval('#nwbd-info [data-rec] span', e => e.length)) <= 3 && !REAL.test(info), '委託板：最多 3 位，沒有真名／docId／uid');
     ok(!(await reads(p)).some(x => /mg_nw_board/.test(x)), '委託板不再讀 mg_nw_board');
     noErr(p, '委託板紀錄保持人沒有 JS 錯誤'); await p.close();

@@ -1,6 +1,6 @@
 /* 困難模式說明：第一次選困難跳一次（nw.intro.hardDiff 記已看過，沿用既有 intro 欄位），之後靠難度列的小「?」。 */
 import { ensureHardCss } from './guild-diff-art.js';
-export const HARD_HELP = ['一個人打一般魔物：魔物多 10 級，血更多、出招更快也更痛', '組隊或打菁英：魔物不加級、出招不會變快，但血比較多、打人比較痛', '打贏的經驗和字元比一般模式多', '魔物掉落的材料 ×1.5', '裝備更容易掉', '打贏還有機會掉通用材料（強化用）'];
+export const HARD_HELP = ['魔物更強（血多、打人更痛）', '獎勵更多（經驗、字元、材料）', '裝備更容易掉'];
 export function hardHelp(onClose) {
   ensureHardCss();
   const m = document.createElement('div'); m.id = 'hd-help'; m.setAttribute('role', 'dialog');

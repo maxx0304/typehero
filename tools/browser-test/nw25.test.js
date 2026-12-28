@@ -100,8 +100,8 @@ const evDoc = (o = {}) => Object.assign({ type: 'ranking', metric: 'kills', titl
     ok(saved && saved.v === 1 && ids(saved).length === 4 && fsOk(saved) && ['a', 'b', 'c', 'd', 'e'].every(k => saved.slots[k]), '存檔 NW.board：4 張、五個鍵都在、符合 Firestore（無巢狀陣列、無 undefined）');
     ok(JSON.stringify(ids(saved)) === JSON.stringify(['a', 'b', 'c', 'd', 'e'].map(k => saved.slots[k].id).filter(Boolean)) && cs.map(c => c.id).sort().join() === ids(saved).sort().join(), '畫面上的單子＝存檔裡的單子');
     ok((await p.textContent('.nwbd-goal')).length > 0, '主線橫幅還在');
-    const info = await p.textContent('#nwbd-info');
-    ok(/輕鬆：|剛好：|挑戰：/.test(info), '右邊資訊欄多一行角色說明：' + info.slice(0, 40));
+    const tips = await p.$$eval('.qs-role', els => els.map(e => e.title));
+    ok(tips.length === 4 && tips.every(Boolean), '每張單子的角色布條都有一句說明（滑上去看）：' + tips.join('｜'));
     await p.screenshot({ path: '/tmp/board-4.png' });
     ok(await noOverflow(p) && !(await overlap(p)), '桌機：4 張不重疊、沒有橫向捲動');
     /* 重整同一批：離開再進來 */
@@ -147,7 +147,7 @@ const evDoc = (o = {}) => Object.assign({ type: 'ranking', metric: 'kills', titl
     cs = await cardsOf(p);
     const leftN = cs.filter(c => !c.role.includes('挑戰') && !c.tag).length, prog = (await p.textContent('[data-prog]')) || '';
     ok(cs.length >= 3 && (await p.$$('.qs-wrap.stamped, .qs-done')).length === 0 && !cs.some(c => c.id === hard.id), '板上沒有「完成」章，打贏的挑戰單不在板上');
-    ok(prog.includes(`還剩 ${leftN} 張，打完就送來新的一批！`) && !prog.includes('完成 '), `看板上方寫「還剩 ${leftN} 張，打完就送來新的一批！」（不含挑戰單與任務單）`);
+    ok(prog.includes(`還剩 ${leftN} 張`) && !prog.includes('完成 '), `看板上方寫「還剩 ${leftN} 張」（不含挑戰單與任務單）`);
     const nNew = cs.filter(c => c.isNew).length;
     ok(nNew >= 1 && cs.filter(c => c.isNew).every(c => c.tagNew === '✨ 新的！'), `貼上來的新任務單有「✨ 新的！」小牌子（${nNew} 張）`);
     await p.waitForTimeout(600);
@@ -183,7 +183,7 @@ const evDoc = (o = {}) => Object.assign({ type: 'ranking', metric: 'kills', titl
     const goal = cs.find(c => c.tag), plain = cs.filter(c => !c.tag);
     ok((await p.textContent('[data-swap]')).includes('今天免費 2 次') && !(await p.$eval('[data-swap]', e => e.disabled)), '看板上方的按鈕：「🔄 刷新（今天免費 2 次）」亮著');
     ok(!(await p.textContent('.nwbd-wrap')).includes('換一張') && !(await p.textContent('.nwbd-wrap')).includes('明天才能再換'), '舊字「換一張」「明天才能再換」都沒有了');
-    ok((await p.textContent('[data-prog]')).includes('還剩 3 張，打完就送來新的一批！'), '看板上方：「還剩 3 張，打完就送來新的一批！」（4 張裡挑戰單與任務單不算）');
+    ok((await p.textContent('[data-prog]')).includes('還剩 3 張'), '刷新鈕旁：「還剩 3 張」（4 張裡挑戰單與任務單不算）');
     await p.evaluate(() => { window.__NWG.nw.coins = 300; });
     const coins0 = await p.evaluate(() => window.__NWG.nw.coins);
     await p.click('[data-swap]'); await p.waitForTimeout(400);
@@ -293,7 +293,7 @@ const evDoc = (o = {}) => Object.assign({ type: 'ranking', metric: 'kills', titl
     await r.evaluate(() => window.__NWG.events.load(true)); await r.waitForTimeout(300);
     await toBoard(r);
     const notes = await r.$$eval('.nwbd-note', e => e.map(x => x.textContent));
-    ok(notes.some(t => /獵狼週/.test(t) && /先打倒/.test(t)) && notes.some(t => /打贏哪一張都算/.test(t)), '森林還沒開：說「先打倒新芽草原 ★5」；加倍活動：「打贏哪一張都算」（' + notes.join('｜') + '）');
+    ok(notes.some(t => /獵狼週/.test(t) && /先打倒/.test(t)) && (await r.textContent('.nwbd-ev')).includes('活動中') && /打贏哪一張都算/.test(await r.getAttribute('.nwbd-ev', 'title')), '森林還沒開：說「先打倒新芽草原 ★5」；加倍活動：招牌旁「🎪 活動中」小標籤（' + notes.join('｜') + '）');
     await r.close();
   }
 
@@ -314,7 +314,7 @@ const evDoc = (o = {}) => Object.assign({ type: 'ranking', metric: 'kills', titl
     const p = await open(b, { rot: true, nw: { zone: { grass: 5, forest: 5 }, dex: { coo: 9, frog: 9, shroom: 9, wolf: 3 }, quest: { done: [...DONE3, '1-4', '1-5', '1-6', '1-7'] }, fastMk: { 'wolf:5': 200, 'coo:5': 120, 'shroom:5': 150, 'frog:5': 150 } } });
     await toBoard(p);
     const cs = await cardsOf(p);
-    ok(cs.length === 4 && (await p.textContent('.nwbd-note')).includes('都打完了') && cs.filter(c => /挑戰/.test(c.role)).length <= 1, '全破：照樣 4 張＋「🏆 迷霧森林的委託你都打完了」');
+    ok(cs.length === 4 && !(await p.textContent('#nwbd-board')).includes('都打完了') && cs.filter(c => /挑戰/.test(c.role)).length <= 1, '全破：照樣 4 張，沒有「都打完了」的橫幅');
     await p.close();
   }
 
@@ -354,7 +354,7 @@ const evDoc = (o = {}) => Object.assign({ type: 'ranking', metric: 'kills', titl
     ok(await noOverflow(p), '手機 390：沒有橫向捲動');
     ok(!(await overlap(p)) && (await cardsOf(p)).length === 4, '手機 390：4 張不重疊');
     const cs = await cardsOf(p); await p.click(`.qs[data-q="${cs.find(c => !c.tag).id}"]`); await p.waitForTimeout(200);
-    const vis = await p.evaluate(() => ['[data-go]', '[data-swap]', '[data-prog]'].map(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return r.width > 80 && r.right <= window.innerWidth + 1 && r.left >= -1; }));
+    const vis = await p.evaluate(() => ['[data-go]', '[data-swap]', '[data-prog]'].map(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return r.width > (s === '[data-prog]' ? 30 : 80) && r.right <= window.innerWidth + 1 && r.left >= -1; }));
     ok(vis[0] && vis[1] && vis[2], '手機 390：「狩獵」、看板上方的「刷新」與進度完整看得到');
     await p.screenshot({ path: '/tmp/board-mobile.png', fullPage: true });
     await p.close();

@@ -17,7 +17,7 @@ export const LAYOUT_CSS = `
 .nwv-wide[data-view="board"] .nwbd-board{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .nwv-wide[data-view="board"] .nwbd-sheets{flex:1 1 auto;min-height:0;overflow-y:auto;align-content:flex-start;overflow-x:hidden}
 .nwv-wide[data-view="board"] .nwbd-side{position:static;min-height:0;overflow-y:auto}
-@media (max-width:860px){.nwv-wide[data-view="board"] .nwbd-wrap{overflow-y:auto;grid-template-rows:none}.nwv-wide[data-view="board"] .nwbd-board{overflow:visible}}
+@media (max-width:860px){.nwv-wide[data-view="board"] .nwbd-wrap{overflow-y:auto;grid-template-rows:none;grid-auto-rows:max-content;align-content:start}.nwv-wide[data-view="board"] .nwbd-board{overflow:visible}}
 /* HUD */
 .nwh-hud{display:flex;align-items:center;gap:12px;padding:6px 12px!important;white-space:nowrap}
 .nwh-hud [data-hero]{background:#0e0b16;padding:2px;border:3px solid #0a0714}
@@ -46,13 +46,13 @@ export const LAYOUT_CSS = `
 #nw-bag .fg-grid{grid-template-columns:repeat(var(--n,10),minmax(0,68px));justify-content:start}
 @media (max-height:820px){#nw-bag .fg-grid{grid-template-columns:repeat(var(--n,10),minmax(0,56px))}}
 /* 委託板 */
-.nwbd-sheets{margin-top:16px}
+.nwbd-sheets{margin-top:2px;padding-top:14px}
 #nwbd-elite{display:flow-root}   /* 有菁英卡時，上下兩邊的 margin 不要併在一起，紅標才不會壓到卡片 */
 @media (min-width:861px){
   .nwv-wide[data-view="board"] .nwbd-wrap{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr)}
   .nwv-wide[data-view="board"] .nwbd-board{min-height:0}
   .nwv-wide[data-view="board"] .nwbd-mapbox{text-align:center;background:#0a0714}
-  .nwv-wide[data-view="board"] .nwbd-mapbox canvas{width:min(100%,58vh);height:auto;margin:0 auto}
+  .nwv-wide[data-view="board"] .nwbd-mapbox canvas{width:min(100%,40vh);height:auto;margin:0 auto}
 }
 @media (min-width:1200px){.nwv-wide[data-view="board"] .nwbd-sheets.rot{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* 房間分頁跟委託單共用同一個格子容器：房間列、快速加入、沒人開房的說明都要佔滿整列，不然會被擠成一字一行的直排 */

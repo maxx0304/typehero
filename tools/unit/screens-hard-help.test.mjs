@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 const { HARD_HELP } = await import('../../screens/guild-diff-help.js');
 const { hardActive } = await import('../../core/combat/tempo.js');
 
-test('說明講清楚哪些只有一個人打一般魔物才算，組隊和菁英是怎樣', () => {
+test('短說明不把只有單人才有的事講成全部都會', () => {
   assert.equal(hardActive('hard', true, { name: '菁英' }, null, 'grass'), false);
   assert.equal(hardActive('hard', true, null, { n: 2 }, 'grass'), false);
-  const tempo = HARD_HELP.filter(t => /10 級|更快/.test(t));
-  assert.ok(tempo.length && tempo.every(t => /一個人打一般魔物|組隊/.test(t)), tempo.join('｜'));
-  assert.ok(HARD_HELP.some(t => /組隊/.test(t) && /菁英/.test(t) && /不/.test(t)), HARD_HELP.join('｜'));
-  assert.ok(!HARD_HELP.some(t => /機率/.test(t)));
+  // 說明只留短句，沒寫「哪種情況」就不可以提只有單人一般魔物才有的 +10 級、出招變快
+  assert.ok(HARD_HELP.length <= 3, HARD_HELP.join('｜'));
+  assert.ok(!HARD_HELP.some(t => /10 級|更快|變快|機率/.test(t)), HARD_HELP.join('｜'));
+  for (const re of [/魔物更強/, /經驗.*字元.*材料/, /裝備更容易掉/]) assert.ok(HARD_HELP.some(t => re.test(t)), String(re));
 });

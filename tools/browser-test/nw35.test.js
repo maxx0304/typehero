@@ -81,7 +81,7 @@ const E5 = { d: TODAY, wk: WEEK, on: 1, b: 'forest:wolf:5', hm: 1.2, am: 2.5, s:
     await toHub(p); await toBoard(p);
     ok(await p.$('[data-elite-card]') !== null && (await el(p)).on === 1, '做完 1-4、random 0.5（<0.6）：開板出現');
     const t = await p.textContent('[data-elite-card]');
-    ok(/👑/.test(t) && t.includes('這隻是照你的本事挑的！血比較多、打人比較痛。') && t.includes('★'), '卡片字：👑 名字、區域 ★、說明 ' + t.slice(0, 40));
+    ok(/👑/.test(t) && t.includes('本領：') && t.includes('★'), '卡片字：👑 名字、區域 ★、說明 ' + t.slice(0, 40));
     /* 這一案主線是 2-1，📌 只剩「本週任務有還沒做完的 w8（打倒菁英）」會讓它出現；週任務照週數抽，所以照抽到的結果比對 */
     const w8 = await p.evaluate(async () => (await import('/core/progress/side.js')).weeklyList(window.__NWG.nw).some(w => w.id === 'w8' && !w.done));
     ok((await p.$('[data-elite-card] .qs-goal') !== null) === w8, '主線不是菁英任務時，菁英卡只在本週有 w8 才掛 📌（本週 w8：' + w8 + '）');

@@ -14,8 +14,10 @@ function plank() {
 const url = (id, mkF, k) => once(id, () => blit(mkF(), k, false).toDataURL());
 export const plankUrl = () => url('plank', plank, 3);
 
-const CSS = `.hd-bar{position:relative;margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.hd-bar.on{background:#2a1618;border:3px solid #4a505b;box-shadow:inset 0 0 0 2px #5e1512;padding:10px;border-radius:0}
+const CSS = `.hd-bar{position:relative;margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 10px!important;min-height:44px;box-sizing:border-box}
+.hd-bar .px-btn,.hd-bar+[data-regtabs] .px-btn{padding:4px 12px}
+@media (min-width:861px){.hd-bar+[data-regtabs]{position:relative;margin:-48px 10px 12px 280px}}
+.hd-bar.on{background:#2a1618;border:3px solid #4a505b;box-shadow:inset 0 0 0 2px #5e1512;border-radius:0}
 .hd-bar.on .px-text{color:#f0dcd6}
 .hd-bar.on .px-btn:not(.gold){background:#2b1a1c;color:#d9c8c4;border-color:#4a505b}
 .hd-bar.on .px-btn.gold{background:#8c1f1f;color:#fff0ea;border-color:#d9503f}
@@ -34,7 +36,7 @@ const CSS = `.hd-bar{position:relative;margin-bottom:8px;display:flex;gap:8px;al
 .hd-bar.on~#board .qs-role.mid{background:#c9a24a;color:#2a1a00}
 .hd-bar.on~#board .qs-role.hard{background:#b8402f;color:#fff}
 .hd-bar.on~#board .qs.lock{color:#b8a8a0}
-.hd-bar.on~#board .nwbd-goal,.hd-bar.on~#board .nwbd-prog,.hd-bar.on~#board .nwbd-room{background:#3a2430;color:#f0dcd6;border-color:#8c1f1f;box-shadow:none}
+.hd-bar.on~#board .nwbd-goal,.hd-bar.on~#board .nwbd-room{background:#3a2430;color:#f0dcd6;border-color:#8c1f1f;box-shadow:none}
 .hd-bar.on~#board .nwbd-side{background:#2a1a2a;border:3px solid #4a505b;box-shadow:inset 0 0 0 2px #5e1512;color:#f0dcd6}
 .hd-bar.on~#board .nwbd-side .px-text,.hd-bar.on~#board .nwbd-info{color:#f0dcd6}
 .hd-bar.on~#board .nwbd-mapbox{border-color:#4a505b;background:#0a0506}

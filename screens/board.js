@@ -10,10 +10,11 @@ import { monSp, statusOf } from '../core/combat/monsters.js'; import { esc } fro
 const CSS = `
 .nwbd-wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
 @media (max-width:860px){.nwbd-wrap{grid-template-columns:1fr}}
-.nwbd-board{position:relative;padding:58px 16px 18px;border:6px solid #1c1008;box-shadow:inset 0 0 0 3px #8a6a3a,inset 0 0 0 6px #2a1a0c;min-height:480px;clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px))}
+.nwbd-board{position:relative;padding:56px 16px 18px;border:6px solid #1c1008;box-shadow:inset 0 0 0 3px #8a6a3a,inset 0 0 0 6px #2a1a0c;min-height:480px;clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px))}
 .nwbd-sign{position:absolute;left:16px;top:10px;transform:rotate(-1deg);padding:5px 22px;font-weight:900;font-size:1.15em;color:#ffe9b0;text-shadow:2px 2px 0 #000;background:#4a2f16;border:4px solid #1c1008;box-shadow:inset 0 0 0 2px #8a6a3a;white-space:nowrap}
 .nwbd-sign::before,.nwbd-sign::after{content:"";position:absolute;top:-14px;width:4px;height:12px;background:#a89060;border:1px solid #1c1008}
 .nwbd-sign::before{left:16%}.nwbd-sign::after{right:16%}
+.nwbd-ev{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:10px;padding:1px 7px;font-size:12px;background:#ffe27a;color:#4a2a08;text-shadow:none;border:2px solid #1c1008}
 .nwbd-tabs{position:absolute;right:16px;top:12px;display:flex;gap:6px}
 .nwbd-tab{padding:4px 12px;font-weight:900;color:#ffe9b0;background:#4a2f16;border:3px solid #1c1008;box-shadow:inset 0 0 0 2px #6a4a2a;text-shadow:1px 1px 0 #000;cursor:pointer;transform:rotate(1deg);font-family:inherit}
 .nwbd-tab[aria-pressed="true"]{background:#e8b64c;color:#2a1a00;text-shadow:none}
@@ -21,7 +22,7 @@ const CSS = `
 .qs-wrap{filter:drop-shadow(3px 4px 0 rgba(0,0,0,.55));transition:transform .12s;margin:var(--m);transform:rotate(var(--r)) translateY(var(--dy))}
 .qs-wrap:hover{transform:rotate(0) translateY(-4px)}
 .qs-wrap.on{transform:rotate(0) translateY(-6px) scale(1.05);filter:drop-shadow(2px 0 0 #ffd24a) drop-shadow(-2px 0 0 #ffd24a) drop-shadow(0 2px 0 #ffd24a) drop-shadow(0 -2px 0 #ffd24a) drop-shadow(4px 6px 0 rgba(0,0,0,.6));z-index:3}
-.nwbd-goal{position:relative;z-index:2;margin:0 0 8px;padding:5px 10px;background:#fff2c4;color:#4a2a08;border:3px solid #d83a3a;font-size:.9em;line-height:1.4}
+.nwbd-goal{position:relative;z-index:2;margin:0 0 6px;padding:2px 10px;background:#fff2c4;color:#4a2a08;border:3px solid #d83a3a;font-size:.9em;line-height:1.4}
 .qs-wrap.goal .qs{outline:3px dashed #d83a3a;outline-offset:2px}
 .qs-goal{position:absolute;top:-10px;left:-8px;z-index:4;background:#d83a3a;color:#fff;font-weight:900;font-size:12px;padding:2px 8px;border:2px solid #1c1008;transform:rotate(-6deg);animation:qsGoal 1s steps(2) infinite}
 @keyframes qsGoal{50%{background:#ff6a4a}}
@@ -49,9 +50,9 @@ const CSS = `
 .qs-role.mid{background:#f0dc98}
 .qs-role.hard{background:#c8765a;color:#fff;padding-right:18px;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 50%,100% 100%,0 100%)}
 .qs-seal{position:absolute;right:8px;top:12px;width:18px;height:18px;image-rendering:pixelated}
-.nwbd-bar{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}
-.nwbd-prog{flex:1 1 180px;min-width:0;padding:5px 10px;background:#f4e6b8;color:#4a2a08;border:3px solid #b8903a;font-size:.88em;font-weight:800;line-height:1.4}
-.nwbd-swap{flex:none;max-width:100%;padding:8px 12px;font-size:.95em;white-space:normal}
+.nwbd-bar{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0 0 6px}
+.nwbd-prog{font-size:.85em;font-weight:800;color:#ffe9b0;text-shadow:1px 1px 0 #000;white-space:nowrap}
+.nwbd-swap{flex:none;max-width:100%;padding:4px 10px;font-size:.95em;white-space:normal}
 .nwbd-ask{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(9,8,18,.78)}
 .qs-newtag{position:absolute;top:-14px;right:-4px;z-index:5;max-width:150px;background:#ffe27a;color:#4a2a08;font-weight:900;font-size:12px;padding:2px 8px;border:2px solid #1c1008;transform:rotate(4deg)}
 .qs-wrap.new{animation:qsDrop .35s steps(4)}
@@ -62,15 +63,14 @@ const CSS = `
 .nwbd-locks{margin-top:12px;display:flex;flex-direction:column;gap:6px}
 .nwbd-lock{padding:5px 10px;background:#cdbd98;color:#5a4a30;border:2px dashed #6a5434;font-size:.85em;font-weight:800;transform:rotate(-.4deg)}
 .nwbd-note{position:relative;z-index:2;margin:0 0 8px;padding:5px 10px;background:#f4e6b8;color:#4a2a08;border:3px solid #b8903a;font-size:.88em;line-height:1.4}
-.nwbd-role{margin:2px 0 6px;font-weight:800;line-height:1.5}
-.nwbd-elite{position:relative;display:flex;gap:12px;align-items:center;margin:0 0 12px;padding:10px 12px;outline:3px solid #e8b64c;outline-offset:-3px}
+.nwbd-elite{position:relative;display:flex;gap:10px;align-items:center;margin:0;padding:6px 10px;outline:3px solid #e8b64c;outline-offset:-3px}
 .nwbd-elite canvas{flex:none;image-rendering:pixelated;background:#e8d8b0;border:3px solid #1c1008;width:80px;height:64px}
 .nwbd-elite .ne-t{flex:1;min-width:0;line-height:1.45;overflow-wrap:anywhere}
 .nwbd-elite .ne-n{font-weight:900;color:#ffd98a;font-size:1.1em}
 .nwbd-elite .ne-s{font-size:.88em;color:#d9ccff}
 .nwbd-elite .qs-goal{top:3px;left:3px;transform:none}
-.nwbd-elite[data-elite-card]{padding-top:24px}
-@media (max-width:420px){.nwbd-elite{flex-wrap:wrap}.nwbd-elite .px-btn{width:100%}}@media (max-width:520px){.nwbd-sign{left:8px;padding:5px 8px;font-size:.8em}.nwbd-tabs{right:8px;gap:3px}.nwbd-tab{padding:4px 6px;font-size:.8em}.nwbd-board{padding:52px 8px 12px}}@media (max-width:400px){.nwbd-sign{font-size:.68em;padding:4px 5px}.nwbd-tab{font-size:.68em;padding:3px 4px}}
+.nwbd-elite:has(.qs-goal){padding-top:22px}
+.nwbd-foot{position:sticky;bottom:-12px;z-index:3;background:inherit;margin:0 -4px -12px;padding:4px 4px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}.nwbd-foot #nwbd-bell{flex:0 0 100%}.nwbd-foot [data-my-power]{margin:0!important;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}.nwbd-foot [data-go]{flex:1;min-width:0}@media (max-width:420px){.nwbd-elite{gap:8px}.nwbd-elite canvas{width:40px;height:32px}.nwbd-elite .px-btn{flex:none;padding:6px 8px}}@media (max-width:520px){.nwbd-guild{display:none}.nwbd-sign{left:8px;padding:5px 8px;font-size:.8em}.nwbd-tabs{right:8px;gap:3px}.nwbd-tab{padding:4px 6px;font-size:.8em}.nwbd-board{padding:52px 8px 12px}}@media (max-width:400px){.nwbd-sign{font-size:.68em;padding:4px 5px}.nwbd-tab{font-size:.68em;padding:3px 4px}}
 `;
 
 
@@ -114,24 +114,23 @@ export function mountBoard(host, env) {
   host.innerHTML = `
     <div class="nwbd-wrap">
       <div class="nwbd-board" id="nwbd-board" style="background-image:url(${wood});background-size:144px 144px;image-rendering:pixelated">
-        <div class="nwbd-sign">冒險者公會・委託板</div>
-        ${goal ? `<div class="nwbd-goal">📌 現在的任務：<b>${goal.text}</b>　${rot && goal.building && goal.building !== 'board' ? `→ 去村莊的「${BLD_NAME[goal.building] || '建築'}」` : '→ 選有紅色「任務目標」標籤的委託單'}</div>` : ''}
-        ${rot ? [env.cleared ? '<div class="nwbd-note">🏆 迷霧森林的委託你都打完了！新的地方還在蓋。</div>' : '', ...(env.notes || []).map(t => `<div class="nwbd-note">${t}</div>`), env.evAny ? '<div class="nwbd-note">🎪 活動中：打贏哪一張都算</div>' : ''].join('') : ''}
-        ${rot ? `<div class="nwbd-bar">${env.left > 0 ? `<div class="nwbd-prog" data-prog>還剩 ${env.left} 張，打完就送來新的一批！</div>` : ''}<button class="px-btn nwbd-swap" data-swap disabled>🔄 刷新</button></div>` : ''}
+        <div class="nwbd-sign"><span class="nwbd-guild">冒險者公會・</span>委託板${rot && env.evAny ? '<span class="nwbd-ev" title="打贏哪一張都算">🎪 活動中</span>' : ''}</div>
+        ${goal ? `<div class="nwbd-goal">📌 現在的任務：<b>${goal.text}</b>${rot && goal.building && goal.building !== 'board' ? `　→ 去村莊的「${BLD_NAME[goal.building] || '建築'}」` : ''}</div>` : ''}
+        ${rot ? (env.notes || []).map(t => `<div class="nwbd-note">${t}</div>`).join('') : ''}
+        ${rot ? `<div class="nwbd-bar"><button class="px-btn nwbd-swap" data-swap disabled>🔄 刷新</button>${env.left > 0 ? `<span class="nwbd-prog" data-prog title="打完就送來新的一批">還剩 ${env.left} 張</span>` : ''}</div>` : ''}
         <div class="nwbd-tabs"><button class="nwbd-tab" data-tab="quests">📜 委託單</button><button class="nwbd-tab" data-tab="rooms">🚪 房間 <span id="nwbd-rc">0</span></button></div>
         <div id="nwbd-elite"></div>
         <div class="nwbd-sheets${rot ? ' rot' : ''}" id="nwbd-list"></div>
       </div>
       <div class="px-panel nwbd-side">
-        <div class="px-title" style="font-size:1.1em;margin-bottom:6px">🗺 狩獵地點${rot && env.onRegion ? '（點地圖選地方）' : ''}</div>
+        <div class="px-title" style="font-size:1.1em;margin-bottom:6px">🗺 狩獵地點</div>
         <div class="nwbd-mapbox"><canvas id="nwbd-cv"></canvas></div>
         <div class="nwbd-info px-text" id="nwbd-info"></div>
-        <div class="px-text" id="nwbd-bell" style="display:none;margin-bottom:6px;color:#ffd98a">⏰ 快下課了，這場可能打不完喔！打不完也會照打掉的血給獎勵。</div>
-        ${env.NW ? `<div class="px-text" data-my-power style="margin-bottom:6px;font-weight:900;text-align:center;background:#0a0714;border:3px solid #3a3070;padding:3px 6px">你的戰力 ${powerNumHtml(gearPower(env.NW), 24)}</div>` : ''}<button class="px-btn gold" style="width:100%;padding:12px;font-size:1.15em" data-go disabled>⚔ 狩獵</button>
+        <div class="nwbd-foot"><div class="px-text" id="nwbd-bell" style="display:none;color:#ffd98a">⏰ 快下課了，這場可能打不完喔！打不完也會照打掉的血給獎勵。</div>${env.NW ? `<div class="px-text" data-my-power style="margin-bottom:6px;font-weight:900;text-align:center;background:#0a0714;border:3px solid #3a3070;padding:3px 6px">你的戰力 ${powerNumHtml(gearPower(env.NW), 24)}</div>` : ''}<button class="px-btn gold" style="width:100%;padding:12px;font-size:1.15em" data-go disabled>⚔ 狩獵</button></div>
       </div>
     </div>`;
   const list = host.querySelector('#nwbd-list'), info = host.querySelector('#nwbd-info'), go = host.querySelector('[data-go]');
-  const cv = host.querySelector('#nwbd-cv'), g = cv.getContext('2d'); if (env.onRegion) cv.style.cursor = 'pointer';
+  const cv = host.querySelector('#nwbd-cv'), g = cv.getContext('2d'); if (env.onRegion) { cv.style.cursor = 'pointer'; cv.title = '點地圖選地方'; }
   const cw = Math.max(1, Math.floor((cv.parentElement.clientWidth || 420) / BIGMAP.w)) * BIGMAP.w;
   cv.width = cw; cv.height = Math.round(cw * BIGMAP.h / BIGMAP.w);
   g.imageSmoothingEnabled = false;
@@ -162,7 +161,7 @@ export function mountBoard(host, env) {
         b.innerHTML = `<div class="qs-stars"><i>☆☆☆☆☆</i></div><div class="qs-name">${r.icon} ${r.name}的委託</div><div class="qs-meta">🔒 打倒${REGIONS[r.needs].name} ★5 就會出現</div>`;
       } else {
         const m = MONSTERS[q.mk];
-        const rb = rot ? `<div class="qs-role ${q.role}">${ROLE[q.role][0]} ${ROLE[q.role][1]}</div>` : '';
+        const rb = rot ? `<div class="qs-role ${q.role}" title="${env.cleared && q.role === 'hard' ? '還沒打贏過的強敵，打贏看看！' : ROLE[q.role][2]}">${ROLE[q.role][0]} ${ROLE[q.role][1]}</div>` : '';
         b.innerHTML = `${rb}<div class="qs-stars">${'★'.repeat(q.star)}<i>${'☆'.repeat(5 - q.star)}</i></div>
           <canvas class="qs-pic" width="120" height="96"></canvas>
           <div class="qs-name">討伐 ${m.name}</div><div class="qs-meta">Lv ${q.lv}・${REGIONS[q.rk].name}</div>${q.done ? '<div class="qs-stamp">已討伐</div>' : ''}${q.wait ? '<div class="qs-stamp" style="top:56px;color:#5a4128;border-color:#5a4128">明天再來</div>' : ''}`;
@@ -192,7 +191,6 @@ export function mountBoard(host, env) {
     if (!E) { box.innerHTML = env.eliteHint ? `<div class="nwbd-note">${env.eliteHint}</div>` : ''; return; }
     box.innerHTML = `<div class="px-panel nwbd-elite" data-elite-card>${E.goal ? '<div class="qs-goal">📌 任務目標</div>' : ''}<canvas width="80" height="64"></canvas>
       <div class="ne-t"><div class="ne-n">👑 ${E.name}　${REGIONS[E.rk].name} ★${E.star}</div>
-        <div class="ne-s">這隻是照你的本事挑的！血比較多、打人比較痛。</div>
         <div class="ne-s" style="color:#ffd98a">本領：${monSp(E.mk, E.rk, true)}</div></div>
       <button class="px-btn gold" data-elite>👑 挑戰</button></div>`;
     const c = box.querySelector('canvas'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(PX.elite(E.mk, 2, 0, true), 0, 0);
@@ -243,11 +241,10 @@ export function mountBoard(host, env) {
     if (!q || q.locked) { info.innerHTML = '<span style="color:#aab0d8">選一張委託單，這裡會顯示魔物住在哪裡。</span>'; go.disabled = true; return; }
     const m = MONSTERS[q.mk], sp = spotOf(q), hits = [...new Set(m.attacks.map(a => statusOf(a, q.rk)).filter(Boolean).map(k => STATUS[k]))];
     info.innerHTML = `<div class="px-title" style="font-size:1.2em">${m.name} ${ELEM[m.elem]} <span style="font-size:.8em;color:#aab0d8">Lv ${q.lv}・${'★'.repeat(q.star)}</span></div>
-      ${rot ? `<div class="nwbd-role" data-role>${ROLE[q.role][0]} ${ROLE[q.role][1]}：${env.cleared && q.role === 'hard' ? '還沒打贏過的強敵，打贏看看！' : ROLE[q.role][2]}${q.tag ? `<br>${q.tag === 'event' ? '🎪 活動要打這張' : q.tag === 'path' ? '📌 往任務前進' : '📌 任務要打這張'}` : ''}</div>` : ''}
       <div>📍 ${REGIONS[q.rk].name}・${sp ? sp[2] : ''}　打：<b>${m.ask === 'zhuyin' ? '注音' : '詞語'}</b></div>
       <div>${m.lean}　打中你會：${hits.length ? hits.join('、') : '沒有特別的'}</div>
       <div style="color:#ffd98a">${monSp(q.mk, q.rk)}</div>
-      <div style="font-size:.88em">會掉：<span style="color:#aab0d8">（圖案是最高品質的樣子，小字是會出現的品質）</span><div data-dropbox style="margin-top:4px"></div></div><div data-rec style="font-size:.88em;margin-top:4px"></div>`;
+      <div style="font-size:.88em">會掉：<div data-dropbox title="圖案是最高品質的樣子，小字是會出現的品質" style="margin-top:4px"></div></div><div data-rec style="font-size:.88em;margin-top:4px"></div>`;
     const dl = dropList(q.mk, q.rk); if (!lootOn()) dl.gear = []; info.querySelector('[data-dropbox]').appendChild(dropIcons(dropItems(dl), true));   // 掉裝備還沒開就只列材料
     go.disabled = !!q.wait; fillRecords(info, q, env, () => qOf(sel) === q);
     /* 這節剩不到 3 分鐘：只提醒，不擋（SPEC-BALANCE-V2 §6.3）。沒有下課時間的資料就不顯示 */

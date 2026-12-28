@@ -18,7 +18,7 @@ export function fillRecords(info, q, env, still) {
     return rec.get(q.mk + ':' + q.star).then(all => {
     const list = all.slice(0, 3);
     if (!still() || !box.isConnected) return;
-    box.innerHTML = '🏆 紀錄保持人：' + (list.length ? list.map((r, i) => `<span style="${r.c === rec.me.c && r.s === rec.me.s ? 'color:#ffd98a;font-weight:700' : ''}">${['🥇', '🥈', '🥉'][i]}${esc(r.c)}・${esc(r.s)}號 ${esc(r.n)} ${r.v.toFixed(1)}秒</span>`).join('　') : '還沒有人，你可以當第一個！') + '<br><span style="color:#aab0d8">打贏擠進前三名，有字元獎勵！</span>';
+    box.innerHTML = '🏆 紀錄保持人：' + (list.length ? list.map((r, i) => `<span style="${r.c === rec.me.c && r.s === rec.me.s ? 'color:#ffd98a;font-weight:700' : ''}">${['🥇', '🥈', '🥉'][i]}${esc(r.c)}・${esc(r.s)}號 ${esc(r.n)} ${r.v.toFixed(1)}秒</span>`).join('　') : '還沒有人，你可以當第一個！'); box.title = '打贏擠進前三名，有字元獎勵';
     });
   }).catch(() => {});
 }
