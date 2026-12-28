@@ -1,7 +1,6 @@
-/* 一鍵穿最強（core/gear/best.js）：跟暴力全列舉比對、同分不換、全身上限、武器種類、空格、還原、壞資料、速度。 */
+/* 一鍵穿最強（core/gear/best.js）：跟暴力全列舉比對、同分不換、全身上限、武器種類、空格、還原、壞資料、計算量。 */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { performance } from 'node:perf_hooks';
 import { bestSet, applyEq } from '../../core/gear/best.js';
 import { bodyPower, totalPower } from '../../core/gear/power-view.js';
 import { gearDef, itemName } from '../../core/gear/items.js';
@@ -14,15 +13,15 @@ const KEYS = { weapon: ['w_dagger', 'flame_dagger', 'coo_dagger', 'frog_dagger']
 const AFS = ['atk', 'burn', 'burn_dmg', 'stun', 'stun_time', 'dodge', 'guard', 'execute', 'hp', 'hp_pct', 'barrier', 'def', 'def_pct', 'freeze', 'crit', 'godly', 'leech', 'recoup', 'coin'];
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const pick = (r, a) => a[Math.floor(r() * a.length)];
-function randomItem(r, slot, id) {
+function randomItem(r, slot, id, weapons) {
   const af = [];
   const n = Math.floor(r() * 5);
   for (let i = 0; i < n; i++) { const k = pick(r, AFS), t = AFFIX[k].t[3]; af.push({ k, v: r() < .5 ? t[1] : t[0] }); }
-  return { id, k: pick(r, KEYS[slot]), c: pick(r, ['gray', 'blue', 'purple', 'orange']), p: Math.floor(r() * 4), t: 0, ...(af.length ? { af } : {}) };
+  return { id, k: pick(r, slot === 'weapon' && weapons || KEYS[slot]), c: pick(r, ['gray', 'blue', 'purple', 'orange']), p: Math.floor(r() * 4), t: 0, ...(af.length ? { af } : {}) };
 }
-function randomNw(seed, perSlot) {
+function randomNw(seed, perSlot, weapons) {
   const r = rng(seed), gear = [], eq = { weapon: null, helm: null, armor: null, gloves: null, boots: null };
-  for (const s of SLOTS) { for (let i = 0; i < perSlot; i++) gear.push(randomItem(r, s, `${s}${i}`)); eq[s] = r() < .8 ? `${s}${Math.floor(r() * perSlot)}` : null; }
+  for (const s of SLOTS) { for (let i = 0; i < perSlot; i++) gear.push(randomItem(r, s, `${s}${i}`, weapons)); eq[s] = r() < .8 ? `${s}${Math.floor(r() * perSlot)}` : null; }
   if (!eq.weapon) eq.weapon = 'weapon0';
   return { gearV: 1, gear, eq, starter: 'dagger' };
 }
@@ -77,6 +76,18 @@ test('武器只在同一種玩法裡挑（刀換刀）；別種更強另外回�
   assert.equal(r.other.id, 'bw'); assert.equal(r.other.name, itemName(nw.gear[2])); assert.ok(r.other.pw > r.to);
   assert.equal(weaponBase(gearDef(nw.gear.find(g => g.id === r.eq.weapon).k).wk), 'dagger');
 });
+test('別種武器的提示不誤報：300 個混合武器的小背包，提示的戰力真的穿得出來、比同一種最高的還高', () => {
+  const MIX = ['w_dagger', 'coo_dagger', 'frog_bow', 'w_bow', 'w_staff', 'frog_staff', 'w_crossbow', 'frog_crossbow'];
+  const kind = g => weaponBase(gearDef(g.k).wk);
+  for (let seed = 1; seed <= 300; seed++) {
+    const nw = randomNw(seed, 4 + seed % 2, MIX), r = bestSet(nw);
+    if (!r.other) continue;
+    const it = nw.gear.find(g => g.id === r.other.id), mine = kind(nw.gear.find(g => g.id === nw.eq.weapon));
+    assert.notEqual(kind(it), mine, `seed ${seed}`);
+    const only = { ...nw, gear: nw.gear.filter(g => gearDef(g.k).slot !== 'weapon' || kind(g) === kind(it)) };
+    assert.ok(r.other.pw > r.to && r.other.pw <= brute(only), `seed ${seed}：提示 ${r.other.pw}，同一種最高 ${r.to}，那一種真正最高 ${brute(only)}`);
+  }
+});
 test('別種武器沒有比較強：不提示', () => {
   const nw = { gear: [{ id: 'd', k: 'coo_dagger', c: 'orange', p: 0 }, { id: 'b', k: 'w_bow', c: 'gray', p: 0 }], eq: { weapon: 'd' } };
   assert.equal(bestSet(nw).other, null);
@@ -96,11 +107,10 @@ test('壞資料不丟錯', () => {
   const r = bestSet({ gear: [null, { id: 'h', k: 'cloth_hat', c: 'gray', p: 0, af: 5 }, { id: 'h2', k: 'cloth_hat', c: 'blue', p: 'x' }, { id: 'h3', k: 'cloth_hat', c: 'gray', p: 0, af: [null, { k: 'hp' }, { k: 'zzz', v: 1 }] }], eq: null });
   assert.ok(Number.isFinite(r.to)); assert.ok(['h', 'h3'].includes(r.eq.helm));
 });
-test('速度：60 件與 80 件各算一次，中位數要在 50 毫秒內', () => {
-  for (const per of [12, 16]) {
-    const times = [];
-    for (let seed = 1; seed <= 15; seed++) { const nw = randomNw(seed, per); const t = performance.now(); bestSet(nw); times.push(performance.now() - t); }
-    times.sort((a, b) => a - b);
-    assert.ok(times[7] < 50, `${per * 5} 件：中位數 ${times[7].toFixed(1)}ms，最慢 ${times[14].toFixed(1)}ms`);
+/* 速度盯「算了幾組戰力」，不量時間：量時間的斷言在忙碌的機器上時好時壞。現在的實際值：60 件最多約 2300 組、80 件最多約 4000 組；
+   全部列舉是 60 件約 25 萬組。超過上限代表搜尋變笨了（例如起點或兩格同換的範圍變大），要量實際時間再決定 */
+test('速度：60 件、80 件算的組數有上限', () => {
+  for (const [per, limit] of [[12, 3500], [16, 6000]]) {
+    for (let seed = 1; seed <= 40; seed++) { const n = bestSet(randomNw(seed, per)).evals; assert.ok(n > 0 && n <= limit, `${per * 5} 件 seed ${seed}：${n} 組`); }
   }
 });

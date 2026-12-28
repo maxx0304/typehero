@@ -33,12 +33,14 @@ function prune(/** @type {Item[]} */ items, /** @type {(Item|null)[]} */ worn) {
 /* 同一組會被不同起點反覆算到，記下來：教室的舊電腦也要按了就好。n＝這件的編號（從 1 起，0＝空格） */
 function scorer(/** @type {number} */ size) {
   const seen = new Map();
-  return (/** @type {(Item|null)[]} */ s) => {
+  const score = (/** @type {(Item|null)[]} */ s) => {
     let key = 0; for (let i = 0; i < 5; i++) key = key * (size + 1) + (s[i] ? s[i].n : 0);
     let v = seen.get(key);
     if (v === undefined) seen.set(key, v = bodyPower(/** @type {Item[]} */ (s)));
     return v;
   };
+  score.count = () => seen.size;
+  return score;
 }
 
 /* 舊資料或壞資料不能讓背包整個打不開：認不得的整件略過，壞掉的詞條只略過那一條（只影響這裡的計算，不改存檔） */
@@ -67,9 +69,8 @@ function climb(/** @type {(Item|null)[]} */ start, /** @type {Item[][]} */ cands
 
 /**
  * 在這批候選裡找最高的一組。worn＝現在穿的（同分時留它）。
- * pairs=false 只做單格改進：只給「別種武器更強」的提示用（找到的一定真的穿得出來，只是可能少提示，換取速度）。
  */
-function search(/** @type {Item[][]} */ cands, /** @type {(Item|null)[]} */ worn, /** @type {(s: (Item|null)[]) => number} */ score, pairs = true) {
+function search(/** @type {Item[][]} */ cands, /** @type {(Item|null)[]} */ worn, /** @type {(s: (Item|null)[]) => number} */ score) {
   const top = cands.map(c => c.reduce((m, a) => (!m || itemPower(a) > itemPower(m) ? a : m), /** @type {Item|null} */ (null)));
   const now = worn.map((w, i) => (w && cands[i].includes(w) ? w : top[i]));   // 空格子（或穿的不在候選裡）有東西就先穿
   /* 起點：現在穿的、每格戰力最高、「把某一種詞條堆最多」（三格以上要一起換才有用的組合，單換、雙換走不到）。
@@ -82,26 +83,37 @@ function search(/** @type {Item[][]} */ cands, /** @type {(Item|null)[]} */ worn
   }
   const rough = starts.map(s => climb(s, cands, score, false));
   const lead = rough.reduce((m, r) => (r.v > m.v ? r : m));
-  let best = pairs ? climb(rough[0].s, cands, score) : rough[0];
-  if (lead !== rough[0]) { const r = pairs ? climb(lead.s, cands, score) : lead; if (r.v > best.v) best = r; }
+  let best = climb(rough[0].s, cands, score);
+  if (lead !== rough[0]) { const r = climb(lead.s, cands, score); if (r.v > best.v) best = r; }
   /* 同分換回原本那件：換回後可能又有更高的組合，所以反覆到兩邊都穩定（這樣套用完再算一次一定是 0 件） */
   for (let again = true; again;) {
     again = false;
     for (let i = 0; i < 5; i++) {
       const w = worn[i]; if (!w || best.s[i] === w || !cands[i].includes(w)) continue;
       const s = best.s.slice(); s[i] = w;
-      if (score(s) >= best.v) { best = climb(s, cands, score, pairs); again = true; }
+      if (score(s) >= best.v) { best = climb(s, cands, score); again = true; }
     }
   }
   return best;
 }
 
 /**
+ * 「別種武器更強」的提示用的便宜找法：拿剛算好的防具配那一種的每把武器，挑最高的再做單格改進。
+ * 不求最高，只求快；回傳的一定是真的穿得出來的一套，所以不會誤報，只可能少提示。學生點那把穿上後再按一鍵，才會算到最高。
+ */
+function peek(/** @type {Item[][]} */ cands, /** @type {(Item|null)[]} */ base, /** @type {number} */ wi, /** @type {(s: (Item|null)[]) => number} */ score) {
+  let lead = base, v = -Infinity;
+  for (const w of cands[wi]) { const s = base.slice(); s[wi] = w; const n = score(s); if (n > v) { v = n; lead = s; } }
+  return climb(lead, cands, score, false);
+}
+
+/**
  * 最強的一套。
  * eq：各格該穿的 id（沒東西可穿的格子維持原值）；from／to：現在與換後總戰力；changes：要換的格子；
- * other：別種武器配起來總戰力更高時回傳那一把（不自動換，換武器種類＝換玩法）。
+ * other：別種武器配起來總戰力更高時回傳那一把（不自動換，換武器種類＝換玩法）；
+ * evals：實際算了幾組戰力（測試用它盯住速度，不看機器快慢）。
  * @param {NwSave|any} nw
- * @returns {{ eq: Record<string, string|null>, from: number, to: number, changes: string[], other: { id: string, name: string, pw: number }|null }}
+ * @returns {{ eq: Record<string, string|null>, from: number, to: number, changes: string[], other: { id: string, name: string, pw: number }|null, evals: number }}
  */
 export function bestSet(nw) {
   const items = /** @type {Item[]} */ (list(nw && nw.gear).map(clean).filter(Boolean)).map((it, i) => ({ ...it, n: i + 1 }));
@@ -117,13 +129,21 @@ export function bestSet(nw) {
     eq[slot] = best.s[i] ? /** @type {Item} */ (best.s[i]).id : (eqNow[slot] || null);
     if (eq[slot] !== (eqNow[slot] || null)) changes.push(slot);
   });
-  let other = null, top = best.v;
+  let other = null;
+  const top = best.v;
+  /** @type {(State & { k: string })|null} */ let lead = null;
   if (kind) for (const k of new Set(bySlot[wi].map(kindOf))) {
     if (k === kind) continue;
-    const r = search(only(k), worn, score, false);
-    if (r.v > top) { top = r.v; const it = /** @type {Item} */ (r.s[wi]); other = { id: it.id, name: itemName(it), pw: r.v }; }
+    const r = peek(only(k), best.s, wi, score);
+    if (!lead || r.v > lead.v) lead = { ...r, k };
   }
-  return { eq, from: score(worn), to: best.v, changes, other };
+  if (lead) {
+    /* 便宜找法沒贏，只替分數最高的那一種多做一次兩格一起換：成對詞條要這樣才找得到 */
+    const r = lead.v > top ? lead : climb(lead.s, only(lead.k), score);
+    if (r.v > top) { const it = /** @type {Item} */ (r.s[wi]); other = { id: it.id, name: itemName(it), pw: r.v }; }
+  }
+  const from = score(worn);
+  return { eq, from, to: best.v, changes, other, evals: score.count() };
 }
 
 /**

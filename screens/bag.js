@@ -104,8 +104,8 @@ export function installBag(X) {
         ${X.cards() > 0 ? `<button class="px-btn mt-1" data-name-edit style="display:block;width:100%" title="名字會顯示在抓蟲榜上">✏ 改名字　用 1 張改名卡（有 ${X.cards()} 張）</button>`
           : '<p class="text-xs mt-1" style="color:#8a86b0">名字已經設定好了。想換名字，要用「改名卡」。</p>'}
         <button class="bp-title mt-1" data-title-edit title="點一下編輯稱號">${titleLine()}</button>
-        <div class="text-center mt-1" data-bag-power style="background:#0a0714;border:3px solid #3a3070;padding:3px 6px;font-weight:900;color:#ffe9a8">總戰力 <b style="color:#ffd24a;font-size:1.7em;text-shadow:2px 2px 0 #000;letter-spacing:1px">${gearPower(X.nw)}</b></div><div class="mt-2" data-best></div>${flowText(X.nw) ? `<div class="px-text text-sm mt-1" data-bag-flow style="color:#8ec96b">裝備打法：${flowText(X.nw)}</div>` : ''}
-        <div class="flex items-center justify-between gap-1 mt-3" style="padding-bottom:34px">
+        <div class="flex gap-1 mt-1" style="align-items:stretch"><div class="text-center" data-bag-power style="flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 6px;align-items:center;justify-content:center;background:#0a0714;border:3px solid #3a3070;padding:3px 6px;font-weight:900;color:#ffe9a8">總戰力 <b style="color:#ffd24a;font-size:1.7em;text-shadow:2px 2px 0 #000;letter-spacing:1px">${gearPower(X.nw)}</b></div><div data-best style="width:148px;flex:none"></div></div><div data-best-note></div>${flowText(X.nw) ? `<div class="px-text text-sm mt-1" data-bag-flow style="color:#8ec96b">裝備打法：${flowText(X.nw)}</div>` : ''}
+        <div class="flex items-center justify-between gap-1 mt-3" style="padding-bottom:34px;position:relative"><div data-best-side style="position:absolute;right:0;bottom:34px;width:72px"></div>
           <div class="flex flex-col" style="gap:52px">${EQUIP_LEFT.map(([k, n]) => slot(k, n)).join('')}</div>
           <div class="px-img" data-hero style="background:#0e0b16;padding:6px;border:3px solid #0a0714"></div>
           <div class="flex flex-col" style="gap:52px;align-self:flex-start">${EQUIP_RIGHT.map(([k, n]) => slot(k, n)).join('')}</div>
