@@ -49,6 +49,10 @@ export function createSave(deps) {
   let timer = 0, retry = 0, failed = false, flying = 0, flyingAt = 0;
   let owner = '', open = false;   // owner：NW 是誰的（換人登入後，前一位的計時器不能寫進新文件）
   const seen = new Set();         // 這一頁曾經讀到過雲端的學生
+  /* 每個 await 之後都要確認還是同一次載入的同一位（含 A→B→A）：gen 每次 load 加一，epoch 換人才加一 */
+  let gen = 0, epoch = 0;
+  const token = () => ({ id: me().docId, gen }), fresh = t => t.gen === gen && t.id === me().docId;
+  const switched = () => Object.assign(new Error('nw-switched'), { code: 'switched' });
   /* 每份文件「上次確定在雲端」的鍵集合；seq 讓慢的舊請求不會把它蓋回舊的 */
   /** @type {Map<string, { tree: any, seq: number }>} */
   const known = new Map();
@@ -66,36 +70,47 @@ export function createSave(deps) {
   const writeLocal = () => { try { storage.setItem(localKey(), JSON.stringify(NW)); } catch (e) { /* 空間滿了就只存雲端 */ } };
 
   /** 讀雲端存檔文件的快照（失敗會丟錯，呼叫端自己 try/catch，跟舊版各處一樣）。 */
-  const readSnap = (ms, tag) => withTimeout(fb.get(db, path()), ms, tag);
+  const readSnap = async (ms, tag) => {
+    const t = token(), s = await withTimeout(fb.get(db, path()), ms, tag);
+    if (!fresh(t)) throw switched();   // 換人了：這份回覆作廢，呼叫端照讀取失敗處理
+    return s;
+  };
   const nwOf = s => (s.exists() ? (s.data().nw || null) : null);
   /** 雲端的 nw（沒有文件或沒有 nw 回 null）。 */
   const readCloud = async (ms, tag) => nwOf(await readSnap(ms, tag));
 
-  /** 載入：本機與雲端挑一份，整理後成為目前的存檔。ready：時差算好了沒（跟讀雲端一起等，不多花時間）。 */
-  async function load(ready) {
+  /** 載入：本機與雲端挑一份。ready：時差算好了沒（一起等）。again：同一次進村的重試，不重新搶寫入權（不然會一直蓋掉另一個分頁） */
+  async function load(ready, again) {
     const id = me().docId;
-    open = false; owner = id; clearTimer(timer); timer = 0;
-    sync.claim(id);   // 先搶代號再讀本機：舊分頁之後就寫不進來
+    if (id !== owner) { epoch++; flying = 0; failed = false; }
+    gen++; const t = token(); open = false; owner = id; clearTimer(timer); timer = 0;
+    if (!again) sync.claim(id);   // 先搶代號再讀本機：舊分頁之後就寫不進來
     const local = readLocal();
-    let cloud = null, read = false;
+    let cloud = null, read = false, pend = false;
     if (online()) {
       try {
         const s = await readSnap(5000, 'nw-load');
         /* 斷線時 SDK 可能拿快取回答，裡面可能沒有 nw：不能當成全新學生 */
-        if (!(s.metadata && s.metadata.fromCache)) { cloud = nwOf(s); read = true; }
+        if (!(s.metadata && s.metadata.fromCache)) { cloud = nwOf(s); read = true; pend = !!(s.metadata && s.metadata.hasPendingWrites); }
       } catch (e) { warn('新世界讀取失敗', e); }
     }
     await ready;
+    if (!fresh(t)) throw switched();
     const mineFirst = !read || sync.useLocal(id, local, cloud, deps.skew ? deps.skew() : 0, now());
-    NW = normalize(mineFirst ? local : cloud);
-    open = read || (seen.has(id) && !!local);
+    const got = normalize(mineFirst ? local : cloud);
+    const can = read || (seen.has(id) && !!local);
+    /* 有 extra、沒有 onState 的是已上線的舊版 app/store.js：它不看 verified()，回傳的話沒讀到的人會像新學生、之後又不存 */
+    if (!can && extra && !deps.onState) throw new Error('nw-unread');
+    NW = got; open = can;
     if (!read) { if (open) failed = true; return NW; }   // 這次沒讀到：之後第一次寫之前要先看雲端
     seen.add(id); failed = false;
     if (!cloud) return NW;
     setKnown(id, keyTree(cloud), 0);   // 雲端讀到了才有「雲端現在有哪些鍵」可比
-    if (!mineFirst) { writeLocal(); sync.same(id, cloud.savedAt || 0); }
+    if (!sync.owns(id)) return NW;     // 讀的時候被另一個分頁接手了：本機、紀錄、雲端都不能碰
+    /* pend：讀到的內容含還沒送到伺服器的寫入，不能記成已確認 */
+    if (!mineFirst) { writeLocal(); if (pend) sync.local(id, NW.savedAt || 0); else sync.same(id, cloud.savedAt || 0); }
     else if (sync.dirty(id, local)) { failed = true; push(); }   // 上次沒送到的，這次補寫
-    else { sync.acked(id, cloud.savedAt || 0); sync.local(id, local.savedAt || 0); }
+    else { if (!pend) sync.acked(id, cloud.savedAt || 0); sync.local(id, local.savedAt || 0); }
     return NW;
   }
 
@@ -110,23 +125,22 @@ export function createSave(deps) {
   /* 真正寫一次。成功與否以 SDK 的回覆為準：6 秒逾時只代表還沒回，SDK 連上後會自己送 */
   function write() {
     const m = me(), id = m.docId, seq = ++seqSent, at = NW.savedAt || 0;
-    const sent = keyTree(NW);   // 送出當下的鍵集合（之後 NW 還會變，成功後才記下來）
+    const ep = epoch, sent = keyTree(NW);   // 送出當下的鍵集合（之後 NW 還會變，成功後才記下來）
     const k = known.get(id);
     const nw = (delKeysOn() && k) ? withDeletes(NW, k.tree, () => fb.deleteField()) : NW;
     sync.sent(id, at); flying++; flyingAt = at;
     let req;
     try { req = Promise.resolve(fb.set(db, path(), Object.assign({ className: m.className, seat: m.seat, name: m.name, nwTitle: NW.title || '', nwTitleN: (NW.titleParts || []).length, nwCls: m.className, nwEvDone: NW.evDone || [], nwNick: m.name || '', nw }, extra ? extra(NW, m) : {}), { merge: true })); } catch (e) { req = Promise.reject(e); }
-    req.then(() => { flying--; setKnown(id, sent, seq); sync.acked(id, at); if (NW && at === NW.savedAt) state(true); }, () => { flying--; });
+    req.then(() => { setKnown(id, sent, seq); sync.acked(id, at); if (ep === epoch) { flying--; if (NW && at === NW.savedAt) state(true); } }, () => { if (ep === epoch) flying--; });   // 換人後才回來的：那位的紀錄照記，目前這位的狀態不能動
     return withTimeout(req, 6000, 'nw-save')
       .then(() => ({ ok: true }))
-      .catch(e => { warn('新世界存檔失敗', e); const code = (e && e.code) || 'timeout'; if (code === 'permission-denied') { if (deps.onDenied) deps.onDenied(); } else { state(false); later(); } return { ok: false, code }; });
+      .catch(e => { warn('新世界存檔失敗', e); const code = (e && e.code) || 'timeout'; if (ep !== epoch) return { ok: false, code }; if (code === 'permission-denied') { if (deps.onDenied) deps.onDenied(); } else { state(false); later(); } return { ok: false, code }; });
   }
 
   /* 之前沒寫成功：先看雲端，別台電腦存了更新的就不蓋；上一次的請求其實到了就不重送 */
   async function resume() {
     if (flying) { if (flyingAt !== NW.savedAt) return write(); later(); return { ok: false, code: 'pending' }; }
-    let s;
-    try { s = await readSnap(5000, 'nw-resume'); } catch (e) { later(); return { ok: false, code: 'offline' }; }
+    let s; try { s = await readSnap(5000, 'nw-resume'); } catch (e) { if (e && e.code === 'switched') return { ok: false, code: 'switched' }; later(); return { ok: false, code: 'offline' }; }
     const meta = s.metadata || {};
     if (meta.fromCache || meta.hasPendingWrites) { later(); return { ok: false, code: 'pending' }; }
     const why = blocked(); if (why) return { ok: false, code: why };

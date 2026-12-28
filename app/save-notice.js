@@ -14,17 +14,20 @@ export const saveHooks = (X, skew) => ({
 });
 
 /* 沒讀到雲端就不進村：用空白或舊進度玩下去，打到的東西也存不了。離線「練習」本來就不存，照舊進得去。
-   時差每次重試都重算：第一次連不上時算不出來，沿用的話時鐘快的電腦又會蓋出未來的時間 */
+   重試間隔越拉越長（全班一起卡住時不要一直打雲端）；時差拿到一次就不再重算，沒拿到才重試 */
 export async function loadVerified(X, save, syncClock) {
-  X.nw = await save.load(syncClock());
-  while (save.verified && !save.verified() && !(X.C.acct && X.C.acct.practicing && X.C.acct.practicing())) {
-    if (!await waitRetry(!X.C.online())) throw new Error('進度還沒讀到，學生先回營地');
-    X.nw = await save.load(syncClock());
+  let clock = syncClock();
+  X.nw = await save.load(clock);
+  for (let n = 0; save.verified && !save.verified() && !(X.C.acct && X.C.acct.practicing && X.C.acct.practicing()); n++) {
+    if (save.owns && !save.owns()) { showTaken(); throw new Error('另一個分頁接手了'); }
+    if (!await waitRetry(!X.C.online(), Math.min(60000, 4000 * 2 ** n) * (0.75 + Math.random() / 2))) throw new Error('進度還沒讀到，學生先回營地');
+    if (await clock !== true) clock = syncClock();
+    X.nw = await save.load(clock, true);
   }
 }
 
 /** 傳送門畫面上說明「還沒讀到」，等一下再試。學生按「先回營地」回 false。 */
-function waitRetry(offline, ms = 4000) {
+function waitRetry(offline, ms) {
   const host = document.getElementById('nw-loading');
   const step = host && host.querySelector('.nwl-step');
   /* 開頁時就連不上的話，這一頁不會自己恢復（oldworld/boot.js 登入失敗就停了），要重新整理 */
@@ -52,6 +55,7 @@ function showTaken() {
 /**
  * @param {any} save svc/save.js 的存檔層
  * @param {() => boolean} active 這一頁目前的學生進過村了沒
+ * @returns {(() => void)|undefined} 進村完成時再查一次（讀檔那幾秒收到的通知那時還沒進村，會被略過）
  */
 export function watchSave(save, active) {
   if (!save.flush) return;   // 瀏覽器還留著舊版 svc/save.js：照舊版走（快取規則 R6）
@@ -60,4 +64,5 @@ export function watchSave(save, active) {
   addEventListener('online', flush);
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  return () => { if (active() && !save.owns()) showTaken(); };
 }

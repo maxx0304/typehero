@@ -38,7 +38,10 @@ export function createSync(storage) {
       const l = local.savedAt || 0, c = cloud.savedAt || 0, r = rec(id);
       if (l === c) return false;
       if (r && r.l === l) return r.b !== l && (mine(id, c) || l > c);
-      return l <= now + FUTURE_MS && l + skew > c;
+      /* 雲端那份的時間在未來＝也是快鐘直接寫的：兩邊用同一種時間比 */
+      if (c > now + FUTURE_MS) return l > c;
+      /* 本機時間先換成伺服器時間再判斷是不是「未來」：時鐘現在還快著的電腦，沒送出的進度不能因此丟掉 */
+      return l + skew <= now + FUTURE_MS && l + skew > c;
     }
   };
 }

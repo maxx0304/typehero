@@ -204,3 +204,98 @@ test('進村重試：每一次都重新算時差；斷網時 navigator 說離線
   Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
   try { assert.equal(saveHooks(X, () => 0).online(), false); } finally { Object.defineProperty(globalThis, 'navigator', was); }
 });
+
+/* ── 驗收退回的 F1～F7（scratchpad qa-save）：每一條先寫成會失敗的測試 ── */
+const YOU = { docId: '五年級3班_6號', className: '五年級3班', seat: 6, name: '小華' };
+const later = () => { let res; const p = new Promise(r => { res = r; }); return { p, res }; };
+/* 讓下一次讀取掛住，之後手動放行 */
+function holdNextGet(c) {
+  const gate = later(), real = c.fb.get;
+  c.fb.get = async (...a) => { c.fb.get = real; const s = await real(...a); await gate.p; return s; };
+  return gate.res;
+}
+
+test('F1：讀檔還沒回就被另一個分頁接手，回來不蓋本機、不寫雲端', async () => {
+  const c = cloud(full), ls = {}, A = tab(c, ls), release = holdNextGet(c);
+  const slow = A.sv.load();
+  const B = tab(c, ls, { offset: 5000 }), b = await B.sv.load(); b.coins += 140; await B.sv.saveNow();
+  const saved = ls[LKEY]; release(); await slow; c.writes = 0;
+  assert.equal(A.sv.owns(), false);
+  assert.equal(ls[LKEY], saved, '舊分頁不可以把本機蓋回舊的');
+  await A.sv.saveNow(); assert.equal(c.writes, 0);
+});
+
+test('F2：補寫的讀取還掛著就換學生（含換回來），不把前一位的資料寫進下一位', async () => {
+  for (const back of [false, true]) {
+    const docs = { [DOC]: { nw: { savedAt: T + 3 * DAY, coins: 111 } } }, mine = { nw: { savedAt: T - DAY, coins: 222 } };
+    docs['mg_scores/' + YOU.docId] = mine;
+    const c = cloud(null); let hold = null;
+    c.fb.get = async (_, p) => { const snapDoc = clone(docs[p]); const h = hold; hold = null; if (h) await h.p; return { exists: () => !!snapDoc, data: () => snapDoc, metadata: {} }; };
+    c.fb.set = (_, p, d) => { if (c.mode.failSet) return Promise.reject(new Error('unavailable')); docs[p] = { ...docs[p], ...clone(d) }; return Promise.resolve(); };
+    const ls = {}, A = tab(c, ls); const nw = await A.sv.load();
+    c.mode.failSet = true; nw.coins = 112; await A.sv.saveNow(); c.mode.failSet = false;
+    docs[DOC] = { nw: { savedAt: T + 9 * DAY, coins: 115 } };
+    hold = later(); const h = hold, resume = A.sv.flush();
+    A.me = YOU; await A.sv.load();
+    if (back) { A.me = ME; docs[DOC] = { nw: { savedAt: T + 9 * DAY, coins: 115 } }; await A.sv.load(); A.sv.nw().coins = 333; }
+    h.res(); await resume;
+    if (back) { assert.equal(A.sv.nw().coins, 333, 'A→B→A：舊的回覆不能蓋掉新讀的'); continue; }
+    assert.equal(A.sv.nw().coins, 222);
+    assert.equal(JSON.parse(ls['mg_nw_' + YOU.docId] || '{"coins":222}').coins, 222);
+    A.sv.save(); await A.fire();
+    assert.equal(docs['mg_scores/' + YOU.docId].nw.coins, 222);
+  }
+});
+
+test('F2：換學生後，readCloud／load 的舊回覆作廢', async () => {
+  const c = cloud(full), A = tab(c); await A.sv.load();
+  let release = holdNextGet(c); const read = A.sv.readCloud(100, 'x'); A.me = YOU; release();
+  await assert.rejects(read);
+  A.me = ME; release = holdNextGet(c); const slow = A.sv.load(); A.me = YOU; release();
+  await assert.rejects(slow);
+});
+
+test('F3：舊版本機＋電腦快一天＋有沒送到的進度，升級不丟', async () => {
+  const c = cloud({ savedAt: T - 3600000, coins: 500 }), ls = { [LKEY]: JSON.stringify({ savedAt: T + DAY - 60000, coins: 900 }) };
+  const A = tab(c, ls, { offset: DAY, skew: -DAY });
+  assert.equal((await A.sv.load()).coins, 900);
+});
+
+test('F4：重試讀取不搶回分頁寫入權', async () => {
+  const c = cloud(full), ls = {}, A = tab(c, ls);
+  c.mode.failGet = true; await A.sv.load(); c.mode.failGet = false;
+  const B = tab(c, ls); await B.sv.load();
+  await A.sv.load(undefined, true);
+  assert.equal(B.sv.owns(), true); assert.equal(A.sv.owns(), false);
+});
+
+test('F6：讀到的文件還有沒送出的寫入，不記成已確認', async () => {
+  const c = cloud(full), ls = {}, A = tab(c, ls), nw = await A.sv.load();
+  c.mode.hold = true; nw.coins = 2; await A.sv.saveNow();
+  const server = clone(c.doc); c.doc = { nw: JSON.parse(ls[LKEY]) };   // SDK 把自己排隊中的寫入套進快照
+  await A.sv.load(); c.mode.hold = false; c.queued.length = 0; c.doc = server;   // 關頁，寫入沒送到
+  const B = tab(c, ls);
+  assert.equal((await B.sv.load()).coins, 2);
+});
+
+test('F7：已上線的舊版 store.js（有 extra、沒有狀態回呼、load() 不帶參數）讀不到時丟錯，不回傳像新學生的空白進度', async () => {
+  const c = cloud(full); c.mode.failGet = true;
+  const sv = createSave({ fb: c.fb, db: {}, me: () => ME, online: () => true, withTimeout: p => p, storage: { getItem: () => null, setItem() {} }, normalize: normalizeNw, delKeys: () => true, extra: () => ({}), warn() {} });
+  await assert.rejects(sv.load());
+});
+
+test('F5：進村重試間隔越拉越長、時差拿到後不再重算；被接手就停', async () => {
+  const { loadVerified } = await import('../../app/save-notice.js');
+  globalThis.document = { getElementById: () => null };
+  const real = globalThis.setTimeout, waits = []; globalThis.setTimeout = (f, ms) => { waits.push(ms); return real(f, 0); };
+  let n = 0, clocks = 0; const X = { C: { online: () => true } };
+  try {
+    await loadVerified(X, { load: async () => ++n, verified: () => n >= 8, owns: () => true }, async () => { clocks++; return true; });
+    assert.equal(clocks, 1);
+    assert.equal(waits.length, 7);
+    assert.ok(waits[3] > waits[0] * 3 && waits.every(w => w <= 75000), waits.join());
+    n = 0;
+    await assert.rejects(loadVerified(X, { load: async () => ++n, verified: () => false, owns: () => n < 2 }, async () => true));
+    assert.equal(n, 2);
+  } finally { globalThis.setTimeout = real; delete globalThis.document; }
+});

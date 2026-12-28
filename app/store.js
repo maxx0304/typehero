@@ -21,10 +21,10 @@ export function installStore(X) {
     storage: localStorage, normalize: normalizeNw, delKeys: saveDelKeysOn, onDenied: () => { if (C.acct) C.acct.onDenied(); }, ...saveHooks(X, () => clockSkew), extra: (nw, m) => Object.assign({ nwGrade: gradeOf(m.className) || '', nwPw: gearPower(nw) }, levelStats(nw)) });
 
   async function loadNw() {
-    await loadVerified(X, save, syncClock); loadedFor = ME.docId;   // 時差跟讀存檔一起等；挑存檔前要先有時差
+    await loadVerified(X, save, syncClock); loadedFor = ME.docId; if (typeof recheck === 'function') recheck();   // 時差跟讀存檔一起等；讀的那幾秒被別的分頁接手要蓋遮罩
     X.mailList = []; X.mailAt = 0; X.mailCount = 0;
     /* 時差、抓蟲榜、換名判斷各讀一份文件，一起等；網路慢時最多等 5 秒，不卡進村 */
-    await syncBoard(true);
+    await syncBoard(true); if (loadedFor !== ME.docId) return;   // 等的時候換人了：後面的補寫不能算到下一位
     await checkName();
     checkWords(X.nw);
     X.flushRuns();   // 上次沒寫進去的場次紀錄（離線、逾時）進村時補寫
@@ -62,7 +62,7 @@ export function installStore(X) {
       await C.withTimeout(C.fb.set(C.db, path, { t: C.fb.serverTs() }), 5000, 'nw-clock-w');
       const s = await C.withTimeout(C.fb.get(C.db, path), 5000, 'nw-clock-r');
       const t1 = Date.now(), ts = s.exists() ? s.data().t : null;
-      clockSkew = (ts && ts.toMillis) ? ts.toMillis() - Math.round((t0 + t1) / 2) : 0;
+      clockSkew = (ts && ts.toMillis) ? ts.toMillis() - Math.round((t0 + t1) / 2) : 0; return true;
     } catch (e) { console.warn('讀伺服器時間失敗，沿用上次的時差（第一次就是本機時間）', e); }
   }
 
@@ -73,14 +73,14 @@ export function installStore(X) {
   async function syncBoard(force) {
     if (!C.online() || (!force && Date.now() - boardAt < 20000)) return false;
     try {
-      const s = await C.withTimeout(C.fb.get(C.db, P.bugboard(ME.docId)), 5000, 'nw-board');
+      const who = ME.docId, s = await C.withTimeout(C.fb.get(C.db, P.bugboard(who)), 5000, 'nw-board');
+      if (who !== ME.docId) return false;   // 讀的時候換人了
       X.board = s.exists() ? s.data() : {}; boardAt = Date.now();
     } catch (e) { console.warn('讀抓蟲榜失敗', e); return false; }
     return applyBoard();
   }
   function applyBoard() {
-    const n = Math.max(0, +X.board.n || 0), sc = Math.max(0, +X.board.score || 0);
-    let ch = false;
+    const n = Math.max(0, +X.board.n || 0), sc = Math.max(0, +X.board.score || 0); let ch = false;
     if (n > X.nw.bugs) { X.nw.bugs = n; ch = true; }
     if (sc !== X.nw.bugScore) { X.nw.bugScore = sc; ch = true; }
     if (ch) {
@@ -103,6 +103,6 @@ export function installStore(X) {
   /* 領信、領獎這種「領了就不能反悔」的事用 saveNwNow：不等 800ms 的延遲，關掉分頁前先寫進雲端，另一個分頁才領不到第二次 */
   const saveNw = () => save.save(), saveNwNow = () => save.saveNow();
 
-  watchSave(save, () => !!X.nw && loadedFor === ME.docId); if (C.acct) C.acct.setFlush(() => (X.nw && loadedFor === ME.docId ? save.saveNow() : Promise.resolve({ ok: true })));   // 登出前送最後一次進度；只送「這位」載入過的
+  const recheck = watchSave(save, () => !!X.nw && loadedFor === ME.docId); if (C.acct) C.acct.setFlush(() => (X.nw && loadedFor === ME.docId ? save.saveNow() : Promise.resolve({ ok: true })));   // 登出前送最後一次進度；只送「這位」載入過的
   Object.assign(X, { save, loadNw, now, EV, eventsCheck, wordNotes, syncBoard, saveNw, saveNwNow });
 }

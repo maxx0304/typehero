@@ -25,11 +25,11 @@ export function installMail(X) {
   async function fetchMail(force) {
     if (mailBlock()) { X.mailList = []; X.mailCount = 0; paintMailBadge(); return mailBlock(); }
     if (!force && X.mailAt && Date.now() - X.mailAt < 60000) return '';
-    let snap;
+    const who = ME.docId; let snap;
     try {
       snap = await C.withTimeout(C.fb.list(C.db, P.mailCol(), C.fb.where('aud', 'array-contains-any', ['all', 'cls:' + ME.className, 'id:' + ME.docId])), 6000, 'nw-mail');
     } catch (e) { console.warn('讀信箱失敗', e); return 'fail'; }
-    const t = X.now(), list = [];
+    if (who !== ME.docId) return ''; const t = X.now(), list = [];   // 讀的時候換人了：信不能記到下一位名下
     snap.forEach(d => {
       const m = d.data() || {}, sendAt = toMs(m.sendAt), exp = toMs(m.expireAt);
       if (sendAt > t || (exp && exp <= t)) return;

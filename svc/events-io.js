@@ -125,12 +125,13 @@ export function createEvents(C, h) {
   /* 全班獎：進村、開佈告欄時檢查。達標率到了、自己至少打倒過 1 隻、還沒領 → 領（固定鍵 cw，只領一次）。
      不在乎活動結束了沒：結束後 7 天內進來也領得到。回傳要顯示的 gift。 */
   async function claimClassWar() {
-    const s = settle(), gifts = s.gifts;   // 限時討伐、運動會的補領也走這裡（進村、開佈告欄時都會叫）
+    const who = h.me().docId, s = settle(), gifts = s.gifts;   // 限時討伐、運動會的補領也走這裡（進村、開佈告欄時都會叫）
     if (s.changed) await h.saveNow();
     for (const e of visible().filter(x => x.type === 'classwar' && phaseOf(x, h.now()) !== 'soon')) {
       let st = ev$()[e.id];
       if (!st || st.cw || !(st.n >= 1) || st.gone) continue;
       let p; try { p = await classProgress(e, s.changed); } catch (err) { console.warn('讀班級進度失敗', err); continue; }
+      if (h.me().docId !== who) return [];   // 等的時候換人了：前一位的獎不能發到下一位身上
       st = ev$()[e.id];   // 等待期間可能打完一場，紀錄物件會換一個
       if (!p.reached || !st || st.cw) continue;
       const g = h.grant(e.items);
