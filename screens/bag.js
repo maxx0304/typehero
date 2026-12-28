@@ -97,7 +97,7 @@ export function installBag(X) {
         <div class="flex-1" style="min-width:min(280px,100%)"><div class="flex gap-2 flex-wrap mb-2">${TABS.map(([k, i, n]) => `<button class="px-btn" data-bag-tab="${k}" style="position:relative">${i} ${n}${k === 'mail' ? `<i data-bagdot style="display:${X.mailCount > 0 ? 'block' : 'none'};position:absolute;top:-5px;right:-5px;width:14px;height:14px;background:#d83a3a;border:2px solid #0a0714"></i>` : ''}</button>`).join('')}</div>
           <div class="px-panel in" style="min-height:360px" data-body></div></div></div></div></div>`;
     const slot = (k, n) => equipSlotHtml(X.nw, k, n); const wear = id => { if (!Object.values(X.nw.eq).includes(id)) best.forget(); doEquip(X.nw, id); bagSel = id; X.saveNw(); const fx = X.afterGear(); renderCard(); render('equip'); if (fx.note) toast(fx.note, 3600); };
-    const best = mountBest({ X, sheet, redraw: () => { renderCard(); render('equip'); } });
+    const best = mountBest({ X, sheet, redraw: () => { renderCard(); render(bagTab); } });
     const renderCard = () => {
       const c = sheet.querySelector('[data-card]');
       c.innerHTML = `<div class="text-center px-text" style="font-size:1.25em;font-weight:900">${escHtml(ME.name)}</div>
@@ -115,7 +115,8 @@ export function installBag(X) {
       X.mountSprites(c); best.draw();
       c.querySelector('[data-hero]').replaceChildren(PX.hero(X.myHero(), 5));
     };
-    const render = t => {
+    let bagTab = 'equip'; const render = t => {
+      bagTab = t;
       sheet.querySelectorAll('[data-bag-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.bagTab === t));
       const body = sheet.querySelector('[data-body]');
       body.innerHTML = bagBody(t);

@@ -13,11 +13,11 @@ const keyOf = (/** @type {any} */ nw) => JSON.stringify([nw.eq, nw.gear]);
 function remember(/** @type {string} */ key, /** @type {ReturnType<typeof bestSet>} */ r) { memo.set(key, r); if (memo.size > 4) memo.delete(memo.keys().next().value); return r; }
 const solve = (/** @type {any} */ nw) => { const key = keyOf(nw); return memo.get(key) || remember(key, bestSet(nw)); };
 
-/** @param {{ X: import('../app/ctx.js').NwContext, sheet: HTMLElement, redraw: () => void }} o  redraw＝重畫人物欄與裝備格子 */
+/** @param {{ X: import('../app/ctx.js').NwContext, sheet: HTMLElement, redraw: () => void }} o  redraw＝重畫人物欄與目前分頁 */
 export function mountBest({ X, sheet, redraw }) {
-  let shown = false, guard = 0, waiting = false;
+  let shown = false, guard = 0, waiting = false, seen = '';
   /** @type {Record<string, string|null>|null} 按一鍵前那幾格穿什麼 */ let undo = null;
-  /** @type {{ done?: string, back?: string }} 剛換完／剛換回的升降箭頭 */ let said = {};
+  /** @type {{ done?: string, at?: string, back?: string }} 剛換完／剛換回的升降箭頭；at＝剛換完時的裝備與穿法 */ let said = {};
   const arrow = (/** @type {number} */ from, /** @type {number} */ to) => { const a = arrowOf(from, to); return arrowHtml(a.arrow, a.text, 13); };
   const part = (/** @type {string} */ q) => /** @type {HTMLElement|null} */ (sheet.querySelector(q));
   const BTN = 'width:100%;height:100%;padding:4px 4px;font-size:15px;line-height:1.3';
@@ -34,6 +34,7 @@ export function mountBest({ X, sheet, redraw }) {
     const main = part('[data-best]'), side = part('[data-best-side]'), note = part('[data-best-note]'); if (!main || !side || !note) return;
     for (const el of [main, side, note]) el.style.display = shown ? '' : 'none';
     if (!shown) return;
+    if (said.done && said.at !== keyOf(X.nw)) said = {};   // 裝備或穿法變了（例如剛從信箱領到更強的），「換好了」就過時了
     const r = memo.get(keyOf(X.nw)); if (!r) later();
     main.innerHTML = said.done ? `<button class="px-btn" data-best-btn="done" style="${BTN};opacity:1" disabled><span data-best-line role="status">換好了！<br>戰力 ${said.done}</span></button>`
       : r && !r.changes.length ? `<button class="px-btn" data-best-btn="apply" style="${BTN};filter:grayscale(1)" disabled>已經是最強的了</button>`
@@ -60,7 +61,8 @@ export function mountBest({ X, sheet, redraw }) {
     undo = prev; said = { done: arrow(r.from, r.to) };
     /* 剛穿上的就是最強的那套（core 測過「套用後要換 0 件」），直接記下來，重畫時不用再算 */
     const after = { ...X.nw, eq: { ...X.nw.eq } }; applyEq(after, next);
-    remember(keyOf(after), { ...r, from: r.to, changes: [], other: r.other && r.other.pw > r.to ? r.other : null });
+    said.at = keyOf(after);
+    remember(said.at, { ...r, from: r.to, changes: [], other: r.other && r.other.pw > r.to ? r.other : null });
     commit(next, `換了 ${n} 件，戰力 ${r.from} → ${r.to}`);
   }
   function restore() {
@@ -76,8 +78,16 @@ export function mountBest({ X, sheet, redraw }) {
   /* 按住 Enter 會一直重複按：換完焦點移到「換回」上，不擋的話就來回切 */
   sheet.addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && /** @type {Element} */ (e.target).closest('[data-best-btn]')) e.preventDefault(); });
 
+  /* 信箱蓋在背包上面，領到裝備不會叫背包重畫。不改信箱：視窗（信箱、禮物）一開一關時看一下裝備有沒有變 */
+  const watch = new MutationObserver(() => {
+    if (!sheet.isConnected) { if (seen) watch.disconnect(); return; }   // seen 還是空的＝背包還沒掛上畫面
+    if (X.nw && keyOf(X.nw) !== seen) redraw();
+  });
+  watch.observe(document.body, { childList: true });
+
   return {
-    draw,
+    /** 人物欄重畫完呼叫。 */
+    draw() { seen = keyOf(X.nw); draw(); },
     /** 切分頁：只有「裝備背包」分頁顯示。 @param {string} tab */
     tab(tab) { const on = tab === 'equip'; if (on !== shown) { shown = on; draw(); } },   // 只有換分頁才重畫（換排序不用）
     /** 學生自己挑了一件：「剛剛的」已經不是他要的，清掉免得蓋掉他剛選的。 */

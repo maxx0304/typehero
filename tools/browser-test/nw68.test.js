@@ -116,6 +116,28 @@ async function desktop(b) {
   console.log(`INFO CPU 放慢 4 倍、${t.n} 件：按一鍵 ${t.press.join('/')}ms；原本點格子穿一件 ${t.wear.join('/')}ms；算一次最強 ${t.calc.join('/')}ms`);
   await p.close();
 }
+/* 背包開著時從信箱領到更強的裝備：格子、按鈕要跟著更新，「換好了」要收起來 */
+async function mail(b) {
+  const now = Date.now(), seed = { 'mg_mail/fx_gear': { aud: ['all'], title: '送你一件衣服', body: '', items: [{ type: 'gear', key: 'frog_vest', c: 'gold', p: 10, lv: 10 }], from: '老師', sendAt: now - 1000, expireAt: 0, t: now, src: 'manual' } };
+  const p = await openGame(b, { out: OUT, viewport: { width: 1366, height: 768 }, seed });
+  /* 全開存檔超過上限，信會領不進來：先留 50 件（穿著的一定留）；拿掉金色，信裡那件金色才會比身上的強 */
+  await p.evaluate(() => { const n = window.__NWG.nw, on = new Set(Object.values(n.eq)); n.gear = [...n.gear.filter(g => on.has(g.id)), ...n.gear.filter(g => !on.has(g.id) && g.c !== 'gray' && g.c !== 'gold')].slice(0, 50); });
+  await openBag(p); await click(p, APPLY);
+  ok((await ui(p)).act === 'done', '領信前：按鈕寫「換好了！」');
+  await click(p, '#nw-bag [data-bag-tab="mats"]');
+  const claim = async () => { await click(p, '#nw-bag [data-bag-tab="mail"]'); await p.click('#nw-mail [data-claim="fx_gear"]'); await p.waitForTimeout(1200); while (await p.locator('#nw-gift [data-ok]').count()) await click(p, '#nw-gift [data-ok]'); await click(p, '#nw-mail [data-close]'); };
+  const count = () => p.evaluate(() => window.__NWG.nw.gear.length);
+  const n0 = await count(); await claim();
+  ok((await count()) === n0 + 1, '信箱領到一件裝備');
+  ok((await p.getAttribute('#nw-bag [data-bag-tab="mats"]', 'aria-pressed')) === 'true', '領完信還停在原本的分頁');
+  await click(p, '#nw-bag [data-bag-tab="equip"]');
+  const u = await ui(p), id = await p.evaluate(() => window.__NWG.nw.gear.at(-1).id);
+  ok(u.act === 'apply' && !u.disabled && !!(await p.$(`#nw-bag [data-equip="${id}"]`)), `格子裡看得到新裝備，按鈕回到「一鍵穿最強」：${u.btn}`);
+  await click(p, APPLY);
+  ok((await state(p)).eq.armor === id && (await ui(p)).act === 'done', '再按一次就穿上新的');
+  ok(!p.errs.length, `信箱流程無 error ${p.errs.join(' | ')}`);
+  await p.close();
+}
 async function mobile(b) {
   const p = await openGame(b, { out: OUT, viewport: { width: 360, height: 740 } });
   await openBag(p);
@@ -145,7 +167,7 @@ async function mobile(b) {
 }
 (async () => {
   const b = await chromium.launch();
-  try { await desktop(b); await mobile(b); } catch (e) { ok(false, e.stack.split('\n').slice(0, 3).join(' | ')); }
+  try { await desktop(b); await mail(b); await mobile(b); } catch (e) { ok(false, e.stack.split('\n').slice(0, 3).join(' | ')); }
   await b.close();
   console.log(`FAIL ${fails}`); process.exit(fails ? 1 : 0);
 })();
