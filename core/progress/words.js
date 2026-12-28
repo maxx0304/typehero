@@ -46,7 +46,7 @@ const WORD_FN = {
   unyielding: { test: n => !!(n.side && n.side.done.se6) }, legend_smith: { test: n => !!(n.side && n.side.done.se7) },
   fullset: { test: n => GEAR_SLOTS.every(([s]) => n.eq && n.eq[s]) }, ...WORD_FN_EXTRA
 };
-export const WORDS = WORD_ROWS.map(r => r.wk ? wword(r.id, r.w, r.wk, r.n, r.how) : Object.assign({}, r, WORD_FN[r.id]));
+export const WORDS = WORD_ROWS.map(r => r.wk ? wword(r.id, r.w, r.wk, r.n, r.how) : Object.assign({}, r, r.price ? { test: () => false } : WORD_FN[r.id]));   // 有價錢的詞只能在商店買
 /**
  * @param {any} x
  * @returns {boolean}

@@ -28,7 +28,7 @@ export function buildSandboxNw(name, now = Date.now()) {
   nw.quest = { done: MAIN_QUEST_ROWS.map(q => q.id) };
   for (const id of Object.keys(MAT_INFO)) { if (id.startsWith('bp_')) nw.bp.push(id); else nw.mats[id] = 99; }   // 材料與強化石（ust_）各 99
   for (const k of Object.keys(ITEM_DEFS)) nw.items[k] = 99;
-  nw.words = WORD_ROWS.map(w => w.id);
+  nw.words = WORD_ROWS.filter(w => !w.price).map(w => w.id);   // 商店稱號留著沒買，老師才試得到
   /* 跟本地全開測試存檔一樣的排法（老師 2026-12-22「網路的老師帳號沒有跟本地一樣」）：每部位六種品質各一件、強化 +0～+10 都看得到，詞條在載入時自動補 */
   const SLOTS = ['weapon', 'helm', 'armor', 'gloves', 'boots'], COLORS = ['gray', 'green', 'blue', 'purple', 'orange', 'gold'], PLUS = [0, 3, 5, 7, 10, 2, 6, 8, 4, 9, 1];
   const defs = [...Object.entries(GEAR_DEFS), ...Object.entries(LOOT_GEAR)], used = new Set();

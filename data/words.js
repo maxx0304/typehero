@@ -1,4 +1,4 @@
-/* 稱號詞條與短咒語。條件判斷（test）留在 nw-data.js 的 WORD_FN，以 id 對上；武器稱號用 wk／n 描述，由 wword() 產生。 */ import { WORD_ROWS_EXTRA } from './words-extra.js';
+/* 稱號詞條與短咒語。條件判斷（test）留在 nw-data.js 的 WORD_FN，以 id 對上；武器稱號用 wk／n 描述，由 wword() 產生。 */ import { WORD_ROWS_SHOP } from './words-shop.js'; import { WORD_ROWS_EXTRA } from './words-extra.js';
 export const WORD_GROUPS = ['等級', '武器', '成就'];
 
 export const SHORT_CHANTS = [
@@ -71,5 +71,5 @@ export const WORD_ROWS = [
   { id: 'thrift', w: '精打細算', g: '成就', wip: '3s', how: '支線「在商店買 1 個綠色材料」' },
   { id: 'unyielding', w: '不屈', g: '成就', wip: '3s', how: '支線「把一件裝備強化到 +8」' },
   { id: 'legend_smith', w: '傳說鐵匠', g: '成就', wip: '3s', how: '支線「把一件裝備強化到 +10」' },
-  { id: 'fullset', w: '全副武裝', g: '成就', wip: '2b', how: '五格裝備都穿上' }, ...WORD_ROWS_EXTRA
+  { id: 'fullset', w: '全副武裝', g: '成就', wip: '2b', how: '五格裝備都穿上' }, ...WORD_ROWS_EXTRA, ...WORD_ROWS_SHOP
 ];

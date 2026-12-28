@@ -939,6 +939,48 @@
    "成就",
    true,
    "function"
+  ],
+  [
+   "shop_calm",
+   "悠閒",
+   "成就",
+   true,
+   "function"
+  ],
+  [
+   "shop_vigor",
+   "元氣",
+   "成就",
+   true,
+   "function"
+  ],
+  [
+   "shop_cat",
+   "貓派",
+   "成就",
+   true,
+   "function"
+  ],
+  [
+   "shop_dog",
+   "狗派",
+   "成就",
+   true,
+   "function"
+  ],
+  [
+   "shop_star",
+   "星空",
+   "成就",
+   true,
+   "function"
+  ],
+  [
+   "shop_rainbow",
+   "彩虹",
+   "成就",
+   true,
+   "function"
   ]
  ],
  "checkWords": [

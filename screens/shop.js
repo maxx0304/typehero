@@ -7,7 +7,7 @@ import { ITEM_DEFS, SHOP } from '../data/shop.js'; import { UST_ID, UST_SHOP } f
 import { twDay } from '../core/util/time.js'; import { ENH } from '../data/enhance.js';
 import { normalizeShop } from '../core/save/normalize.js';
 import { matSources } from './forge.js';
-import { mountSprites } from '../art/card.js'; import { oneAtATime } from './busy-lock.js';
+import { mountSprites } from '../art/card.js'; import { oneAtATime } from './busy-lock.js'; import { openShopV2 } from './shop-v2.js'; import { stageOpen } from '../core/util/flags.js';
 
 const isItemId = id => id === 'renameCard' || id === 'protectStone';   // 道具（不是材料）：改名卡、保護石（ENH.on 才賣）
 const MAT_COLORS = ['gray', 'green'];   // 藍色不賣（SHOP.blue＝false）；紫色以上永遠不賣
@@ -110,7 +110,7 @@ function gemCanvas(hex, scale = 4, stone = false) {
 let live = null;   // 現在開著的那一個商店的重畫：買到一半關掉再開，做完要換成新數字
 /* ctx：{ PX, NW(), saveNow(), toast, esc, now(), sync() }。同步比照 syncGear：兩個分頁各買一次的話，先換成雲端比較新的存檔再判斷上限 */
 export function openShop(ctx, opts = {}) {
-  css();
+  if (stageOpen('3t')) return openShopV2(ctx, opts, { shopList, shopBuy, gemCanvas }); css();
   const old = document.getElementById('nw-shop'); if (old) old.remove();
   const { PX, esc } = ctx;
   const st = { tab: opts.tab || 'mat', busy: false };

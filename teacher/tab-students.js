@@ -4,7 +4,7 @@
 import { db, fb } from './fb.js';
 import * as P from '../svc/paths.js';
 import { loadScores, loadBoard, loadFlags, loadMails, loadClassSizes, invalidate, byClsSeat } from './data.js';
-import { clsShort, MONSTERS, REGIONS, MAIN_QUESTS, currentQuest, qText, unlockedNames, wordById, twDay, MAT_INFO, normName, gearPower } from './nw.js';
+import { clsShort, MONSTERS, REGIONS, MAIN_QUESTS, currentQuest, qText, unlockedNames, wordById, WORDS, twDay, MAT_INFO, normName, gearPower } from './nw.js';
 import { ownedSummary } from './gifts.js'; import { plusHtml } from '../art/plus-tier.js'; import { enhLine } from './enh-line.js';
 import { awardTitle } from './title-ui.js';
 import { openPersonCard } from './pc.js'; import { acctStudents } from './acct.js';
@@ -34,9 +34,9 @@ export default async function mount(el, ctx, params) {
   /* 商店紀錄（nw.shop，SPEC-SHOP-BOARD2.md A6）：沒買過就不顯示這一行。補發、退款用信箱的禮物 */
   const shopLine = nw => {
     const sh = nw && nw.shop;
-    if (!sh || !(sh.n > 0)) return '';
+    if (!sh || !(sh.n > 0 || sh.spent > 0)) return ''; const bought = WORDS.filter(w => w.price && (nw.words || []).includes(w.id)).map(w => w.w);   // 只買過稱號的學生 n 是 0、spent 不是
     const today = sh.day === twDay(Date.now()) ? Object.entries(sh.buy || {}).filter(([, v]) => v > 0).map(([k, v]) => `${esc(k === 'renameCard' ? '改名卡' : (MAT_INFO[k] || [k])[0])} ${v}`).join('、') : '';
-    return `<b>🏪 商店</b><span data-own="shop">總共花 ${esc(sh.spent || 0)} 字元、買 ${esc(sh.n)} 次；今天買了：${today || '沒有'}</span>`;
+    return `<b>🏪 商店</b><span data-own="shop">總共花 ${esc(sh.spent || 0)} 字元、買 ${esc(sh.n)} 次；今天買了：${today || '沒有'}${bought.length ? `；擁有的商店稱號：${esc(bought.join('、'))}` : ''}</span>`;
   };
   const sortVal = {
     cls: s => clsShort(s.className), seat: s => s.seat, name: s => s.name, nick: s => s.nick, hr: s => s.hr, coins: s => s.coins,
@@ -98,7 +98,7 @@ export default async function mount(el, ctx, params) {
     const b = bd(s);
     return `<tr class="clk" data-id="${esc(s.id)}"><td><input type="checkbox" data-sel="${esc(s.id)}" ${sel.has(s.id) ? 'checked' : ''}></td>
       <td>${esc(clsShort(s.className))}</td><td>${s.seat}</td>
-      <td><span class="pc-open" data-pc="${esc(s.id)}" title="看人物卡">${esc(s.name || '（沒有姓名）')}</span></td>
+      <td><span class="pc-open" data-pc="${esc(s.id)}" title="看人物卡">${esc(s.name || '（沒有姓名）')}</span>${s.bad ? ' <span class="chip warn">這位同學的資料有問題</span>' : ''}</td>
       <td>${s.played ? esc(s.nick || '（沒有名字）') : '<span class="dim">—</span>'}${b.hideNick ? ' <span class="chip warn">已隱藏</span>' : ''}</td>
       <td>${s.played ? esc(s.hr) : '—'}</td><td>${s.played ? esc(s.coins) : '—'}</td><td>${esc(s.weapon || '—')}</td><td data-power>${s.played ? esc(s.power) : '—'}</td><td class="wrap" style="min-width:130px">${esc(questText(s))}</td><td>${s.played ? esc(s.hunts) : '—'}</td>
       <td>${s.played ? `${esc(s.wins)}／${esc(s.fails)}` : '—'}${lowWin(s) ? ' <span class="chip warn" title="打 5 場以上、勝率低於 4 成">卡關？</span>' : ''}</td><td title="${esc(fmtT(s.last))}">${esc(relT(s.last))}</td>
