@@ -13,7 +13,7 @@ export function hudHtml(X) {
     <div class="px-img" data-hero="1"></div>
     <div class="nwh-who"><div class="nwh-name px-text">${esc(X.ME.name)} ${nw.title ? `<span class="px-chip" style="color:var(--gold)">${esc(nw.title)}</span>` : ''}</div>
       <div class="nwh-lv"><b class="px-text" style="color:#ffd98a">獵人 Lv ${nw.hr}</b><div class="px-bar xp"><i style="width:${pct}%"></i></div><span class="mono">${nw.hr >= HR_MAX ? '滿級' : `${nw.hrExp}/${need}`}</span></div></div>
-    <div class="nwh-res px-text"><span>🪙 ${nw.coins}</span><span>📦 ${matN}</span><span>⭐ ${nw.stars}</span></div>
+    <div class="nwh-res px-text"><span data-hud-coin>🪙 ${nw.coins}</span><span>📦 ${matN}</span><span>⭐ ${nw.stars}</span></div>
     <span class="nwh-sp"></span>
     <button class="px-btn gold" data-qopen="">📜 任務<kbd>J</kbd></button>
     <button class="px-btn gold" data-act="bagopen" style="position:relative">🎒 背包<kbd>B</kbd>${dot('data-bagdot', X.mailCount > 0)}</button>

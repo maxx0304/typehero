@@ -52,7 +52,7 @@ export function openTour(o) {
   const $ = s => el.querySelector(s), close = () => { el.remove(); if (back && back.isConnected && back.focus) back.focus(); if (o.onClose) o.onClose(); };
   function paintGift() {
     $('[data-gift]').innerHTML = got ? `${boxIconHtml('orange', 136, 'giftopen')}<div class="got">${gift.map((g, i) => `<div class="px-panel in" style="animation-delay:${i * .15}s"><span>${g.ic}</span>${esc(g.text)}</div>`).join('')}</div>` : `<button class="box" data-open aria-label="打開禮物">${boxIconHtml('orange', 204, 'gift')}</button>`;
-    $('[data-gbig]').textContent = got ? '拿到了！' : '點一下禮物箱！'; $('[data-gsm]').textContent = got ? '快去試試新功能吧。' : '看完了，這是送你的。';
+    $('[data-gbig]').textContent = got ? '拿到了！' : '點一下禮物箱！'; $('[data-gsm]').textContent = got ? o.tour.after || '快去試試新功能吧。' : '看完了，這是送你的。';
   }
   function go(n) {
     at = Math.max(0, Math.min(last, n)); $('.rail').style.transform = `translateX(${-100 * at}%)`;

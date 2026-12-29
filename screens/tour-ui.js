@@ -13,7 +13,9 @@ export function installTour(X) {
     openTour({ tour: TOUR, rings: RINGS, img: id => `img/tour/${id}.webp?t=${TOUR.id}`, got: tourState(X.nw, TOUR.id) === 2, onClose: () => res(undefined),
       onGift: () => {
         if (!still() || tourState(X.nw, TOUR.id) === 2 || !TOUR.gift.every(X.itemKnown)) return false;
-        TOUR.gift.forEach(X.applyReward); mark(2); X.saveNwNow(); return true;   // 立刻寫雲端：關掉分頁、換電腦都不會再領到一次
+        TOUR.gift.forEach(X.applyReward); mark(2); X.saveNwNow();
+        const c = document.querySelector('[data-hud-coin]'); if (c) c.textContent = `🪙 ${X.nw.coins}`;   // 只改數字：整個村莊重畫會再跑一次進村流程
+        return true;   // 立刻寫雲端：關掉分頁、換電腦都不會再領到一次
       } });
   });
   const tourBtn = () => `<button class="px-btn gold mt-3" data-tour>✨ 看圖學新功能${tourState(X.nw, TOUR.id) === 2 ? '' : '（有禮物）'}</button>`;

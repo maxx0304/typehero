@@ -12,5 +12,6 @@ export const TOUR = {
     { id: 'lock', big: '房間可以上鎖', small: '把 4 個數字告訴朋友。' }
   ],
   /* 小禮物：只送一次。量不要大，這是「看完的獎勵」，不是字元來源（docs/ECONOMY.md） */
-  gift: [{ type: 'coins', n: 50, ic: '🪙', text: '字元 ×50' }, { type: 'potion', n: 3, ic: '🧪', text: '回復藥 ×3' }]
+  gift: [{ type: 'coins', n: 50, ic: '🪙', text: '字元 ×50' }, { type: 'potion', n: 3, ic: '🧪', text: '回復藥 ×3' }],
+  after: '回復藥先幫你存著，以後才能用。'
 };

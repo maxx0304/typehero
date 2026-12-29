@@ -24,7 +24,7 @@ const toEnd = async p => { for (let i = 0; i < 12 && !(await p.isVisible(SEL + '
       const c = await bagOf(p); ok(c.c - a.c === 50 && c.q - a.q === 3, `連點兩下只拿一份：字元 +${c.c - a.c}、回復藥 +${c.q - a.q}`);
       await p.screenshot({ path: OUT + '/tour-got.png' });
       await p.waitForTimeout(600); const cl = await cloud(p); ok(cl.intro['tour_2026-12-29'] === 2 && cl.coins === c.c, '禮物和「領過了」一起寫進雲端');
-      await p.click(SEL + ' [data-next]'); await p.waitForTimeout(300); ok(await p.$(SEL) === null, '按「去玩囉」關掉');
+      await p.click(SEL + ' [data-next]'); await p.waitForTimeout(300); ok(await p.$(SEL) === null, '按「去玩囉」關掉'); ok((await p.textContent('[data-hud-coin]')).includes(String(c.c)), '村莊上方的字元數字馬上更新');
       await p.evaluate(() => window.__NWG.leave()); await p.waitForTimeout(500); await p.click('#nw-door'); await p.waitForTimeout(2200);
       ok(await p.$(SEL) === null && await p.$('#nw-notice') === null, '再進一次村莊：導覽和文字公告都不會再跳');
       await board(p); ok(!(await p.textContent('#nw-notice [data-tour]')).includes('有禮物'), '佈告欄可以再看，按鈕不再寫有禮物');
@@ -37,7 +37,7 @@ const toEnd = async p => { for (let i = 0; i < 12 && !(await p.isVisible(SEL + '
       const over = await p.evaluate(s => { const r = document.querySelector(s + ' .tr').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && document.querySelector(s + ' [data-float]').getBoundingClientRect().right <= r.right; }, SEL); ok(over, '手機寬度：整個視窗都在畫面裡'); await p.screenshot({ path: OUT + '/tour-phone.png' });
       await p.keyboard.press('Escape'); await p.waitForTimeout(400); ok(await p.$(SEL) === null, 'Esc 可以關掉');
       const a = await bagOf(p); await board(p); ok((await p.textContent('#nw-notice [data-tour]')).includes('有禮物'), '沒領的：佈告欄按鈕寫「有禮物」'); await p.screenshot({ path: OUT + '/tour-board.png' });
-      await p.click('#nw-notice [data-tour]'); await toEnd(p); await p.click(SEL + ' [data-open]'); await p.waitForTimeout(400); ok((await bagOf(p)).c - a.c === 50, '從佈告欄補看，也領得到');
+      await p.click('#nw-notice [data-tour]'); await toEnd(p); await p.click(SEL + ' [data-open]'); await p.waitForTimeout(400); ok((await bagOf(p)).c - a.c === 50, '從佈告欄補看，也領得到'); ok((await p.textContent('[data-hud-coin]')).includes(String((await bagOf(p)).c)), '從佈告欄領：上方數字也更新');
       await p.click(SEL + ' [data-x]'); await p.waitForTimeout(300); ok(!(await p.textContent('#nw-notice [data-tour]')).includes('有禮物'), '關掉後佈告欄的按鈕跟著更新'); ok(!p.errs.length, '沒有 JS 錯誤 ' + p.errs.join('|')); await p.close();
     },
     async () => {   // 新人不跳、老師公告先跳
