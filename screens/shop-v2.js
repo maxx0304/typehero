@@ -148,16 +148,16 @@ export function openShopV2(ctx, opts, fns) {
       if (!r.ok) ctx.toast(r.why === 'limit' ? '今天買完了，明天再來！' : r.why === 'coins' ? '字元還不夠喔。' : r.why === 'owned' ? '這個你已經有了。' : '這個現在買不到。', 2400);
       else {
         Object.assign(NW(), r.nw);
-        await ctx.saveNow();
+        const saved = ctx.saveNow();   // 後面這幾行不能等寫完才做：等的時候換人，會算到下一位身上
         const title = isTitle && WORD_ROWS_SHOP.find(x => x.id === id);
         /* 稱號不算「買材料」的支線，所以不發 buy 事件 */
         if (!isTitle && ctx.event) ctx.event('buy', { c: MAT_INFO[id] && !id.startsWith('ust_') ? MAT_INFO[id][1] : '', id });
         const fx = ctx.after ? ctx.after() : null;
         ctx.toast(title ? `買到稱號「${title.w}」了！到背包換上。` : `買到了 ${ITEM_DEFS[id] ? ITEM_DEFS[id].name : (MAT_INFO[id] || [id])[0]} ×1！`, 2200);
         if (fx && fx.note) setTimeout(() => ctx.toast(fx.note, 3600), 2300);
-      }
+        await saved; }
     } catch (e) {
-      console.warn('商店購買失敗', e); ctx.toast('買東西失敗了，再試一次。', 2400);
+      console.warn('商店購買失敗', e); if (e.code !== 'switched') ctx.toast('買東西失敗了，再試一次。', 2400);
     }
     st.busy = false;
     if (document.getElementById('nw-shop') === sheet) render(held); else if (document.getElementById('nw-shop')) live?.();

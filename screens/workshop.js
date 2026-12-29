@@ -6,7 +6,7 @@ import { openShop } from './shop.js';
 import { giveClothBps, craftList } from '../core/gear/forge.js';
 import { openForge } from './forge.js';
 import { tour } from './academy.js';
-import { openStarChart } from './starchart.js';
+import { openStarChart } from './starchart.js'; import { hold, stopIfSwitched } from '../svc/hold.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installWorkshop(X) {
@@ -15,17 +15,17 @@ export function installWorkshop(X) {
   const MAT = MAT_INFO;
   const matName = id => MAT[id] || [id, 'gray'];
   /* ── 鐵匠鋪、倉庫（2b，SPEC-STAGE2 §3.6、§3.7、§3.11）── */
-  const forgeCtx = () => ({ PX, NW: () => X.nw, save: X.saveNw, saveNow: X.saveNwNow, toast, esc: escHtml, now: X.now, fast: X.FAST, sync: syncGear, after: afterGear, event: X.sideEv });
+  const forgeCtx = () => ({ PX, NW: () => X.nw, save: X.saveNw, saveNow: X.saveNwNow, toast, esc: escHtml, now: X.now, fast: X.FAST, sync: syncGear, after: afterGear, event: X.sideEv, hold: () => hold(X) });
   /* 兩個分頁同時開：動作前先看雲端存檔有沒有比自己新，有就先換成雲端的，不然兩邊各扣一次材料、各做一件 */
   async function syncGear() {
     if (!C.online()) return false;
-    try {
+    const still = hold(X); try {   // 等的時候換人：丟錯讓呼叫端整段停下，不能回 false（會照扣）
       const cloud = await X.save.readCloud(4000, 'nw-gear-sync');
-      if (cloud && (cloud.savedAt || 0) > (X.nw.savedAt || 0)) {
+      if (still() && cloud && (cloud.savedAt || 0) > (X.nw.savedAt || 0)) {
         X.nw = X.save.adopt(cloud);   // adopt 順便寫本機、更新刪鍵 diff 的雲端鍵集合
         return true;
       }
-    } catch (e) { console.warn('同步裝備存檔失敗', e); }
+    } catch (e) { console.warn('同步裝備存檔失敗', e); } stopIfSwitched(still);
     return false;
   }
   /* 做完、穿上、強化後：算任務（1-5、1-6）和稱號詞條，回要跳的一句話 */
@@ -42,11 +42,11 @@ export function installWorkshop(X) {
   const shopCtx = () => ({ PX, NW: () => X.nw, saveNow: X.saveNwNow, toast, esc: escHtml, now: X.now, sync: syncGear, event: X.sideEv, after: afterGear });
   function openShopUI() { openShop(shopCtx(), { onClose: () => { if (X.view === 'hub') X.viewHub(); } }); }
   async function openForgeUI(opts) {   // opts.upId：從裝備卡按「強化」進來，強化頁先選好那件
-    await X.introOnce('forge');
+    const still = hold(X); await X.introOnce('forge'); if (!still()) return;
     if (!X.nw.forge.gift && !lootOn()) {   // 旗標開：鐵匠鋪不能打造了，不送布裝圖紙
       const got = giveClothBps(X.nw); X.saveNwNow();
       if (got.length) await X.showGift({ icon: '📜', title: `布裝圖紙 ×${got.length}`, note: '鐵匠送你一套布裝圖紙：布帽、布衣、布手套、布鞋。先做一件試試看！' });
-    }
+      if (!still()) return; }
     const h = openForge(forgeCtx(), { upId: opts && opts.upId, onClose: () => { if (X.view === 'hub') X.viewHub(); } });
     if (!X.nw.intro.forgeTour && !lootOn() && !window.__NW_NOINTRO__ && craftList(X.nw).some(x => x.can)) {
       X.nw.intro.forgeTour = 1; X.saveNw();
@@ -64,7 +64,7 @@ export function installWorkshop(X) {
     }
   }
   async function openStorageUI() {
-    await X.introOnce('storage');
+    const still = hold(X); await X.introOnce('storage'); if (!still()) return;
     X.openBackpack('mats');
   }
 

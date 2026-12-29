@@ -11,7 +11,7 @@ import { affixPool } from './affix-pool.js';
 import { seededRng, SLOTS_BY_COLOR } from './affix-roll.js';
 import { maxTier, tierOf } from './affix-sum.js';
 import { gearDef, gearItem } from './items.js';
-import { twDay } from '../util/time.js';
+import { twDay } from '../util/time.js'; import { isNewer, periodOf } from '../util/period.js';
 /** @typedef {import('../save/types.js').NwSave} NwSave */
 
 /* 用 FLAGS.xxx 讀而不是具名 import：快取裡的舊 flags.js 沒有這個名稱時當關的，不會整頁掛掉（R6） */
@@ -40,7 +40,7 @@ function pickMat(/** @type {any} */ nw, /** @type {string} */ base) {
   return { id: null, color: base, have: 0 };
 }
 /** 這個台灣日已經打磨幾次（全部裝備合計）。 @param {any} nw @param {number} now */
-export const usedToday = (nw, now) => { const f = nw.forge || {}; return f.rd === twDay(now) ? Math.max(0, f.rn | 0) : 0; };
+export const usedToday = (nw, now) => { const f = nw.forge || {}; return isNewer(twDay(now), f.rd) ? 0 : Math.max(0, f.rn | 0); };
 
 /**
  * 換掉第 i 條時每一個可能的結果與機會（加起來 1，已拿掉和原本一模一樣的那一個）。
@@ -141,7 +141,7 @@ export function doReforge(nw, id, i, { now, rnd }) {
   const used = usedToday(nw, now);
   nw.coins -= cost.coins;
   nw.mats[matId] -= 1;   // 扣到 0 留著鍵（存檔不刪鍵）
-  Object.assign(f, { rd: twDay(now), rn: used + 1, rt: rt + 1, rp: { id: it.id, i, k0: cur.k, v0: cur.v, k: pick.k, v: pick.v } });
+  Object.assign(f, { rd: periodOf(f.rd, twDay(now)), rn: used + 1, rt: rt + 1, rp: { id: it.id, i, k0: cur.k, v0: cur.v, k: pick.k, v: pick.v } });
   return f.rp;
 }
 /** 一次待選的識別字串（含累計次數）：畫面記下來，選的時候比對。沒有待選＝''。 @param {any} nw */

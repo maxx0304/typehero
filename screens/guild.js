@@ -6,14 +6,14 @@ import { eliteRoll, eliteCard, eliteName } from '../core/combat/elite.js';
 import { currentQuest, goalOf } from '../core/progress/quests.js';
 import { weeklyList } from '../core/progress/side.js';
 import { REGIONS } from '../data/regions.js';
-import { mountBoard } from './board.js'; import { oneAtATime } from './busy-lock.js'; import { regionTabsHtml, bindRegionTabs } from './board-tabs.js';
+import { hold } from '../svc/hold.js'; import { mountBoard } from './board.js'; import { oneAtATime } from './busy-lock.js'; import { regionTabsHtml, bindRegionTabs } from './board-tabs.js';
 import { PX } from '../art/px.js';
 import { twDay } from '../core/util/time.js';
 import { MONSTERS } from '../data/monsters.js';
 import { ELITE } from '../data/side.js'; import { diffBar, diffBind, diffUnlocked } from './guild-diff.js';
 import { newStarLocked } from '../core/progress/zones.js';
 import { startBattle } from './battle.js';
-import { flowOf } from '../core/combat/monsters.js'; import { cleanRoom } from '../core/board/others.js';
+import { flowOf } from '../core/combat/monsters.js'; import { battleDiff } from '../core/board/room-diff.js'; import { cleanRoom } from '../core/board/others.js';
 import * as P from '../svc/paths.js';
 import { loadRecords } from './board-rec.js'; import { hardHelp } from './guild-diff-help.js'; import { markLoopCards } from '../core/progress/hard-loop.js';
 
@@ -105,7 +105,7 @@ export function installGuild(X) {
         swapInfo: () => { const st = regionSwapState(X.nw, rk, X.now(), evs.list, T); return Object.assign({ coins: X.nw.coins }, st); },
         /* 刷新：先看雲端有沒有比較新的存檔（兩個分頁），再算次數與價錢、扣字元、存好才重畫。價錢跟確認框上寫的不一樣就不扣，重畫讓孩子重看 */
         onSwap: oneAtATime('swap', toast, async seen => {
-          const again = () => { if (X.view === 'board') viewBoard(true); }, did = C.online() ? await X.syncGear().catch(() => false) : false;   // again：等的時候學生走掉了就不要拉他回來
+          const still = hold(X), again = () => { if (X.view === 'board') viewBoard(true); }, did = C.online() ? await X.syncGear().catch(() => false) : false; if (!still()) return;   // again：等的時候學生走掉了就不要拉他回來
           const t2 = boardT(), ev2 = boardEvents().list;
           if (did) { const e2 = ensureRegionBoard(X.nw, rk, X.now(), ev2, t2, boardSeed()); if (e2.why !== 'same') { setRegionBoard(X.nw, rk, e2.board); e2.changed.forEach(k => { X.boardChanged[rk + '.' + k] = 'new'; }); } again(); return; }   // 雲端比較新：板子可能已經換過，先讓孩子看新的再決定
           const st = regionSwapState(X.nw, rk, X.now(), ev2, t2);
@@ -125,9 +125,9 @@ export function installGuild(X) {
   }
 
   async function openRoom(q) {   // roomOpen：自己開了房，closeRoom 才刪。離開等待室的每一條路都會呼叫 closeRoom（app/nw.js setView），隊友沒有自己的房間，不用多寫一次刪除
-    X.cur.q = q; roomOpen = true;
-    await writeRoom({ host: ME.name, cls: ME.className, mk: q.mk, rk: q.rk, star: q.star, state: 'open', lv: q.lv, n: 1, title: X.nw.title || '', tn: (X.nw.titleParts || []).length, elite: q.elite ? { hm: X.nw.elite.hm, am: X.nw.elite.am, s: X.nw.elite.s, name: eliteName(q.mk) } : null, members: [ME.docId], t: Date.now() });
-    viewRoom(q);
+    X.cur.q = q; roomOpen = true; const still = hold(X); q.diff = battleDiff('', difficultyOn(), diffUnlocked(X.nw), diffSel);
+    await writeRoom({ host: ME.name, cls: ME.className, mk: q.mk, rk: q.rk, star: q.star, state: 'open', lv: q.lv, n: 1, title: X.nw.title || '', tn: (X.nw.titleParts || []).length, elite: q.elite ? { hm: X.nw.elite.hm, am: X.nw.elite.am, s: X.nw.elite.s, name: eliteName(q.mk) } : null, members: [ME.docId], diff: q.diff, t: Date.now() });
+    if (still()) viewRoom(q);
   }
 
   function viewRoom(q) {
@@ -176,7 +176,7 @@ export function installGuild(X) {
     if (!q.guest) writeRoom({ state: 'fighting', t: Date.now() }, true);
     show('nw-root', false);
     const t0 = X.now();
-    startBattle(X.env(), { rk: q.rk, mk: q.mk, star: q.star, diff: difficultyOn() && diffUnlocked(X.nw) ? diffSel : 'normal', flow: flowOf(X.nw), elite, ...(X.partyCfg ? X.partyCfg() : {}) }, res => {
+    startBattle(X.env(), { rk: q.rk, mk: q.mk, star: q.star, diff: battleDiff(q.diff, difficultyOn(), diffUnlocked(X.nw), diffSel), flow: flowOf(X.nw), elite, ...(X.partyCfg ? X.partyCfg() : {}) }, res => {
       show('nw-root', true);
       res.team = X.partyTeam && X.partyTeam(); closeRoom(); if (X.partyOn && X.partyOn()) X.viewBoard();   // 房間已經關了：結算與回饋視窗後面不能還是那間空的等待室（單人打完才回「你的房間」）
       res.t0 = t0;
@@ -184,5 +184,5 @@ export function installGuild(X) {
     }); });
   }
 
-  Object.assign(X, { closeRoom, boardT, boardEvents, viewBoard, launch, boardHard: (rk, hard = true) => { diffSel = hard ? 'hard' : 'normal'; boardRk = rk; boardSel = null; const first = hard && !(X.nw.intro && X.nw.intro.hardDiff); if (first) { X.nw.intro = X.nw.intro || {}; X.nw.intro.hardDiff = 1; X.saveNw(); } viewBoard(); if (first) hardHelp(); } });   // 任務的「帶我去」：開在那一區、切好難度，第一次切困難照樣跳說明
+  Object.assign(X, { setDiff: d => { diffSel = d; }, closeRoom, boardT, boardEvents, viewBoard, launch, boardHard: (rk, hard = true) => { diffSel = hard ? 'hard' : 'normal'; boardRk = rk; boardSel = null; const first = hard && !(X.nw.intro && X.nw.intro.hardDiff); if (first) { X.nw.intro = X.nw.intro || {}; X.nw.intro.hardDiff = 1; X.saveNw(); } viewBoard(); if (first) hardHelp(); } });   // 任務的「帶我去」：開在那一區、切好難度，第一次切困難照樣跳說明
 }

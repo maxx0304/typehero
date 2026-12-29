@@ -6,7 +6,7 @@ import { ELITE } from '../../data/side.js';
 import { GEAR_SLOTS } from '../../data/gear.js';
 import { eliteOn } from '../util/flags.js';
 import { hash32 } from '../util/hash.js';
-import { twDay, twWeek } from '../util/time.js';
+import { twDay, twWeek } from '../util/time.js'; import { isNewer } from '../util/period.js';
 import { gearDef, itemPower } from '../gear/items.js';
 import { huntCoins, huntExp } from '../economy/rewards.js';
 import { zoneOpen } from '../progress/zones.js';
@@ -83,8 +83,8 @@ export const eliteAm = s => 1 + ELITE.step * s;
  */
 export function eliteDay(nw, nowMs) {
   const e = nw.elite, d = twDay(nowMs), wk = twWeek(nowMs);
-  if (e.wk !== wk) { e.wk = wk; e.wn = 0; }
-  if (e.d !== d) { e.d = d; e.on = 0; e.n = 0; e.ent = 0; e.b = ''; e.hm = 1; e.am = 1; return true; }
+  if (isNewer(wk, e.wk)) { e.wk = wk; e.wn = 0; }
+  if (isNewer(d, e.d)) { e.d = d; e.on = 0; e.n = 0; e.ent = 0; e.b = ''; e.hm = 1; e.am = 1; return true; }
   return false;
 }
 /* 刷出，回有沒有改存檔。why：'enter' 今天第一次開板擲 60%｜'run' 今天第 1 場有效場結束，沒出現就一定出現（不會整天看不到）｜

@@ -1,5 +1,5 @@
 /* 信箱：讀 mg_mail、領取（含多分頁防重領）、信箱視窗、背包與村莊的小紅點。 */
-import { boxIconHtml } from './box-icon.js'; import { GEAR_MAX } from '../data/gear.js';
+import { boxIconHtml } from './box-icon.js'; import { GEAR_MAX } from '../data/gear.js'; import { hold } from '../svc/hold.js';
 import { checkWords } from '../core/progress/words.js';
 import * as P from '../svc/paths.js'; import { MANUAL_MAIL_ID } from '../data/gear-manual.js'; import { lootOn } from '../core/gear/formula.js'; import './gear-manual.js';
 
@@ -47,11 +47,11 @@ export function installMail(X) {
     mailBusy = true;
     try {
       /* 另一個分頁可能已經領過：先讀雲端存檔，把它的已領紀錄併進來 */
-      try {
+      const still = hold(X); try {
         const cn = await X.save.readCloud(5000, 'nw-mail-read');
         const cm = cn && cn.mail;
         if (cm && typeof cm === 'object' && !Array.isArray(cm)) for (const k in cm) if (!X.nw.mail[k]) X.nw.mail[k] = cm[k];
-      } catch (e) { toast('現在連不上網路，等一下再來領', 3000); return; }
+      } catch (e) { if (still()) toast('現在連不上網路，等一下再來領', 3000); return; } if (!still()) return;
       const gifts = []; let did = 0, unknown = 0, full = 0;
       X.stateGifted = false;
       for (const id of ids) {
@@ -72,7 +72,7 @@ export function installMail(X) {
       if (did) await X.saveNwNow();
       X.mailCount = countUnread(); paintMailBadge();
       paintMail();
-      for (const g of gifts) await X.showGift(g);
+      for (const g of gifts) if (still()) await X.showGift(g); if (!still()) return;
       if (X.stateGifted) { X.stateGifted = false; await X.awardMissions(); }
       if (unknown) toast('有信裡的東西這個版本還不認得，請按 F5 重新整理再來領', 4200);
       if (full) toast(`裝備滿了（最多 ${GEAR_MAX} 件），這封信先留著，之後開放「分解」整理好再來領`, 4200);

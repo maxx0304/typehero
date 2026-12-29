@@ -5,7 +5,7 @@ import { REGIONS } from '../../data/regions.js';
 import { BP_DUP_COINS } from '../../data/rewards.js'; import { giveQuestGear } from './quest-gear.js'; import { lootOn } from '../gear/formula.js';
 import { ENH } from '../../data/enhance.js'; import { eliteOn, sideOn, stageOpen } from '../util/flags.js';
 import { hash32 } from '../util/hash.js';
-import { twWeek } from '../util/time.js';
+import { twWeek } from '../util/time.js'; import { periodOf } from '../util/period.js';
 import { isMatId } from '../gear/materials.js';
 import { phiHat } from '../board/rot.js';
 import { addHrExp } from './hr.js';
@@ -87,7 +87,7 @@ function pickWeekMon(nw, wk) {
  * @returns {boolean}
  */
 export function sideRoll(nw, nowMs) {
-  const s = nw.side, wk = twWeek(nowMs);
+  const s = nw.side, wk = periodOf(s.wk, twWeek(nowMs));
   if (s.wk === wk && s.wq) return false;   // 同一週就算開放的段變了也不重抽，不要讓進度對不上
   const ids = weekIds(wk).join(',');
   Object.keys(s.wp).forEach(k => { s.wp[k] = 0; });

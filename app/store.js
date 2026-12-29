@@ -8,7 +8,7 @@ import { gearPower } from '../core/gear/forge.js'; import { legacyTotalPower } f
 import * as P from '../svc/paths.js';
 import { checkWords } from '../core/progress/words.js';
 import { saveHooks, loadVerified, watchSave } from './save-notice.js'; import { createEvents } from '../svc/events-io.js';
-import { GEAR_MAX } from '../data/gear.js'; import { makeClock } from './clock.js';
+import { GEAR_MAX } from '../data/gear.js'; import { hold } from '../svc/hold.js'; import { makeClock } from './clock.js';
 
 /** @param {import('./ctx.js').NwContext} X */
 export function installStore(X) {
@@ -22,7 +22,7 @@ export function installStore(X) {
 
   async function loadNw() {
     await loadVerified(X, save, syncClock); loadedFor = ME.docId; if (typeof recheck === 'function') recheck();   // 時差跟讀存檔一起等；讀的那幾秒被別的分頁接手要蓋遮罩
-    X.mailList = []; X.mailAt = 0; X.mailCount = 0;
+    X.mailList = []; X.mailAt = 0; X.mailCount = 0; wordNotes.length = 0;
     /* 時差、抓蟲榜、換名判斷各讀一份文件，一起等；網路慢時最多等 5 秒，不卡進村 */
     await syncBoard(true); if (loadedFor !== ME.docId) return;   // 等的時候換人了：後面的補寫不能算到下一位
     await checkName();
@@ -45,12 +45,12 @@ export function installStore(X) {
   /* 進村、開佈告欄時：清舊紀錄、提示被取消的活動、檢查全班獎 */
   async function eventsCheck() {
     if (evChecking || !X.nw) return;
-    evChecking = true;
+    evChecking = true; const still = hold(X);
     try {
       const gone = EV.sweep();
       if (gone.length) toast(gone.map(t => `「${t}」這個活動取消了`).join('；'), 4200);
       const gifts = await EV.claimClassWar();
-      for (const g of gifts) await X.showGift(g);
+      for (const g of gifts) if (still()) await X.showGift(g);
       if (gifts.length && X.view === 'hub') X.viewHub();
     } finally { evChecking = false; }
   }

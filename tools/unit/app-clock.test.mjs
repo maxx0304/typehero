@@ -9,7 +9,7 @@ test('往前撥：取較小值並重新對時一次', async () => {
   const c = makeClock(() => { calls++; skew = -7 * 86400000; c.anchor(skew); }, () => w, () => m);
   m += 1000; w += 1000; assert.equal(c.now(skew), w);
   w += 7 * 86400000;
-  assert.equal(c.now(skew), 1e12 + 1000); await tick();
+  assert.equal(c.now(skew), 1e12 + 1000); await tick();   // 照 performance 走
   assert.equal(c.now(skew), 1e12 + 1000); assert.equal(calls, 1);
 });
 test('睡眠喚醒：對時後回到真正的時間；對不到就照 performance 走、隔一陣子再試', async () => {
@@ -28,4 +28,10 @@ test('可信：對過伺服器且本機時間沒跑掉才算', () => {
   c.anchor(0, false); assert.equal(c.trusted(0), false);
   c.anchor(0, true); assert.equal(c.trusted(0), true);
   w -= 7 * 86400000; assert.equal(c.trusted(0), false);
+});
+test('往後撥：不回舊日期（照 performance 走）', async () => {
+  let w = 1e12, m = 0;
+  const c = makeClock(() => { throw new Error('offline'); }, () => w, () => m);
+  m += 5000; w += 5000 - 2 * 86400000;
+  assert.equal(c.now(0), 1e12 + 5000);
 });

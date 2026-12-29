@@ -1,5 +1,5 @@
 /* 測試員任務的完成通知、教學大樓入口與上完課的獎勵、換裝備導覽、抓蟲榜同步後的通知。 */
-import { checkMissions } from '../core/progress/quests.js';
+import { checkMissions } from '../core/progress/quests.js'; import { hold } from '../svc/hold.js';
 import { checkWords } from '../core/progress/words.js';
 import { openAcademy, tour } from './academy.js';
 import { PX } from '../art/px.js';
@@ -16,7 +16,7 @@ export function installMissions(X) {
     if (!ms.length) return;
     /* 抓蟲分剛解鎖的詞條（wordNotes）併進同一則通知，不要連跳兩個視窗 */
     const ws = [...new Set([...checkWords(X.nw), ...X.wordNotes.splice(0)])]; X.saveNw();
-    for (const m of ms) await X.showGift({ icon: m.icon, title: `🏅 任務完成：${m.t}`, note: `${m.how}。得到 🪙 ${m.coins} 字元（新世界的貨幣）。${ws.length ? '新的稱號詞條：' + ws.join('、') + '。' : ''}` });
+    const still = hold(X); for (const m of ms) if (still()) await X.showGift({ icon: m.icon, title: `🏅 任務完成：${m.t}`, note: `${m.how}。得到 🪙 ${m.coins} 字元（新世界的貨幣）。${ws.length ? '新的稱號詞條：' + ws.join('、') + '。' : ''}` });
   }
 
   function openAcademyUI() {
@@ -26,10 +26,10 @@ export function installMissions(X) {
     if (X.nw.tut[id]) return;
     const lc = lessonCoins(id);
     X.nw.tut[id] = 1; X.nw.coins += lc; X.saveNw();
-    await X.showGift({ icon: '🏫', title: `字元 ×${lc}`, note: '學會了新本領！字元是新世界的貨幣，之後可以買東西、打造裝備。' });
-    await awardMissions();
+    const still = hold(X); await X.showGift({ icon: '🏫', title: `字元 ×${lc}`, note: '學會了新本領！字元是新世界的貨幣，之後可以買東西、打造裝備。' });
+    if (!still()) return; await awardMissions();
     /* 第三堂課一做完就算主線：以前要等下一場狩獵打完才會算，同學做完了任務卻不跳下一個 */
-    for (const q of X.checkQuests()) await X.showGift({ icon: '📌', title: `任務完成：${q.t}`, note: `獎勵：${q.rewardText}。` });
+    if (still()) for (const q of X.checkQuests()) if (still()) await X.showGift({ icon: '📌', title: `任務完成：${q.t}`, note: `獎勵：${q.rewardText}。` });
   }
   async function weaponTour() {
     const key = X.nw.gw[X.nw.gw.length - 1] || X.nw.starter;
@@ -52,7 +52,7 @@ export function installMissions(X) {
      學生從信箱領（字元用 coins、職業除錯師用 word bugking）。教師頁做好之前這兩種獎勵沒人寄，件數、抓蟲分、
      稱號詞條（除蟲員、蟲蟲剋星）照常從 mg_bugboard 同步。 */
   async function refreshBoard(force) {
-    await X.syncBoard(!!force);
+    const still = hold(X); await X.syncBoard(!!force); if (!still()) return;
     await awardMissions();   // 進村時已同步過件數，這裡補發「除蟲員」等任務完成通知；沒有新任務就什麼都不做
     if (X.wordNotes.length) {
       const ws = X.wordNotes.splice(0);

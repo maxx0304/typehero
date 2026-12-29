@@ -1,4 +1,4 @@
-import { BUG_COINS, LESSON_COINS, LESSON_COINS_FLOW } from '../../data/rewards.js';
+import { isNewer, periodOf } from '../util/period.js'; import { BUG_COINS, LESSON_COINS, LESSON_COINS_FLOW } from '../../data/rewards.js';
 import { NW_V2 } from '../util/flags.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -41,8 +41,8 @@ export function rewardRatio(win, live, secs, f) {
  * @returns {{ day: DayLedger, full: boolean, fast: boolean, work: number }}
  */
 export function dayStep(prev, d, o) {
-  const p = prev && typeof prev === 'object' ? prev : {}, same = p.d === d;
-  const day = { d, n: same ? (+p.n || 0) : 0, work: same ? (+p.work || 0) : 0, st: same ? (+p.st || 0) : 0, ws: Math.max(0, Math.min(NW_V2.workEvery - 1, +p.ws || 0)) };
+  const p = prev && typeof prev === 'object' ? prev : {}, same = !isNewer(d, p.d);   // 只有比紀錄新的一天才歸零（core/util/period.js）
+  const day = { d: periodOf(p.d, d), n: same ? (+p.n || 0) : 0, work: same ? (+p.work || 0) : 0, st: same ? (+p.st || 0) : 0, ws: Math.max(0, Math.min(NW_V2.workEvery - 1, +p.ws || 0)) };
   day.n++;
   if (o.newStar) day.st++;   // 今天開了一個新星級（贏了比自己最高紀錄更高的一星）
   const full = day.n <= NW_V2.dayFull;

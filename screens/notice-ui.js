@@ -1,5 +1,5 @@
 /* 佈告欄視窗（公告｜活動｜抓蟲榜三分頁）與進村時自動跳出的公告、各分頁的紅點旗標。 */
-import { createNotice, newsLatest } from './notice.js';
+import { createNotice, newsLatest } from './notice.js'; import { hold } from '../svc/hold.js';
 import { NOTICES } from '../data/notices.js';
 import { LS } from '../svc/paths.js';
 
@@ -132,7 +132,7 @@ export function installNoticeUi(X) {
   /* 進村：先讀老師公告與活動（為了「！」），再決定要不要自動跳出來。
      自動跳出：新的老師公告（t 比 NW.seenNews 新）、最新的改版公告；第一次來的人什麼都不跳，直接記成已讀。 */
   async function noticeOnce(fresh) {
-    await Promise.all([NT.loadNews(), X.EV.load()]);
+    const still = hold(X); await Promise.all([NT.loadNews(), X.EV.load()]); if (!still()) return;
     if (window.__NW_NOINTRO__) { noticeRefresh(); return; }
     const latest = newsLatest(NT.news());
     if (fresh) { X.nw.seenNotice = NOTICES[0].id; X.nw.seenNews = latest; X.saveNw(); noticeRefresh(); return; }

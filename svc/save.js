@@ -178,7 +178,7 @@ export function createSave(deps) {
 
   return {
     load, save, saveNow, push, flush, adopt, readCloud, readSnap, readLocal, localKey, path,
-    nw: () => NW,
+    nw: () => NW, loadNo: () => gen,   // loadNo：第幾次載入（svc/hold.js 用）
     /** 這位學生的進度讀到了沒（沒讀到不能寫） */
     verified: () => open && owner === me().docId,
     /** 這個分頁還能不能寫（別的分頁接手後是 false） */

@@ -4,7 +4,7 @@
 import { MONSTERS } from '../data/monsters.js';
 import { MAT_INFO, COLOR_HEX, COLOR_NAME } from '../data/mats.js';
 import { ITEM_DEFS, SHOP } from '../data/shop.js'; import { UST_ID, UST_SHOP } from '../data/ust.js'; import { isUst } from '../core/gear/ust.js';
-import { twDay } from '../core/util/time.js'; import { ENH } from '../data/enhance.js';
+import { twDay } from '../core/util/time.js'; import { isNewer, periodOf } from '../core/util/period.js'; import { ENH } from '../data/enhance.js';
 import { normalizeShop } from '../core/save/normalize.js';
 import { matSources } from './forge.js';
 import { mountSprites } from '../art/card.js'; import { oneAtATime } from './busy-lock.js'; import { openShopV2 } from './shop-v2.js'; import { stageOpen } from '../core/util/flags.js';
@@ -26,15 +26,15 @@ const colorOf = id => (MAT_INFO[id] || [id, 'gray'])[1];
 /* 今天這個物品已經買了幾個：不同天就是 0；灰、綠是「同顏色合計」 */
 function boughtToday(nw, id, today) {
   const sh = normalizeShop(nw.shop);
-  if (sh.day !== today) return 0;
+  if (isNewer(today, sh.day)) return 0;
   if (isItemId(id) || isUst(id)) return sh.buy[id] || 0;   // 強化石每種自己算，不跟同色的魔物材料合計
   const c = colorOf(id);
   return Object.entries(sh.buy).reduce((a, [k, v]) => a + (!isItemId(k) && !isUst(k) && colorOf(k) === c ? v : 0), 0);
 }
 /* 今天各類還能買幾個（畫面下方那行字用）：灰、綠各算合計 */
 export function shopLeft(nw, now) {
-  const today = twDay(now), sh = normalizeShop(nw.shop), used = c => sh.day !== today ? 0 : Object.entries(sh.buy).reduce((a, [k, v]) => a + (!isItemId(k) && !isUst(k) && colorOf(k) === c ? v : 0), 0), ust = c => Math.max(0, UST_SHOP[c].day - (sh.day === today ? sh.buy[UST_ID[c]] || 0 : 0));
-  return { gray: Math.max(0, SHOP.gray.day - used('gray')), green: Math.max(0, SHOP.green.day - used('green')), renameCard: Math.max(0, SHOP.renameCard.day - (sh.day === today ? sh.buy.renameCard || 0 : 0)), protectStone: Math.max(0, SHOP.protectStone.day - (sh.day === today ? sh.buy.protectStone || 0 : 0)), ustGray: ust('gray'), ustGreen: ust('green') };
+  const today = twDay(now), sh = normalizeShop(nw.shop), used = c => isNewer(today, sh.day) ? 0 : Object.entries(sh.buy).reduce((a, [k, v]) => a + (!isItemId(k) && !isUst(k) && colorOf(k) === c ? v : 0), 0), ust = c => Math.max(0, UST_SHOP[c].day - (!isNewer(today, sh.day) ? sh.buy[UST_ID[c]] || 0 : 0));
+  return { gray: Math.max(0, SHOP.gray.day - used('gray')), green: Math.max(0, SHOP.green.day - used('green')), renameCard: Math.max(0, SHOP.renameCard.day - (!isNewer(today, sh.day) ? sh.buy.renameCard || 0 : 0)), protectStone: Math.max(0, SHOP.protectStone.day - (!isNewer(today, sh.day) ? sh.buy.protectStone || 0 : 0)), ustGray: ust('gray'), ustGreen: ust('green') };
 }
 const ruleOf = id => (isItemId(id) ? SHOP[id] : isUst(id) ? UST_SHOP[colorOf(id)] : SHOP[colorOf(id)]);
 
@@ -63,9 +63,9 @@ export function shopBuy(nw, id, now) {
   if ((nw.coins || 0) < rule.price) return { ok: false, why: 'coins' };
   const sh = normalizeShop(nw.shop), buy = {};
   /* 換日把每個鍵歸 0、不刪鍵：存檔是 merge 寫入，本機刪掉的鍵雲端刪不掉 */
-  Object.keys(sh.buy).forEach(k => { buy[k] = sh.day === today ? sh.buy[k] : 0; });
+  Object.keys(sh.buy).forEach(k => { buy[k] = isNewer(today, sh.day) ? 0 : sh.buy[k]; });
   buy[id] = (buy[id] || 0) + 1;
-  const o = Object.assign({}, nw, { coins: nw.coins - rule.price, shop: { day: today, buy, spent: sh.spent + rule.price, n: sh.n + 1 } });
+  const o = Object.assign({}, nw, { coins: nw.coins - rule.price, shop: { day: periodOf(sh.day, today), buy, spent: sh.spent + rule.price, n: sh.n + 1 } });
   if (isItem) o.items = Object.assign({}, nw.items, { [id]: ((nw.items || {})[id] || 0) + 1 });
   else o.mats = Object.assign({}, nw.mats, { [id]: ((nw.mats || {})[id] || 0) + 1 });
   return { ok: true, nw: o };
@@ -168,15 +168,15 @@ export function openShop(ctx, opts = {}) {
       else {
         Object.assign(NW(), r.nw);
         const it = shopList(NW(), ctx.now()).find(x => x.id === id);
-        await ctx.saveNow();
+        const saved = ctx.saveNow();   // 後面這幾行不能等寫完才做：等的時候換人，會算到下一位身上
         bought = true;
         if (ctx.event) ctx.event('buy', { c: isItemId(id) || isUst(id) ? '' : colorOf(id), id });   // 強化石不算「買灰／綠材料」的支線
         const fx = ctx.after ? ctx.after() : null;
         ctx.toast(`買到了 ${it ? nameOf(it) : ''} ×1！`, 2200);
         if (fx && fx.note) setTimeout(() => ctx.toast(fx.note, 3600), 2300);
-      }
+        await saved; }
     } catch (e) {
-      console.warn('商店購買失敗', e); ctx.toast('買東西失敗了，再試一次。', 2400);
+      console.warn('商店購買失敗', e); if (e.code !== 'switched') ctx.toast('買東西失敗了，再試一次。', 2400);
     }
     st.busy = false;
     if (document.getElementById('nw-shop') === sheet) render(bought); else if (document.getElementById('nw-shop')) live();

@@ -204,6 +204,11 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
   await w.evaluate(r => { window.__NWG.nw.loop.cur = 'L3:::'; r.t0 = Date.now(); window.__NWG.afterHunt(r); }, res({ diff: 'normal', secs: 20, live: 19 }));
   await w.waitForSelector('#nw-result [data-loop-fast]', { timeout: 5000 }).catch(() => {});
   ok((await w.$('#nw-result [data-loop-fast]')) && !(await w.$('#nw-result [data-loop-res]')), '打太快：結算寫「打太快了，這場不算任務」');
+  /* 同一場困難快贏把 h-1 做完了：不能又寫「不算任務」 */
+  await w.click('#nw-result [data-close]'); await w.waitForTimeout(600); await close(w);
+  await w.evaluate(r => { const n = window.__NWG.nw; n.quest.done = n.quest.done.filter(x => x !== 'h-1'); r.t0 = Date.now(); window.__NWG.afterHunt(r); }, res({ secs: 20, live: 19 }));
+  await w.waitForSelector('#nw-result [data-close]', { timeout: 5000 }); await w.waitForTimeout(400);
+  ok((await G(w, () => window.__NWG.nw.quest.done.includes('h-1'))) && !(await w.$('#nw-result [data-loop-fast]')), '打太快但 h-1 有完成：不寫「不算任務」');
   await w.close(); errs.push(...w.errs);
 
   /* 11. 1000 與 1093 寬：任務主行不截斷、小鈕不被擠出去。每一題都要重進村莊，任務條才會重畫 */

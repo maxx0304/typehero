@@ -3,7 +3,7 @@
 import { REGIONS } from '../../data/regions.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { BOARD, hash32, ORDER, Eof, parseId, mulberry, cands, frontier, phiHat, pHat, band, goalCards, roleList, fillOne, fits } from './rot-goal.js';
-import { twDay } from '../util/time.js';
+import { twDay } from '../util/time.js'; import { isNewer, periodOf } from '../util/period.js';
 import { boardQuests } from './quests.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -95,7 +95,7 @@ export function repair(nw, board0, now, events, tlim, max, force = []) {
  */
 export function ensureBoard(nw, now, events, tlim, seedIfNew) {
   if (!nw.board || nw.board.v !== 1) return { board: pickBoard(nw, now, seedIfNew, events, tlim), changed: BOARD.keys, why: 'new' };
-  const newDay = nw.board.day !== dayOf(now), b0 = newDay ? Object.assign({}, nw.board, { day: dayOf(now), out: [], swapN: 0 }) : nw.board;
+  const newDay = isNewer(dayOf(now), nw.board.day), b0 = newDay ? Object.assign({}, nw.board, { day: dayOf(now), out: [], swapN: 0 }) : nw.board;
   /* 只剩目標單與挑戰單（兩個分頁互撤、或打完那場沒存到）：補滿到 4 張。補不出東西就不動，免得每次進來都白白重排 */
   if (allDone(nw, b0, events, tlim)) { const r = refillAll(nw, b0, now, events, tlim, 'all'); if (r.changed.length) return { board: r.board, changed: r.changed, why: 'refill' }; }
   if (newDay) { const r = repair(nw, b0, now, events, tlim, Infinity); return { board: r.board, changed: r.changed, why: 'day' }; }
@@ -156,7 +156,7 @@ export function afterRun(nw, board, run, now, events, tlim) {
  * @returns {any[]}
  */
 export function leftCards(nw, board, ctx) {
-  return BOARD.keys.map(k => board.slots[k]).filter(s => s && s.id && !ctx.goals.some(g => g.match(parseId(s.id))) && band(nw, parseId(s.id), ctx.F) !== 'hard');
+  /* 循環任務的單子（core/board/loop-card.js）：換掉原本一張的（'loop'）照樣算一張，補進空格的（'loopx'）不算。「換一條」才不會讓整塊板提早或延後換新 */ return BOARD.keys.map(k => board.slots[k]).filter(s => s && s.id && (s.k === 'loop' || (s.k !== 'loopx' && !ctx.goals.some(g => g.match(parseId(s.id))) && band(nw, parseId(s.id), ctx.F) !== 'hard')));
 }
 /**
  * @param {NwSave} nw
@@ -204,7 +204,7 @@ export function refillAll(nw, board, now, events, tlim, why) {
     const r = repair(nw, b, now, events, tlim, Infinity, swappable(nw, b, ctxOf(nw, b, now, events, tlim)));
     return { board: r.board, changed: r.changed, cost: 0, all: true };
   }
-  const today = dayOf(now), n = b.swap === today ? b.swapN : 0, none = refused => ({ board, changed: [], refused, cost: 0 });
+  const today = periodOf(b.swap, dayOf(now)), n = isNewer(dayOf(now), b.swap) ? 0 : b.swapN, none = refused => ({ board, changed: [], refused, cost: 0 });
   if (n >= BOARD.swapCost.length) return none('used');
   const ctx = ctxOf(nw, b, now, events, tlim), force = swappable(nw, b, ctx);
   if (!force.length) return none('none');
@@ -236,7 +236,7 @@ export function refillAll(nw, board, now, events, tlim, why) {
  * @returns {any}
  */
 export function swapState(nw, board, now, events = [], tlim = 480) {
-  const n = board.swap === dayOf(now) ? board.swapN : 0, left = Math.max(0, BOARD.swapCost.length - n);
+  const n = isNewer(dayOf(now), board.swap) ? 0 : board.swapN, left = Math.max(0, BOARD.swapCost.length - n);
   if (!left) return { ok: false, cost: 0, left: 0, why: 'used' };
   const ctx = ctxOf(nw, board, now, events, tlim);
   if (!swappable(nw, board, ctx).length) return { ok: false, cost: BOARD.swapCost[n], left, why: 'none' };

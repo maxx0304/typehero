@@ -112,7 +112,7 @@ export function initNewWorld(C) {
     });
   }
   function leave() {
-    X.stopAnims(); if (X.view === 'room') X.closeRoom();   // 在等待室直接回舊世界：房間跟隊伍一起收掉
+    if (X.save.flush) X.save.flush(); X.stopAnims(); if (X.view === 'room') X.closeRoom();   // 在等待室直接回舊世界：房間跟隊伍一起收掉
     show('nw-root', false);
     C.gotoLobby();
   }

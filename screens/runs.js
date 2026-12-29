@@ -1,5 +1,5 @@
 /* 每場紀錄 mg_nw_runs 的組裝、排隊與補寫。 */
-import { v2On, NW_V2 } from '../core/util/flags.js';
+import { v2On, NW_V2 } from '../core/util/flags.js'; import { hold } from '../svc/hold.js';
 import * as P from '../svc/paths.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
@@ -39,14 +39,14 @@ export function installRuns(X) {
   }
   async function flushRuns() {
     if (runBusy || !X.nw || !X.nw.runQ || !X.nw.runQ.length || !C.online()) return;
-    runBusy = true;
+    runBusy = true; const still = hold(X);
     try {
       for (const it of X.nw.runQ.slice()) {
         if (!it.ran) {
           try { await C.withTimeout(C.fb.set(C.db, P.nwRun(it.rid), Object.assign({}, it.run, { ts: C.fb.serverTs() })), 6000, 'nw-run'); it.ran = 1; }
           catch (e) { if (e && e.code === 'permission-denied') it.ran = 1; else { console.warn('寫場次紀錄失敗，之後再補', e); break; } }
         }
-        if (it.ran) X.nw.runQ = X.nw.runQ.filter(x => x.rid !== it.rid);
+        if (!still()) break; if (it.ran) X.nw.runQ = X.nw.runQ.filter(x => x.rid !== it.rid);
         X.saveNw();
       }
     } finally { runBusy = false; }

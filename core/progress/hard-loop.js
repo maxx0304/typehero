@@ -202,7 +202,7 @@ export function extraGoalOf(nw) {
   return g ? { text: g.text, sub, building: 'board', match: x => !!g.rk && g.rk === x.rk && (!g.mk || g.mk === x.mk) && (g.kind === 'loop' && g.hard ? true : g.star === x.star) } : null;
 }
 /**
- * 目標單的後半：主線、活動之後接第 4 章、循環，最多 2 張（core/board/rot-goal.js 與 tools/nw-sim/board.mjs 共用）。
+ * 目標單的後半：主線、活動之後接第 4 章，最多 2 張（core/board/rot-goal.js 與 tools/nw-sim/board.mjs 共用）。
  * @param {any} nw
  * @param {any[]} out 已經排好的目標
  * @param {{ open: (id: string) => boolean, best: (list: any[]) => any, parseId: (id: string) => any, isHardBand: (q: any) => boolean }} k
@@ -210,7 +210,7 @@ export function extraGoalOf(nw) {
  */
 export function addExtraGoals(nw, out, k) {
   if (!hardLoopOn()) return out;
-  for (const g of [hardGoal(nw), loopGoal(nw)]) {
+  for (const g of [hardGoal(nw)]) {   // 循環不當目標單：它的單子由 core/board/loop-card.js 放，不能參與「整板打完」
     if (!g || !g.rk || out.length >= 2) continue;
     const rk = g.rk, star = Math.min(g.star || 1, Math.min(5, ((nw.zone || {})[rk] || 0) + 1));
     const list = (g.mk ? [g.mk] : REGIONS[rk].mons).map(mk => k.parseId(`${rk}:${mk}:${star}`)).filter(q => k.open(q.id));

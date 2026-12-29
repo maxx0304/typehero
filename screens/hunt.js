@@ -14,7 +14,7 @@ import { susCheck } from '../core/ranking/sus.js';
 import { SUS } from '../data/rank.js';
 import { sideEvent } from '../core/progress/side.js';
 import { checkWords } from '../core/progress/words.js';
-import { recordReward } from './hunt-rec.js';
+import { recordReward } from './hunt-rec.js'; import { hold } from '../svc/hold.js';
 import { starFx } from '../core/progress/starchart.js'; import { afterHardLoop } from '../core/progress/hard-loop.js'; import { ecoOf, coinMulOf } from '../core/gear/affix-eco.js';
 
 /* 第一次打贏這三隻（新手最先遇到的）會問一次測試回饋；之前靠名字的「測試」標籤認，標籤拿掉後改成直接列出 */
@@ -24,13 +24,13 @@ export function installHunt(X) {
   const { toast } = X;
 
   function afterHunt(res) {
-    const sum = finishHunt(res);
+    const still = hold(X), sum = finishHunt(res);
     X.showResult(res, sum, async () => {
-      for (const g of sum.evGifts || []) await X.showGift(g);
+      for (const g of sum.evGifts || []) { if (!still()) return; await X.showGift(g); } if (!still()) return;
       if (sum.quests.length) toast(`任務完成：${sum.quests[0].t}　獎勵：${sum.quests[0].rewardText}`, 3600);
-      X.sideNotify(sum.side); await recordReward(X, res, sum);
-      if (sum.win && FEEDBACK_MONS.includes(res.mk) && !X.nw.fb[res.mk]) await X.askFeedback(res);
-      await X.awardMissions();
+      X.sideNotify(sum.side); await recordReward(X, res, sum); if (!still()) return;
+      if (sum.win && FEEDBACK_MONS.includes(res.mk) && !X.nw.fb[res.mk]) await X.askFeedback(res); if (!still()) return;
+      await X.awardMissions(); if (!still()) return;
       X.viewBoard();
     });
   }

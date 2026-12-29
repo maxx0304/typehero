@@ -1,5 +1,5 @@
 /* 獵人村主畫面：頂部資訊列（hud.js）與任務條（quest-panel.js）、進建築、等級不夠的提示、解鎖慶祝、施工中提示、進村後依序跳出的視窗（hubStart）。 */
-import { chibiOf } from '../art/card.js';
+import { chibiOf } from '../art/card.js'; import { hold } from '../svc/hold.js';
 import { doorTile, buildingLocked, buildingOpen, lvBuildings } from '../core/progress/unlocks.js';
 import { boardRotOn, lvGateOn } from '../core/util/flags.js';
 import { checkWords } from '../core/progress/words.js';
@@ -146,7 +146,7 @@ export function installHub(X) {
   }
 
   const guideBuilding = () => (guideNew && !X.nw.intro[guideNew] ? guideNew : (goalOf(X.nw) ? goalOf(X.nw).building : null));
-  async function hubStart() { const fresh = !X.nw.intro.hub; X.refreshMail(); await X.introOnce('hub'); await X.nameFirst(); await X.starterPack(); await X.noticeOnce(fresh); await X.earlyGift(); await unlockCelebrate(); X.refreshBoard(); }
+  async function hubStart() { const fresh = !X.nw.intro.hub, still = hold(X); X.refreshMail(); for (const step of [() => X.introOnce('hub'), () => X.nameFirst(), () => X.starterPack(), () => X.noticeOnce(fresh), () => X.earlyGift(), unlockCelebrate]) { await step(); if (!still()) return; } X.refreshBoard(); }
 
   Object.assign(X, { FAST, myChibi, viewHub, pendingUnl });
 }

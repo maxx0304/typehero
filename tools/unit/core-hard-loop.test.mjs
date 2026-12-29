@@ -194,8 +194,8 @@ test('目標單與目前任務：主線、第 4 章、循環，最多 2 張；�
   HL.settleHardLoop(nw, MAIN_QUESTS, '甲');
   nw.loop.cur = 'L1:forest:wolf:2';
   const ctx = ctxOf(nw, {}, T0, [], 480), goals = goalCards(nw, [], ctx);
-  assert.deepEqual(goals.map(g => [g.kind, g.id.split(':')[0], g.diff]), [['hard', 'grass', 'hard'], ['loop', 'forest', '']]);
-  assert.equal(goals[1].id, 'forest:wolf:2');
+  /* 循環不當目標單（不參與整板打完），它的單子由 core/board/loop-card.js 放 */
+  assert.deepEqual(goals.map(g => [g.kind, g.id.split(':')[0], g.diff]), [['hard', 'grass', 'hard']]);
   /* 委託板上方跟村莊任務條一致：主行是循環、第 4 章是第二個 */
   assert.equal(goalOf(nw).text, '打贏炎牙狼（★2 以上）'); assert.equal(goalOf(nw).sub, '🔥 困難挑戰 3／7'); assert.equal(goalOf(nw).building, 'board');
   nw.quest.done.push('h-4', 'h-5', 'h-6', 'h-7');

@@ -2,7 +2,7 @@
 import { darkDots } from '../art/card.js';
 import { PX } from '../art/px.js';
 import { sha256Hex, cleanCode } from '../nw-access.js';
-import * as P from '../svc/paths.js'; import { playBox } from './box-roll.js';
+import * as P from '../svc/paths.js'; import { playBox } from './box-roll.js'; import { hold } from '../svc/hold.js'; import { claimCode } from '../svc/gift-claim.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installGift(X) {
@@ -54,28 +54,22 @@ export function installGift(X) {
       if (Date.now() < lockUntil) { err.textContent = '錯太多次了，等一下再試試看'; return; }
       const raw = inp.value; if (!cleanCode(raw)) { err.textContent = '請先輸入序號'; return; }
       if (!C.online()) { err.textContent = '現在連不上網路'; return; }
-      const h = await giftHash(raw), key = h.slice(0, 16);
+      const still = hold(X), who = ME.docId, gone = () => !still() && (sheet.remove(), true);   // 按下的是誰，就只算他的
+      const h = await giftHash(raw), key = h.slice(0, 16), done = () => { err.textContent = '這組序號你已經領過了'; };
       let entry = null;
       try { const s = await C.withTimeout(C.fb.get(C.db, P.giftCodesDoc()), 5000, 'gift'); entry = s.exists() ? ((s.data().codes || {})[h] || null) : null; } catch (e) { err.textContent = '讀取失敗，再試一次'; return; }
-      if (!entry) { bad++; err.textContent = '序號不對喔'; if (bad >= 5) { lockUntil = Date.now() + 30000; bad = 0; } return; }
-      if (X.nw.gifts.includes(key)) { err.textContent = '這組序號你已經領過了'; return; }
+      if (gone()) return; if (!entry) { bad++; err.textContent = '序號不對喔'; if (bad >= 5) { lockUntil = Date.now() + 30000; bad = 0; } return; }
+      if (X.nw.gifts.includes(key)) return done();
       if (!X.rewardOk(entry.reward)) { err.textContent = '這組序號有問題，請告訴老師'; return; }
-      /* 領取紀錄一人一份（mg_gift_used/{雜湊}_{我}）：先查自己領過沒、再用 count 數全班領了幾份，
-         不再對 gift_codes 做 increment（學生不能寫 mg_config）。舊版 increment 出來的 used 要一起算。 */
-      const usedPath = P.giftUsed(`${h}_${ME.docId}`);
-      try {
-        if ((await C.withTimeout(C.fb.get(C.db, usedPath), 5000, 'gift-mine')).exists()) { X.nw.gifts.push(key); X.saveNw(); err.textContent = '這組序號你已經領過了'; return; }
-        if (entry.max) {
-          const n = (await C.withTimeout(C.fb.count(C.db, P.giftUsedCol(), C.fb.where('h', '==', h)), 5000, 'gift-count')).data().count;
-          if ((entry.used || 0) + n >= entry.max) { err.textContent = '這組序號已經被領完了'; return; }
-        }
-      } catch (e) { err.textContent = '讀取失敗，再試一次'; return; }
-      /* 先寫紀錄、成功才給獎勵：同一人兩台電腦同時領，第二份會被規則擋下（已存在就不能再 create） */
-      try { await C.withTimeout(C.fb.set(C.db, usedPath, { h, id: ME.docId, t: Date.now() }), 5000, 'gift-used'); }
-      catch (e) { err.textContent = (e && e.code === 'permission-denied') ? '這組序號你已經領過了' : '送出失敗，再試一次'; return; }
+      let got = '';
+      try { got = await claimCode({ C, save: X.save, still, h, key, who, entry }); }
+      catch (e) { if (!gone()) err.textContent = e.step !== 'set' ? '讀取失敗，再試一次' : e.code === 'permission-denied' ? '這組序號你已經領過了' : '送出失敗，再試一次'; return; }
+      if (gone()) return; if (got === 'full') { err.textContent = '這組序號已經被領完了'; return; }
+      if (X.nw.gifts.includes(key)) return done();   // 連按兩下：另一次已經發了
+      if (got === 'had') { X.nw.gifts.push(key); X.saveNw(); return done(); }
       const g = X.applyReward(entry.reward);
-      X.nw.gifts.push(key); X.saveNw();
-      sheet.remove(); await showGift(g); X.viewHub();
+      X.nw.gifts.push(key); X.saveNwNow();
+      sheet.remove(); await showGift(g); if (!still()) return; X.viewHub();
       if (entry.reward.type === 'weapon') X.weaponTour();
     };
     sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-close]')) sheet.remove(); else if (e.target.closest('[data-ok]')) submit(); });

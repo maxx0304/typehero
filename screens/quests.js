@@ -4,18 +4,18 @@ import { syncUnlocks } from '../core/progress/unlocks.js';
 import { applyQuestReward, sideEvent, greenChoices, moveGreen } from '../core/progress/side.js';
 import { sideOn } from '../core/util/flags.js';
 import { MAT_INFO } from '../data/mats.js';
-import { installQuestPanel } from './quest-panel.js'; import { settleHardLoop } from '../core/progress/hard-loop.js';
+import { installQuestPanel } from './quest-panel.js'; import { settleHardLoop } from '../core/progress/hard-loop.js'; import { healFuture } from '../core/save/heal-future.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installQuests(X) {
   const { toast, escHtml } = X;
-  let pendingCatch = [];
+  let pendingCatch = [], queueOf = ''; const mine = () => { if (queueOf !== X.ME.docId) { queueOf = X.ME.docId; pendingCatch = []; if (X.pendingGreen) X.pendingGreen.length = 0; } };   // 排隊中的彈窗是上一位的就丟掉（自選綠材料先前已自動給他，不會少拿）
 
   /* 等級夠、段有開的建築記成「解開了還沒慶祝」。任務獎勵的經驗也可能讓等級跳上去，所以每個任務前都算一次 */
   /* 第 2、3 章的新任務：舊存檔第一次進來（questV 0→1）已經達成的，不要連跳一串通知，收進 pendingCatch 用一個視窗列出（獎勵照發）。
      pendingGreen＝「自選綠材料」已經先自動給了庫存最少的，視窗讓孩子換成想要的 */
   const NEW_MAIN = new Set(MAIN_QUESTS.filter(q => q.ch >= 2 && !q.unlock).map(q => q.id));
-  function checkQuests() {
+  function checkQuests() { mine();
     const got = [], first = !X.nw.questV;
     let unl = syncUnlocks(X.nw).length; const hSeen = !!(X.nw.hard && X.nw.hard.seen);   // 第 4 章第一次判定就完成的，跟舊存檔補發用同一個視窗
     const award = q => {
@@ -34,14 +34,14 @@ export function installQuests(X) {
       award(q);
     }
     unl += syncUnlocks(X.nw).length;
-    if (first) X.nw.questV = 1; got.sort((a, b) => !!a.side4 - !!b.side4);   // 結算的提示先講原本的主線
-    if (settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId, X.trustedNow ? X.trustedNow() : 0) || got.length || unl || first || pendingCatch.length) X.saveNw();
+    if (first) X.nw.questV = 1; got.sort((a, b) => !!a.side4 - !!b.side4); const t = X.trustedNow ? X.trustedNow() : 0;   // 結算的提示先講原本的主線
+    if ([healFuture(X.nw, t), settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId, t)].some(Boolean) || got.length || unl || first || pendingCatch.length) X.saveNw();
     if (pendingCatch.length || X.pendingGreen.length) setTimeout(flushPending, 600);
     return got;
   }
   /* 支線／每週：事件送進 nw-side.js，完成的一次最多跳 2 則，其餘併成一句；自選綠材料排隊等視窗 */
   function sideNotify(got) {
-    if (!got || !got.length) return;
+    if (!got || !got.length) return; mine();
     X.saveNw();
     got.slice(0, 2).forEach((g, i) => setTimeout(() => toast(`${g.id ? '支線完成：' : ''}${g.t}　獎勵：${g.rewardText}`, 3400), i * 3500));
     if (got.length > 2) setTimeout(() => toast(`還有 ${got.length - 2} 個任務完成了，按 J 打開任務看看`, 3400), 7000);
@@ -49,7 +49,7 @@ export function installQuests(X) {
     setTimeout(flushPending, 400);
   }
   function sideEv(type, e) { if (!X.nw || !sideOn()) return []; const got = sideEvent(X.nw, type, e, X.now()); sideNotify(got); return got; }
-  function flushPending() {
+  function flushPending() { mine();
     if (document.getElementById('nw-qcatch') || document.getElementById('nw-pickgreen')) return;
     if (pendingCatch.length) {
       const list = pendingCatch; pendingCatch = [];

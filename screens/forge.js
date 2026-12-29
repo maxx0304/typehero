@@ -209,7 +209,7 @@ export function openForge(ctx, opts = {}) {
 
   async function onCraft() {
     if (taken()) return;
-    st.busy = true;
+    st.busy = true; const still = ctx.hold && ctx.hold();   // 敲打動畫那 0.9 秒也可能換人
     try {
       await ctx.sync();
       const list = entries(), e = curEntry(list);
@@ -218,7 +218,7 @@ export function openForge(ctx, opts = {}) {
       if (!ck.ok) { fail('make', '打造', '材料或字元變少了，可能在別的視窗用掉了。再看看夠不夠。'); paint('make', renderMake); return; }
       say('make', '');
       const big = host.querySelector('[data-big]');
-      if (big && !ctx.fast) { big.classList.add('hit'); await new Promise(r => setTimeout(r, 900)); }
+      if (big && !ctx.fast) { big.classList.add('hit'); await new Promise(r => setTimeout(r, 900)); } if (still && !still()) return;
       const it = doCraft(NW(), e.key, e.c, st.prefer, ctx.now ? ctx.now() : Date.now());
       if (!it) { paint('make', renderMake); return; }
       ctx.save(); ctx.saveNow();

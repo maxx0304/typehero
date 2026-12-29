@@ -1,5 +1,5 @@
 /* 回報問題、我的回報、測試員手冊，以及打贏新手魔物後的測試回饋視窗。寫進 mg_nw_flags 的格式照舊。 */
-import { BUG_REWARD_MAX, FB_MINLEN, FB_COINS } from '../data/rewards.js';
+import { BUG_REWARD_MAX, FB_MINLEN, FB_COINS } from '../data/rewards.js'; import { hold } from '../svc/hold.js';
 import { bugCoins } from '../core/economy/rewards.js';
 import { TESTER_MISSIONS } from '../core/progress/quests.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -38,10 +38,10 @@ export function installFeedback(X) {
       const text = `【我做了什麼】${did}\n【錯誤狀況】${what}`;
       if (!C.online()) { err.textContent = '現在連不上網路'; return; }
       if (Date.now() - (openBugReport.last || 0) < 20000) { err.textContent = '剛剛才送過，等一下再送下一個'; return; }
-      const fid = `bug_${ME.docId}_${Date.now()}`;
+      const still = hold(X), fid = `bug_${ME.docId}_${Date.now()}`;
       try {
         await C.withTimeout(C.fb.set(C.db, P.nwFlag(fid), { type: 'bug', status: 'pending', docId: ME.docId, cat, text, did, what, view: X.view, cls: ME.className, seat: ME.seat, name: ME.name, t: Date.now() }), 6000, 'nw-bug');
-      } catch (er) { err.textContent = '送出失敗，再試一次'; return; }
+      } catch (er) { err.textContent = '送出失敗，再試一次'; return; } if (!still()) return sheet.remove();   // 回報已經送出（老師看得到是誰的），下一位的紀錄不能記
       openBugReport.last = Date.now();
       /* 老師頁的回報代號就是這個 ID。mg_bugboard 大家都讀得到，不能放內文，所以「我的回報」要看得到自己寫了什麼，只能留在自己的存檔 */
       X.nw.bugLog = X.nw.bugLog || {}; X.nw.bugLog[fid] = `${did.slice(0, 24)}／${what.slice(0, 24)}`;
@@ -127,11 +127,11 @@ export function installFeedback(X) {
         /* Firestore 遇到 undefined 欄位會直接拒絕整份文件，所以先過一次 JSON 把它們濾掉；
            學校網路慢，6 秒常不夠，給 12 秒並自動再試一次 */
         const body = JSON.parse(JSON.stringify({ type: 'feedback', mk: res.mk, mon: m.name, star: res.star, rate, text, cls: ME.className, seat: ME.seat, name: ME.name, t: Date.now() }));
-        let sentOk = false, lastErr = null;
+        let sentOk = false, lastErr = null; const still = hold(X);
         for (let k = 0; k < 2 && !sentOk; k++) {
           try { await C.withTimeout(C.fb.set(C.db, P.nwFlag(id), body), 12000, 'nw-fb'); sentOk = true; } catch (err) { lastErr = err; console.warn('回饋送出失敗', err); }
         }
-        sending = false; sendBtn.disabled = false; sendBtn.textContent = '送出';
+        sending = false; sendBtn.disabled = false; sendBtn.textContent = '送出'; if (!still()) { sheet.remove(); done(); return; }   // 沒記「問過了」，原本那位下次打贏會再問、再拿獎勵
         if (!sentOk) { toast(`送出失敗（${(lastErr && (lastErr.code || lastErr.message)) || '不明原因'}），再試一次，或按「先不要」`, 4500); return; }
         const gift = text.length >= FB_MINLEN;
         X.nw.fb[res.mk] = 1;

@@ -4,7 +4,7 @@
 import { COLOR_MUL } from '../../data/gear.js';
 import { ENH, UP_TABLE, upMax } from '../../data/enhance.js';
 import { COLOR_NAME } from '../../data/mats.js';
-import { twDay } from '../util/time.js';
+import { twDay } from '../util/time.js'; import { isNewer } from '../util/period.js';
 import { colorRank, gearItem } from './items.js';
 import { pickAny } from './materials.js';
 import { upMaterial } from './up-mat.js';
@@ -24,7 +24,7 @@ export function upCost(it) {
   return row.r < 1 ? Object.assign(base, { r: row.r, drop: row.drop || 0, hi: row.hi || 0, mc: row.mc || '' }) : base;
 }
 /** 這個人今天已經衝了幾次高段（+8～+10） */
-export const hiUsed = (nw, now = Date.now()) => { const f = nw.forge || {}; return f.hd === twDay(now) ? (f.hn | 0) : 0; };
+export const hiUsed = (nw, now = Date.now()) => { const f = nw.forge || {}; return isNewer(twDay(now), f.hd) ? 0 : (f.hn | 0); };
 /** 保護石幾顆 */
 export const stoneOf = nw => (nw.items && nw.items[ENH.stone] | 0) || 0;
 
@@ -69,7 +69,7 @@ export function doUpgradeX(nw, id, prefer, { useStone = true, rnd = Math.random,
   const it = ck.it, c = Object.assign({ r: 1, drop: 0, hi: 0 }, ck.cost), f = nw.forge, from = it.p;
   nw.coins -= ck.coins;
   for (const [m, n] of Object.entries(ck.use)) { nw.mats[m] -= n; if (nw.mats[m] <= 0) delete nw.mats[m]; }
-  if (c.hi) { const d = twDay(now); if (f.hd !== d) { f.hd = d; f.hn = 0; } f.hn = (f.hn | 0) + 1; }
+  if (c.hi) { const d = twDay(now); if (isNewer(d, f.hd)) { f.hd = d; f.hn = 0; } f.hn = (f.hn | 0) + 1; }
   if (c.r < 1) f.tries = (f.tries | 0) + 1;
   /** @type {'ok'|'same'|'drop'|'saved'} */
   let out = 'same';

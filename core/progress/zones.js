@@ -1,4 +1,4 @@
-import { REGIONS } from '../../data/regions.js';
+import { isNewer } from '../util/period.js'; import { REGIONS } from '../../data/regions.js';
 import { NW_V2, v2On } from '../util/flags.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -33,4 +33,4 @@ export const starOpen = (nw, rk, star) => star <= 1 || (nw.zone[rk] || 0) >= sta
  * @param {boolean} [on]
  * @returns {boolean}
  */
-export const newStarLocked = (nw, rk, star, d, on = v2On()) => !!on && d != null && star > (nw.zone[rk] || 0) && !!nw.day && nw.day.d === d && (nw.day.st || 0) >= NW_V2.starsPerDay;
+export const newStarLocked = (nw, rk, star, d, on = v2On()) => !!on && d != null && star > (nw.zone[rk] || 0) && !!nw.day && !isNewer(d, nw.day.d) && (nw.day.st || 0) >= NW_V2.starsPerDay;

@@ -5,7 +5,7 @@
    存檔：nw.boards = { 區域: 板子 }（core/save/boards.js）；nw.board 是舊的一塊，這裡不讀不寫。
    scopeNw 做出來的拷貝只在這個檔案的函式裡用，不能拿去存檔。 */
 import { REGIONS } from '../../data/regions.js';
-import { zoneOpen } from '../progress/zones.js'; import { withLoopCard } from './loop-card.js';
+import { zoneOpen } from '../progress/zones.js'; import { withLoopCard } from './loop-card.js'; import { isNewer, periodOf } from '../util/period.js';
 import { hash32, ensureBoard, afterRun, boardView, swapState, refillAll, dayOf } from './rot.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -83,8 +83,8 @@ export function regionBoardView(nw, rk, events, tlim, today) {
  * @param {number} now
  * @returns {number}
  */
-export const swapUsedToday = (nw, now) => Object.values((/** @type {any} */ (nw)).boards || {}).reduce((a, b) => a + (b && b.swap === dayOf(now) ? b.swapN : 0), 0);
-const shared = (/** @type {NwSave} */ nw, /** @type {string} */ rk, /** @type {number} */ now) => { const s = scopeNw(nw, rk); return { s, b: Object.assign({}, s.board, { swap: dayOf(now), swapN: swapUsedToday(nw, now) }) }; };
+export const swapUsedToday = (nw, now) => Object.values((/** @type {any} */ (nw)).boards || {}).reduce((a, b) => a + (b && !isNewer(dayOf(now), b.swap) ? b.swapN : 0), 0);
+const shared = (/** @type {NwSave} */ nw, /** @type {string} */ rk, /** @type {number} */ now) => { const s = scopeNw(nw, rk); return { s, b: Object.assign({}, s.board, { swap: periodOf(s.board && s.board.swap, dayOf(now)), swapN: swapUsedToday(nw, now) }) }; };
 /**
  * @param {NwSave} nw
  * @param {string} rk
@@ -104,7 +104,7 @@ export function regionSwapState(nw, rk, now, events = [], tlim = 480) { const { 
  * @returns {any}
  */
 export function regionRefill(nw, rk, now, events, tlim) {
-  const { s, b } = shared(nw, rk, now), own = s.board && s.board.swap === dayOf(now) ? s.board.swapN : 0;
+  const { s, b } = shared(nw, rk, now), own = s.board && !isNewer(dayOf(now), s.board.swap) ? s.board.swapN : 0;
   const r = refillAll(s, b, now, events, tlim, 'swap');
   if (!r.refused) r.board.swapN = own + 1;
   return r;

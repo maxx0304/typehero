@@ -30,9 +30,9 @@ export function panelExtra(nw, now, esc) {
 export const doneExtra = nw => (hardLoopOn() && nw.loop && nw.loop.n ? `<div class="nwq-h3">🔁 循環任務</div><div class="nwq-done"><div class="nwq-drow"><span>✅ 循環任務 做完 ${nw.loop.n} 條</span></div></div>` : '');
 
 /** 結算頁 */
-export function resultLoopHtml(nw, done, esc, res) {
+export function resultLoopHtml(nw, done, esc, res, quests) {
   /* 打得太快（有效時間不到一分鐘的六成）不計任務，不講學生會以為壞掉 */
-  const fast = res && hardLoopOn() && res.valid && !res.elite && res.result === 'win' && (+res.secs || 0) < 60 && (+res.live || 0) / 60 < LOOP.uMin && (res.diff === 'hard' || loopTask(nw));
+  const fast = res && hardLoopOn() && res.valid && !res.elite && res.result === 'win' && (+res.secs || 0) < 60 && (+res.live || 0) / 60 < LOOP.uMin && !(quests && quests.length) && (res.diff === 'hard' || loopTask(nw));
   if (!done) return fast ? '<p class="mt-3 px-panel in px-text" data-loop-fast style="color:#ffd98a">打太快了，這場不算任務。</p>' : '';
   const next = loopTask(nw);
   return `<p class="mt-3 px-panel in px-text" data-loop-res style="color:#ffd98a">🔁 第 ${done.n} 條完成！${done.paid ? `灰色材料 ×1、字元 ×${done.coins}` : '這週的獎勵拿滿了'}${next ? `<br>下一條：${esc(taskText(next))}` : ''}</p>`;

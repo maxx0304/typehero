@@ -16,9 +16,11 @@ export const saveHooks = (X, skew) => ({
 /* 沒讀到雲端就不進村：用空白或舊進度玩下去，打到的東西也存不了。離線「練習」本來就不存，照舊進得去。
    重試間隔越拉越長（全班一起卡住時不要一直打雲端）；時差拿到一次就不再重算，沒拿到才重試 */
 export async function loadVerified(X, save, syncClock) {
+  /* 反方向的快取混搭（新 store.js 配舊 save.js）：分不出讀到沒，讀失敗會拿空白進度蓋掉雲端，所以乾脆不進村 */
+  if (!save.verified) { cover('請重新整理網頁', '遊戲剛更新過，重新整理以後才能進村。進度不會不見。', '重新整理'); throw new Error('舊版存檔層'); }
   let clock = syncClock();
   X.nw = await save.load(clock);
-  for (let n = 0; save.verified && !save.verified() && !(X.C.acct && X.C.acct.practicing && X.C.acct.practicing()); n++) {
+  for (let n = 0; !save.verified() && !(X.C.acct && X.C.acct.practicing && X.C.acct.practicing()); n++) {
     if (save.owns && !save.owns()) { showTaken(); throw new Error('另一個分頁接手了'); }
     if (!await waitRetry(!X.C.online(), Math.min(60000, 4000 * 2 ** n) * (0.75 + Math.random() / 2))) throw new Error('進度還沒讀到，學生先回營地');
     if (await clock !== true) clock = syncClock();
@@ -42,12 +44,14 @@ function waitRetry(offline, ms) {
 }
 
 /* 另一個分頁接手：整頁蓋住。重新整理再進村＝重新讀一次最新進度，不拿這頁記憶體裡的舊資料繼續寫 */
-function showTaken() {
+const showTaken = () => cover('你在另一個分頁打開了遊戲', '為了不讓進度互相蓋掉，這個分頁先停止存檔。', '在這個分頁接著玩');
+/* 整頁蓋住，只給「重新整理」一條路 */
+function cover(title, text, go) {
   if (document.getElementById('nw-taken')) return;
   const el = document.createElement('div');
   el.id = 'nw-taken'; el.className = 'px-bg'; el.setAttribute('role', 'alertdialog');
   el.style.cssText = 'position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center';
-  el.innerHTML = '<p class="px-title" style="font-size:22px">你在另一個分頁打開了遊戲</p><p>為了不讓進度互相蓋掉，這個分頁先停止存檔。</p><button class="px-btn gold">在這個分頁接著玩</button>';
+  el.innerHTML = `<p class="px-title" style="font-size:22px">${title}</p><p>${text}</p><button class="px-btn gold">${go}</button>`;
   el.querySelector('button').onclick = () => location.reload();
   document.body.appendChild(el);
 }

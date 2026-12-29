@@ -1,5 +1,5 @@
 /* 新手禮包（每人一次）與武器兌換券視窗。 */
-import { normalizeNw } from '../core/save/normalize.js';
+import { normalizeNw } from '../core/save/normalize.js'; import { hold } from '../svc/hold.js';
 import { wordById, setTitleParts } from '../core/progress/words.js';
 import { ITEM_DEFS } from '../data/shop.js';
 import { STARTERS } from '../data/weapons.js';
@@ -23,10 +23,10 @@ export function installPack(X) {
   const packSupported = () => normalizeNw({ starterPack: 1 }).starterPack === 1 && !!wordById('hunter') && X.own(ITEM_DEFS, 'weaponVoucher');
   async function starterPack() {
     if (packBusy || X.nw.starterPack || !X.nw.starter || !packSupported() || ((window.__NW_NOINTRO__ || window.__NW_NOGIFT__) && !window.__NW_PACKPROMPT__)) return;
-    packBusy = true;
+    packBusy = true; const still = hold(X);
     try {
       let cloud = null;
-      try { cloud = await X.save.readCloud(5000, 'nw-pack-read'); }
+      try { cloud = await X.save.readCloud(5000, 'nw-pack-read'); if (!still()) return; }
       catch (er) { return; }   // 連不上網路就下次進來再發，不能發了又存不進雲端
       if (cloud && cloud.starterPack) { X.nw.starterPack = 1; X.saveNw(); return; }
       const items = packItems();
@@ -36,7 +36,7 @@ export function installPack(X) {
       X.afterGear();   // 稱號詞條與任務照其他拿東西的路徑一起檢查
       if (!X.nw.title) { setTitleParts(X.nw, ['hunter']); X.syncTitle(); }
       await X.saveNwNow();
-      labels.push(`🏅 稱號「${wordById('hunter').w}」`);
+      if (!still()) return; labels.push(`🏅 稱號「${wordById('hunter').w}」`);
       await new Promise(res => {
         const ed = document.createElement('div');
         ed.id = 'nw-pack'; ed.className = 'nw-sheet fixed inset-0 grid place-items-center p-4'; ed.style.zIndex = 93; ed.style.background = 'rgba(9,8,18,.9)';
@@ -77,7 +77,7 @@ export function installPack(X) {
         return;
       }
       if (!e.target.closest('[data-ok]') || !pick || voucherBusy) return;
-      voucherBusy = true; okb.disabled = true;
+      voucherBusy = true; okb.disabled = true; const still = hold(X);
       try {
         if ((X.nw.items.weaponVoucher || 0) < 1) { ed.remove(); return; }
         if (X.nw.gear.length >= GEAR_MAX) { toast(`裝備滿了（最多 ${GEAR_MAX} 件），先整理再來兌換`, 3600); okb.disabled = false; return; }
@@ -86,14 +86,14 @@ export function installPack(X) {
           const cw = await X.save.readCloud(5000, 'nw-voucher-read');
           const cn = cw && cw.items && cw.items.weaponVoucher;
           if (typeof cn === 'number' && cn < (X.nw.items.weaponVoucher || 0)) { X.nw.items.weaponVoucher = cn; X.saveNw(); }
-        } catch (er) { toast('現在連不上網路，等一下再來兌換', 3000); okb.disabled = false; return; }
-        if ((X.nw.items.weaponVoucher || 0) < 1) { toast('這張券已經用掉了', 3000); ed.remove(); return; }
+        } catch (er) { if (!still()) return ed.remove(); toast('現在連不上網路，等一下再來兌換', 3000); okb.disabled = false; return; }
+        if (!still()) return ed.remove(); if ((X.nw.items.weaponVoucher || 0) < 1) { toast('這張券已經用掉了', 3000); ed.remove(); return; }
         X.nw.items.weaponVoucher -= 1;
         giveGear(X.nw, 'w_' + pick, 'gray', 0, X.now());
         syncLegacy(X.nw);
         const fx = X.afterGear();   // 跟打造、信箱拿到裝備同一條：任務、稱號詞條、支線一起算
         await X.saveNwNow();
-        ed.remove();
+        ed.remove(); if (!still()) return;
         toast(`拿到「${STARTERS[pick].name}」了！到裝備背包點一下就能穿上${fx.note ? '　' + fx.note : ''}`, 4200);
         if (done) done();
       } finally { voucherBusy = false; }
