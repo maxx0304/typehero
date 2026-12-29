@@ -74,7 +74,7 @@ export function applyConfig(d) {
   CFG.difficulty = legacy ? 1.0 : (d.difficulty ?? CFG.difficulty);
   CFG.mode       = d.mode       ?? CFG.mode;
   CFG.nwMode     = d.nwMode     ?? 'off';
-  CFG.nwCodeHash = d.nwCodeHash ?? '';
+  CFG.nwCodeHash = d.nwCodeHash ?? ''; CFG.roomLock = d.roomLock ?? true;
   CFG.rankLimit  = d.rankLimit  ?? CFG.rankLimit;
   if (Array.isArray(d.grades)  && d.grades.length)  CFG.grades  = d.grades;
   if (Array.isArray(d.classes) && d.classes.length) CFG.classes = d.classes;

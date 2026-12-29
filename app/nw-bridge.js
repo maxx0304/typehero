@@ -49,7 +49,7 @@ export function initNwBridge() {
     unlockLevel: BALANCE.unlockLevel.epic,
     /* 舊設定存過 'off'（當時的「一般」）；新規則沒設定＝開，只有 'closed'、'epic' 才限制 */
     nwMode: () => (!isSandbox() && (CFG.nwMode === 'closed' || CFG.nwMode === 'epic')) ? CFG.nwMode : 'all',   // 測試版帳號不受老師的進場開關限制
-    nwCodeHash: () => CFG.nwCodeHash || '',
+    nwCodeHash: () => CFG.nwCodeHash || '', roomLockOn: () => CFG.roomLock !== false,
     punctDone: () => !!(S.MY_HIST && S.MY_HIST.punctDone),
     classNames: () => CFG.classes.slice(),
     setTitle: setNwTitle,

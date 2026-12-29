@@ -10,7 +10,7 @@ import { loadScores, loadFlags, loadClassSizes, invalidate } from './data.js';
 import { clsShort } from './nw.js';
 import { planMigration } from './migrate.js';
 import { $, esc, fmtT, log, ask, toast, errText, helpBox } from './util.js';
-import { mountSpeedExport } from './export-speed.js';
+import { mountSpeedExport } from './export-speed.js'; import { mountRoomLockSetting } from './room-lock.js';
 
 export default async function mount(el) {
   const scores = await loadScores(true);
@@ -30,7 +30,7 @@ export default async function mount(el) {
       <p style="margin:0 0 6px">班級挑戰的「全班達標率」分母。空白＝自動算（進過新世界的人數）。想用全班人數就在這裡填；這裡填的所有活動都會用。</p>
       <div data-size-body></div>
       <div class="row" style="margin-top:8px"><button class="px-btn gold" data-size-save>儲存班級人數</button></div></div>
-    <h3>名字與榜單</h3>
+    <h3>組隊房間</h3><div class="px-panel in" data-roomlock></div><h3>名字與榜單</h3>
     <div class="px-panel in" data-namenote>
       <p style="margin:0 0 6px"><b>榜單顯示的是學生登入時填的名字</b>，不是另外取的暱稱。抓蟲榜與活動榜是全校都看得到的，名字可能是真名，建議請學生填想讓大家看到的暱稱。</p>
       <p style="margin:0 0 6px">名字第一次登入後就固定，之後再用別的名字登入只會被記錄、不會改掉。學生要改名字，用「改名卡」（在「✉ 信箱」寄給他）。</p>
@@ -104,7 +104,7 @@ export default async function mount(el) {
   });
 
   /* ── 匯出打字速度（匿名）── 邏輯在 export-speed.js；版本號在 config/version.js，抓不到就寫「?」不擋匯出 */
-  let appVersion = '?';
+  let appVersion = '?'; mountRoomLockSetting($('[data-roomlock]', el));
   fetch('config/version.js').then(r => r.text()).then(t => { const m = /const APP_VERSION\s*=\s*'([^']+)'/.exec(t); if (m) appVersion = m[1]; }).catch(() => {});
   mountSpeedExport($('[data-speedexp]', el), () => scores, { esc, ask, toast, appVersion: () => appVersion, log: async (...a) => { await log(...a); paintLog(); } });
 

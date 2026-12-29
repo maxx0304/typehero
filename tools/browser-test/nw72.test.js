@@ -107,6 +107,31 @@ const pair = async (b, hub, hostNw = {}, guestNw = {}) => [await open(b, hub, 9,
 
 (async () => {
   const b = await chromium.launch();
+  {
+    say('房間上鎖：4 個數字');
+    const hub = makeHub(); const [H, G] = await pair(b, hub);
+    await hostOpen(H); await H.waitForTimeout(500);
+    await H.click('[data-recruit-toggle]'); await H.waitForTimeout(400);
+    await H.click('[data-lock]'); await H.waitForTimeout(600);
+    const pin = (await H.textContent('[data-pin]')).trim(), d = await roomDoc(H);
+    ok(/^\d{4}$/.test(pin) && d.pin === pin && d.rc === false && !(await H.$('[data-recruit-toggle]')), `上鎖：房主看得到數字、徵召關掉（${pin}）`);
+    if (process.argv[3] === 'shot') await H.screenshot({ path: path.join(OUT, 'nw72-lock-host.png') });
+    await openRooms(G); const row = await rowOf(G, '同學9');
+    ok(!!row && !!(await row.$('[data-locked]')), '列表有 🔒'); if (process.argv[3] === 'shot') await G.screenshot({ path: path.join(OUT, 'nw72-lock-list.png') });
+    await G.click('[data-quick]'); await G.waitForTimeout(700);
+    ok(!(await inRoom(G)) && !(await G.$('#nw-roompin')), '快速加入會跳過');
+    await joinHost(G, '同學9'); await G.waitForSelector('#nw-roompin');
+    await G.keyboard.type(pin === '1111' ? '2222' : '1111'); await G.keyboard.press('Enter'); await G.waitForFunction(() => /數字不對/.test((document.querySelector('[data-pinmsg]') || {}).textContent || ''));
+    ok(!(await inRoom(G)), '打錯進不去，有講原因'); if (process.argv[3] === 'shot') await G.screenshot({ path: path.join(OUT, 'nw72-lock-ask.png') });
+    await G.keyboard.press('Escape'); await G.waitForTimeout(300); ok(!(await G.$('#nw-roompin')), 'Esc 關掉視窗');
+    await joinHost(G, '同學9'); await G.waitForSelector('#nw-roompin'); await G.keyboard.type(pin); await G.keyboard.press('Enter'); await G.waitForTimeout(1200);
+    ok(await inRoom(G), '打對就進去'); await H.waitForTimeout(4500); ok((await roomDoc(H)).pin === pin, '心跳不會把鎖洗掉');
+    await G.click('[data-act="leaveroom"]'); await H.click('[data-lock]'); await H.waitForTimeout(600);
+    ok(!!(await H.$('[data-recruit-toggle]')) && (await roomDoc(H)).pin === '', '打開後徵召回來');
+    await joinHost(G, '同學9'); await G.waitForTimeout(1200); ok(await inRoom(G), '打開後直接進得去');
+    noErr(H, '房主'); noErr(G, '隊友'); await closeAll(hub);
+  }
+  if (process.env.TH_ONLY === 'lock') { await b.close(); process.exit(fails ? 1 : 0); }
   const max = {}; let card = null;
   for (const [room, own] of [['hard', 'normal'], ['normal', 'hard']]) {
     say(`房主選 ${room}、隊友自己的委託板選 ${own}`);

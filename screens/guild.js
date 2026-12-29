@@ -6,7 +6,7 @@ import { eliteRoll, eliteCard, eliteName } from '../core/combat/elite.js';
 import { currentQuest, goalOf } from '../core/progress/quests.js';
 import { weeklyList } from '../core/progress/side.js';
 import { REGIONS } from '../data/regions.js';
-import { hold } from '../svc/hold.js'; import { mountBoard } from './board.js'; import { oneAtATime } from './busy-lock.js'; import { regionTabsHtml, bindRegionTabs } from './board-tabs.js';
+import { hold } from '../svc/hold.js'; import { mountBoard } from './board.js'; import { lockOf } from './room-lock.js'; import { oneAtATime } from './busy-lock.js'; import { regionTabsHtml, bindRegionTabs } from './board-tabs.js';
 import { PX } from '../art/px.js';
 import { twDay } from '../core/util/time.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -33,7 +33,7 @@ export function installGuild(X) {
     snap.forEach(d => {
       const r = cleanRoom(d.data());
       if (!r || r.state === 'closed' || now - (r.t || 0) > win) return;
-      out.push({ id: d.id, host: r.host, cls: r.cls, mk: r.mk, rk: r.rk, star: r.star, lv: r.lv, title: r.title || '', tn: r.tn || 0, n: r.n || (r.members || []).length || 1, state: r.state, me: d.id === roomId(), t: r.t || 0 });
+      out.push({ id: d.id, host: r.host, cls: r.cls, mk: r.mk, rk: r.rk, star: r.star, lv: r.lv, title: r.title || '', tn: r.tn || 0, n: r.n || (r.members || []).length || 1, state: r.state, lock: !!lockOf(X, r), me: d.id === roomId(), t: r.t || 0 });
     });
     return (X.partyOn && X.partyOn() ? X.partyRooms(out) : out).sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0) || (a.state === 'open' ? 0 : 1) - (b.state === 'open' ? 0 : 1) || b.t - a.t);
   }

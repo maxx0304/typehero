@@ -21,7 +21,7 @@ export function filterRecruits(rooms, me) {
   if (!me || !me.partyOn || !Array.isArray(rooms)) return [];
   const myGrade = recruitGrade(me.myCls);
   return rooms
-    .filter(r => r && r.rc === true && r.state === 'open' && (r.n || 1) < 4
+    .filter(r => r && r.rc === true && !r.pin && r.state === 'open' && (r.n || 1) < 4
       && r.id !== me.myId && !r.me && recruitGrade(r.cls) === myGrade
       && (!me.okIds || me.okIds.has(r.id))
       && !(me.hidden && me.hidden.has(r.id))
