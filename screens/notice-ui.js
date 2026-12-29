@@ -1,5 +1,5 @@
 /* 佈告欄視窗（公告｜活動｜抓蟲榜三分頁）與進村時自動跳出的公告、各分頁的紅點旗標。 */
-import { createNotice, newsLatest } from './notice.js'; import { hold } from '../svc/hold.js';
+import { installTour } from './tour-ui.js'; import { createNotice, newsLatest } from './notice.js'; import { hold } from '../svc/hold.js';
 import { NOTICES } from '../data/notices.js';
 import { LS } from '../svc/paths.js';
 
@@ -96,7 +96,7 @@ export function installNoticeUi(X) {
         sheet.querySelectorAll('[data-ntab]').forEach(b => b.classList.toggle('gold', b.dataset.ntab === t));
         if (t === 'news') {
           const ns = NT.news();
-          body.innerHTML = `${ns.map(n => newsCard(n, n.t > seen0.news)).join('')}
+          body.innerHTML = `${X.tourBtn()}${ns.map(n => newsCard(n, n.t > seen0.news)).join('')}
             ${ns.length ? '<div class="px-text text-sm mt-4" style="color:#aab0d8;font-weight:900">改版公告</div>' : ''}${NOTICES.map(noticeCard).join('')}
             <p class="text-xs mt-3" style="color:#aab0d8">舊的公告也都留在這裡。</p>`;
           markSeen('news');
@@ -116,7 +116,7 @@ export function installNoticeUi(X) {
       sheet.addEventListener('click', e => {
         const tb = e.target.closest('[data-ntab]');
         if (tb) { showTab(tb.dataset.ntab); return; }
-        if (e.target.closest('[data-nback]')) { back(); return; }
+        if (e.target.closest('[data-nback]')) { back(); return; } if (e.target.closest('[data-tour]')) { X.showTour().then(() => { if (sheet.isConnected && sheet._tab === 'news') showTab('news'); }); return; }
         const op = e.target.closest('[data-evopen]');
         if (op) { showDetail(op.dataset.evopen); return; }
         if (e.target === sheet || e.target.closest('[data-close]')) close();
@@ -135,12 +135,11 @@ export function installNoticeUi(X) {
     const still = hold(X); await Promise.all([NT.loadNews(), X.EV.load()]); if (!still()) return;
     if (window.__NW_NOINTRO__) { noticeRefresh(); return; }
     const latest = newsLatest(NT.news());
-    if (fresh) { X.nw.seenNotice = NOTICES[0].id; X.nw.seenNews = latest; X.saveNw(); noticeRefresh(); return; }
-    const news = NT.news().filter(n => n.t > (X.nw.seenNews || 0)), notice = X.nw.seenNotice !== NOTICES[0].id;
+    if (fresh) { X.nw.seenNotice = NOTICES[0].id; X.nw.seenNews = latest; X.tourSkip(); X.saveNw(); noticeRefresh(); return; }
+    const news = NT.news().filter(n => n.t > (X.nw.seenNews || 0)), tour = X.tourNew(), notice = !tour && X.nw.seenNotice !== NOTICES[0].id;   // 有新導覽就先看圖：連跳兩個視窗，學生會全部關掉
     noticeRefresh();
-    if (!news.length && !notice) return;
-    await openNotice(true, { news, notice });
+    if (news.length || notice) await openNotice(true, { news, notice }); if (tour && still()) { X.nw.seenNotice = NOTICES[0].id; await X.showTour(); } noticeRefresh();   // 導覽就是最新公告的圖片版，下次不用再跳文字版
   }
 
-  Object.assign(X, { NT, noticeRefresh, markSeen, nlines, bar, openNotice, noticeOnce });
+  installTour(X); Object.assign(X, { NT, noticeRefresh, markSeen, nlines, bar, openNotice, noticeOnce });
 }

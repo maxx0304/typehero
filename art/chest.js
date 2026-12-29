@@ -2,7 +2,7 @@
    質感參考老師給的金邊華麗寶箱：品質色的箱身、金色外框與翅膀紋、中間寶石、小星芒。
    kind＝箱內露出什麼：'any'＝各種裝備混合、'weapon'＝只有武器、'armor'＝只有防具；color＝品質 green／blue／purple／orange。
    之後新箱子直接 chestGrid(kind, color)；畫面用 screens/box-icon.js 的 boxIcon（加外光暈與光柱）。 */
-import { mk, put, rect, line, ell, disc, outline, poly, OL, lt, dk, mix } from './core.js';
+import { mk, put, rect, line, ell, disc, outline, poly, OL, lt, dk, mix } from './core.js'; import { giftBig, giftSmall } from './giftbox.js';
 
 export const CHEST_COLORS = { green: '#2fae5c', blue: '#3f86e0', purple: '#8f4fd8', orange: '#f0851a' };
 export const CHEST_KINDS = ['any', 'weapon', 'armor'];
@@ -108,13 +108,13 @@ const RINGS = { green: 2, blue: 3, purple: 4, orange: 5 }, M = 6;
 export const CHEST_HALO_SIZE = [CW + 2 * M, CH + 2 * M];
 
 /**
- * @param {string} [kind]  'any'｜'weapon'｜'armor'
+ * @param {string} [kind]  'any'｜'weapon'｜'armor'；'gift'｜'giftopen'＝禮物箱（art/giftbox.js，不是裝備）
  * @param {string} [color]  green｜blue｜purple｜orange
  * @param {number|string} [frame]  不給＝只有箱子（大 56×48）；0／1＝外加像素光暈（68×60）；'s'＝小尺寸箱子（26×24）；'s0'／'s1'＝小尺寸加光暈（32×30）
  */
 export function chestGrid(kind = 'any', color = 'blue', frame) {
   const small = typeof frame === 'string' && frame[0] === 's';
-  const base = small ? smallChest(kind, color) : baseChest(kind, color), fr = small ? frame.slice(1) : frame;
+  const base = kind.startsWith('gift') ? (small ? giftSmall() : giftBig(kind === 'giftopen')) : small ? smallChest(kind, color) : baseChest(kind, color), fr = small ? frame.slice(1) : frame;
   if (fr === undefined || fr === '') return base;
   const f = +fr & 1, R = small ? Math.min(2, (RINGS[color] || 2) - 1) : RINGS[color] || 2, m = small ? 3 : M, q = CHEST_COLORS[color] || CHEST_COLORS.blue;
   const W = base.w + 2 * m, H = base.h + 2 * m, s = mk(W, H), at = (x, y) => (x >= 0 && y >= 0 && x < base.w && y < base.h) ? base.d[y * base.w + x] : null;

@@ -26,6 +26,8 @@ export const sideOn = () => flag('__NW_SIDE__', SIDE_ON);
 export const eliteOn = () => flag('__NW_ELITE__', ELITE_ON);
 
 export const boardRotOn = () => flag('__BOARD_ROT__', BOARD_ROT);
+/** 圖片導覽進村自動跳出（不測導覽的測試會關掉） */
+export const tourAutoOn = () => flag('__NW_TOUR__', true);
 
 /**
  * 存檔刪鍵 diff（svc/save.js）要不要開。

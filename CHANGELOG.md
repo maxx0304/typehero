@@ -5,6 +5,13 @@
 
 ---
 
+## v3.18.47 — 2026-12-29 — 看圖學新功能（圖片導覽）
+
+- `screens/tour.js`（翻頁畫面）、`screens/tour-ui.js`（進村自動跳一次、佈告欄再看、禮物）、`data/tour.js`（內容）、`tools/tour/`（自動拍圖）。製作流程在 `.claude/skills/typehero-tour/`。
+- 看過／領過記在 `nw.intro['tour_<id>']`（1／2），禮物跟紀錄同一次存檔寫入；有新導覽時不再另外跳文字公告；新人不跳。
+- 新像素圖：禮物箱（`art/giftbox.js`，`boxIconHtml(…, 'gift')`），不再借用裝備箱。
+- 測試：`nw73`、`core-tour`；`window.__NW_TOUR__ = false` 給不測導覽的測試用。
+
 ## v3.18.46 — 2026-12-29 — 房間上鎖公告
 
 - `data/notices.js` 另發一則上鎖公告：原本加在同一則裡，看過的同學不會再跳出來。

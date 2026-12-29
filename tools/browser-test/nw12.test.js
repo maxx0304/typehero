@@ -27,7 +27,7 @@ async function open(browser, o = {}) {
     nw: Object.assign(BASE_NW(), o.nw || {}) }, ...(o.seed || {}) };
   await p.addInitScript(a => {
     window.__FS = a.s; window.__NW_SIDE__ = false; window.__RULES = true; window.__NW_LVGATE__ = false; localStorage.clear(); localStorage.setItem('mg_nw_fast', '1');
-    window.__NW_CODE_HASH__ = a.hash; localStorage.setItem('mg_nw_code', a.hash); window.__NW_NOGIFT__ = true; window.__NW_NOINTRO__ = !a.intro;
+    window.__NW_CODE_HASH__ = a.hash; localStorage.setItem('mg_nw_code', a.hash); window.__NW_NOGIFT__ = true; window.__NW_TOUR__ = false; window.__NW_NOINTRO__ = !a.intro;
     window.__NW_LOOT__ = false; window.__NW_ENH__ = false; window.__NW_AFFIX__ = false; /* 3.18.30 起預設開；這支測的是「+5 最高」的舊行為，強制關 */ if (a.stages) window.__NW_STAGES__ = a.stages;
     window.confetti = () => {}; window.html2canvas = async () => document.createElement('canvas');
   }, { s: seed, hash, stages: o.stages === undefined ? ['1', '2b'] : o.stages, intro: !!o.intro });
