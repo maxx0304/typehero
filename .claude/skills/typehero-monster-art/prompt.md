@@ -5,7 +5,7 @@
 
 ## 風格段（一字不改）
 ```
-Same art style, same pixel size, same black outline, same flat hard-edged shading and same level of detail as the reference image. Low-resolution pixel art roguelike boss sprite, drawn on a tiny 48 by 48 pixel grid and enlarged so every square pixel is huge and clearly visible. Pure black one-pixel outline around the whole silhouette and between the big parts. Flat hard-edged colour blocks, only 2 or 3 tones per material, 14 colours in total, no gradients, no dithering, no anti-aliasing, no tiny details. Mid-tone main colour, one saturated accent colour, small gold trim, a few near-white highlights. Front view facing the player. Neutral idle standing pose, still and steady, no action, no attack. Fierce and cool, not cute, not realistic. Solid flat magenta #FF00FF background, single creature centered, no shadow, no text, no frame.
+Same art style, same pixel size, same black outline, same flat hard-edged shading and same level of detail as the reference image. Low-resolution pixel art roguelike creature sprite, drawn on a tiny 48 by 48 pixel grid and enlarged so every square pixel is huge and clearly visible. Pure black one-pixel outline around the whole silhouette and between the big parts. Flat hard-edged colour blocks, only 2 or 3 tones per material, 14 colours in total, no gradients, no dithering, no anti-aliasing, no tiny details. Mid-tone main colour, one accent colour, small gold trim, a few near-white highlights. Front view facing the player. Neutral idle pose, still and steady, no action, no attack. Solid flat magenta #FF00FF background, single creature centered, no shadow, no text, no frame.
 ```
 主角有紅、紫、粉紅時，背景改 `green #00FF00`。動物把 `small gold trim, ` 拿掉。
 
@@ -16,24 +16,24 @@ Subject: a great knight boss, broad shoulders, narrow waist, small legs, helmet 
 ```
 海鷗：
 ```
-Subject: a herring gull boss hovering in mid-air, wings open, no armour, no weapons. White feathered head at least one third of the total width, lowered in front of the body, slanted dark brow, narrow glowing yellow eyes. Real bird beak: thick at the base, long, straight and hard, orange, only the tip of the upper bill hooks down, slightly open in a narrow V. Two huge slate-blue wings raised in an uneven V, each with five big jagged black-tipped flight feathers. Two orange webbed feet hanging down, small white fan tail.
+Subject: a herring gull boss hovering in mid-air, wings open, no armour, no weapons. White feathered head at least one third of the total width, lowered in front of the body, round yellow eyes with a dark pupil. Real bird beak: thick at the base, long, straight and hard, orange, only the tip of the upper bill hooks down, slightly open in a narrow V. Two huge slate-blue wings raised in an uneven V, each with five big jagged black-tipped flight feathers. Two orange webbed feet hanging down, small white fan tail.
 ```
 螃蟹：
 ```
-Subject: a giant shore crab boss, no armour, no weapons, no human parts. Broad angular dark-blue shell with a jagged front edge and one short pale-tipped spike on each side. Face in the shadow under the shell edge with two narrow glowing yellow eyes, no eye stalks, no mouth teeth. Two raised orange-red claws opening upward, the left one much bigger than the right one. Three pairs of blue legs coming out from the sides of the body, each rising to a sharp pointed knee and then bending down to a sharp tip on the ground, clear gaps between the legs.
+Subject: a giant shore crab boss, no armour, no weapons, no human parts. Broad angular dark-blue shell with a jagged front edge and one short pale-tipped spike on each side. Face in the shadow under the shell edge with two small yellow eyes, no eye stalks, no mouth teeth. Two raised orange-red claws opening upward, the left one much bigger than the right one. Three pairs of blue legs coming out from the sides of the body, each rising to a sharp pointed knee and then bending down to a sharp tip on the ground, clear gaps between the legs.
 ```
 彈塗魚：
 ```
-Subject: a mudskipper fish boss, no armour, no weapons, no arms, no legs, no feet. Resting on its belly, turned three-quarters, head toward the player. Big blunt angular fish head at least one third of the total width, two narrow glowing yellow eyes set close together on top of the head under heavy slanted brows, visible gill cover line, wide downturned mouth with thin lips. Olive-brown wet body with a few cyan spots, tapering back into a raised muscular tail ending in a ragged purple fan fin. One gigantic jagged violet sail fin with hard spines standing along its back. Two wide ragged violet side fins spread flat on the ground.
+Subject: a mudskipper fish, no armour, no weapons, no arms, no legs. Resting on its belly, turned three-quarters, head toward the player. Smooth rounded blunt fish head, two round dark eyes with a small highlight bulging up side by side on top of the head, simple wide closed mouth line, smooth cheeks. Smooth brown-grey body with a few pale blue spots and a cream belly, tapering back into a short tail with a small fan fin. One tall sail fin in dusty violet with pale blue spots standing on its back. Two rounded side fins resting on the ground.
 ```
 
 海龜（綠背景）：
 ```
-Subject: a giant old loggerhead sea turtle boss, no armour, no weapons, no human parts. Huge tall domed shell of thick angular hexagon plates, rust-red brown with dark seams and pale sand-coloured rim, a few pale barnacles, rising behind the head like a fortress. Big blunt sand-yellow head at least one third of the total width pushed forward and low, slightly turned to one side, heavy scaly brows, two narrow glowing yellow eyes, strong hooked dark grey beak closed. Two broad flat sand-yellow paddle flippers with brown scale patches, both resting flat on the ground, no fingers, no claws.
+Subject: a giant old loggerhead sea turtle boss, no armour, no weapons, no human parts. Huge tall domed shell of thick angular hexagon plates, rust-red brown with dark seams and pale sand-coloured rim, a few pale barnacles, rising behind the head like a fortress. Big blunt sand-yellow head at least one third of the total width pushed forward and low, slightly turned to one side, two dark eyes under scaly lids, strong hooked dark grey beak closed. Two broad flat sand-yellow paddle flippers with brown scale patches, both resting flat on the ground, no fingers, no claws.
 ```
 螳螂蝦：
 ```
-Subject: a peacock mantis shrimp boss, no armour, no weapons, no human parts. Large angular armoured head shield at least one third of the total width, lowered, with two big slanted narrow glowing yellow eyes under a heavy dark brow ridge, no smile, no eye stalks. Two flat orange paddle antennae pointing outward and up like horns. Two big orange-red club-shaped front limbs folded and resting low against the chest at both sides, rounded club ends, no pincers, no boxing gloves. Dark teal-green segmented body, broad at the front and narrow behind, with a fan tail behind it in teal with orange tips. Three pairs of short pointed legs planted on the ground.
+Subject: a peacock mantis shrimp boss, no armour, no weapons, no human parts. Large angular armoured head shield at least one third of the total width, lowered, with two round eyes on short stalks. Two flat orange paddle antennae pointing outward and up like horns. Two big orange-red club-shaped front limbs folded and resting low against the chest at both sides, rounded club ends, no pincers, no boxing gloves. Dark teal-green segmented body, broad at the front and narrow behind, with a fan tail behind it in teal with orange tips. Three pairs of short pointed legs planted on the ground.
 ```
 
 ## 改提示詞學到的
@@ -44,3 +44,4 @@ Subject: a peacock mantis shrimp boss, no armour, no weapons, no human parts. La
 - 老師喜歡大膽的招牌部件：螃蟹選了大鉗高舉、一大一小的版本，沒選小鉗對稱版。
 - 同一區的主色要分開（海岸：藍、橄欖、灰白、紅棕、藍綠），開工前先排好。
 - 不寫動作詞（raised、slam、punch、swoop）。螃蟹、海鷗的定稿圖是在這條規則前生的，保留。
+- **固定段只寫畫風，不寫個性或情緒**（老師 2026-12-29）：寫了 `Fierce, not cute`，每隻都變成怒眉黃眼、臉擠成一團。主角段也只寫這種動物本來的樣子；老師指定要兇或要可愛，才在主角段寫。
