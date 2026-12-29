@@ -1,5 +1,5 @@
 /* 收到禮物的彈窗、搶先體驗禮物、序號兌換視窗。序號只存雜湊，領取紀錄一人一份（mg_gift_used）。 */
-import { darkDots } from '../art/card.js';
+import { boxIconHtml } from './box-icon.js'; import { darkDots } from '../art/card.js';
 import { PX } from '../art/px.js';
 import { sha256Hex, cleanCode } from '../nw-access.js';
 import * as P from '../svc/paths.js'; import { playBox } from './box-roll.js'; import { hold } from '../svc/hold.js'; import { claimCode } from '../svc/gift-claim.js';
@@ -20,7 +20,7 @@ export function installGift(X) {
           <p class="px-text mt-2" style="font-size:.95em">${escHtml(g.note || '')}</p>
           <div class="mt-4"><button class="px-btn gold" style="padding:8px 30px" data-ok>收下</button></div></div>`;
       const ico = sheet.querySelector('[data-ico]');
-      if (g.weapon) ico.prepend(PX.canvas('weapon', g.weapon, 4, false)); else if (g.gear) ico.prepend(PX.canvas('gear', g.gear, 5, false)); else if (g.itemPx) ico.prepend(PX.canvas('item', g.itemPx, 4, false)); else ico.insertAdjacentHTML('afterbegin', `<span style="font-size:60px;line-height:90px">${g.icon || '🎁'}</span>`);
+      if (g.weapon) ico.prepend(PX.canvas('weapon', g.weapon, 4, false)); else if (g.gear) ico.prepend(PX.canvas('gear', g.gear, 5, false)); else if (g.giftbox) ico.insertAdjacentHTML('afterbegin', boxIconHtml('orange', 136, 'gift')); else if (g.itemPx) ico.prepend(PX.canvas('item', g.itemPx, 4, false)); else ico.insertAdjacentHTML('afterbegin', `<span style="font-size:60px;line-height:90px">${g.icon || '🎁'}</span>`);
       sheet.addEventListener('click', e => { if (e.target.closest('[data-ok]')) { sheet.remove(); done(); } });
       document.body.appendChild(sheet);
     });

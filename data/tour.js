@@ -12,6 +12,8 @@ export const TOUR = {
     { id: 'lock', big: '房間可以上鎖', small: '把 4 個數字告訴朋友。' }
   ],
   /* 小禮物：只送一次。量不要大，這是「看完的獎勵」，不是字元來源（docs/ECONOMY.md） */
-  gift: [{ type: 'coins', n: 50, ic: '🪙', text: '字元 ×50' }, { type: 'mat', key: 'ust_gray', n: 1, sprite: 'mat:ust_gray:3', text: '灰通用材料 ×1' }],
-  after: '材料可以拿去鐵匠鋪強化灰色裝備。'
+  gift: [{ type: 'coins', n: 100, ic: '🪙', text: '字元 ×100' }, { type: 'mat', key: 'ust_green', n: 1, sprite: 'mat:ust_green:3', text: '綠通用材料 ×1' }],
+  /* 禮物中途加碼：之前領過舊禮物（字元 50）的人，進村時補這些，只補一次。換新一輪（換 id）時整行刪掉 */
+  topUp: [{ type: 'coins', n: 50 }, { type: 'mat', key: 'ust_green', n: 1 }],
+  after: '100 字元可以去商店換新稱號喔！'
 };

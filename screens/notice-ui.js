@@ -134,7 +134,7 @@ export function installNoticeUi(X) {
   async function noticeOnce(fresh) {
     const still = hold(X); await Promise.all([NT.loadNews(), X.EV.load()]); if (!still()) return;
     if (window.__NW_NOINTRO__) { noticeRefresh(); return; }
-    const latest = newsLatest(NT.news());
+    const latest = newsLatest(NT.news()); await X.tourTopUp(); if (!still()) return;
     if (fresh) { X.nw.seenNotice = NOTICES[0].id; X.nw.seenNews = latest; X.tourSkip(); X.saveNw(); noticeRefresh(); return; }
     const news = NT.news().filter(n => n.t > (X.nw.seenNews || 0)), tour = X.tourNew(), notice = !tour && X.nw.seenNotice !== NOTICES[0].id;   // 有新導覽就先看圖：連跳兩個視窗，學生會全部關掉
     noticeRefresh();
