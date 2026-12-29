@@ -60,7 +60,8 @@ if not a.raw:
     l = lum(cell[on]); body = l > 22; q = np.percentile(l[body], [25, 50, 85]); t = [63, 89, 165]
     if q[1] > 110: t = [75, 125, 210]              # 本來就是白或淺色的動物，不要硬壓成灰
     f = np.interp(l, [0, 14, *(np.maximum.accumulate(q + [0, 1, 2])), 255], [0, 14, *t, 250]) * .8 + l * .2
-    k = np.clip(f / np.maximum(l, 6), .5, 2.6)[:, None]; cell[on] = np.clip(cell[on] * k, 0, 255)
+    k = np.clip(f / np.maximum(l, 6), 1, 1.7)[:, None]           # 只提亮不壓暗，不然白羽毛會變灰
+    k = np.minimum(k, np.maximum(1, 238 / np.maximum(cell[on].max(1, keepdims=True), 1))); cell[on] = np.clip(cell[on] * k, 0, 255)
 # 色數：一直合併最像的兩色。小而醒目的顏色（眼睛、紅斑）離別人遠，會留下來
 cols, inv, cnt = np.unique(cell[on].round().astype(int), axis=0, return_inverse=True, return_counts=True); inv = inv.ravel()
 C = [c.astype(float) for c in cols]; N = [float(n) for n in cnt]; to = list(range(len(C)))
