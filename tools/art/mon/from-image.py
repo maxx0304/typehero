@@ -1,0 +1,80 @@
+"""把一張自家概念圖（純色背景）轉成怪物格子原稿。造型由概念圖決定，格子、色數、外框由這支統一，所以每隻看起來會是同一家。
+用法：python3 tools/art/mon/from-image.py <圖.png> <鍵> [--w 64] [--colors 22] [--flip] [--out 檔案]
+只准用自己生的圖；八方旅人、楓之谷等別家的圖不能轉（那是描圖）。"""
+import argparse, sys
+import numpy as np
+from collections import deque
+from PIL import Image
+a = argparse.ArgumentParser(); a.add_argument('src'); a.add_argument('key'); a.add_argument('--w', type=int, default=64); a.add_argument('--colors', type=int, default=22)
+a.add_argument('--flip', action='store_true'); a.add_argument('--bg', type=float, default=60); a.add_argument('--out'); a = a.parse_args()
+S = 8
+im = Image.open(a.src).convert('RGBA'); im = Image.alpha_composite(Image.new('RGBA', im.size, im.getpixel((0, 0))[:3] + (255,)), im).convert('RGB')
+if a.flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+if max(im.size) > 1100: im.thumbnail((1100, 1100), Image.BOX)
+px = np.asarray(im).astype(float); H, W = px.shape[:2]
+# 背景：接近四邊主色的都去掉（不只連到外面的，翅膀和腳之間的洞也要透空）
+edge = np.concatenate([px[0], px[-1], px[:, 0], px[:, -1]]); bg = np.median(edge, 0)
+fg = np.sqrt(((px - bg) ** 2).sum(2)) > a.bg
+lab = np.zeros((H, W), int); sizes = [0]                     # 只留主體和夠大的塊，去掉生圖常見的碎點
+for y0, x0 in zip(*np.nonzero(fg)):
+    if lab[y0, x0]: continue
+    n = len(sizes); q = deque([(y0, x0)]); lab[y0, x0] = n; c = 0
+    while q:
+        y, x = q.popleft(); c += 1
+        for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+            v, u = y + dy, x + dx
+            if 0 <= v < H and 0 <= u < W and fg[v, u] and not lab[v, u]: lab[v, u] = n; q.append((v, u))
+    sizes.append(c)
+if len(sizes) < 2: sys.exit('找不到主體：背景要是單一純色')
+fg = np.isin(lab, [i for i, c in enumerate(sizes) if c > max(sizes) * .01])
+ys, xs = np.nonzero(fg); px = px[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; fg = fg[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+gw, gh = a.w, max(1, round(px.shape[0] / px.shape[1] * a.w))
+iy = ((np.arange(gh * S) + .5) * px.shape[0] / (gh * S)).astype(int); ix = ((np.arange(gw * S) + .5) * px.shape[1] / (gw * S)).astype(int)
+px, fg = px[iy][:, ix], fg[iy][:, ix]
+lum = lambda c: c @ np.array([.3, .59, .11])
+# 每格取「佔最多的顏色」，不取平均：平均會把硬邊變糊。細黑線佔到三成五就保留
+cell = np.zeros((gh, gw, 3)); on = np.zeros((gh, gw), bool)
+for y in range(gh):
+    for x in range(gw):
+        m = fg[y * S:y * S + S, x * S:x * S + S]; p = px[y * S:y * S + S, x * S:x * S + S][m]
+        if m.mean() < .5: continue
+        on[y, x] = True; d = lum(p) < 60
+        if .35 <= d.mean() < .5: p = p[d]
+        _, inv, cnt = np.unique((p // 32).astype(int), axis=0, return_inverse=True, return_counts=True); cell[y, x] = np.median(p[inv.ravel() == cnt.argmax()], 0)
+# 色數：一直合併最像的兩色。小而醒目的顏色（眼睛、紅斑）離別人遠，會留下來
+cols, inv, cnt = np.unique(cell[on].round().astype(int), axis=0, return_inverse=True, return_counts=True); inv = inv.ravel()
+C = [c.astype(float) for c in cols]; N = [float(n) for n in cnt]; to = list(range(len(C)))
+D = np.sqrt((((cols[:, None] - cols[None]) * np.array([1, 1.4, .8])) ** 2).sum(2)); D = D * np.sqrt(np.minimum(cnt[:, None], cnt[None]) ** .5); np.fill_diagonal(D, 1e9); alive = len(C)
+while alive > a.colors:
+    i, j = divmod(int(D.argmin()), len(C)); C[i] = (C[i] * N[i] + C[j] * N[j]) / (N[i] + N[j]); N[i] += N[j]; N[j] = 0; to = [i if t == j else t for t in to]
+    D[j] = D[:, j] = 1e9; alive -= 1
+    for k in range(len(C)):
+        if k != i and N[k]: D[i, k] = D[k, i] = np.sqrt((((C[i] - C[k]) * np.array([1, 1.4, .8])) ** 2).sum()) * min(N[i], N[k]) ** .25
+g = np.full((gh, gw), -1); g[on] = [to[t] for t in inv]
+nb = lambda y, x, r: [g[v, u] for v, u in r(y, x) if 0 <= v < gh and 0 <= u < gw]
+n8 = lambda y, x: [(y + b, x + c) for b in (-1, 0, 1) for c in (-1, 0, 1) if b or c]; n4 = lambda y, x: [(y, x + 1), (y, x - 1), (y + 1, x), (y - 1, x)]
+for _ in range(2):   # 孤立雜點併進鄰居；顏色差很多的（亮眼、鼻孔）留著
+    for y in range(gh):
+        for x in range(gw):
+            if g[y, x] < 0: continue
+            v = [t for t in nb(y, x, n8) if t >= 0]
+            if not v: g[y, x] = -1; continue
+            m = max(set(v), key=v.count)
+            if g[y, x] not in v and np.linalg.norm(C[g[y, x]] - C[m]) < 90: g[y, x] = m
+# 外框：最外圈不夠暗的，換成它自己材質的深色（有色外框，不用純黑）
+dark = [i for i in range(len(C)) if N[i] and lum(C[i]) < 62]; e = []
+for y in range(gh):
+    for x in range(gw):
+        if g[y, x] >= 0 and lum(C[g[y, x]]) >= 62 and (min(y, x) == 0 or y == gh - 1 or x == gw - 1 or -1 in nb(y, x, n4)): e.append((y, x, C[g[y, x]] * .38))
+for y, x, c in e:
+    if not dark: C.append(c); N.append(1); dark.append(len(C) - 1)
+    g[y, x] = min(dark, key=lambda i: np.linalg.norm(C[i] - c))
+use = sorted({int(t) for t in g.ravel() if t >= 0}, key=lambda i: -lum(C[i])); ch = dict(zip(use, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'))
+hexs = lambda c: '#' + ''.join('%02x' % int(round(min(255, max(0, v)))) for v in c)
+rows = [''.join(ch.get(int(t), '.') for t in r) for r in g]
+pal = ', '.join(f"{ch[i]}: '{hexs(C[i])}'" for i in use)
+extra = f'export const maxW = {gw};\n' if gw > 66 else ''
+extra += f'export const maxH = {gh};\n' if gh > 48 else ''
+out = a.out or f'tools/art/mon/{a.key}.mjs'
+open(out, 'w').write(f"/* {a.key}：由自家概念圖經 from-image.py 轉成格子（一個字＝一格）。小修直接改 rows；要換造型就重生概念圖。 */\nexport const key = '{a.key}';\n{extra}export const pal = {{ {pal} }};\nexport const rows = [\n" + ',\n'.join(f"  '{r}'" for r in rows) + "\n];\nexport const draw = () => ({ toRows: () => rows });\n")
+print(f'{out}  {gw}x{gh}  {len(use)} 色')

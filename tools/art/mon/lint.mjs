@@ -14,8 +14,8 @@ for (const spec of process.argv.slice(2)) {
   // 左右鏡像：身體翻過來幾乎一樣＝死板貼紙（老師退過）。只比剪影，因為光源本來就不對稱
   const x0 = Math.min(...xs), x1 = Math.max(...xs), mir = P.filter(([x, y]) => op(x0 + x1 - x, y)).length / P.length;
   const no = [];
-  const maxW = im.maxW || 66;   // 原稿可以寫 maxW 放寬，但只有老師定案的才准寫
-  if (W > maxW) no.push(`太寬 ${W}（小怪 40～50，大型怪最多 ${maxW}）`); if (W < 32) no.push(`太小 ${W}`); if (H > 48) no.push(`太高 ${H}（主角 36）`);
+  const maxW = im.maxW || 66, maxH = im.maxH || 48;   // 原稿可以寫 maxW 放寬，但只有老師定案的才准寫
+  if (W > maxW) no.push(`太寬 ${W}（小怪 40～50，大型怪最多 ${maxW}）`); if (W < 32) no.push(`太小 ${W}`); if (H > maxH) no.push(`太高 ${H}（主角 36；飛行的可以寫 maxH）`);
   if (cols.size > 34) no.push(`色數 ${cols.size}（最多 34）`); if (dark(ring2) > .15) no.push(`外框太粗：第 2 圈暗 ${Math.round(dark(ring2) * 100)}%`); if (dark(inner) > .15) no.push(`內部太黑 ${Math.round(dark(inner) * 100)}%`);
   if (avg < 100 || avg > 135) no.push(`平均亮 ${Math.round(avg)}（要 100～135）`); if (top < 165 || top > 220) no.push(`亮面 ${Math.round(top)}（要 165～220）`); if (edgeAvg > 85) no.push('外框太淺'); if (mir > .97) no.push(`左右鏡像 ${Math.round(mir * 100)}%，姿勢死板`);
   const tip = cols.size > 26 ? ['色數偏多，新怪目標 14～26'] : [];   // 只提醒：定案四隻有 25～34 色
