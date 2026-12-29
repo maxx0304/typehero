@@ -25,9 +25,7 @@ export const v2On = () => flag('__NW_V2__', stageOpen('2b'));
 export const sideOn = () => flag('__NW_SIDE__', SIDE_ON);
 export const eliteOn = () => flag('__NW_ELITE__', ELITE_ON);
 
-export const boardRotOn = () => flag('__BOARD_ROT__', BOARD_ROT);
-/** 圖片導覽進村自動跳出（不測導覽的測試會關掉） */
-export const tourAutoOn = () => flag('__NW_TOUR__', true);
+export const boardRotOn = () => flag('__BOARD_ROT__', BOARD_ROT); export const tourAutoOn = () => flag('__NW_TOUR__', true);   // 圖片導覽進村自動跳出（不測導覽的測試會關掉）
 
 /**
  * 存檔刪鍵 diff（svc/save.js）要不要開。
