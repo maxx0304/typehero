@@ -34,6 +34,8 @@ export class Grid {
   tuft(x, y, dx, dy, ch, n = 3) { for (let i = 0; i < n; i++) for (let k = 0; k < n - i; k++) { const px = x + dx * i + (dx ? 0 : k), py = y + dy * i + (dx ? k : 0); if (this.at(px, py) === '.') this.set(px, py, ch); } return this; }
   /** 零件外圍加 1 格同色深階內線 */
   outline(ch = 'I') { const add = []; this.each((x, y, c) => { if (c === '.' && N4.some(([i, j]) => !['.', ch].includes(this.at(x + i, y + j)))) add.push([x, y]); }); add.forEach(([x, y]) => { this.g[y][x] = ch; }); return this; }
+  /** 整個零件平移（調位置不用重打起訖格） */
+  shift(dx, dy) { const o = new Grid(this.w, this.h); this.each((x, y, c) => { if (c !== '.') o.set(x + dx, y + dy, c); }); this.g = o.g; return this; }
   over(o) { o.each((x, y, c) => { if (c !== '.') this.set(x, y, c); }); return this; }
   /** 同一個身體的兩個零件相接處不要線：把 part 的內線在 body 的 under 字上擦掉（或換成 to） */
   seam(part, ys, under, to = '.') { ys.forEach(y => { for (let x = 0; x < this.w; x++) if (part.at(x, y) === 'I' && under.includes(this.at(x, y))) part.set(x, y, to); }); return this; }

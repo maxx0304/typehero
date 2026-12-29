@@ -1,7 +1,7 @@
 /* 審圖用的對照板（每次都是同樣四排，好比較）。用法：
      node tools/art/mon/board.mjs <輸出.png> <怪物…> [--ref 參考圖1,參考圖2…] [--bg coast|grass|forest]
      node tools/art/mon/board.mjs <輸出.png> <怪物…> --ref … --blind   只出一張不標名字的混圖，答案印在畫面外（給沒畫過的人盲測）
-   第 1 排 放進戰場跟主角同框（遊戲比例）｜第 2 排 跟四隻定案圖、參考圖同倍率並排｜第 3 排 原尺寸與全黑剪影｜第 4 排 放大 8 倍看臉。
+   第 1 排 放進戰場跟主角同框（遊戲比例）｜第 2 排 跟四隻定案圖、參考圖同倍率並排｜第 3 排 原尺寸、全黑剪影、縮到 24 格寬的剪影｜第 4 排 放大 8 倍看臉。
    參考圖檔名結尾 @2 表示站上存成 2 倍，會先除回來。需要 NODE_PATH=$(npm root -g)（Playwright）。 */
 import { createRequire } from 'node:module'; import { readFileSync } from 'node:fs'; import { spawn } from 'node:child_process';
 import { load } from './load.mjs';
@@ -29,7 +29,7 @@ try {
     const r1 = row(); for (const [n, m] of M) { const s = blit(await make(176), 1, false), g = s.getContext('2d'); g.drawImage(H, 22, 86 - H.height); g.drawImage(m, 104, 86 - m.height); add(r1, s, 4, n); }
     const r2 = row(); for (const [n, c] of [...M, ['主角', H], ...O, ...F]) add(r2, c, 3, n);
     const r3 = row(), sil = c => { const s = document.createElement('canvas'); s.width = c.width; s.height = c.height; const g = s.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, s.width, s.height); return s; };
-    for (const [, c] of [...M, ...O]) { add(r3, c, 1); add(r3, sil(c), 2); }
+    for (const [, c] of [...M, ...O]) { const t = document.createElement('canvas'); t.width = 24; t.height = Math.round(c.height * 24 / c.width); t.getContext('2d').drawImage(sil(c), 0, 0, t.width, t.height); add(r3, c, 1); add(r3, sil(c), 2); add(r3, t, 4); }
     const r4 = row(); for (const [n, c] of M) add(r4, c, 8, n); return '';
   }, { mine, ok, R, bg, blind });
   await p.screenshot({ path: out, fullPage: true }); console.log(out, key ? '\n答案（★＝我們的，不要給審圖的人看）：' + key : '');

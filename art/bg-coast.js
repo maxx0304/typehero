@@ -1,23 +1,36 @@
-// 珊瑚海岸的戰鬥背景（跟 art/bg.js 的草原、森林同尺寸：高 96、寬 W，地面從 y=46 開始）。樣品，還沒接進遊戲。
-import { mk, put, rect, line, disc, ell, sky, rng, poly } from './core.js';
+// 淺海沙灘的戰鬥背景（跟 art/bg.js 的草原、森林同尺寸：高 96、寬 W，地面從 y=46 開始）。樣品，還沒接進遊戲。
+// 放的東西只限岸邊看得到的：淺水、浪花、濕沙、潮池小礁石、貝殼。中間刻意留空，細節只擺兩側，才不搶怪物。
+import { mk, put, rect, line, ell, sky, rng } from './core.js';
 
 export function bgCoastW(W) {
   const s = mk(W, 96), R = rng(53), cx = W / 2;
-  sky(s, ['#4aa8dc', '#86d0ee', '#d8f4f4'], 0, 30);
-  disc(s, W - 30, 10, 5, '#fff3c4');
-  for (let i = 0; i < Math.ceil(W / 64); i++) { const x = 20 + i * 64, y = 8 + (i % 2) * 6; ell(s, x, y, 11, 2, '#ffffff'); ell(s, x - 3, y - 2, 6, 2, '#ffffff'); rect(s, x - 9, y + 2, 18, 1, '#cdeaf2'); }
-  // 遠方：斷崖與沉船，交代「這裡沉過很多船」
-  poly(s, [[0, 14], [14, 12], [24, 18], [30, 31], [0, 31]], '#5c8098'); poly(s, [[0, 14], [14, 12], [17, 17], [8, 21], [0, 22]], '#8ab0b8'); line(s, 20, 18, 24, 30, '#446680');
-  sky(s, ['#2c86b8', '#3aa4c8', '#66ccd4'], 30, 46);
-  for (let i = 0; i < W / 5; i++) { const y = 31 + Math.floor(R() * 13); rect(s, Math.floor(R() * W), y, 2 + Math.floor((y - 28) / 4), 1, y < 38 ? '#6cc0dc' : '#b8f0ec'); }
-  const w = Math.round(W * .56);
-  poly(s, [[w, 33], [w + 34, 27], [w + 30, 39], [w + 5, 40]], '#6a4a48'); poly(s, [[w, 33], [w + 34, 27], [w + 33, 30], [w + 1, 35]], '#a07860'); line(s, w + 12, 32, w + 7, 12, '#6a4a48'); line(s, w + 13, 32, w + 8, 12, '#a07860'); line(s, w + 3, 19, w + 16, 16, '#6a4a48'); poly(s, [[w + 9, 18], [w + 15, 17], [w + 17, 25], [w + 11, 26]], '#d8d0bc'); rect(s, w + 13, 22, 2, 3, '#a8a49c'); line(s, w + 26, 29, w + 24, 19, '#6a4a48');
-  rect(s, w + 2, 40, 32, 1, '#d8fff4');
-  sky(s, ['#d8b880', '#e8cc94', '#f2dcaa'], 46, 96);
-  for (let x = 0; x < W; x++) { const h = 1 + Math.round(1.2 + Math.sin(x * .16) + .6 * Math.sin(x * .41)); rect(s, x, 46, 1, h, '#e8fff8'); put(s, x, 46 + h, '#b89468'); }
-  for (let k = 1; k < 8; k++) line(s, 0, Math.round(46 + 50 * Math.pow(k / 7, 1.7)), W - 1, Math.round(46 + 50 * Math.pow(k / 7, 1.7)), '#c4a06c');
-  for (let xb = -W; xb <= W * 2; xb += 24) line(s, cx + (xb - cx) * .25, 50, xb, 95, '#c4a06c');
-  for (let i = 0; i < W / 9; i++) { const x = Math.floor(R() * W), y = 54 + Math.floor(R() * 40); if (i % 3 === 0) { rect(s, x, y, 3, 1, '#f07a6a'); put(s, x + 1, y - 1, '#f07a6a'); } else rect(s, x, y, 2, 1, i % 3 === 1 ? '#fff6dc' : '#a88458'); }
-  for (const [x, f] of [[4, 1], [W - 6, -1]]) { line(s, x, 58, x, 46, '#b83c50'); line(s, x + f, 58, x + f, 46, '#f0786c'); line(s, x, 52, x + 5 * f, 47, '#f0786c'); line(s, x, 55, x - 4 * f, 50, '#b83c50'); line(s, x + 5 * f, 47, x + 5 * f, 44, '#f0786c'); rect(s, x - 3, 58, 7, 1, '#a88458'); }
+  sky(s, ['#6cc0ea', '#9cdaf2', '#dcf4f6'], 0, 25);
+  for (let i = 0; i < Math.ceil(W / 66); i++) { const x = 16 + i * 66 + (i % 2) * 12, y = 7 + (i % 3) * 3; ell(s, x, y, 10, 2, '#ffffff'); ell(s, x - 2, y - 2, 6, 2, '#ffffff'); rect(s, x - 8, y + 2, 17, 1, '#d4eef4'); }
+  // 海：遠處藍、近岸越來越淺，看得到底下的沙
+  [['#3a9ac4', 25, 3], ['#48b0cc', 28, 4], ['#62c6d0', 32, 4], ['#86d8d0', 36, 4], ['#b0e4cc', 40, 4], ['#cce6c0', 44, 2]].forEach(([c, y, h]) => rect(s, 0, y, W, h, c));
+  rect(s, 0, 25, W, 1, '#8cd0e0');
+  for (let i = 0; i < W / 6; i++) { const y = 27 + Math.floor(R() * 8); rect(s, Math.floor(R() * W), y, 2 + Math.floor((y - 25) / 4), 1, '#90dce0'); }
+  // 三層浪花：遠的細而斷、近的連成一條起伏的白邊
+  for (const [y0, amp, gap, col] of [[33, 1, 9, '#c8f0ec'], [39, 1.4, 5, '#e4faf4']]) for (let x = 0; x < W; x++) if ((x + y0 * 3) % (gap + 14) > gap) put(s, x, y0 + Math.round(amp * Math.sin(x * .13 + y0)), col);
+  // 乾沙、濕沙帶
+  sky(s, ['#dcc290', '#e6cf9e', '#eed9aa'], 46, 96);
+  for (let x = 0; x < W; x++) {
+    const e = 45 + Math.round(1.4 * Math.sin(x * .11) + .8 * Math.sin(x * .29 + 1)), wet = 53 + Math.round(1.6 * Math.sin(x * .07 + 2) + Math.sin(x * .23));
+    rect(s, x, e, 1, wet - e, '#c6a87a'); rect(s, x, e - 1, 1, 2, '#f4fffa'); put(s, x, e + 1, '#d8d4b4'); put(s, x, wet, '#d2b684');
+  }
+  for (let i = 0; i < W / 10; i++) rect(s, Math.floor(R() * W), 48 + Math.floor(R() * 4), 2 + Math.floor(R() * 4), 1, '#d6c49a');
+  // 沙地透視格：只比沙色深一點點
+  for (let k = 3; k < 8; k++) { const y = Math.round(46 + 50 * Math.pow(k / 7, 1.7)); line(s, 0, y, W - 1, y, '#dfc694'); }
+  for (let xb = -W; xb <= W * 2; xb += 24) line(s, cx + (xb - cx) * .4, 58, xb, 95, '#dfc694');
+  for (let i = 0; i < W / 7; i++) put(s, Math.floor(R() * W), 56 + Math.floor(R() * 39), i % 2 ? '#c4a470' : '#f8ecc6');
+  // 潮池：一窪淺水圍幾顆小礁石
+  const rock = (x, y, w, h) => { ell(s, x, y + 1, w, h, '#a8906c'); ell(s, x, y, w, h, '#8c8078'); ell(s, x - 1, y - 1, Math.max(1, w - 2), Math.max(1, h - 1), '#aca092'); rect(s, x - Math.floor(w / 2), y - h, Math.max(1, w - 1), 1, '#c8bca8'); };
+  const pool = (x, y, w, h) => { ell(s, x, y, w + 1, h + 1, '#c6a87a'); ell(s, x, y, w, h, '#86ccc4'); rect(s, x - w + 3, y - 1, w - 2, 1, '#d8f8f0'); };
+  pool(13, 62, 11, 3); rock(3, 59, 5, 3); rock(22, 60, 4, 2); rock(10, 57, 3, 2);
+  // 貝殼與海星（小、少、靠邊）
+  const shell = (x, y) => { rect(s, x + 1, y, 3, 1, '#fff6e4'); rect(s, x, y + 1, 5, 1, '#f4cdbc'); rect(s, x + 1, y + 2, 3, 1, '#d8a490'); put(s, x + 2, y + 1, '#fff6e4'); };
+  shell(8, 82); shell(Math.round(W * .36), 92);
+  // 右半邊是怪物站的地方，不擺礁石貝殼；海星只放最角落
+  const sx = W - 4, sy = 92; rect(s, sx - 2, sy, 5, 1, '#e8866c'); rect(s, sx, sy - 2, 1, 4, '#e8866c'); put(s, sx - 2, sy + 2, '#e8866c'); put(s, sx + 2, sy + 2, '#e8866c'); put(s, sx - 1, sy + 1, '#e8866c'); put(s, sx + 1, sy + 1, '#e8866c'); put(s, sx, sy, '#f8b49c');
   return s;
 }
