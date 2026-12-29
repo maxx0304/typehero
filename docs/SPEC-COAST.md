@@ -1,5 +1,7 @@
 # 第 3b 段規格：珊瑚海岸＋HR 整體經驗模型＋滿等後玩法
 
+> **2026-12-29：§1～§3 已由 [`SPEC-COAST-V2.md`](SPEC-COAST-V2.md) 取代（螃蟹、彈塗魚、海鷗、海龜、螳螂蝦；主線 5-1～5-7）。下文保留作紀錄。**
+
 > 建立 2026-12-21（branch `spec/coast`，從 `origin/muse/batch-4` 分出）。**只有規格與模擬腳本，沒有改任何遊戲程式**；實作要老師同意，`OPEN_STAGES` 加 `'3b'` 也要老師同意才開。
 > 數字全部可重算：`tools/nw-sim/hr-model.mjs`（§0）、`tools/nw-sim/coast-curves.mjs`（§2、§0.6）。重跑指令在 §7。
 > 玩家速度＝真實匯出（`data-private/profiles.json`，沒有就退回 `data-public/typehero-speed-20261120.json`）：慢 P25＝7 字/分、中 P50＝11、快 P90＝25.7，另加極慢 4。模擬是期望值模型（沒有裝備隨機、沒有菁英），最後仍要逐場模擬 `bal2b-term.mjs` 與老師試玩確認。
