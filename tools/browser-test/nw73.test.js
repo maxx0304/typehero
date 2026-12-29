@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const { openGame, ID } = require('./fixtures/full-open.js');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const OUT = process.env.TH_OUT || process.argv[2] || require('os').tmpdir(), SEL = '#nw-pictour';
-const bagOf = p => p.evaluate(() => ({ c: window.__NWG.nw.coins, q: window.__NWG.nw.items.potion || 0 }));
+const bagOf = p => p.evaluate(() => ({ c: window.__NWG.nw.coins, q: window.__NWG.nw.mats.ust_gray || 0 }));
 const cloud = p => p.evaluate(id => window.__FS['mg_scores/' + id].nw, ID);
 const base = { intro: true, unread: false, events: false };
 const board = async p => { await p.evaluate(() => window.__NWV.teleport('notice')); await p.waitForTimeout(300); await p.click('.vb[data-bld="notice"]'); await p.waitForSelector('#nw-notice [data-tour]', { timeout: 5000 }); };
@@ -21,7 +21,7 @@ const toEnd = async p => { for (let i = 0; i < 12 && !(await p.isVisible(SEL + '
       ok(await p.isVisible(SEL + ' [data-open]') && !(await p.isVisible(SEL + ' [data-float]')) && await p.evaluate(() => JSON.stringify(window.__NWG.nw.pos || null)) === pos, '點過圖片後方向鍵照樣翻到最後，村莊裡的人沒有跟著走');
       await p.screenshot({ path: OUT + '/tour-gift.png' });
       await p.evaluate(s => { const x = document.querySelector(s + ' [data-open]'); x.click(); x.click(); }, SEL); await p.waitForTimeout(500);
-      const c = await bagOf(p); ok(c.c - a.c === 50 && c.q - a.q === 3, `連點兩下只拿一份：字元 +${c.c - a.c}、回復藥 +${c.q - a.q}`);
+      const c = await bagOf(p); ok(c.c - a.c === 50 && c.q - a.q === 1, `連點兩下只拿一份：字元 +${c.c - a.c}、灰通用材料 +${c.q - a.q}`);
       await p.screenshot({ path: OUT + '/tour-got.png' });
       await p.waitForTimeout(600); const cl = await cloud(p); ok(cl.intro['tour_2026-12-29'] === 2 && cl.coins === c.c, '禮物和「領過了」一起寫進雲端');
       await p.click(SEL + ' [data-next]'); await p.waitForTimeout(300); ok(await p.$(SEL) === null, '按「去玩囉」關掉'); ok((await p.textContent('[data-hud-coin]')).includes(String(c.c)), '村莊上方的字元數字馬上更新');

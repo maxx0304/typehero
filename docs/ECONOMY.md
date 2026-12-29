@@ -102,7 +102,7 @@ flowchart LR
 | 主線／支線／每週任務 | 字元、經驗、材料、保護石、裝備（例：支線 se5／se6／se7 給保護石；週全清給綠材料×1＋保護石×1） | `data/quests.js`、`data/side.js`、`core/progress/side.js`；金額明細引自 RESOURCE-MAP §1.1，**本次未重驗** |
 | 主線第 4 章「困難的挑戰」（一次性；段 `'3q'` 已開） | 字元合計 100、獵人經驗 180、稱號「硬派」 | `data/loop.js`（`HARD_ROWS`）、`docs/SPEC-MAIN-HARD-LOOP.md` §D |
 | 循環任務（段 `'3q'` 已開） | 每週前 3 條：灰材料 ×1＋字元 ×10（上限 30 字元／週）；第 4 條起不給；做滿 10／30／100 條給稱號。估算占每週總收入約 5～6% | `data/loop.js`（`LOOP`）、`core/progress/hard-loop.js`（`afterHardLoop`）；測試 `core-hard-loop` |
-| 圖片導覽「看圖學新功能」（每輪每人一次） | 字元 ×50、回復藥 ×3 | `data/tour.js`（`TOUR.gift`）、`screens/tour-ui.js`；老師 2026-12-29 同意 |
+| 圖片導覽「看圖學新功能」（每輪每人一次） | 字元 ×50、灰通用材料 ×1（v3.18.47 是回復藥 ×3） | `data/tour.js`（`TOUR.gift`）、`screens/tour-ui.js`；老師 2026-12-29 同意 |
 | 教學課 | 每堂 200 字元 | `data/rewards.js`（`LESSON_COINS`） |
 | 回報 bug／回饋 | 回饋 30、bug 15×嚴重度（前 5 個確認的） | `data/rewards.js`（`FB_COINS`、`BUG_COINS`、`BUG_REWARD_MAX`）、`core/economy/bug-reward.js` |
 | 重複圖紙換字元 | 30 | `data/rewards.js`（`BP_DUP_COINS`） |

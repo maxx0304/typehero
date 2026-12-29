@@ -1,7 +1,7 @@
 /* 圖片導覽：橫向翻頁，一頁一張真的遊戲畫面，翻到最後有禮物箱可以點。
    為什麼：學生常常跳過字，所以圖占大半、字只有兩句，重點用會閃的框圈起來；「往後翻有禮物」讓他想翻完。
    只管畫面：內容由 data/tour.js 給，禮物怎麼發、有沒有領過由呼叫端決定（onGift 回 false＝沒發成功）。 */
-import { boxIconHtml } from './box-icon.js';
+import { boxIconHtml } from './box-icon.js'; import { PX } from '../art/px.js'; import { mountSprites } from '../art/card.js';
 
 const CSS = `#nw-pictour{position:fixed;inset:0;z-index:98;background:rgba(9,8,18,.94);display:grid;place-items:center;padding:8px;overflow:hidden}
 #nw-pictour .tr{width:min(760px,100%,calc((100dvh - 268px)*1.6 + 40px));min-width:min(340px,100%);padding:12px 14px;box-sizing:border-box}
@@ -26,7 +26,7 @@ const CSS = `#nw-pictour{position:fixed;inset:0;z-index:98;background:rgba(9,8,1
 #nw-pictour .box{background:none;border:0;cursor:pointer;padding:6px;animation:trShake 1.4s steps(6) infinite}
 #nw-pictour .box:focus-visible{outline:4px solid #ffe04a}
 #nw-pictour .got{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
-#nw-pictour .got div{padding:10px 18px;font-size:1.3rem;font-weight:900;color:#fff;animation:trPop .35s steps(5) both}#nw-pictour .got div span{display:block;text-align:center;font-size:2rem}
+#nw-pictour .got div{padding:10px 18px;font-size:1.3rem;font-weight:900;color:#fff;animation:trPop .35s steps(5) both}#nw-pictour .got div span{display:block;text-align:center;font-size:2rem;height:48px;line-height:48px}#nw-pictour .got canvas{display:inline-block;height:48px;width:auto;image-rendering:pixelated}
 @keyframes trRing{50%{border-color:#ff8a3a}}@keyframes trHand{to{margin-top:10px}}@keyframes trFloat{50%{transform:translateY(-6px)}}
 @keyframes trShake{0%,60%,100%{transform:none}70%{transform:rotate(-7deg)}80%{transform:rotate(7deg)}90%{transform:rotate(-4deg)}}@keyframes trPop{from{transform:scale(0)}}
 @media (prefers-reduced-motion:reduce){#nw-pictour *{animation:none!important;transition:none!important}}`;
@@ -51,8 +51,8 @@ export function openTour(o) {
       <div class="nx"><div class="float" data-float>${boxIconHtml('orange', 32, 'gift')} 往後翻有禮物</div><button class="px-btn gold" data-next>下一頁 ▶</button></div></div></div>`;
   const $ = s => el.querySelector(s), close = () => { el.remove(); if (back && back.isConnected && back.focus) back.focus(); if (o.onClose) o.onClose(); };
   function paintGift() {
-    $('[data-gift]').innerHTML = got ? `${boxIconHtml('orange', 136, 'giftopen')}<div class="got">${gift.map((g, i) => `<div class="px-panel in" style="animation-delay:${i * .15}s"><span>${g.ic}</span>${esc(g.text)}</div>`).join('')}</div>` : `<button class="box" data-open aria-label="打開禮物">${boxIconHtml('orange', 204, 'gift')}</button>`;
-    $('[data-gbig]').textContent = got ? '拿到了！' : '點一下禮物箱！'; $('[data-gsm]').textContent = got ? o.tour.after || '快去試試新功能吧。' : '看完了，這是送你的。';
+    $('[data-gift]').innerHTML = got ? `${boxIconHtml('orange', 136, 'giftopen')}<div class="got">${gift.map((g, i) => `<div class="px-panel in" style="animation-delay:${i * .15}s"><span${g.sprite ? ` data-sprite="${esc(g.sprite)}"` : ''}>${g.ic || ''}</span>${esc(g.text)}</div>`).join('')}</div>` : `<button class="box" data-open aria-label="打開禮物">${boxIconHtml('orange', 204, 'gift')}</button>`;
+    mountSprites(PX, $('[data-gift]')); $('[data-gbig]').textContent = got ? '拿到了！' : '點一下禮物箱！'; $('[data-gsm]').textContent = got ? o.tour.after || '快去試試新功能吧。' : '看完了，這是送你的。';
   }
   function go(n) {
     at = Math.max(0, Math.min(last, n)); $('.rail').style.transform = `translateX(${-100 * at}%)`;

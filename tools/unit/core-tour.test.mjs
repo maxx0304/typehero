@@ -1,7 +1,7 @@
 /* 圖片導覽：領取紀錄、內容與圖片對得起來 */
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { tourKey, tourState } from '../../core/progress/tour.js'; import { normalizeNw } from '../../core/save/normalize.js';
-import { tourAutoOn } from '../../core/util/flags.js'; import { TOUR } from '../../data/tour.js'; import { RINGS } from '../../data/tour-rings.js';
+import { tourAutoOn } from '../../core/util/flags.js'; import { TOUR } from '../../data/tour.js'; import { MAT_INFO } from '../../data/mats.js'; import { RINGS } from '../../data/tour-rings.js';
 const root = new URL('../../', import.meta.url);
 
 test('tour：0 沒看過、1 看過、2 領過；存檔整理後還在，換一輪重新算', () => {
@@ -17,5 +17,5 @@ test('tour：每頁都有圖和圈圈、字夠短、整輪圖片 400KB 內、禮
     sum += fs.statSync(new URL(`img/tour/${p.id}.webp`, root)).size;
     assert.equal(RINGS[p.id].length, 4, p.id); assert.ok(p.big.length <= 12, p.big); assert.ok(p.small.length <= 18, p.small);
   }
-  assert.ok(sum < 400 * 1024); assert.ok(TOUR.gift.every(g => ['coins', 'potion'].includes(g.type) && g.n <= 100));
+  assert.ok(sum < 400 * 1024); assert.ok(TOUR.gift.every(g => (g.type === 'coins' && g.n <= 100) || (g.type === 'mat' && MAT_INFO[g.key][1] === 'gray' && g.n <= 3)));
 });

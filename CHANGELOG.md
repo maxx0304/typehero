@@ -5,6 +5,10 @@
 
 ---
 
+## v3.18.48 — 2026-12-29 — 導覽禮物換成馬上能用的
+
+- `data/tour.js`：回復藥 ×3（還不能用）換成灰通用材料 ×1（老師同意）。`TOUR.id` 沒換，領過的不會再領。
+
 ## v3.18.47 — 2026-12-29 — 看圖學新功能（圖片導覽）
 
 - `screens/tour.js`（翻頁畫面）、`screens/tour-ui.js`（進村自動跳一次、佈告欄再看、禮物）、`data/tour.js`（內容）、`tools/tour/`（自動拍圖）。製作流程在 `.claude/skills/typehero-tour/`。
