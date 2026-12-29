@@ -65,4 +65,4 @@ NODE_PATH=$(npm root -g) node tools/art/mon/board.mjs <圖.png> <鍵> --bg grass
 | 不要為了動作感把鉗放大 | 老師喜歡的版本不要再「改進」 |
 | 淺海不要一下出現深海的東西 | 四問第 4 題 |
 
-`tools/art/mon/crab-a3.mjs` 是老師定稿的螃蟹（新風格），`crab.mjs` 是舊版；`kit.mjs`、`frog.mjs` 是舊的手畫工具，只留給小修和重現舊圖。
+`tools/art/mon/{crab,mudskipper,gull,turtle,mantis}.mjs` 是老師定稿的海岸五隻（2026-12-29），`crab-old.mjs` 是舊版螃蟹；`kit.mjs`、`frog.mjs` 是舊的手畫工具，只留給小修和重現舊圖。
