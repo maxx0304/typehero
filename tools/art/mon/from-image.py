@@ -6,7 +6,7 @@ import numpy as np
 from collections import deque
 from PIL import Image
 a = argparse.ArgumentParser(); a.add_argument('src'); a.add_argument('key'); a.add_argument('--w', type=int, default=48); a.add_argument('--colors', type=int, default=14)
-a.add_argument('--raw', action='store_true'); a.add_argument('--soft-rim', action='store_true'); a.add_argument('--flip', action='store_true'); a.add_argument('--bg', type=float, default=60); a.add_argument('--out'); a = a.parse_args()
+a.add_argument('--raw', action='store_true'); a.add_argument('--soft-rim', action='store_true'); a.add_argument('--flip', action='store_true'); a.add_argument('--bg', type=float, default=60); a.add_argument('--sat', type=float, default=.42); a.add_argument('--dim', type=float, default=.86); a.add_argument('--out'); a = a.parse_args()
 S = 8
 im = Image.open(a.src).convert('RGBA'); im = Image.alpha_composite(Image.new('RGBA', im.size, im.getpixel((0, 0))[:3] + (255,)), im).convert('RGB')
 if a.flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
@@ -62,6 +62,10 @@ if not a.raw:
     f = np.interp(l, [0, 14, *(np.maximum.accumulate(q + [0, 1, 2])), 255], [0, 14, *t, 250]) * .8 + l * .2
     k = np.clip(f / np.maximum(l, 6), 1, 1.7)[:, None]           # 只提亮不壓暗，不然白羽毛會變灰
     k = np.minimum(k, np.maximum(1, 238 / np.maximum(cell[on].max(1, keepdims=True), 1))); cell[on] = np.clip(cell[on] * k, 0, 255)
+    # 色調對齊主角（老師 2026-12-29：怪物太鮮豔、要暗一點）。主角彩度（最大−最小色光）中位 63、85 百分位 104，最亮約 198；眼睛的黃光例外，不然沒精神
+    c = cell[on]; l = lum(c)[:, None]; ch = (c.max(1) - c.min(1))[:, None]; eye = ((c[:, 0] > 225) & (c[:, 1] > 172) & (c.max(1) - c.min(1) > 185))[:, None]
+    want = np.where(ch > 45, 45 + (ch - 45) * a.sat, ch); t = l + (c - l) * np.where(eye, .9, want / np.maximum(ch, 1))
+    cell[on] = np.clip(t * np.where(eye, .95, np.where(l > 170, a.dim * .96, a.dim)), 0, 255)
 # 色數：一直合併最像的兩色。小而醒目的顏色（眼睛、紅斑）離別人遠，會留下來
 cols, inv, cnt = np.unique(cell[on].round().astype(int), axis=0, return_inverse=True, return_counts=True); inv = inv.ravel()
 C = [c.astype(float) for c in cols]; N = [float(n) for n in cnt]; to = list(range(len(C)))
