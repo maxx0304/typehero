@@ -53,12 +53,28 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 0,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -181,12 +197,28 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 0,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -309,12 +341,28 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 0,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -437,12 +485,28 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 0,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -576,12 +640,28 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 2,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -726,12 +806,28 @@
   "gw": [
    "testblade"
   ],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 0,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -879,12 +975,28 @@
   "gw": [
    "testblade"
   ],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 0,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -1021,12 +1133,28 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 0,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -1160,12 +1288,28 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 2,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -1299,12 +1443,28 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 1,
   "hrExp": 0,
   "hunts": 0,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -1464,6 +1624,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -1482,6 +1649,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -1667,6 +1843,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -1685,6 +1868,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -1879,6 +2071,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -1897,6 +2096,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -2091,6 +2299,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -2109,6 +2324,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -2407,6 +2631,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -2425,6 +2656,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -2719,6 +2959,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -2737,6 +2984,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -2931,6 +3187,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -2949,6 +3212,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -3251,6 +3523,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -3269,6 +3548,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -3463,6 +3751,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -3481,6 +3776,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -3677,6 +3981,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -3695,6 +4006,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -3887,6 +4207,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -3905,6 +4232,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -4100,6 +4436,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -4118,6 +4461,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -4312,6 +4664,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -4330,6 +4689,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -4507,6 +4875,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -4522,6 +4897,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -4707,6 +5091,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -4725,6 +5116,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -4965,6 +5365,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -4983,6 +5390,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -5177,6 +5593,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -5195,6 +5618,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -5389,6 +5821,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -5407,6 +5846,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -5606,6 +6054,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -5624,6 +6079,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -5818,6 +6282,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -5836,6 +6307,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -6002,6 +6482,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 2,
   "hrExp": 0,
   "hunts": 0,
@@ -6010,6 +6497,15 @@
   },
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -6146,12 +6642,28 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 12,
   "hrExp": 0,
   "hunts": 0,
   "intro": {},
   "items": {},
   "look": null,
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
+  },
   "lootPity": {
    "orange": 0,
    "purple": 0
@@ -6318,6 +6830,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -6336,6 +6855,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -6530,6 +7058,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -6548,6 +7083,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -6752,6 +7296,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 30,
   "hunts": 12,
@@ -6770,6 +7321,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,
@@ -6961,6 +7521,13 @@
   "giftedEarly": false,
   "gifts": [],
   "gw": [],
+  "hard": {
+   "d": 0,
+   "k": 0,
+   "seen": 0,
+   "sf": 0,
+   "sg": 0
+  },
   "hr": 5,
   "hrExp": 0,
   "hunts": 0,
@@ -6979,6 +7546,15 @@
    "hair": 2,
    "skin": 1,
    "style": 1
+  },
+  "loop": {
+   "cur": "",
+   "last": "",
+   "n": 0,
+   "on": 0,
+   "sk": 0,
+   "wk": 0,
+   "wn": 0
   },
   "lootPity": {
    "orange": 0,

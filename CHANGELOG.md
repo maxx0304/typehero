@@ -5,6 +5,17 @@
 
 ---
 
+## v3.18.44 — 2026-12-29 — 困難的挑戰、循環任務、新版商店
+
+- 開放 `'3t'` 新版商店（`docs/SPEC-SHOP-V2.md`，定價見 ECONOMY §4.7）與 `'3q'` 主線第 4 章＋循環任務（`docs/SPEC-MAIN-HARD-LOOP.md`）；打贏過困難的舊存檔會自動補發。退回時只拿掉段旗標，不要退程式（舊程式讀到商店稱號會開不了稱號選單）。
+- 背包一鍵穿最強（`screens/bag-best.js`）；防重複扣（`screens/busy-lock.js`）。
+- 委託板精簡、困難說明改圖示（`screens/guild-diff-icons.js`）。
+- 組隊難度以房主為準（`core/board/room-diff.js`、`screens/party-diff.js`），寫在房間文件，規則不用改。
+- 教師頁：進行中的活動可以改時間與門檻。
+- 存檔保護：讀到確認才寫、兩分頁只留一個能寫、換座號時中止前一位的操作（`svc/hold.js`、`svc/save-sync.js`）；壞資料不拖垮整頁（`core/util/plain.js`、`score-doc.js`）。
+- 時鐘：同一頁內改電腦日期不算數（`app/clock.js`），每日與每週一律「日期比紀錄新」才重置（`core/util/period.js`）。
+- 學生密碼、詞條重新打磨：程式在但旗標關（`ACCOUNT_ON`、`REFORGE_ON`）。
+
 ## v3.18.43 — 2026-12-22 — 測試版帳號裝備跟本地全開存檔一致
 
 - `app/sandbox-seed.js`：每部位灰～金各一件、強化 +0～+10、詞條載入時自動補；背包放 50 件，留 10 格給掉落。

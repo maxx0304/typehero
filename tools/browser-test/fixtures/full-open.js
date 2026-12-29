@@ -133,7 +133,7 @@ async function openGame(browser, opts = {}) {
   p.errs = []; p.on('dialog', d => d.accept());
   p.on('pageerror', e => p.errs.push('pageerror: ' + e.message));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push('console: ' + m.text()); });
-  const nw = await ({ full: fullOpenSave, empty: emptySave, late: lateGameSave }[opts.preset || 'full'])(opts);
+  const nw = await ({ full: fullOpenSave, empty: emptySave, late: lateGameSave }[opts.preset || 'full'])(opts); if (opts.stages && !opts.stages.includes('3q')) { delete nw.hard; delete nw.loop; }   // 段沒開的存檔本來沒有這兩個鍵
   await seedPage(p, nw, opts);
   await p.goto((process.env.TH_BASE || 'http://localhost:8765') + '/index.html'); await p.waitForTimeout(1300);
   await p.selectOption('#in-grade', '五年級'); await p.selectOption('#in-class', '3班'); await p.fill('#in-seat', String(SEAT)); await p.waitForTimeout(900);

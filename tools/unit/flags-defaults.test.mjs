@@ -7,7 +7,7 @@ import { lootOn } from '../../core/gear/loot.js';
 import { openStages, stageOpen, boardRotOn } from '../../core/util/flags.js';
 
 test('開放的段：1、2a、2b、3a、3s（組隊酒館 3a 已開，3b、5 還沒）', () => {
-  assert.deepEqual(OPEN_STAGES, ['1', '2a', '2b', '3a', '3s']);
+  assert.deepEqual(OPEN_STAGES, ['1', '2a', '2b', '3a', '3s', '3t', '3q']);
   assert.deepEqual(openStages(), OPEN_STAGES);
   assert.equal(stageOpen('3a'), true);
   assert.equal(stageOpen('2b'), true);

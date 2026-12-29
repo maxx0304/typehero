@@ -14,8 +14,8 @@
 
 | 檔 | 行 | 說明（檔頭） | 對外 export | import | 被誰用 | 測試 |
 |---|---|---|---|---|---|---|
-| `index.html` | 1190 | 樣式分兩份：app.css 是預編的 Tailwind（tools/css/build.mjs），game.css 是遊戲自己的。… | — | app/main.js | — | seg0、nw、nw3、nw3b、nw6、ow1…（共 8）；unit:perf |
-| `teacher.html` | 213 | 教師管理頁（docs/SPEC-TEACHER-ADMIN.md §2）。入口 teacher/main.js，每個分頁一個檔 teacher/tab-*.js。 不用 Tailwind：管理頁沒有要給學生看，少一個 CDN 依賴，雲端測試環境也不用另外編 CSS。 | — | teacher/main.js | — | — |
+| `index.html` | 1229 | 樣式分兩份：app.css 是預編的 Tailwind（tools/css/build.mjs），game.css 是遊戲自己的。… | — | app/main.js | — | seg0、nw、nw3、nw3b、nw6、ow1…（共 8）；unit:perf |
+| `teacher.html` | 230 | 教師管理頁（docs/SPEC-TEACHER-ADMIN.md §2）。入口 teacher/main.js，每個分頁一個檔 teacher/tab-*.js。 不用 Tailwind：管理頁沒有要給學生看，少一個 CDN 依賴，雲端測試環境也不用另外編 CSS。 | — | teacher/main.js | — | — |
 
 ## config
 
@@ -58,7 +58,7 @@
 | `data/mats.js` | 22 | 材料與圖紙的名稱表（由魔物、初心武器、裝備導出，不手寫）與顏色。 | COLOR_HEX、COLOR_NAME、MAT_INFO | data/monsters.js、data/weapons.js、data/gear.js、data/ust.js | app/sandbox-helpers.js、app/sandbox-seed.js、app/sandbox.js、core/gear/drop-list.js、core/gear/enhance.js…（共 28） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-bug-reward、core-gear-loot、core-gear-ust、gear-manual…（共 7） |
 | `data/monsters-extra.js` | 39 | batch-1 C 新增魔物（暫代 wip，說明見 data/monsters.js 合併處）。 | MONSTERS_EXTRA | — | data/monsters.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17） |
 | `data/monsters.js` | 62 | 魔物資料表：屬性、招式、掉落（drops／rare 是材料與圖紙的來源，MAT_INFO 由它導出）、招式倍率、攻擊表（V2）。 spKeyOf／statusOf／attacksFor 等函式在 nw-data.js。 | ATTACKS_V2、ATTACK_DMG、ATTACK_FROM、ELEM、MONSTERS、STATUS、TEST_TAGS | data/monsters-extra.js | app/reward.js、app/sandbox-seed.js、core/board/others.js、core/board/quests.js、core/board/rot-goal.js…（共 43） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:art-mats、core-bug-reward、core-difficulty、core-gear-drop-list…（共 10） |
-| `data/notices.js` | 190 | 改版公告資料。 | NOTICES | — | nw-data.js、screens/notice-ui.js、screens/preview-news.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17） |
+| `data/notices.js` | 197 | 改版公告資料。 | NOTICES | — | nw-data.js、screens/notice-ui.js、screens/preview-news.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17） |
 | `data/power.js` | 23 | 戰力係數（老師 2026-12-22 定案：戰力要包含全部詞條，依實際數值算）。純資料，公式在 core/gear/power.js。 單位：e＝「全身有效強度 %」＝這條詞條讓整場戰鬥大約強了幾個百分點（傷害多 1%、或少受傷 1%、或回血占血量 1%）。 戰力 ＝ round(品質底數 B × 等級係數 L) ＋ K × Σe。… | POWER | — | core/gear/power-view.js、core/gear/power.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-gear-power |
 | `data/preview-regions.js` | 36 | 新世界預告的武器、地方、魔物介紹表（文字給四年級看；open／first＝已經開放）。 | MONSTERS、REGIONS、WEAPONS | — | screens/preview.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17） |
 | `data/preview-soon.js` | 24 | 新世界預告的「已開放」與「即將推出」清單（老師 2026-12-22 規劃）。 PREVIEW_REV：預告有新內容時換成新字串，登入畫面的按鈕就會再亮「新」（看過的記在本機 localStorage，不寫雲端）。 只寫老師說過的規劃；不寫日期、不保證。status：wip＝施工中、plan＝計畫中、idea＝正在規劃（還沒定案）。 | OPENED、PREVIEW_REV、SOON、STATUS | — | app/nw-bridge.js、screens/preview-news.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:preview-news |
@@ -76,7 +76,7 @@
 | `data/title-fx.js` | 8 | 稱號詞條的特效階級（0＝沒有特效，所以抓蟲新手不在表裡）。 放在 data/ 是因為 art/（畫特效）與 core/progress/title-fx.js（判斷）都要讀，而 art 只准依賴 data。 數字越大越華麗：1～3 是 glitch 由輕到重，4（職業除錯師）是「駭客任務」代碼雨。… | TITLE_FX_MAX、TITLE_FX_RANK | — | core/progress/title-fx.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-title-fx |
 | `data/ust-drop.js` | 17 | 魔物掉強化石（老師 2026-12-21：只有困難打贏才會掉；+6 起的強化要靠這個補材料，所以高段的強化石以困難為主）。數字只放這裡，要調改這裡。 · 只有 data/difficulty.js 的 ustDrop 為 true 的難度（困難）才擲；一般模式 0。輸、逃走不擲。 · 一場最多 1 顆（每場上限）。… | UST_DROP_BASE、UST_DROP_ELITE、UST_DROP_MAX、UST_DROP_ODDS、UST_DROP_PER_STAR、UST_DROP_STAR_BLUE | — | core/gear/ust-drop.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-ust-drop-refund |
 | `data/ust.js` | 11 | 強化石（萬用的強化材料，老師 2026-12-16）：每個顏色一種，存在 nw.mats 裡（ID 固定 ust_顏色）。 拿法：商店買（灰、綠）、分解綠色以上的裝備多掉一顆「低一階」的。用法與上限的規則在 core/gear/ust.js。… | UST_CAP、UST_COLORS、UST_ID、UST_NAME、UST_SHOP | — | core/economy/bug-reward.js、core/gear/reforge.js、core/gear/ust-drop.js、core/gear/ust.js、core/save/heal-future.js…（共 11） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-gear-ust |
-| `data/versions.js` | 633 | 版本紀錄：首頁右下角那顆 v 按鈕點開看到的內容。 跟 CHANGELOG.md 是同一份資料，改一邊也要記得改另一邊。版本號本身在 config/version.js。 | VERSION_LOG | — | app/main.js、oldworld/verlog.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:perf |
+| `data/versions.js` | 637 | 版本紀錄：首頁右下角那顆 v 按鈕點開看到的內容。 跟 CHANGELOG.md 是同一份資料，改一邊也要記得改另一邊。版本號本身在 config/version.js。 | VERSION_LOG | — | app/main.js、oldworld/verlog.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:perf |
 | `data/village.js` | 61 | 村莊 32×22 的格子、建築、裝飾與村民。doorTile、buildingOpen 等函式在 nw-data.js。 | VILLAGE | — | app/reward.js、core/progress/quests.js、core/progress/side-data.js、core/progress/unlocks.js、data/items.js…（共 14） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-progress |
 | `data/weapons.js` | 23 | 武器資料表：初心武器、老師送的武器、打造才有的武器，以及還沒開放的武器預告。weaponInfo／weaponBase 在 nw-data.js。 | EXTRA_WEAPONS、GIFT_WEAPONS、LOCKED_WEAPONS、STARTERS | — | app/reward-gearbox.js、app/reward.js、app/sandbox-helpers.js、app/sandbox-seed.js、core/gear/items.js…（共 18） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-gear-formula、core-gear-loot、core-gear-reforge |
 | `data/words-extra.js` | 29 | 稱號詞條擴充（batch-2 F）：跟 data/words.js 同格式，條件在 core/progress/words-extra.js 以 id 對上。… | WORD_ROWS_EXTRA | — | data/words.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-words-extra |
