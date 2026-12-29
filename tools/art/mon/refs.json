@@ -1,0 +1,7 @@
+{
+  "說明": "看過、確定去背乾淨的參考圖。圖不進 repo，用 refs.mjs 抓到暫存區。scale＝站上存成幾倍，並排時要除回來。",
+  "octopath": { "api": "https://octopathtraveler.fandom.com/api.php", "scale": 2, "files": ["Scissor Crab.gif", "Butcher Crab.gif", "Carmine Eagle.gif", "Great Condor.gif", "Giant Falcon.gif", "Portly Penguin.gif", "Salamander.gif", "Landwalker.gif", "Pufferfish.gif"] },
+  "maple": { "mob": "https://maplestory.io/api/GMS/233/mob/{id}/render/stand", "scale": 1, "files": [2230102, 2600016, 2600024, 3110100, 3210450] },
+  "terraria": { "api": "https://terraria.wiki.gg/api.php", "scale": 2, "files": ["Crab.gif", "Seagull.gif", "Mudfish.png"] },
+  "soulknight": { "api": "https://soul-knight.fandom.com/api.php", "scale": 6, "files": ["Sprite Rock Crab.png", "Sprite Giant Golden Crab new.png", "Sprite Giant Crystal Crab new.png", "Dire Boar Icon.png", "Boar Icon.png", "Crystal Beetle Icon.png", "Frog Icon.png", "Golem - Eagle Icon.png", "Crystal Starfish Icon.png", "Golem - Hound Icon.png", "Amphibian Pirate Type C Icon.png"] }
+}
