@@ -1,25 +1,26 @@
-# 生圖提示詞
+# 生圖配方（固定，一次只換主角段）
 
-送出的文字＝風格段（一字不改，只換背景色和格數）＋`Subject:` 主角段。每次都附參考圖 `imageReferences: [{"type":"MEDIA","id":"MAHfH-i8Qq4"}]`（我們自己生的騎士，只當畫風基準）。
+- 參考圖（風格母版，每次都附）：`imageReferences: [{"type":"MEDIA","id":"MAHfH9mEx84"}]`。這是我們自己生的第一版騎士；**老師選定母版後改成那張的編號**。
+- 送出文字＝風格段＋`Subject:` 主角段。
 
-## 風格段
+## 風格段（一字不改）
 ```
-Match only the pixel art style of the reference image (chunky pixel size, black outline, flat shading, squat proportions); do not copy its character or objects. Low-resolution pixel art boss icon from a dungeon-shooter roguelike. The whole sprite is only 48 pixels wide, scaled up with nearest neighbour, so each square pixel is enormous. Built from about eight big simple shapes only. Super-deformed heavy proportions: big head sitting directly on a short body with no neck, gigantic signature parts that are each as big as the whole body. One-pixel pure black outline around the silhouette. Each material is flat colour with one lighter and one darker hard-edged block, light from the upper left, 14 colours in total. Muted slightly dark mid-tone main colour (never near-black, never pastel), one deep saturated accent colour, a few white highlight pixels. Battle-worn, menacing and cool: narrow glowing eyes without round pupils, angular shapes, jagged edges; not cute, not a cartoon mascot, not horror, not realistic. No gradients, no dithering, no texture, no small details. Front view. Solid flat magenta #FF00FF background, one character centered, no shadow, no text, no frame.
+Same art style, same pixel size, same black outline, same flat hard-edged shading and same level of detail as the reference image. Low-resolution pixel art roguelike boss sprite, drawn on a tiny 48 by 48 pixel grid and enlarged so every square pixel is huge and clearly visible. Pure black one-pixel outline around the whole silhouette and between the big parts. Flat hard-edged colour blocks, only 2 or 3 tones per material, 14 colours in total, no gradients, no dithering, no anti-aliasing, no tiny details. Mid-tone main colour, one saturated accent colour, small gold trim, a few near-white highlights. Front view facing the player. Fierce and cool, not cute, not realistic. Solid flat magenta #FF00FF background, single creature centered, no shadow, no text, no frame.
 ```
-主角有紫色或粉紅時，背景改 `green #00FF00`。
+主角有紅、紫、粉紅時，背景改 `green #00FF00`。動物把 `small gold trim, ` 拿掉也可以。
 
-## 主角段範例
-- 大騎士（考題，改過風格段就重跑這題，要跟老師的目標圖同一種味道）：
+## 主角段
+騎士（改配方時的考題）：
 ```
-Subject: great knight boss. Blue-grey steel barrel helmet with one glowing visor slit, big curling crimson crest plume, ragged crimson scarf, gold belt, tiny stubby legs. Left side: a huge rectangular tower shield with gold rim and a crimson emblem. Right side: a huge wide white-steel greatsword planted point-down with a thick gold crossguard, blade wider than the head.
+Subject: a great knight boss, broad shoulders, narrow waist, small legs, helmet lowered between the shoulders. Mid-tone slate-steel plate armour, closed helmet with glowing red visor, huge sweeping deep crimson crest plume, ragged crimson scarf, a tall rectangular tower shield with gold rim on the left side, an enormous broad greatsword planted point-down on the right side, taller than the knight.
 ```
-- 海鷗：
+海鷗：
 ```
-Subject: herring gull boss swooping at the player in mid-flight, body off the ground. White head lowered in front, slanted dark brow, narrow yellow eyes. Real bird beak: thick at the base, long, straight and hard, orange, only the tip of the upper bill hooks down, thin straight lower bill, slightly open in a narrow V, no lips, no big red mouth. Signature part: two gigantic slate-blue wings raised in an uneven V, each with five big jagged black-tipped flight feathers. Two orange webbed feet thrust forward, small white fan tail.
+Subject: a herring gull boss swooping at the player in mid-flight, no armour, no weapons. White feathered head at least one third of the total width, lowered in front of the body, slanted dark brow, narrow glowing yellow eyes. Real bird beak: thick at the base, long, straight and hard, orange, only the tip of the upper bill hooks down, slightly open in a narrow V. Two huge slate-blue wings raised in an uneven V, each with five big jagged black-tipped flight feathers. Two orange webbed feet thrust forward, small white fan tail.
 ```
 
 ## 改提示詞學到的
-- 臉要大：頭小於寬度三分之一，轉成格子後眼睛和嘴會糊掉。動物的主角段加一句 `head at least one third of the total width`。
-- 說「48 格」生圖不一定照做；真正有用的是「約八個大塊」「頭直接坐在身體上」「部件跟身體一樣大」。
-- 寫 dark 會整隻變黑，要寫 mid-tone。
-- 不寫 not a cartoon mascot、narrow eyes 會變得圓圓可愛。
+- 母版是騎士，所以動物要寫 `no armour, no weapons`。
+- 頭小於寬度三分之一，轉成格子後臉會糊掉。
+- `squat`、`super-deformed`、`about eight big simple shapes` 會變成圓桶卡通（老師退過）。
+- `slim`、`dark`、`grim` 堆太多會變黑瘦骷髏。
