@@ -9,7 +9,7 @@ export const paint = (pal, rows) => {
 };
 export async function load(spec) {
   if (spec.includes('#')) { const [f, k] = spec.split('#'), M = await import(pathToFileURL(resolve(f)).href), T = Object.values(M).find(v => v && typeof v === 'object' && typeof v[k] === 'function'); return { name: k, ...T[k]() }; }
-  if (existsSync(new URL(`./${spec}.mjs`, import.meta.url))) { const m = await import(`./${spec}.mjs`); if (m.draw) return { name: spec, ...paint(m.pal, m.draw().toRows()) }; }
+  if (existsSync(new URL(`./${spec}.mjs`, import.meta.url))) { const m = await import(`./${spec}.mjs`); if (m.draw) return { name: spec, maxW: m.maxW, ...paint(m.pal, m.draw().toRows()) }; }
   if (MONPX_B[spec]) return { name: spec, ...pxImageB(spec) };
   throw new Error('找不到怪物：' + spec);
 }

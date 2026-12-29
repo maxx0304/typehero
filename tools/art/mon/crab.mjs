@@ -3,6 +3,7 @@
 import { Grid, part } from './kit.mjs';
 const W = 64, H = 48;
 export const key = 'crab';
+export const maxW = 74;   // 老師定案：腳往兩側張開，身體本身仍是 60 格
 export const pal = {
   // 殼（暗藍）
   H: '#80d0d0', L: '#50a8bc', B: '#3a86a2', D: '#30708e', K: '#21405e', I: '#21405e', 1: '#1c2a48', 2: '#305874',
