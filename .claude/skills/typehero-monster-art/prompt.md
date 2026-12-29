@@ -36,6 +36,11 @@ Subject: a giant old loggerhead sea turtle boss, no armour, no weapons, no human
 Subject: a peacock mantis shrimp boss, no armour, no weapons, no human parts. Large angular armoured head shield at least one third of the total width, lowered, with two round eyes on short stalks. Two flat orange paddle antennae pointing outward and up like horns. Two big orange-red club-shaped front limbs folded and resting low against the chest at both sides, rounded club ends, no pincers, no boxing gloves. Dark teal-green segmented body, broad at the front and narrow behind, with a fan tail behind it in teal with orange tips. Three pairs of short pointed legs planted on the ground.
 ```
 
+彩蛋兔（綠背景、`SQUARE_1_1`；老師 2026-12-29 選定，還沒排進哪個活動或區域）：
+```
+Subject: a festival egg rabbit, no armour, no weapons. Simple cream-white rabbit standing upright, two long ears, one ear folded over at the tip, dusty rose inner ears, a tan patch around one eye, simple small round dark eyes, small nose, round belly with a dusty rose patch, short arms and feet. Wears a teal scarf. Holds a small woven basket of painted eggs at one side.
+```
+
 ## 改提示詞學到的
 - 母版是騎士，所以動物要寫 `no armour, no weapons`。
 - 頭小於寬度三分之一，轉成格子後臉會糊掉。
