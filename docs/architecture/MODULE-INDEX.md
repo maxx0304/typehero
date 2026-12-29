@@ -1,6 +1,6 @@
 # 模組索引（自動產生，不要手改）
 
-> 由 `node tools/architecture/module-index.mjs`（`npm run docs:index`）從檔頭註解、實際 import／export、`tools/architecture/map.json` 產生；共 363 個檔。
+> 由 `node tools/architecture/module-index.mjs`（`npm run docs:index`）從檔頭註解、實際 import／export、`tools/architecture/map.json` 產生；共 366 個檔。
 > 改了檔就重跑一次；`npm run docs:index -- --check` 會在索引過期時失敗。**說明不對，請改該檔的檔頭註解，不要改這份。**
 > 用法：先在這裡找職責，只開列出的檔；大檔不要整個讀，用 `grep -n` 找函式。改完用 `node tools/architecture/impact.mjs <檔>` 查該跑的測試。
 
@@ -74,6 +74,8 @@
 | `data/starchart.js` | 48 | 星圖台（GDD §19.2／§19.3，建築 wip:'5'，段沒開學生進不去）：六個打法區塊，每區一條 4 顆的鏈， 只能從靠近中心的第一顆往外點；小星是小數值、大星是同區的加強版。皇冠星（有代價）還沒做， 等老師定代價再加——先不把沒定的規則寫進資料表。… | STAR_BRANCHES、STAR_NODES | — | core/progress/starchart.js、screens/starchart.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-starchart |
 | `data/std-secs.js` | 13 | 各區域、各魔物的標準時間與最快討伐下限（秒）。改血量、攻擊表、裝備數值後要用 tools/nw-sim/curves.mjs 重算。 | FASTEST_FLOOR、STD_SECS | — | core/combat/monsters.js、core/ranking/events.js、core/ranking/records.js、nw-data.js、svc/fast-records.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17） |
 | `data/title-fx.js` | 8 | 稱號詞條的特效階級（0＝沒有特效，所以抓蟲新手不在表裡）。 放在 data/ 是因為 art/（畫特效）與 core/progress/title-fx.js（判斷）都要讀，而 art 只准依賴 data。 數字越大越華麗：1～3 是 glitch 由輕到重，4（職業除錯師）是「駭客任務」代碼雨。… | TITLE_FX_MAX、TITLE_FX_RANK | — | core/progress/title-fx.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-title-fx |
+| `data/tour-rings.js` | 10 | 圖片導覽要圈的位置（左、上、寬、高，百分比）。由 tools/tour/shoot.cjs 產生，不要手改。 | RINGS | — | — | nw1、nw7、nw12、nw13、nw14、nw15…（共 17） |
+| `data/tour.js` | 17 | 圖片導覽「看圖學新功能」的內容。寫法與檢查表在 .claude/skills/typehero-tour/SKILL.md。 一頁＝一張真的遊戲畫面＋一句大字（8 字上下）＋一句小字（15 字上下）。圖用 tools/tour/shoot.cjs 拍，不要手動截圖。… | TOUR | — | — | nw1、nw7、nw12、nw13、nw14、nw15…（共 17） |
 | `data/ust-drop.js` | 17 | 魔物掉強化石（老師 2026-12-21：只有困難打贏才會掉；+6 起的強化要靠這個補材料，所以高段的強化石以困難為主）。數字只放這裡，要調改這裡。 · 只有 data/difficulty.js 的 ustDrop 為 true 的難度（困難）才擲；一般模式 0。輸、逃走不擲。 · 一場最多 1 顆（每場上限）。… | UST_DROP_BASE、UST_DROP_ELITE、UST_DROP_MAX、UST_DROP_ODDS、UST_DROP_PER_STAR、UST_DROP_STAR_BLUE | — | core/gear/ust-drop.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-ust-drop-refund |
 | `data/ust.js` | 11 | 強化石（萬用的強化材料，老師 2026-12-16）：每個顏色一種，存在 nw.mats 裡（ID 固定 ust_顏色）。 拿法：商店買（灰、綠）、分解綠色以上的裝備多掉一顆「低一階」的。用法與上限的規則在 core/gear/ust.js。… | UST_CAP、UST_COLORS、UST_ID、UST_NAME、UST_SHOP | — | core/economy/bug-reward.js、core/gear/reforge.js、core/gear/ust-drop.js、core/gear/ust.js、core/save/heal-future.js…（共 11） | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:core-gear-ust |
 | `data/versions.js` | 641 | 版本紀錄：首頁右下角那顆 v 按鈕點開看到的內容。 跟 CHANGELOG.md 是同一份資料，改一邊也要記得改另一邊。版本號本身在 config/version.js。 | VERSION_LOG | — | app/main.js、oldworld/verlog.js | nw1、nw7、nw12、nw13、nw14、nw15…（共 17）；unit:perf |
@@ -337,7 +339,7 @@
 | `screens/board-rec.js` | 25 | 委託板魔物資訊的「紀錄保持人」：同年級前三名。即時查 mg_scores 的 nw.fastMk（svc/fast-records.js），讀不到就不顯示、不擋選單。 | fillRecords、loadRecords | screens/rank.js、svc/fast-records.js、core/util/flags.js、core/util/esc.js | screens/board.js、screens/guild.js | — |
 | `screens/board-tabs.js` | 26 | 委託板的區域分頁（每區一塊板，docs/SPEC-BOARD-ROTATION.md §11）。獨立一檔：guild.js 是行數只准降不准升的舊大檔。 開放兩區以上才有分頁；目標任務的單子不在這一區時，提醒在哪一區的板子上。 | bindRegionTabs、regionTabsHtml | data/regions.js | screens/guild.js | unit:screens-board-tabs、student-text |
 | `screens/board.js` | 321 | 委託板主畫面 mountBoard：區域分頁、委託卡、房間分頁的組裝。地圖與分頁細節拆在 board-map／board-tabs，這裡只負責掛載與事件接線。 | mountBoard | data/monsters.js、data/regions.js、core/gear/forge.js、screens/power-ui.js、data/mats.js、data/bigmap.js…（共 15） | nw-board.js、screens/guild.js | nw25、nw27 |
-| `screens/box-icon.js` | 27 | 箱子圖示（所有出現隨機裝備箱的地方共用：活動進度條、轉輪開箱前、信件卡、教師頁預覽）。 圖在 art/chest.js（半開、露出箱內東西、品質配色、像素風光暈）；光暈是兩張錯開的像素畫格，用 steps() 輪流顯示＝像素閃爍， 沒有模糊、漸層或 box-shadow；減少動態效果時只顯示第一張。… | boxIconHtml | — | screens/box-roll.js、screens/events-ui.js、screens/loot-roll.js、screens/mail.js、screens/sports-bar.js…（共 6） | — |
+| `screens/box-icon.js` | 27 | 箱子圖示（所有出現隨機裝備箱的地方共用：活動進度條、轉輪開箱前、信件卡、教師頁預覽）。 圖在 art/chest.js（半開、露出箱內東西、品質配色、像素風光暈）；光暈是兩張錯開的像素畫格，用 steps() 輪流顯示＝像素閃爍， 沒有模糊、漸層或 box-shadow；減少動態效果時只顯示第一張。… | boxIconHtml | — | screens/box-roll.js、screens/events-ui.js、screens/loot-roll.js、screens/mail.js、screens/sports-bar.js…（共 7） | — |
 | `screens/box-roll.js` | 17 | 裝備箱轉輪：把通用的 playLootRoll 接上裝備箱（圖示用現有的裝備畫法，顏色照箱子）。結果 b.k 早就抽好存好，這裡只演出。 | playBox | screens/loot-roll.js、screens/box-icon.js、core/gear/items.js、core/gear/gearbox.js | screens/gift.js | — |
 | `screens/busy-lock.js` | 10 | 「等雲端回應」中的動作鎖：跟著整個頁面，不跟著某一個視窗。 視窗自己的 busy 旗標在關掉重開（或離開再回來）後就歸零，學生再按一次會扣兩次、拿兩份。 只用在「等待有上限」的動作（讀寫雲端都包了 withTimeout），鎖才不會卡住不放。 | oneAtATime | — | screens/guild.js、screens/shop-v2.js、screens/shop.js | nw67 |
 | `screens/creator.js` | 134 | 角色造型與第一把武器的選擇畫面（含選武器時的動畫預覽）。 | installCreator | data/look.js、core/gear/look.js、core/gear/weapons.js、data/weapons.js、core/gear/forge.js | app/nw.js | nw1、nw2、nw4、nw5、nw7、nw8…（共 25） |
@@ -397,6 +399,7 @@
 | `screens/sports-bar.js` | 57 | 運動會活動的進度條（佈告欄活動卡與詳情頁共用）。只負責產生 HTML，資料來自 svc/events-io.js 的 eventProgress（p.stages 等）。… | sportsHtml | screens/box-icon.js | screens/sports-ui.js | — |
 | `screens/sports-ui.js` | 3 | 運動會活動的進度條：畫法在 sports-bar.js（拆出來是因為這個檔是舊大檔，行數只減不增）。 | sportsHtml | screens/sports-bar.js | screens/events-ui.js、teacher/nw.js | — |
 | `screens/starchart.js` | 40 | 星圖台畫面（GDD §19，建築 wip:'5'）：六區各一列星星，亮著的、能點的（閃）、還點不到的（暗）一眼分得出來； 規則全在 core/progress/starchart.js，這裡只畫與接點擊。重置免費、全額退回（§19.2）。 | openStarChart | data/starchart.js、core/progress/starchart.js | screens/workshop.js | — |
+| `screens/tour.js` | 81 | 圖片導覽：橫向翻頁，一頁一張真的遊戲畫面，翻到最後有禮物箱可以點。 為什麼：學生常常跳過字，所以圖占大半、字只有兩句，重點用會閃的框圈起來；「往後翻有禮物」讓他想翻完。 只管畫面：內容由 data/tour.js 給，禮物怎麼發、有沒有領過由呼叫端決定（onGift 回 false＝沒發成功）。 | openTour | screens/box-icon.js | — | — |
 | `screens/village.js` | 421 | 獵人村地圖 mountVillage：建築、門口鎖定狀態與小人走動。能不能進看 core/progress/unlocks 與階段旗標，這裡只畫。 | mountVillage | data/village.js、core/progress/unlocks.js、core/util/flags.js | nw-village.js、screens/hub.js | nw1、nw10、nw30、nw32 |
 | `screens/wiki-guide.js` | 47 | 冒險者圖鑑：新手指南。 為什麼獨立一檔：這一頁是「操作與規則」的白話文字，不是資料表產生的；按鍵說明對照 screens/battle.js 的提示（Enter 送出、Esc 換題、 左右 Ctrl 換線、Alt 舉盾），武器說明直接讀 data/weapons.js 的 desc，題目長度讀 core/combat/monsters.j… | guideSection | data/weapons.js、core/combat/monsters.js、data/regions.js、screens/wiki-ui.js | app/wiki.js | — |
 | `screens/wiki-items.js` | 153 | 冒險者圖鑑：武器、裝備、材料與圖紙、道具、稱號五個區塊。 為什麼一檔放五塊：它們都從 data/items.js 的 buildItemIndex() 來（uid、稀有度、取得管道已經反查好）， 只差數值怎麼寫成白話；拆開會各自重做一遍「沒開放就只顯示名字」。數字一律呼叫 core/gear 的公式，不手抄。… | gearSection、itemsSection、matsSection、titlesSection、weaponsSection | data/items.js、data/gear.js、data/weapons.js、data/shop.js、data/words.js、core/gear/items.js…（共 10） | app/wiki.js | — |
