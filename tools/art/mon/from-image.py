@@ -1,12 +1,12 @@
 """把一張自家概念圖（純色背景）轉成怪物格子原稿。造型由概念圖決定，格子、色數、外框由這支統一，所以每隻看起來會是同一家。
-用法：python3 tools/art/mon/from-image.py <圖.png> <鍵> [--w 64] [--colors 22] [--flip] [--out 檔案]
+用法：python3 tools/art/mon/from-image.py <圖.png> <鍵> [--w 48] [--colors 14] [--soft-rim] [--flip] [--out 檔案]
 只准用自己生的圖；八方旅人、楓之谷等別家的圖不能轉（那是描圖）。"""
 import argparse, sys
 import numpy as np
 from collections import deque
 from PIL import Image
-a = argparse.ArgumentParser(); a.add_argument('src'); a.add_argument('key'); a.add_argument('--w', type=int, default=64); a.add_argument('--colors', type=int, default=22)
-a.add_argument('--flip', action='store_true'); a.add_argument('--bg', type=float, default=60); a.add_argument('--out'); a = a.parse_args()
+a = argparse.ArgumentParser(); a.add_argument('src'); a.add_argument('key'); a.add_argument('--w', type=int, default=48); a.add_argument('--colors', type=int, default=14)
+a.add_argument('--soft-rim', action='store_true'); a.add_argument('--flip', action='store_true'); a.add_argument('--bg', type=float, default=60); a.add_argument('--out'); a = a.parse_args()
 S = 8
 im = Image.open(a.src).convert('RGBA'); im = Image.alpha_composite(Image.new('RGBA', im.size, im.getpixel((0, 0))[:3] + (255,)), im).convert('RGB')
 if a.flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
@@ -32,15 +32,27 @@ gw, gh = a.w, max(1, round(px.shape[0] / px.shape[1] * a.w))
 iy = ((np.arange(gh * S) + .5) * px.shape[0] / (gh * S)).astype(int); ix = ((np.arange(gw * S) + .5) * px.shape[1] / (gw * S)).astype(int)
 px, fg = px[iy][:, ix], fg[iy][:, ix]
 lum = lambda c: c @ np.array([.3, .59, .11])
-# 每格取「佔最多的顏色」，不取平均：平均會把硬邊變糊。細黑線佔到三成五就保留
+# 每格取「佔最多的顏色」，不取平均：平均會把硬邊變糊。黑框由最後一步統一補
 cell = np.zeros((gh, gw, 3)); on = np.zeros((gh, gw), bool)
 for y in range(gh):
     for x in range(gw):
         m = fg[y * S:y * S + S, x * S:x * S + S]; p = px[y * S:y * S + S, x * S:x * S + S][m]
         if m.mean() < .5: continue
-        on[y, x] = True; d = lum(p) < 60
-        if .35 <= d.mean() < .5: p = p[d]
+        on[y, x] = True; l = lum(p); d = (l < 78) & (l < .62 * np.percentile(l, 85))   # 比同格亮處暗很多的才算線；生圖縮圖的黑線會糊成深灰
+        glow = (p.max(1) > 190) & (p.max(1) - p.min(1) > 100)
+        if .2 <= glow.mean() and d.mean() + glow.mean() > .55: p = p[glow]   # 暗處裡的小亮塊（眼睛、面罩的光）最要緊，先留
+        elif m.mean() > .9 and .34 <= d.mean() < .62: p = p[d]          # 身體裡面的黑線（眉、嘴、零件交界）留著
+        elif .12 < d.mean() < .62: p = p[~d]                    # 靠外圈的給亮的那邊，黑框最後統一補，不然會變兩層
         _, inv, cnt = np.unique((p // 32).astype(int), axis=0, return_inverse=True, return_counts=True); cell[y, x] = np.median(p[inv.ravel() == cnt.argmax()], 0)
+# 去背色的殘邊：邊緣格子比旁邊更像背景色的，改成透明的鄰居色
+dist = np.sqrt(((cell - bg) ** 2).sum(2)); hue = lambda c: (c - c.mean(-1, keepdims=True))
+for y in range(gh):
+    for x in range(gw):
+        if not on[y, x]: continue
+        c, b = hue(cell[y, x]), hue(bg)
+        if np.linalg.norm(b) > 60 and np.linalg.norm(c) > 25 and c @ b / np.linalg.norm(c) / np.linalg.norm(b) > .93:
+            v = [cell[j, i] for j in range(max(0, y - 1), min(gh, y + 2)) for i in range(max(0, x - 1), min(gw, x + 2)) if on[j, i] and (hue(cell[j, i]) @ b) / (np.linalg.norm(hue(cell[j, i])) * np.linalg.norm(b) + 1) < .8]
+            if v: cell[y, x] = np.median(v, 0)
 # 色數：一直合併最像的兩色。小而醒目的顏色（眼睛、紅斑）離別人遠，會留下來
 cols, inv, cnt = np.unique(cell[on].round().astype(int), axis=0, return_inverse=True, return_counts=True); inv = inv.ravel()
 C = [c.astype(float) for c in cols]; N = [float(n) for n in cnt]; to = list(range(len(C)))
@@ -61,9 +73,19 @@ for _ in range(2):   # 孤立雜點併進鄰居；顏色差很多的（亮眼、
             if not v: g[y, x] = -1; continue
             m = max(set(v), key=v.count)
             if g[y, x] not in v and np.linalg.norm(C[g[y, x]] - C[m]) < 90: g[y, x] = m
-# 外框：最外圈不夠暗的，換成它自己材質的深色（有色外框，不用純黑）
+# 外框：預設在外圈加一格近黑（老師 2026-12-29 選的「大騎士」風格）；--soft-rim 是舊的有色外框
+if not a.soft_rim:
+    g = np.pad(g, 1, constant_values=-1); gh += 2; gw += 2; C.append(np.array([8., 6, 12])); N.append(1); K = len(C) - 1
+    for y in range(gh):
+        for x in range(gw):
+            if g[y, x] >= 0 and lum(C[g[y, x]]) < 40 and -1 in nb(y, x, n4): g[y, x] = K
+    g0 = g.copy()
+    for y in range(gh):
+        for x in range(gw):
+            if g0[y, x] < 0 and any(0 <= v < gh and 0 <= u < gw and g0[v, u] >= 0 and g0[v, u] != K for v, u in n4(y, x)): g[y, x] = K
 dark = [i for i in range(len(C)) if N[i] and lum(C[i]) < 62]; e = []
-for y in range(gh):
+if a.soft_rim:
+  for y in range(gh):
     for x in range(gw):
         if g[y, x] >= 0 and lum(C[g[y, x]]) >= 62 and (min(y, x) == 0 or y == gh - 1 or x == gw - 1 or -1 in nb(y, x, n4)): e.append((y, x, C[g[y, x]] * .38))
 for y, x, c in e:

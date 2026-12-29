@@ -18,7 +18,7 @@ skills:
 ## 必守
 - 動手前讀 `docs/UI-ART-SPEC.md` 相關章節。美術一律像素風，用 `PX` 程式畫，不放圖檔；新畫面用 `px-panel`／`px-btn`／`px-bar`。
 - 新畫面或改版面，派工單沒附參考圖或通過的樣稿，就先做樣稿，不直接改正式畫面。
-- 裝備與武器圖照 `typehero-gear-art` 的固定流程；怪物圖照 `typehero-monster-art`，每關要停下來給人看的地方不能跳過。
+- 裝備與武器圖照 `typehero-gear-art` 的固定流程；怪物圖由總負責人照 `typehero-monster-art` 生圖，你只負責小修 `rows`、接進畫面，不要手畫整隻。
 - 升降顏色是紅升綠降；保留「made by 資訊老師黃博胤」署名。
 - 截圖用 `tools/browser-test/fixtures/full-open.js` 的 `openGame()`／`fullOpenSave()`，不自己造存檔；網址用 localhost。
 
