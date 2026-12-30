@@ -39,7 +39,7 @@ const defPct = (/** @type {number} */ v) => {
  * @returns {Record<string, number>}
  */
 export function affixStrength(m, ctx = {}) {
-  const v = (/** @type {string} */ k) => m[k] || 0, atk = ctx.atk || P.REF_ATK, D = P.DEF_W, T = P.FIGHT_SECS;
+  const v = (/** @type {string} */ k) => m[k] || 0, atk = ctx.atk ? 100 : P.REF_ATK,   /* 有武器時固定除以 100（空手攻擊力）：除以武器自己的攻擊力的話，武器越強鋒利越不值錢，強化一級戰力可能不動 */ D = P.DEF_W, T = P.FIGHT_SECS;
   /** @type {Record<string, number>} */ const e = {};
   e.atk = v('atk') / atk * 100;
   e.atk_pct = v('atk_pct');

@@ -24,7 +24,7 @@ button[aria-pressed=true]{background:#e8b64c;border-color:#fff0c0;color:#2a1a10}
 <div id="tl" aria-hidden="true"></div>
 <p><small><span class="k" style="background:#a03cf0"></span>預感　<span class="k" style="background:#ff3232"></span>紅線（要躲開）　<span class="k" style="background:#508cff"></span>整排攻擊（要舉盾）　白線＝現在</small></p>
 </main><script>
-const ART=/*ART*/;const LC=[27,80,133],EX=20,DUR=6.8,W=3,$=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
+const ART=/*ART*/{};const LC=[27,80,133],EX=20,DUR=6.8,W=3,$=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
 const img={};for(const k in ART){img[k]=new Image();img[k].src=ART[k]}
 const SC={
  combo:{n:'草原・連續兩下',bg:'grass',m:'coo',t:'咕咕鳥要用「連環啄」！',mk:()=>{const l=Math.random()<.5?0:2;return[{l:1,w:DUR-W,h:DUR,o:1},{l,w:DUR+2-W,h:DUR+2,o:2}]}},
