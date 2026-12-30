@@ -1,5 +1,6 @@
 /* 背包「道具」「材料」分頁：跟裝備分頁同一套格子（fg-grid），說明用同一個跟著游標的框（gear-card.js mountGearTip）。
    老師 2026-12-22：「材料的放置也是和裝備一樣，不要兩套系統，也是一樣的預覽資訊窗格」。格子樣式在 forge.js 的 css()，呼叫端要先叫一次 gearTab 注入。 */
+import { GEAR_MAX } from '../data/gear.js';
 import { matSources } from './forge.js';
 import { matIco } from './mat-icon.js';
 import { stageOpen } from '../core/util/flags.js';
@@ -9,7 +10,7 @@ import { ITEM_DEFS } from '../data/shop.js';
 import { COLOR_NAME, COLOR_HEX, MAT_INFO } from '../data/mats.js';
 import { isUst } from '../core/gear/ust.js';
 
-const SLOTS = 60;   // 跟裝備背包一樣的格子數
+const SLOTS = GEAR_MAX;   // 跟裝備背包一樣的格子數
 const matOf = id => MAT_INFO[id] || [id, 'gray'];
 const itemOf = id => ITEM_DEFS[id] || { name: id, icon: '📦', desc: '' };
 const itemIco = d => d.pixel ? `<span class="px-img" data-sprite="item:${d.pixel}:3"></span>` : `<span style="font-size:30px;line-height:1">${d.icon}</span>`;

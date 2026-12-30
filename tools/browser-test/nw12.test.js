@@ -194,12 +194,12 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
   ok(n4.coins === 3000 + 100 - (20 + 35 + 55 + 80 + 110), `強化花的字元 300（${n4.coins}）`);
   await p.click('#nw-forge [data-forge-close]'); await p.waitForTimeout(300);
 
-  /* 60 件上限 */
-  await p.evaluate(() => { const nw = window.__NWG.nw; while (nw.gear.length < 60) nw.gear.push({ id: 'z' + nw.gear.length, k: 'cloth_hat', c: 'gray', p: 0, t: 1 }); nw.coins = 3000; nw.mats = { coo_feather: 20 }; });
+  /* 背包上限（100 件） */
+  await p.evaluate(() => { const nw = window.__NWG.nw; while (nw.gear.length < 100) nw.gear.push({ id: 'z' + nw.gear.length, k: 'cloth_hat', c: 'gray', p: 0, t: 1 }); nw.coins = 3000; nw.mats = { coo_feather: 20 }; });
   await enterForge(p);
   await p.click('#nw-forge [data-craft="cloth_vest:gray"]'); await p.waitForTimeout(200);
   btn = await p.$eval('#nw-forge [data-do-craft]', e => ({ dis: e.disabled, t: e.textContent }));
-  ok(btn.dis && btn.t.includes('60 件') && btn.t.includes('分解'), `裝備 60 件：按鈕灰、寫「${btn.t}」`);
+  ok(btn.dis && btn.t.includes('100 件') && btn.t.includes('分解'), `裝備 100 件：按鈕灰、寫「${btn.t}」`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   ok(!(await p.$('#nw-forge')), 'Esc 關閉鐵匠鋪');
   noErr(p, '2b 流程沒有 JS 錯誤');
@@ -262,7 +262,7 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
     await r.close();
   }
 
-  /* ───── 信箱：圖紙（已經會的換 30 字元）、裝備（顏色上限、滿 60 件整封不領） ───── */
+  /* ───── 信箱：圖紙（已經會的換 30 字元）、裝備（顏色上限、滿 100 件整封不領） ───── */
   {
     const T = Date.now(), mail = (id, items) => ['mg_mail/' + id, { aud: ['id:' + ID], title: '信 ' + id, body: '', items, from: '老師', sendAt: T - 1000, expireAt: 0, t: T - 1000, src: 'manual' }];
     const seed = Object.fromEntries([mail('g1', [{ type: 'gear', key: 'coo_hat', c: 'green', p: 2 }]), mail('b1', [{ type: 'bp', key: 'bp_coo_hat' }]), mail('b2', [{ type: 'bp', key: 'bp_wolf_mail' }]), mail('bad', [{ type: 'gear', key: 'coo_hat', c: 'rainbow', p: 0 }]), mail('w1', [{ type: 'gear', key: 'flame_dagger', c: 'blue', p: 1 }]), mail('w2', [{ type: 'gear', key: 'cloth_hat', c: 'gray', p: 0 }])]);
@@ -284,12 +284,12 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
     ok(nn.coins === c0 + D.BP_DUP_COINS && nn.bp.filter(x => x === 'bp_coo_hat').length === 1, `已經會的圖紙：換成 ${D.BP_DUP_COINS} 字元，不重複放`);
     await q.click('#nw-mail [data-claim="b2"]'); await q.waitForSelector('#nw-gift'); await dismissGifts(q);
     ok((await nwOf(q)).bp.includes('bp_wolf_mail'), '新的圖紙：學會了');
-    /* 滿 60 件：整封不領 */
-    await q.evaluate(() => { const nw = window.__NWG.nw; while (nw.gear.length < 60) nw.gear.push({ id: 'z' + nw.gear.length, k: 'cloth_hat', c: 'gray', p: 0, t: 1 }); });
+    /* 滿 100 件：整封不領 */
+    await q.evaluate(() => { const nw = window.__NWG.nw; while (nw.gear.length < 100) nw.gear.push({ id: 'z' + nw.gear.length, k: 'cloth_hat', c: 'gray', p: 0, t: 1 }); });
     const before = (await nwOf(q)).gear.length;
     await q.click('#nw-mail [data-claim="w2"]'); await q.waitForTimeout(700);
     nn = await nwOf(q);
-    ok(nn.gear.length === before && !nn.mail.w2 && !(await q.$('#nw-gift')), '裝備滿 60 件：這封信整封不領、信還在（沒有被標成已領）');
+    ok(nn.gear.length === before && !nn.mail.w2 && !(await q.$('#nw-gift')), '裝備滿 100 件：這封信整封不領、信還在（沒有被標成已領）');
     await q.close();
   }
 

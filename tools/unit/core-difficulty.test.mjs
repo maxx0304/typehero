@@ -4,7 +4,8 @@ import { DIFFICULTY_ON } from '../../config/flags.js';
 import { difficultyOn } from '../../core/util/flags.js';
 import { rollBlueprints } from '../../core/gear/forge.js';
 import { MONSTERS } from '../../data/monsters.js';
-import { lootAfterWin, DROP_BASE, DROP_PITY } from '../../core/gear/loot.js';
+import { lootAfterWin } from '../../core/gear/loot.js';
+import { DROP_COUNT } from '../../data/loot-drop.js';
 test('困難模式旗標預設開（老師 2026-12-21 同意）；覆寫 false 可強制關', () => {
   assert.equal(DIFFICULTY_ON, true); assert.equal(difficultyOn(), true);
   globalThis.window = { __NW_DIFFICULTY__: false }; globalThis.location = { hostname: 'localhost' };
@@ -20,16 +21,16 @@ test('困難：血 1.5、傷 1.3、經驗字元素材 ×1.5（跟血量同倍率
   assert.deepEqual([h.hpMul, h.dmgMul, h.rewardMul, h.expMul, h.matMul, h.bpMul], [1.5, 1.3, 1.5, 1.5, 1.5, 2]);
   assert.ok(!/圖紙/.test(h.desc), '說明不能寫圖紙（預設路徑不擲圖紙）');
 });
-test('困難掉裝備：平均每場約一般的 1.3～1.5 倍', () => {
-  const avg = (b, p) => { let s = 0, prod = 1; for (let j = 0; j < 60; j++) { s += prod; prod *= 1 - Math.min(1, b + p * j); } return 1 / s; };
-  const n = avg(DROP_BASE, DROP_PITY), h = difficultyOf('hard'), r = avg(h.dropBase, h.dropPity) / n;
-  assert.ok(r >= 1.3 && r <= 1.5, '比值 ' + r.toFixed(3));
+/* 2026-12-30 掉落改成「先骰件數」：原本比 dropBase／dropPity 的兩條換成比件數 */
+test('困難掉裝備：件數比一般多，平均約 1.1～1.2 倍', () => {
+  const avg = t => t.reduce((s, p, i) => s + p * (i + 1), 0);
+  const r = avg(DROP_COUNT.hard) / avg(DROP_COUNT.normal);
+  assert.ok(r > 1.1 && r < 1.2, '比值 ' + r.toFixed(3));
 });
-test('lootAfterWin 吃難度：困難擲同一個亂數掉、一般不掉', () => {
+test('lootAfterWin 吃難度：同一個亂數，困難掉的件數比較多', () => {
   const run = { rk: 'grass', mk: 'coo', star: 1 };
-  const mk = () => ({ bpDry: {}, gear: [] });
-  assert.equal(lootAfterWin(mk(), run, () => 0.3), null);                       // 0.3 ≥ 一般 0.22 不掉
-  assert.ok(lootAfterWin(mk(), run, () => 0.3, difficultyOf('hard')));          // 0.3 < 困難 0.37 掉
+  assert.equal(lootAfterWin({ gear: [] }, run, () => 0.5).length, 1);                            // 0.5 ≥ 一般的 0.4
+  assert.equal(lootAfterWin({ gear: [] }, run, () => 0.5, difficultyOf('hard')).length, 2);      // 0.5 < 困難的 0.55
 });
 test('解鎖＝主線 1-7（草原 ★5，第一章通關），不用主線全通關', () => {
   assert.equal(HARD_UNLOCK_QUEST, '1-7');

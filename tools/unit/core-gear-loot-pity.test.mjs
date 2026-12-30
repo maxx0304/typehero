@@ -22,37 +22,33 @@ test('pityFires：start 以前不觸發也不吃亂數；到 hard-1 必出；中
 });
 
 test('保底：連續掉落，距離上一件紫以上不會超過 hard 件、橙不會超過 hard 件（多組種子，兩區、一般與困難）', () => {
-  for (const [rk, mk, diff] of [['grass', 'coo', undefined], ['forest', 'wolf', undefined], ['forest', 'shroom', { dropBase: 0.37, dropPity: 0.16 }]]) {
+  for (const [rk, mk, diff] of [['grass', 'coo', undefined], ['forest', 'wolf', undefined], ['forest', 'shroom', { id: 'hard' }]]) {
     for (let seed = 1; seed <= 150; seed++) {
-      const r = mulberry(seed * 31), nw = { gear: [], bpDry: {} }; let sinceP = 0, sinceO = 0;
+      const r = mulberry(seed * 31), nw = { gear: [] };
       for (let i = 0; i < 400; i++) {
-        const d = lootAfterWin(nw, { rk, mk, star: 1 + (i % 5), elite: i % 7 === 0 }, r, diff); nw.gear.length = 0;
-        if (!d) continue;
-        sinceP = rank(d.c) >= rank('purple') ? 0 : sinceP + 1; sinceO = d.c === 'orange' ? 0 : sinceO + 1;
-        assert.ok(sinceP < P.hard, `紫 ${rk}/${mk} seed ${seed} 連續 ${sinceP} 件`);
-        assert.ok(sinceO < O.hard, `橙 ${rk}/${mk} seed ${seed} 連續 ${sinceO} 件`);
+        lootAfterWin(nw, { rk, mk, star: 1 + (i % 5), elite: i % 7 === 0 }, r, diff); nw.gear.length = 0;
+        assert.ok(nw.lootPity.purple < P.hard, `紫 ${rk}/${mk} seed ${seed} 連續 ${nw.lootPity.purple} 件`);
+        assert.ok(nw.lootPity.orange < O.hard, `橙 ${rk}/${mk} seed ${seed} 連續 ${nw.lootPity.orange} 件`);
       }
     }
   }
 });
 
+/* 2026-12-30 一場可能好幾件、每件各自更新計數：原本看單一件與「沒掉」的斷言改成看整場 */
 test('保底：計數到上限的那一件一定是紫（橙優先）；出了就重置；出橙兩個都重置', () => {
   const r = mulberry(2);
-  const a = rollLoot({ gear: [], bpDry: {}, lootPity: { purple: P.hard - 1, orange: 0 } }, { rk: 'forest', mk: 'coo', star: 1, elite: true }, r);
-  assert.ok(rank(a.drop.c) >= rank('purple')); assert.equal(a.pity.purple, 0);
-  const b = rollLoot({ gear: [], bpDry: {}, lootPity: { purple: 3, orange: O.hard - 1 } }, { rk: 'forest', mk: 'coo', star: 1, elite: true }, r);
-  assert.equal(b.drop.c, 'orange'); assert.deepEqual(b.pity, { purple: 0, orange: 0 });
-  const c = rollLoot({ gear: [], bpDry: {}, lootPity: { purple: 0, orange: 0 } }, { rk: 'grass', mk: 'coo', star: 1, elite: true }, () => 0.01);   // 菁英最低色：沒保底、也沒出紫
-  assert.deepEqual(c.pity, { purple: 1, orange: 1 });
+  const a = rollLoot({ gear: [], lootPity: { purple: P.hard - 1, orange: 0 } }, { rk: 'forest', mk: 'coo', star: 1, elite: true }, r);
+  assert.ok(a.drops.some(d => rank(d.c) >= rank('purple'))); assert.ok(a.pity.purple < a.drops.length);
+  const b = rollLoot({ gear: [], lootPity: { purple: 3, orange: O.hard - 1 } }, { rk: 'forest', mk: 'coo', star: 1, elite: true }, r);
+  assert.equal(b.drops[0].c, 'orange'); assert.ok(b.pity.orange < b.drops.length);
+  const c = rollLoot({ gear: [], lootPity: { purple: 0, orange: 0 } }, { rk: 'grass', mk: 'coo', star: 1, elite: true }, () => 0.01);   // 菁英最低色：沒保底、也沒出紫
+  assert.deepEqual(c.pity, { purple: c.drops.length, orange: c.drops.length });
 });
 
-test('保底：沒掉東西時計數不變；掉了灰／綠／藍各 +1', () => {
-  const nw = { gear: [], bpDry: {}, lootPity: { purple: 4, orange: 9 } };
-  const miss = rollLoot(nw, { rk: 'grass', mk: 'frog', star: 1 }, () => 0.99);
-  assert.equal(miss.drop, null); assert.deepEqual(miss.pity, { purple: 4, orange: 9 });
-  const nw2 = { gear: [], bpDry: {}, lootPity: { purple: 4, orange: 9 } };
-  lootAfterWin(nw2, { rk: 'grass', mk: 'coo', star: 1 }, () => 0.9999);   // 沒掉
-  assert.deepEqual(nw2.lootPity, { purple: 4, orange: 9 });
+test('保底：掉了灰／綠／藍每件各 +1', () => {
+  const nw = { gear: [], lootPity: { purple: 4, orange: 9 } };
+  const got = lootAfterWin(nw, { rk: 'grass', mk: 'coo', star: 1 }, () => 0.9999);   // 1 件、藍
+  assert.equal(got.length, 1); assert.deepEqual(nw.lootPity, { purple: 5, orange: 10 });
 });
 
 test('保底：這隻魔物這一區沒有能出該色的裝備 → 不卡死、不消耗也不重置，留到下次', () => {
@@ -61,13 +57,11 @@ test('保底：這隻魔物這一區沒有能出該色的裝備 → 不卡死、
     const r = mulberry(3); let pity = { purple: 99, orange: 99 };
     for (let i = 0; i < 30; i++) {
       const o = rollLoot({ gear: [], bpDry: {}, lootPity: pity }, { rk: 'grass', mk: 'zz', star: 5, elite: true }, r);
-      assert.ok(o.drop && rank(o.drop.c) <= rank('blue'), o.drop && o.drop.c);
-      assert.equal(o.pity.purple, pity.purple + 1); assert.equal(o.pity.orange, pity.orange + 1); pity = o.pity;
+      assert.ok(o.drops.length && o.drops.every(d => rank(d.c) <= rank('blue')), JSON.stringify(o.drops));
+      assert.equal(o.pity.purple, pity.purple + o.drops.length); assert.equal(o.pity.orange, pity.orange + o.drops.length); pity = o.pity;
     }
-    const real = rollLoot({ gear: [], bpDry: {}, lootPity: pity }, { rk: 'forest', mk: 'coo', star: 1, elite: true }, r);   // 換到能出的魔物：馬上補一次（橙優先）
-    assert.equal(real.drop.c, 'orange'); assert.deepEqual(real.pity, { purple: 0, orange: 0 });
-    const again = rollLoot({ gear: [], bpDry: {}, lootPity: real.pity }, { rk: 'forest', mk: 'coo', star: 1, elite: true }, r);
-    assert.ok(again.pity.purple <= 1 && again.pity.orange === (again.drop.c === 'orange' ? 0 : 1));   // 只補一次，不會連續爆出
+    const real = rollLoot({ gear: [], lootPity: pity }, { rk: 'forest', mk: 'coo', star: 1, elite: true }, r);   // 換到能出的魔物：馬上補一次（橙優先）
+    assert.equal(real.drops.filter(d => d.c === 'orange').length >= 1, true); assert.ok(real.pity.purple < real.drops.length && real.pity.orange < real.drops.length);
   } finally { delete LOOT_TABLE.zz_a; delete LOOT_TABLE.zz_b; }
 });
 
@@ -76,13 +70,13 @@ test('保底：掉的裝備一定在自己的品質區間內（強制出的紫�
   for (let i = 0; i < 3000; i++) {
     const rk = i % 2 ? 'forest' : 'grass', mk = ['coo', 'shroom', 'frog', 'wolf'][i % 4];
     const o = rollLoot({ gear: [], bpDry: {}, lootPity: { purple: P.hard, orange: i % 3 ? 0 : O.hard } }, { rk, mk, star: 3, elite: true }, r);
-    if (!o.drop) continue; const d = LOOT_TABLE[o.drop.k], ci = rank(o.drop.c); assert.ok(d.lo <= ci && ci <= d.hi, `${o.drop.k} ${o.drop.c}`);
+    for (const x of o.drops) { const d = LOOT_TABLE[x.k], ci = rank(x.c); if (x.c !== 'gray') assert.ok(d.lo <= ci && ci <= d.hi, `${x.k} ${x.c}`); }   // 灰例外：骰到灰就是灰
   }
 });
 
 test('保底：長期仍有隨機性（顏色不是固定的）、沒到保底前不強制', () => {
   const r = mulberry(5), seen = new Set();
-  for (let i = 0; i < 300; i++) { const o = rollLoot({ gear: [], bpDry: {}, lootPity: { purple: 0, orange: 0 } }, { rk: 'forest', mk: 'coo', star: 3, elite: true }, r); seen.add(o.drop.c); assert.ok(o.pity.purple <= 1); }
+  for (let i = 0; i < 300; i++) rollLoot({ gear: [], lootPity: { purple: 0, orange: 0 } }, { rk: 'forest', mk: 'coo', star: 3, elite: true }, r).drops.forEach(d => seen.add(d.c));
   assert.ok(seen.size >= 3 && seen.has('green'), [...seen].join());
 });
 
@@ -94,7 +88,7 @@ test('舊存檔相容：沒有 lootPity 補 0；壞值清成 0；好值保留；
   assert.deepEqual(normalizeNw({ lootPity: 'bad' }).lootPity, { purple: 0, orange: 0 });
   assert.deepEqual(pityOf({}), { purple: 0, orange: 0 });
   const nw = { gear: [], bpDry: {} }; const d = lootAfterWin(nw, { rk: 'forest', mk: 'coo', star: 5, elite: true }, mulberry(6));
-  assert.ok(d && nw.lootPity && Number.isInteger(nw.lootPity.purple));
+  assert.ok(d.length && nw.lootPity && Number.isInteger(nw.lootPity.purple));
 });
 
 test('applyPity／nextPity：只往上改顏色；紫以上、橙各自歸 0', async () => {
