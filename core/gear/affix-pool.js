@@ -1,9 +1,7 @@
 /* 這一格現在可以抽到哪些詞條。掉落／補詞條（affix-roll.js）與重新打磨（reforge.js）共用，限制只寫一份。
    為什麼獨立一檔（快取規則 R6）：瀏覽器可能拿到舊的 affix-roll.js，新的 reforge.js 若向舊檔要新名稱，整頁會開不起來。 */
 import { AFFIX, PER_SIDE, RARITY_W } from '../../data/affixes.js';
-import { AFFIX_LEAN, LEAN_MUL } from '../../data/loot-drop.js'; import { LOOT_TABLE } from './loot-table.js';
-/** 這件裝備偏哪幾個詞條（看掉它的魔物）；沒有魔物的裝備＝沒有傾向。 @param {string} k @returns {string[]} */
-export const leanOf = k => /** @type {any} */ (AFFIX_LEAN)[LOOT_TABLE[k]?.mk] || [];
+import { LEAN_MUL } from '../../data/loot-drop.js';
 const col = (/** @type {string} */ c) => c === 'gold' ? 'orange' : c;
 /**
  * 這一格現在可以抽到哪些詞條：回 [k, 定義, 權重]。部位、不重複、前後綴上限、幸運類、品質門檻都在這裡；
