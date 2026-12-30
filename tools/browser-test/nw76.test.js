@@ -20,7 +20,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     return out;
   });
   const bad = rows.filter(r => !r.ok);
-  ok(rows.length > 20 && !bad.length, `強化預覽：${rows.length} 件都跟強化後一致 ${JSON.stringify(bad.slice(0, 3))}`);
+  ok(rows.length > 20 && !bad.length && !rows.some(r => /紅線早/.test(r.shown)), `強化預覽：${rows.length} 件都跟強化後一致 ${JSON.stringify(bad.slice(0, 3))}`);
   console.log(rows.filter((_, i) => i % 6 === 0).map(r => `  ${r.k} ${r.c} +${r.p}：${r.shown}`).join('\n'));
   await p.screenshot({ path: path.join(OUT, 'forge.png') });
   ok(p.errs.length === 0, '鐵匠鋪：主控台沒有錯誤 ' + p.errs.slice(0, 2).join('|'));
@@ -40,7 +40,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await w.screenshot({ path: path.join(OUT, `wiki-${sec}.png`) });
   }
   const arm = t.filter(q => /防禦/.test(q));
-  ok(arm.length > 3 && arm.every(q => !/受傷少/.test(q) && !/防禦 0\./.test(q)) && t.filter(q => q.includes('～')).length > 20 && !t.some(q => /undefined|NaN/.test(q)), `圖鑑：${t.length} 張卡，防具是新公式的範圍`);
+  ok(arm.length > 3 && arm.every(q => !/受傷少|紅線早/.test(q) && !/防禦 0\./.test(q)) && t.filter(q => q.includes('～')).length > 20 && !t.some(q => /undefined|NaN/.test(q)), `圖鑑：${t.length} 張卡，防具是新公式的範圍`);
   console.log('  ' + t.filter((_, i) => i % 9 === 0).map(q => q.slice(0, 170)).join('\n  '));
   ok(!errs.length, '圖鑑：沒有程式錯誤 ' + errs.slice(0, 2).join('|'));
   await b.close(); if (fails) { console.log('FAIL ' + fails); process.exit(1); }

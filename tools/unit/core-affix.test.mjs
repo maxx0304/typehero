@@ -91,16 +91,16 @@ test('卡片資料：旗標開回傳真實詞條（階名、前後綴）；旗�
   assert.equal(m.affix.pre.list[0].tier, 3);
   OFF(); const m2 = gearCardModel({ gear: [it], eq: {} }, it); assert.equal(m2.affix.cap, 3); assert.equal(m2.affix.pre.list[0].k, 'atk'); ON();
 });
-test('其餘匯出：卡片詞條模型、戰力加成、補骰入口、舉盾預警秒、五格加總', async () => {
+test('其餘匯出：卡片詞條模型、戰力加成、補骰入口、舉盾秒、五格加總', async () => {
   const { affixModel } = await import('../../core/gear/affix-card.js'), { lootAf } = await import('../../core/gear/affix-migrate.js');
   const { affixPower } = await import('../../core/gear/affix-sum.js'), { affixView } = await import('../../core/gear/affix-view.js');
-  const { armorValue2, shieldSec, warnSec } = await import('../../core/gear/def2.js'), { withAffixes } = await import('../../core/gear/stats2.js');
+  const { armorValue2, shieldSec } = await import('../../core/gear/def2.js'), { withAffixes } = await import('../../core/gear/stats2.js');
   const it = { c: 'orange', lv: 10, p: 0, r: 50, af: [{ k: 'atk', v: 3.5 }, { k: 'leech', v: 2 }] };
   assert.equal(affixModel(it).have, 2); assert.equal(affixView({ k: 'atk', v: 3.5 }, 10).name, '威嚇');
   { const { AFFIX: D } = await import('../../data/affixes.js'); const seen = Object.values(D).filter(d => d.tn).map(d => d.tn.join()); assert.equal(new Set(seen).size, seen.length, '各詞條的四階名稱組不可重複'); }
   assert.equal(affixPower(it), 8);   // 鋒利 T4＝4、吸血 T4＝4（第二階段已接線，兩條都算）
   assert.deepEqual(lootAf({ k: 'shroom_f_vest', c: 'orange', lv: 10 }, rng(9)).af.length, 4);
-  assert.equal(armorValue2('armor', it), defOf('armor', it)); assert.ok(shieldSec(it) > 0.05 && warnSec(it) > 0.03);
+  assert.equal(armorValue2('armor', it), defOf('armor', it)); assert.equal(armorValue2('boots', it), defOf('boots', it)); assert.ok(shieldSec(it) > 0.05);
   const s = withAffixes({ atk: 100, hp: 10, shield: 1.5, def: 50 }, [{ af: [{ k: 'atk', v: 4 }, { k: 'def', v: 5 }, { k: 'hp', v: 3 }, { k: 'barrier', v: 6 }] }]);
   assert.deepEqual([s.atk, s.def, s.hp, s.barrier], [104, 55, 13, 6]);
 });

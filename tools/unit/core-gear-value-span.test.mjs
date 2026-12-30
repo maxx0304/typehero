@@ -31,3 +31,13 @@ test('圖鑑範圍：等級照掉的區域、顏色含灰、文字格式', () =>
   assert.match(spanText('shroom_f_hat', 'blue'), /^生命 \+\d+～\+\d+$/);
   assert.match(spanText('shroom_f_vest', 'blue'), /^防禦 \d+～\d+$/);
 });
+
+test('護腳只給防禦：文字、裝備卡、戰鬥加總都沒有「紅線早」，防禦沒有算兩次', async () => {
+  const { itemText } = await import('../../core/gear/items.js'), { gearCardModel } = await import('../../core/gear/card.js');
+  const { gearStats } = await import('../../core/gear/stats.js'), { defOf } = await import('../../core/gear/def2.js');
+  const it = { id: 'b', k: 'wolf_f_boots', c: 'blue', p: 2, lv: 8, r: 50 }, nw = { gear: [it], eq: { weapon: null, helm: null, armor: null, gloves: null, boots: 'b' } };
+  const d = defOf('boots', it), s = gearStats(nw), m = gearCardModel(nw, it);
+  assert.equal(itemText(it), `防禦 ${d}`);
+  assert.deepEqual([s.warn, s.def], [0, d]);
+  assert.deepEqual([m.stat.label, m.stat.total, m.stat.def], ['防禦', String(d), null]);
+});
