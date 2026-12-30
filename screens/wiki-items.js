@@ -3,16 +3,15 @@
    只差數值怎麼寫成白話；拆開會各自重做一遍「沒開放就只顯示名字」。數字一律呼叫 core/gear 的公式，不手抄。
    圖鑑只列 +0 的數字：強化、戰力、配方是鐵匠鋪的事，放進來字太多，學生看不完。 */
 import { buildItemIndex, uidOf } from '../data/items.js';
-import { ELEM_UP, GEAR_DEFS, GEAR_SLOTS, defColors } from '../data/gear.js';
+import { ELEM_UP, GEAR_DEFS, GEAR_SLOTS } from '../data/gear.js';
 import { EXTRA_WEAPONS, GIFT_WEAPONS, LOCKED_WEAPONS, STARTERS } from '../data/weapons.js';
 import { ITEM_DEFS } from '../data/shop.js';
 import { WORD_GROUPS, WORD_ROWS } from '../data/words.js';
-import { gearDef, slotValue, valueText } from '../core/gear/items.js';
+import { gearDef } from '../core/gear/items.js'; import { spanColors, spanText } from '../core/gear/value-span.js';
 import { badgeArt, box, card, ELEM_NAME, esc, gemArt, grid, hidden, howText, lockedCard, mysteryCard, pxArt, rarHex, rarName, rarRow, scrollArt, section, table } from './wiki-ui.js';
 import { stageOpen } from '../core/util/flags.js';
 import { MONSTERS } from '../data/monsters.js';
 import { LOOT_GEAR, LOOT_WEAPONS } from '../data/gear-loot.js';
-import { GEAR_COLORS } from '../data/gear.js';
 
 const INDEX = buildItemIndex();
 /* 暫代（wip:true）的裝備，以及「只有暫代魔物會掉的材料」「只能打造暫代裝備的圖紙」：圖鑑一律只給「？？？」 */
@@ -24,17 +23,13 @@ const hiddenItem = it => it.kind === 'gear' ? hiddenGear(it.key)
 const kindOf = kind => INDEX.filter(x => x.kind === kind);
 const WEAPON_TB = { ...STARTERS, ...GIFT_WEAPONS, ...EXTRA_WEAPONS, ...LOOT_WEAPONS };
 const GEAR_OF_WEAPON = k => Object.entries(GEAR_DEFS).filter(([, d]) => !d.wip && d.slot === 'weapon' && d.wk === k);   // wip 暫代武器不當武器卡的數值代表
-const fixedOf = d => d.fixed ? d.fixed.atk : null;
 const colorTag = c => `<b style="color:${rarHex(c)}">${rarName(c)}</b>`;
 /* 一種顏色：直接一列；多種顏色：小表（顏色｜數字）。只列 +0，強化是鐵匠鋪的事 */
-function statRows(d) {
-  const cs = d.loot ? GEAR_COLORS.slice(0, GEAR_COLORS.indexOf(d.loot.q[1]) + 1) : defColors(d), val = c => valueText(d.slot, slotValue(d.slot, c, 0, fixedOf(d)));
-  const lab = val(cs[0]).split(' ')[0];
-  if (cs.length === 1) return [statRow(d.slot, slotValue(d.slot, cs[0], 0, fixedOf(d))), rarRow(cs[0])];
+function statRows(k) {
+  const cs = spanColors(k), val = c => spanText(k, c), lab = val(cs[0]).split(' ')[0];
+  if (cs.length === 1) return [[lab, esc(val(cs[0]).slice(lab.length + 1))], rarRow(cs[0])];
   return [[lab, table(['顏色', lab], cs.map(c => [colorTag(c), esc(val(c).slice(lab.length + 1))]))]];
 }
-/* 數字和單位拆成「標籤：值」，例「生命 +5」→ 生命｜+5 */
-const statRow = (slot, v) => { const t = valueText(slot, v), i = t.indexOf(' '); return [t.slice(0, i), esc(t.slice(i + 1))]; };
 
 /* 每種打法的一句話。照 STARTERS[k].desc 縮短、意思不變；新類型沒寫在這裡就直接用完整 desc，不會漏 */
 const PLAY = {
@@ -45,7 +40,7 @@ const CHANT = { staff: '詠唱', dagger: '連環斬' };
 
 function weaponCard(it) {
   const w = WEAPON_TB[it.key] || {}, base = STARTERS[it.key] ? it.key : w.base;
-  const defs = GEAR_OF_WEAPON(it.key), d = defs.length ? defs[0][1] : gearDef(it.key);
+  const defs = GEAR_OF_WEAPON(it.key), d = defs.length ? defs[0][0] : gearDef(it.key) ? it.key : '';
   const sp = [];
   if (w.chantEvery) sp.push(`${CHANT[base] || '特殊攻擊'}每 ${w.chantEvery} 題一次`);
   if (w.dmgMul) sp.push(`傷害 +${Math.round((w.dmgMul - 1) * 100)}%`);
@@ -55,7 +50,7 @@ function weaponCard(it) {
     uid: it.uid, name: it.name, rarity: it.rarity, art: () => pxArt('weapon', it.key, 6, '⚔'),
     rows: [
       ['類型', box(STARTERS[base] ? STARTERS[base].kind : (w.kind || ''))],
-      ...(d ? statRows({ ...d, slot: 'weapon' }).filter(r => r[0] !== '稀有度') : []),
+      ...(d ? statRows(d).filter(r => r[0] !== '稀有度') : []),
       ['特殊攻擊', sp.join('／')],
       ['屬性', w.elem ? `${ELEM_NAME[w.elem] || w.elem}（打怕${ELEM_NAME[w.elem]}的魔物比較痛，×${ELEM_UP}）` : null],
       rarRow(it.rarity), ['怎麼拿', how]
@@ -92,10 +87,9 @@ export function gearSection() {
     root.appendChild(grid(kindOf('gear').filter(x => x.slot === slot).map(it => {
       if (hiddenItem(it)) return mysteryCard(() => pxArt('gear', it.key, 6, '🛡'));
       if (!stageOpen(it.stage)) return lockedCard(it.name);
-      const d = GEAR_DEFS[it.key] || LOOT_GEAR[it.key];
-      return card({
+            return card({
         uid: it.uid, name: it.name, rarity: it.rarity, art: () => pxArt('gear', it.key, 6, '🛡'),
-        rows: [['部位', esc(label)], ...statRows(d), ['怎麼拿', howText(it.sources)]]
+        rows: [['部位', esc(label)], ...statRows(it.key), ['怎麼拿', howText(it.sources)]]
       });
     })));
   }
