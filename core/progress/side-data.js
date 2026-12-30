@@ -12,7 +12,7 @@ import { buildingOpen } from './unlocks.js';
    事件由 newworld.js 的 sideEvent 送進來：run（只在有效場、有在打字才送）、buy、up、craft、tp、dex、elite。
    stage＝要哪一段開放才列出；zone＝要先去過那個區域（沒去過顯示灰字，不是鎖住）。獎勵字元合計 230（上限 300，§2.7 字元通膨） ── */
 const popc = n => { let c = 0; for (n = n | 0; n; n &= n - 1) c++; return c; };
-const mk4 = () => Object.keys(MONSTERS).filter(k => !MONSTERS[k].wip);
+const mk4 = () => ['coo', 'frog', 'shroom', 'wolf'];   // sh1 寫的是「4 種」：固定這四隻，開新區域才不會變成要打 9 種
 const rareBps = () => Object.values(MONSTERS).filter(m => !m.wip).flatMap(m => (m.rare || []).map(r => r[0]));   // wip 暫代圖紙不算支線進度
 const winRun = (e, min = 3) => !!e.win && e.star >= min;
 /* 資料欄位在 data/side.js；on／test／prog 這些要讀事件或存檔的函式留在這裡，以 id 對上 */

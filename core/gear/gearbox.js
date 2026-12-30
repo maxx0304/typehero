@@ -5,7 +5,7 @@
    純函式：亂數由呼叫端傳進來（測試與 tools/nw-sim 共用）；不改存檔、不 import 存檔相關的東西。 */
 import { GEAR_COLORS } from '../../data/gear.js';
 import { LV_BY_COLOR } from '../../data/gear-loot.js';
-import { MONSTERS } from '../../data/monsters.js';
+import { MONSTERS } from '../../data/monsters.js'; import { COAST_MONS } from '../../data/coast.js';
 import { gearDef } from './items.js';
 import { LOOT_TABLE, PREFER_NEW, rollR } from './loot.js';
 
@@ -24,7 +24,7 @@ export function boxPool(color) {
   if (ci < 0) return [];
   return Object.keys(LOOT_TABLE).filter(k => {
     const t = LOOT_TABLE[k], d = /** @type {any} */ (gearDef(k)), m = MONSTERS[t.mk];
-    return t.lo <= ci && ci <= t.hi && !!d && !d.wip && !!m && !m.wip;
+    return t.lo <= ci && ci <= t.hi && !!d && !d.wip && !!m && !m.wip && !COAST_MONS.includes(t.mk);   // 海岸裝備不進箱：草原學生會抽到
   });
 }
 

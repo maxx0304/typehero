@@ -26,7 +26,7 @@ export function partyHooks(S, cfg, api) {
   let nextReport = 0, nextHud = 0, hud = null, lastHtml = '', lastImm = -9, wasDown = false, healId = '', myAct = null, actN = 0, rvSeen = rv0, pend = false;
   const sprites = new Map(), anim = new Map(), emoSeen = new Map(), dmgSeen = new Map();
   const dealt = () => Math.round(S.dmgType + S.dmgFlow);
-  const snap = over => ({ dmg: dealt(), hp: Math.max(0, Math.round(S.me.hp)), max: S.me.max, downs: S.me.downs, down: S.me.down ? 1 : 0, over: over || '', acc: S.typed ? Math.round(S.correct / S.typed * 100) : 0, ok: S.dodgeOk + S.defOk, act: myAct });
+  const snap = over => ({ dmg: dealt(), hp: Math.max(0, Math.round(S.me.hp)), max: S.me.max, downs: S.me.downs, down: S.me.down ? 1 : 0, over: over || '', acc: S.typed ? Math.round(S.correct / S.typed * 100) : 0, ok: S.dodgeOk + S.defOk, act: myAct, ...(S.coast ? S.coast.snap() : {}) });
   /* 動作來得太密（1 秒內第二下）先記著，等滿 1 秒就補送，不要等到下一次 3 秒回報才送（不然隊友常常看不到舉盾） */
   const send = (force, T) => { if (force || T - lastImm >= ACT_GAP_S) { lastImm = T; pend = false; P.report(snap('')); } else pend = true; };
 

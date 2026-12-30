@@ -57,7 +57,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   /* ── 強的上限：任何進度、任何種子，挑戰單 ≤ 1，而且一定有剛好或輕鬆 ── */
   let bad = 0, noMid = 0, many = 0, n = 0;
   const rnd = S.mulberry(7);
-  const MQ = D.MAIN_QUESTS.map(q => q.id);
+  const MQ = D.MAIN_QUESTS.map(q => q.id).filter(i => !i.startsWith('5-'));   // 海岸主線 '3b' 沒開時不會走到，不放進隨機進度
   const randNw = () => {
     const g = Math.floor(rnd() * 6), f = g >= 5 ? Math.floor(rnd() * 6) : 0;
     const dex = {}; ['frog', 'coo', 'shroom', 'wolf'].forEach(m => { if (rnd() < 0.7) dex[m] = 1 + Math.floor(rnd() * 5); });

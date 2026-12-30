@@ -166,7 +166,7 @@ const QUESTS = [...MAIN_QUEST_ROWS, ...SIDE_QUEST_ROWS];
 function questLabel(id) {
   const q = QUESTS.find(x => x.id === id); if (!q) return '任務獎勵';
   const b = q.building && VILLAGE.buildings.find(x => x.id === q.building);
-  return b && !isOpen(b.wip) ? '任務獎勵' : `任務獎勵：${esc(q.t || q.id)}`;
+  return (b && !isOpen(b.wip)) || (q.stage === '3b' && !isOpen(q.stage)) ? '任務獎勵' : `任務獎勵：${esc(q.t || q.id)}`;
 }
 
 /* sources（data/items.js 反查出來的）轉成學生看得懂的句子 */

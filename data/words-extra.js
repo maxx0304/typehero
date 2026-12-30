@@ -1,7 +1,7 @@
 /* 稱號詞條擴充（batch-2 F）：跟 data/words.js 同格式，條件在 core/progress/words-extra.js 以 id 對上。
    為什麼獨立一檔：data/words.js 有行數上限（baseline 只准下降），新一批詞條放這裡、words.js 併入，
    圖鑑與物品索引讀 WORD_ROWS 就自動包含，不用另外登記。條件都看既有存檔欄位，不用新欄位。 */
-export const WORD_ROWS_EXTRA = [
+import { COAST_WORD } from './coast.js'; export const WORD_ROWS_EXTRA = [
   { id: 'expert', w: '高手', g: '等級', how: '獵人等級 15' },
   { id: 'master', w: '大師', g: '等級', how: '獵人等級 40' },
   { id: 'wins100', w: '常勝', g: '成就', how: '討伐成功 100 次' },
@@ -24,5 +24,5 @@ export const WORD_ROWS_EXTRA = [
   { id: 'perfect50', w: '零失誤', g: '成就', how: '正確率 100% 打贏 Lv10 以上的魔物 50 次' },
   { id: 'elite30', w: '菁英獵手', g: '成就', wip: '2b', how: '打倒 30 隻菁英魔物' },
   { id: 'forgeup50', w: '鍛造大師', g: '成就', wip: '2b', how: '強化裝備 50 次' },
-  { id: 'spend5000', w: '大收藏家', g: '成就', wip: '3s', how: '在商店花掉 5000 字元' }, { id: 'hard7', w: '硬派', g: '成就', wip: '3q', how: '困難模式打贏森林 ★5' }, { id: 'loop10', w: '熱心獵人', g: '成就', wip: '3q', how: '做完 10 條循環任務' }, { id: 'loop30', w: '可靠獵人', g: '成就', wip: '3q', how: '做完 30 條循環任務' }, { id: 'loop100', w: '百戰委託', g: '成就', wip: '3q', how: '做完 100 條循環任務' }
+  { id: 'spend5000', w: '大收藏家', g: '成就', wip: '3s', how: '在商店花掉 5000 字元' }, { id: 'hard7', w: '硬派', g: '成就', wip: '3q', how: '困難模式打贏森林 ★5' }, { id: 'loop10', w: '熱心獵人', g: '成就', wip: '3q', how: '做完 10 條循環任務' }, { id: 'loop30', w: '可靠獵人', g: '成就', wip: '3q', how: '做完 30 條循環任務' }, { id: 'loop100', w: '百戰委託', g: '成就', wip: '3q', how: '做完 100 條循環任務' }, COAST_WORD
 ];

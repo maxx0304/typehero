@@ -1,6 +1,6 @@
 /* 冒險者圖鑑的入口（wiki.html）：把各區塊組成分頁，加上跨分頁搜尋。
    為什麼是獨立頁：圖鑑只讀 data/ 與 core/，不登入、不讀存檔，放在遊戲外面學生隨時能開，也不用載入 Firebase。 */
-import { injectUi } from '../art/ui.js';
+import '../core/progress/stage-gate.js'; import { injectUi } from '../art/ui.js';
 import { buildingsSection, monstersSection, regionsSection } from '../screens/wiki-mons.js';
 import { guideSection } from '../screens/wiki-guide.js';
 import { gearSection, itemsSection, matsSection, titlesSection, weaponsSection } from '../screens/wiki-items.js';

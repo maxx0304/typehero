@@ -7,10 +7,10 @@
 
 /* 現在拿得到的顏色（打造做得出來的）。存檔「認得」的顏色多了紫、橙、金（data/gear.js 的 GEAR_COLORS），
    但在步驟 D 開始掉落以前，沒有任何地方可以取得它們；打造配方（ver）只准用這幾色，schema 會檢查 */
-export const OBTAIN_COLORS = ['gray', 'green', 'blue'];
+import { COAST_GEAR, COAST_WEAPONS } from './coast.js'; export const OBTAIN_COLORS = ['gray', 'green', 'blue'];
 
 /* 沒有 lv 的舊裝備，等級照顏色估（SPEC §2.5：灰 1、綠 3、藍 6；紫、橙、金是起點，步驟 D 照公式重定）；r 取中間值 */
-/** 老師信箱能送的裝備等級上限（裝備存的 lv，1～10＝草原 ★1～森林 ★5） */ export const GIFT_LV_MAX = 10;
+/** 老師信箱能送的裝備等級上限（裝備存的 lv，1～15＝草原 ★1～海岸 ★5） */ export const GIFT_LV_MAX = 15;
 export const LV_BY_COLOR = { gray: 1, green: 3, blue: 6, purple: 8, orange: 10, gold: 12 };
 export const R_MID = 50;
 export const AFFIX_MAX = 4;   // 橙色 4 條（老師 2026-12-22）
@@ -50,7 +50,7 @@ export const LOOT_DEFS = {
   frog_crossbow: w('蛙眼連弩', 'frog', ['gray', 'orange']),
   wolf_bow: w('炎牙長弓', 'wolf', ['blue', 'orange']),
   wolf_staff: w('餘燼法杖', 'wolf', ['blue', 'orange']),
-  wolf_crossbow: w('炎狼連弩', 'wolf', ['blue', 'orange'])
+  wolf_crossbow: w('炎狼連弩', 'wolf', ['blue', 'orange']), ...COAST_GEAR
 };
 function w(name, mk, q) { return { name, slot: 'weapon', set: null, mk, q }; }
 
@@ -58,7 +58,7 @@ function w(name, mk, q) { return { name, slot: 'weapon', set: null, mk, q }; }
    在這裡一次組好、同一個物件重複用，gearDef 才不用每次現做 */
 export const LOOT_GEAR = Object.fromEntries(Object.entries(LOOT_DEFS).map(([k, d]) => [k, Object.assign(
   { name: d.name, slot: d.slot, bp: null, ver: {}, loot: { q: d.q, set: d.set, mk: d.mk } },
-  d.slot === 'weapon' ? { wk: k } : {}, d.look ? { look: d.look } : {})]));
+  d.slot === 'weapon' ? { wk: k } : {}, d.look ? { look: d.look } : {}, d.wip ? { wip: true } : {})]));   // wip：海岸裝備（'3b' 沒開）
 
 /* 這些武器的 weaponInfo／weaponBase 資料（跟 EXTRA_WEAPONS 同形：name／kind／fam／desc／base）。
    base 讓人物圖、戰鬥、登入畫面都把它當成 bow／dagger／staff／crossbow 處理（沒有 base 人物圖會壞）。
@@ -71,7 +71,7 @@ export const LOOT_WEAPONS = {
   shroom_staff: wp('staff', 'wood', 'shroom_staff'), shroom_crossbow: wp('crossbow', 'wood', 'shroom_crossbow'),
   frog_bow: wp('bow', 'water', 'frog_bow'), frog_dagger: wp('dagger', 'water', 'frog_dagger'),
   frog_staff: wp('staff', 'water', 'frog_staff'), frog_crossbow: wp('crossbow', 'water', 'frog_crossbow'),
-  wolf_bow: wp('bow', 'fire', 'wolf_bow'), wolf_staff: wp('staff', 'fire', 'wolf_staff'), wolf_crossbow: wp('crossbow', 'fire', 'wolf_crossbow')
+  wolf_bow: wp('bow', 'fire', 'wolf_bow'), wolf_staff: wp('staff', 'fire', 'wolf_staff'), wolf_crossbow: wp('crossbow', 'fire', 'wolf_crossbow'), ...Object.fromEntries(Object.entries(COAST_WEAPONS).map(([k, base]) => [k, wp(base, 'water', k)]))
 };
 
 /* 已上線 7 件的掉落資料（鍵不能改）：[魔物, 套裝, 部位, 最低色, 最高色]。

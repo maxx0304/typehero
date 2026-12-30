@@ -19,9 +19,10 @@ test('同一套裝的人物顏色一致；沒有舊裝備的套裝＝圖示主�
   for (const [k, d] of Object.entries(LOOT_DEFS)) if (d.slot !== 'weapon') (bySet[d.set] = bySet[d.set] || []).push([k, d.look.color.toLowerCase()]);
   for (const [k, s] of Object.entries(LIVE_SET)) (bySet[s] = bySet[s] || []).push([k, GEAR_DEFS[k].look.color.toLowerCase()]);
   for (const [set, list] of Object.entries(bySet)) {
-    assert.ok(PAL_M[set], `${set} 有調色盤`);
+    /* 海岸套（_c）的調色盤在美術分支：併進來前只檢查同一套顏色一致，併進來後自動照樣比調色盤 */
+    if (!set.endsWith('_c')) assert.ok(PAL_M[set], `${set} 有調色盤`);
     const hasLive = list.some(([k]) => LIVE_SET[k]);
-    const want = hasLive ? list.find(([k]) => LIVE_SET[k])[1] : PAL_M[set];
+    const want = hasLive ? list.find(([k]) => LIVE_SET[k])[1] : PAL_M[set] || list[0][1];
     for (const [k, c] of list) assert.equal(c, want, `${k}（${set}）人物顏色`);
   }
 });

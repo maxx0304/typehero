@@ -8,20 +8,20 @@ import { LV_BY_COLOR } from '../../data/gear-loot.js';
 
 /**
  * @param {any} nw
- * @param {{ k?: string, starter?: 'self'|'others', c: string }[]} list
+ * @param {{ k?: string, starter?: 'self'|'others', c: string, lv?: number }[]} list
  * @returns {string[]}  實際送出的裝備鍵
  */
 export function giveQuestGear(nw, list) {
-  const want = [];
+  /** @type {[string, string, number?][]} */ const want = [];
   for (const e of list || []) {
-    if (e.k) want.push([e.k, e.c]);
+    if (e.k) want.push([e.k, e.c, e.lv]);
     else if (e.starter === 'self' && nw.starter) want.push(['w_' + nw.starter, e.c]);
     else if (e.starter === 'others') Object.keys(STARTERS).filter(s => s !== nw.starter).forEach(s => want.push(['w_' + s, e.c]));
   }
   const given = [];
-  for (const [k, c] of want) {
+  for (const [k, c, lv] of want) {
     if ((nw.gear || []).some(g => g.k === k && g.c === c)) { nw.coins += BP_DUP_COINS; continue; }
-    const it = addLoot(nw, { k, c, lv: LV_BY_COLOR[c] || 1, r: 50 });
+    const it = addLoot(nw, { k, c, lv: lv || LV_BY_COLOR[c] || 1, r: 50 });   // lv 有寫就照寫（海岸要 Lv11）
     if (it === 'full') nw.coins += BP_DUP_COINS; else given.push(k);
   }
   return given;

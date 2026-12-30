@@ -16,7 +16,7 @@ export function cleanMember(id, data) {
   m.name = typeof m.name === 'string' && m.name.trim() ? m.name : '獵人';
   for (const k of ['title', 'wk', 'over']) if (k in m && typeof m[k] !== 'string') m[k] = '';
   for (const k of NUMS) if (k in m) m[k] = num(m[k]);
-  for (const k of ['chibi', 'act', 'emo']) if (k in m && !isObj(m[k])) m[k] = null;
+  for (const k of ['chibi', 'act', 'emo', 'sh']) if (k in m && !isObj(m[k])) m[k] = null;
   /* 表情是固定清單的編號，不在清單裡的不顯示 */
   if (m.emo) m.emo = { k: Number.isInteger(m.emo.k) ? m.emo.k : -1, n: num(m.emo.n) };
   if (m.act) m.act = { k: typeof m.act.k === 'string' ? m.act.k : '', n: num(m.act.n) };

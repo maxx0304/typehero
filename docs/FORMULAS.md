@@ -47,6 +47,20 @@
 | 戰力（顯示用、榜單用） | `itemPower ＝ round(B×L) ＋ round(K×Σe)`。B＝`gearPowerOf`（`POWER_BASE` 灰 10／綠 22／藍 34／紫 46／橙 58／金 70＋強化，+6 起每級減半）；L＝這件 `uOf` ÷ 同品質同強化、預設等級（`LV_BY_COLOR`）、骰 50 的 `uOf`（沒有 lv 也沒有 r 的舊件 L＝1，無詞條裝備戰力不變）；e＝每條詞條折成「全身有效強度 %」：鋒利 v÷武器攻擊力×100、強襲 v、會心 0.5v、致命 0.05v、先手 v÷25、終結 0.5v、借力／盾勢取較大值×0.3、燒傷／冰凍／緩速／暈眩由 `FXC` 常數算一場觸發量、反擊 v÷25×8×0.5、烈焰加深乘在燒傷、重擊加在暈眩秒數；防禦、控場、回血類（堅固、厚甲、強健、壯碩、護盾、減傷、穩盾、復原、見招拆招、淨化、冰凍、緩速、暈眩、吸血、傷口癒合）折成少受傷 % 再 ×0.5；經濟類（財富、求知、幸運、藥師）× 0.3。K＝2.4（校準＝全部詞條 T1～T4 中位值平均每條約 2.5 點）。**人物總戰力**＝每件 `round(B×L)` 加總＋`round(K×Σe)`，Σe 用整身 `sumAffix`（含各條與群組上限）重算，超過上限不加分。**升降箭頭**＝換上去後總戰力 − 現在總戰力（紅▲變強、綠▼變弱，持平不畫）。顯示位置：裝備卡（圖示右邊資訊欄）、人物欄每格與上方總戰力、背包頂端、鐵匠鋪打造確認與強化頁、委託板「你的戰力」、組隊房間「你 N／建議 M」、榜單 `nwPw` | `POWER`（K、DEF_W 0.5、ECON_W 0.3、NQ 25 等）、`POWER_BASE`、`PER_HI` | `data/power.js`；`core/gear/power.js`:`itemPower` 的詞條部分；`core/gear/power-view.js`:`bodyPower`／`totalPower`／`powerLine`；`core/gear/items.js`:`itemPower`；`data/gear.js`；`data/enhance.js` | `docs/SPEC-ENHANCE-10.md` §A.1；老師 2026-12-22 定案 | `core-gear-power`、`core-gear-power-card`、`core-gear`、`core-enhance` | 現行 3.18.42 |
 | 標準秒數（目標打贏時間） | 資料 `data/std-secs.js`；擬合式 `STD_SECS ≈ 135.1 + 7.03×魔物Lv`，`stdCorr(星)=1+0.03×(星−1)`；`T0=11 秒` | — | `data/std-secs.js`；研究 `tools/nw-sim/loot-formula.mjs` | FORMULAS-BALANCE F5b | — | 現行（資料）／研究（擬合式） |
 
+### 2.9 珊瑚海岸（段 `'3b'`，未開放；數字全在 `data/coast.js`，規格 `docs/SPEC-COAST-V2.md`）
+
+| 名稱 | 公式 | 變數 | 程式位置 | 單元測試 | 狀態 |
+|---|---|---|---|---|---|
+| 海岸血量倍率 | 上面的魔物血量式再乘 `COAST_HP[基準等級]`（只限 `region:'coast'`） | Lv20／23／26／29／32＝0.74／0.76／0.72／0.73／0.87 | `core/combat/monsters.js`:`nwMaxHp` | `core-coast` | 程式已做、未開放 |
+| 海岸武器上限 | `gearMul` 上限 2.35；沒帶區域的預設也改 2.35 | `COAST_GEAR_CAP` | `data/loot-balance.js` | `core-coast` | 同上 |
+| 海岸菁英招式上限 | `am = min(菁英 am, 1.4)` | `COAST_ELITE_AM_MAX` | `core/combat/coast-rules.js` | `core-coast` | 同上 |
+| 海岸困難節奏 | 血 ×1.1；間隔倍率沿用森林列；不做連擊；Lv+10、傷 ×1.4 同其他區 | `COAST_HARD` | `data/hard-tempo.js` | `core-coast` | 同上 |
+| 浪潮與潮濕 | ★2 起；約每 25±3 秒、隨機一線、泡泡 2 秒、停 6 秒；停留中站著或跨過→潮濕 8 秒（離開水才倒數、不疊加）。打字與連射傷害 ×0.85（`hitMonster` 最後一步；流派、詞條燃燒與反擊不乘）；防禦值 `GS.def` ×0.8（進 `twoLayer` 之前） | `TIDE` | `core/combat/tide.js` | `core-coast` | 同上 |
+| 海龜縮殼 | 血量第一次 ≤75／50／25% 各一次；縮殼中所有傷害 ×0.5；敲開後 8 秒 ×1.5；滿 60 秒自己開。單人連續 3 題全對，2／3／4 人加總 5／7／9 | `SHELL` | `core/combat/shell.js` | `core-coast` | 同上 |
+| 海鷗三連啄 | 出招時 40% 換成三連啄；3 下、每下 `mul` 0.35、間隔 ★1～★5＝1.4／1.4／1.2／1.2／1.0 秒，預告＝間隔（≥0.9） | `PECK` | `core/combat/peck.js` | `core-coast` | 同上 |
+
+**標準秒數（F5b）**：螃蟹、彈塗魚、海鷗、螳螂蝦照 `SPEC-COAST-V2` §6。**海龜**＝原估 `[230,256,275,300,381]` ＋ `3 × 0.5 × 60 = 90` 秒＝`[320,346,365,390,471]`。算法：11 字/分時一題約 34～45 秒（F4 每題秒數 `L×60/cpm×e^(0.3²/2)+0.5`，cpm＝11×0.75×0.85），連對 3 題要約 100 秒以上，超過 60 秒上限，所以每次縮殼都是「半傷 60 秒、沒敲開」，等於多花 30 秒。手快的人敲得開，實際多花的時間較少。
+
 ## 3. 強化與分解
 
 | 名稱 | 公式 | 變數 | 程式位置 | 規格出處 | 單元測試 | 狀態 |

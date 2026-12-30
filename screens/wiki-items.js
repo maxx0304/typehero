@@ -16,7 +16,7 @@ import { GEAR_COLORS } from '../data/gear.js';
 
 const INDEX = buildItemIndex();
 /* 暫代（wip:true）的裝備，以及「只有暫代魔物會掉的材料」「只能打造暫代裝備的圖紙」：圖鑑一律只給「？？？」 */
-const hiddenGear = k => !!GEAR_DEFS[k] && hidden(GEAR_DEFS[k].wip);
+const hiddenGear = k => hidden((GEAR_DEFS[k] || LOOT_GEAR[k] || {}).wip);
 const hiddenItem = it => it.kind === 'gear' ? hiddenGear(it.key)
   : it.kind === 'bp' ? (it.makes || []).length > 0 && it.makes.every(hiddenGear)
   : it.kind === 'mat' ? (() => { const d = (it.sources || []).filter(s => s.type === 'drop'); return d.length > 0 && d.every(s => MONSTERS[s.mk] && hidden(MONSTERS[s.mk].wip)); })()
@@ -66,7 +66,7 @@ function weaponCard(it) {
 /* 依 base 自動分組：初心武器的鍵就是類型，其他看 base。以後在資料表加武器，圖鑑不用改 */
 export function weaponsSection() {
   const root = section('武器', '攻擊力 100 是一般，越高傷害越多。');
-  const open = kindOf('weapon').filter(it => stageOpen(it.stage));
+  const open = kindOf('weapon').filter(it => stageOpen(it.stage) && !hiddenGear(it.key));
   const typeOf = it => STARTERS[it.key] ? it.key : (WEAPON_TB[it.key] || {}).base;
   for (const [tk, t] of Object.entries(STARTERS)) {
     const list = open.filter(it => typeOf(it) === tk);
@@ -142,7 +142,7 @@ export function titlesSection() {
   const root = section('稱號', '稱號由兩個詞組成，打字、升級、完成任務都能解開新的詞。');
   for (const g of WORD_GROUPS) {
     const h = document.createElement('h3'); h.textContent = g; root.appendChild(h);
-    root.appendChild(grid(kindOf('title').filter(it => { const r = WORD_ROWS.find(w => w.id === it.key); return r.g === g && (!r.price || stageOpen(r.wip)) && (r.wip !== '3q' || stageOpen(r.wip)); }).map(it => {   // 商店稱號沒開賣前整張不列（鎖卡會露出詞名）
+    root.appendChild(grid(kindOf('title').filter(it => { const r = WORD_ROWS.find(w => w.id === it.key); return r.g === g && (!r.price || stageOpen(r.wip)) && (!['3q', '3b'].includes(r.wip) || stageOpen(r.wip)); }).map(it => {   // 商店稱號沒開賣前整張不列（鎖卡會露出詞名）
       if (!stageOpen(it.stage)) return lockedCard(it.name);
       const w = WORD_ROWS.find(x => x.id === it.key);
       return card({ uid: uidOf('title', it.key), name: it.name, art: () => badgeArt(tierOfWord(w)), rows: [['怎麼拿', howText(it.sources)]] });

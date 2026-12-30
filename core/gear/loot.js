@@ -24,7 +24,7 @@ export const PREFER_NEW = 0.7;      // 還沒有的優先
 export { LOOT_TABLE };   // 表搬到 loot-table.js（forge.js 的強化材料也要查，而 loot.js import forge.js，放這裡會循環）
 const idx = c => GEAR_COLORS.indexOf(c);
 /** 套裝在哪一區掉（沒有套裝＝主題武器，哪一區都掉） */
-const setRegion = set => (set ? (set.endsWith('_f') ? 'forest' : 'grass') : null);
+const setRegion = set => (set ? (set.endsWith('_c') ? 'coast' : set.endsWith('_f') ? 'forest' : 'grass') : null);
 
 /** 裝備等級（SPEC §2.4）：草原 1～5、森林 6～10；區域起點之後的區域另表，這裡先照每區 5 級往後排 */
 const REGION_BASE = { grass: 0, forest: 5, coast: 10, volcano: 10, snow: 15, sky: 15, abyss: 15 };

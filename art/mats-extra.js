@@ -8,3 +8,6 @@ export const MT_EXTRA = {
   lava_shell: blob('#8a3a22'), lava_core: gem('#ff7a2e'), crane_feather: blob('#eef2f6'), crane_down: blob('#dfe8f0'),
   dragon_scale: gem('#7ab8d8'), dragon_horn: gem('#f0ead8'), ink_scale: gem('#2e2e4a'), ink_pearl: gem('#6a5a9a'),
 };
+/* 珊瑚海岸素材圖還沒畫：先借蟹殼與蟹齒輪（沒有圖，背包與送禮清單會直接報錯） */
+['mudskipper_mud', 'gull_feather', 'turtle_shell', 'mantis_shell'].forEach(k => { MT_EXTRA[k] = MT_EXTRA.crab_shell; });
+['mudskipper_fin', 'gull_beak', 'turtle_weed', 'mantis_fist'].forEach(k => { MT_EXTRA[k] = MT_EXTRA.crab_gear; });

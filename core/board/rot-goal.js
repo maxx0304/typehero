@@ -16,7 +16,7 @@ import { boardQuests } from './quests.js'; import { addExtraGoals } from '../pro
  */
 export { BOARD, hash32 };
 
-export const ORDER = Object.keys(REGIONS).filter(k => !REGIONS[k].wip);
+export const ORDER = []; const syncOrder = () => ORDER.splice(0, ORDER.length, ...Object.keys(REGIONS).filter(k => !REGIONS[k].wip)); syncOrder();   // 測試版帳號可以中途開關段，用到時重算；保留同一個陣列，rot.js 不用改
 /**
  * @param {string} rk
  * @param {number} star
@@ -50,7 +50,7 @@ export const cands = nw => boardQuests(nw).filter(q => !q.locked && (!(/** @type
  * @param {number} [tlim]
  * @returns {any}
  */
-export function frontier(nw, tlim = 480) {
+export function frontier(nw, tlim = 480) { syncOrder();
   const cs = cands(nw), all = boardQuests(nw).filter(q => !q.locked);   // 進度 Ef 看全部開放的區域；下一顆星 En 與目標只看這塊板的區域
   let Ef = 0;
   for (const rk of ORDER) { const z = (nw.zone && nw.zone[rk]) || 0; if (z >= 1 && all.some(q => q.rk === rk)) Ef = Math.max(Ef, Eof(rk, z)); }

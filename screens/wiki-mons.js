@@ -14,13 +14,13 @@ import { card, ELEM_NAME, esc, grid, hidden, isOpen, lockedCard, matName, myster
 const ATTACK_NAME = { single: '單線攻擊', pair: '夾擊', sweep: '橫掃', fake: '假動作', slam: '重壓' };
 const ATTACK_DODGE = { single: '換到沒紅色的線', pair: '站到沒紅色的那條', sweep: '紅線一條接一條，連續換線', fake: '紅線會騙人，看清楚再動', slam: '整排藍色，按 Alt 舉盾' };
 /* 掉落物清單（圖案畫最高品質，小字寫品質範圍）。裝備只列「那一區現在開放」的；沒有就不放那一列 */
-const REGION_LABEL = { grass: '草原的裝備', forest: '森林的裝備' };
+const REGION_LABEL = { grass: '草原的裝備', forest: '森林的裝備', coast: '海岸的裝備' };
 function dropRows(mk) {
   const l = dropList(mk), html = items => dropIcons(dropItems({ mats: [], gear: [], ...items })).outerHTML;
   const rows = [['掉落材料', l.mats.length ? html({ mats: l.mats }) : '—']];
   if (!lootOn()) return rows;
   const open = r => !r || (REGIONS[r] && isOpen(REGIONS[r].wip));
-  for (const r of ['grass', 'forest', null]) {
+  for (const r of ['grass', 'forest', 'coast', null]) {
     const g = l.gear.filter(x => x.region === r && open(r));
     if (g.length) rows.push([r ? REGION_LABEL[r] : '武器', html({ gear: g })]);
   }

@@ -4,7 +4,7 @@ import { ATTACK_DMG, ATTACK_FROM, ATTACKS_V2, MONSTERS } from '../../data/monste
 import { STD_SECS } from '../../data/std-secs.js'; import { STD_SECS_LOOT, FOREST5_HP_LOOT } from '../../data/loot-balance.js'; import { lootOn } from '../gear/formula.js';
 import { BAL, FLOWS, HP_PLAYERS, HP_TIER, LANE_W, TIERS } from '../../data/balance.js';
 import { GEAR_SLOTS } from '../../data/gear.js';
-import { NW_V2, v2On } from '../util/flags.js';
+import { NW_V2, v2On } from '../util/flags.js'; import { COAST_HP } from '../../data/coast.js'; import '../progress/stage-gate.js';
 import { equippedItem, gearDef } from '../gear/items.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
@@ -160,7 +160,7 @@ export const nwLaneW = (tier, on = v2On()) => (on ? NW_V2.laneW : (LANE_W[tier] 
  * @param {boolean} [on]
  * @returns {number}
  */
-export const nwMaxHp = (mk, lv, tier, players = 1, on = v2On(), lvBase = lv) => on ? Math.round(monMaxHp(mk, lv, 'B', players) * NW_V2.k / HP_TIER.B * (lootOn() && lvBase === regionLv('forest', 5) ? FOREST5_HP_LOOT : 1)) : monMaxHp(mk, lv, tier, players);   // 森林 ★5 ×1.10：旗標 __NW_LOOT__ 才有；lvBase＝基準等級（困難節奏 Lv+10 時 lv 會變，不能拿來比）
+export const nwMaxHp = (mk, lv, tier, players = 1, on = v2On(), lvBase = lv) => on ? Math.round(monMaxHp(mk, lv, 'B', players) * NW_V2.k / HP_TIER.B * (lootOn() && lvBase === regionLv('forest', 5) ? FOREST5_HP_LOOT : 1) * (MONSTERS[mk].region === 'coast' ? COAST_HP[lvBase] ?? 1 : 1)) : monMaxHp(mk, lv, tier, players);   // 森林 ★5 ×1.10：旗標 __NW_LOOT__ 才有；lvBase＝基準等級（困難節奏 Lv+10 時 lv 會變，不能拿來比）
 /**
  * @param {string} rk
  * @param {string} mk

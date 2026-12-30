@@ -23,5 +23,5 @@ export const WORD_FN_EXTRA = {
   perfect50: { test: n => (n.perfect || 0) >= 50 },
   elite30: { test: n => ((n.elite && n.elite.won) || 0) >= 30 },
   forgeup50: { test: n => ((n.forge && n.forge.ups) || 0) >= 50 },
-  spend5000: { test: n => ((n.shop && n.shop.spent) || 0) >= 5000 }, hard7: { test: n => n.quest.done.includes('h-7') }, loop10: { test: n => ((n.loop && n.loop.n) || 0) >= 10 }, loop30: { test: n => ((n.loop && n.loop.n) || 0) >= 30 }, loop100: { test: n => ((n.loop && n.loop.n) || 0) >= 100 }
+  spend5000: { test: n => ((n.shop && n.shop.spent) || 0) >= 5000 }, hard7: { test: n => n.quest.done.includes('h-7') }, loop10: { test: n => ((n.loop && n.loop.n) || 0) >= 10 }, loop30: { test: n => ((n.loop && n.loop.n) || 0) >= 30 }, loop100: { test: n => ((n.loop && n.loop.n) || 0) >= 100 }, shore5: { test: n => n.quest.done.includes('5-7') }
 };

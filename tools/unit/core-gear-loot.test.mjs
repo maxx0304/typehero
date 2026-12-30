@@ -16,6 +16,7 @@ import { heroLook } from '../../core/gear/look.js';
 import { GR } from '../../art/icons.js';
 import { W } from '../../art/weapons.js';
 import '../../art/gear-sets.js';
+import { COAST_GEAR } from '../../data/coast.js';
 globalThis.location = { hostname: 'localhost' }; globalThis.window = Object.assign(globalThis.window || {}, { __NW_AFFIX__: false });   // 詞條系統 2026-12-22 起預設開；這份測舊行為，所以強制關（詞條新行為見 core-affix.test.mjs）
 
 const LIVE7 = ['coo_hat', 'coo_gloves', 'shroom_cap', 'frog_vest', 'frog_boots', 'wolf_mail', 'flame_dagger'];
@@ -42,9 +43,9 @@ test('顏色：存檔認得六色，灰綠藍的數字一個都沒變，現在�
   assert.ok(Object.values(MAT_INFO).every(([, c]) => OBTAIN_COLORS.includes(c)), '材料沒有紫橙金（pickAny 的顏色排序因此不變）');
 });
 
-test('新裝備資料：防具 18、武器 11、已上線 7 件鍵沒變、沒有圖紙配方屬性、每一件都有圖', () => {
+test('新裝備資料：防具 26、武器 14（含海岸 8＋3）、已上線 7 件鍵沒變、沒有圖紙配方屬性、每一件都有圖', () => {
   const armors = Object.entries(LOOT_DEFS).filter(([, d]) => d.slot !== 'weapon'), weapons = Object.entries(LOOT_DEFS).filter(([, d]) => d.slot === 'weapon');
-  assert.equal(armors.length, 18); assert.equal(weapons.length, 11);
+  assert.equal(armors.length, 26); assert.equal(weapons.length, 14);
   assert.deepEqual(Object.keys(LOOT_WEAPONS).sort(), weapons.map(([k]) => k).sort());
   for (const k of LIVE7) assert.ok(GEAR_DEFS[k] || EXTRA_WEAPONS[k], `${k} 還在原來的表`);
   assert.ok(LIVE7.every(k => !LOOT_DEFS[k]), '已上線的鍵不在掉落表');
@@ -55,7 +56,8 @@ test('新裝備資料：防具 18、武器 11、已上線 7 件鍵沒變、沒�
     assert.ok(!(k in GEAR_DEFS) && !(k in EXTRA_WEAPONS) && !(k in STARTERS), `${k} 不在打造表`);
     assert.ok(GEAR_COLORS.indexOf(d.q[0]) <= GEAR_COLORS.indexOf(d.q[1]));
     assert.deepEqual(defColors(g), [], `${k} 沒有做得出來的顏色`);
-    assert.equal(typeof (d.slot === 'weapon' ? W[k] : GR[k]), 'function', `${k} 沒有像素圖`);
+    /* 海岸裝備圖在美術分支：併進來前沒登記的會退回 GR.unknown（art/grid.js），武器借基本圖（art/coast-art.js） */
+    if (!COAST_GEAR[k]) assert.equal(typeof (d.slot === 'weapon' ? W[k] : GR[k]), 'function', `${k} 沒有像素圖`);
     if (d.slot === 'weapon') { assert.equal(g.wk, k); assert.ok(STARTERS[LOOT_WEAPONS[k].base]); assert.equal(LOOT_WEAPONS[k].elem, undefined); }
     else assert.ok(g.look.color && !('wk' in g));
   }

@@ -1,4 +1,4 @@
-/* 舊世界啟動點：綁定畫面事件，然後 boot()。 */ import { isSandbox } from '../config/sandbox.js';   // 放第一個：測試版帳號要在別的模組碰 localStorage 前換成記憶體版
+/* 舊世界啟動點：綁定畫面事件，然後 boot()。 */ import { isSandbox } from '../config/sandbox.js'; import '../core/progress/stage-gate.js';   // 放第一個：測試版帳號要在別的模組碰 localStorage 前換成記憶體版
 import { doAdminLogin, closeAdminLogin, switchTab, startRound, stopRound, resetRound, previewResult, saveConfig, tgAdd, tgDel } from '../oldworld/admin.js';
 import { registerCache } from '../svc/cache.js'; import * as FLAGS from '../config/flags.js';   // 整包 import：舊快取的 flags.js 沒有 ACCOUNT_ON 只是 undefined，不會整頁掛掉
 import { doLogin, scheduleHistoryLookup, gotoLogin, onLoginEvent } from '../oldworld/auth.js';

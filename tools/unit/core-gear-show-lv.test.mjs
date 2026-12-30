@@ -11,7 +11,7 @@ test('gearShowLv：草原 1～5 → 魔物 Lv 1、4、7、9、12；森林 6～10
 test('gearShowLv：沒有 lv 當 1；還沒開放的區域照每級加 3', () => {
   assert.equal(gearShowLv({}), 1);
   assert.equal(gearShowLv({ lv: 0 }), 1);
-  assert.equal(gearShowLv({ lv: 11 }), 25);
+  assert.equal(gearShowLv({ lv: 16 }), 35);
 });
 
 test('lvTag：Lv 加數字', () => {

@@ -33,6 +33,7 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 const tintCache = {};
 const tint = c => tintCache[c] || (tintCache[c] = (() => { const v = [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)); return '#' + [Math.min(255, v[0] * 1.15 + 45), v[1] * .6, v[2] * .6].map(n => Math.round(n).toString(16).padStart(2, '0')).join(''); })());
 function blit(s, scale, angry) {
+  if (s.px) scale = Math.max(1, Math.floor(scale * s.px));   // 細格的圖（HD 魔物）：用較小倍率，畫面上一樣大
   const c = document.createElement('canvas'); c.width = s.w * scale; c.height = s.h * scale;
   const g = c.getContext('2d');
   for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const v = s.d[y * s.w + x]; if (v) { g.fillStyle = angry ? tint(v) : v; g.fillRect(x * scale, y * scale, scale, scale); } }

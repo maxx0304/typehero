@@ -246,4 +246,4 @@ export function markLoopCards(nw, cards, _goals, diff) {
 /** 主線沒有「現在的任務」時寫什麼 */
 export const teacherQuestText = nw => (hardLoopOn() && nw.loop && nw.loop.on ? `循環任務（做完 ${nw.loop.n} 條）・困難挑戰 ${hardDone(nw)}／${HARD_ROWS.length}` : '全部完成');
 /** 「完成 x／y」：段沒開時第 4 章不算進分母 */
-export const questTotal = (nw, mains) => { const l = mains.filter(q => !q.side4 || hardLoopOn()), off = mains.filter(q => !l.includes(q)).map(q => q.id); return `${doneOf(nw).filter(id => !off.includes(id)).length} / ${l.length}`; };   // 分子照舊數存檔裡的紀錄（含已拿掉的舊任務），段沒開時數字跟以前一樣
+export const questTotal = (nw, mains) => { const l = mains.filter(q => (!q.side4 || hardLoopOn()) && (q.stage !== '3b' || stageOpen('3b'))), off = mains.filter(q => !l.includes(q)).map(q => q.id); return `${doneOf(nw).filter(id => !off.includes(id)).length} / ${l.length}`; };   // 分子照舊數存檔裡的紀錄（含已拿掉的舊任務），段沒開時數字跟以前一樣

@@ -40,3 +40,19 @@
 
 ## 品質範圍（起點，來自 `docs/research/GEAR-TABLE-AFFIX.md` §2）
 草原三套：頭盔、護手 灰～藍；盔甲、護腳 灰～紫。森林三套：頭盔、護手 綠～紫；盔甲、護腳 綠～橙。主題武器 灰～橙（炎牙刀 藍～橙）。
+
+## 珊瑚海岸（段 '3b' 未開放；`data/coast.js`）
+
+| 鍵 | 名稱 | 部位 | 套裝 | 掉落魔物 |
+|---|---|---|---|---|
+| `shore_c_vest` | 沙灘殼甲 | armor | shore_c | crab |
+| `shore_c_boots` | 沙灘靴 | boots | shore_c | mudskipper |
+| `shore_c_hat` | 沙灘羽帽 | helm | shore_c | gull |
+| `shore_c_gloves` | 沙灘護手 | gloves | shore_c | mantis |
+| `turtle_c_hat` | 龜甲盔 | helm | turtle_c | turtle |
+| `turtle_c_vest` | 龜甲胸甲 | armor | turtle_c | turtle |
+| `turtle_c_gloves` | 龜甲護手 | gloves | turtle_c | turtle |
+| `turtle_c_boots` | 龜甲靴 | boots | turtle_c | turtle |
+| `tide_crossbow` | 浪花連弩 | weapon | — | crab |
+| `tide_bow` | 浪花長弓 | weapon | — | gull |
+| `tide_dagger` | 浪花雙刀 | weapon | — | mudskipper |

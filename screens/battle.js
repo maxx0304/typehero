@@ -10,7 +10,7 @@ import {
   hpPlayersMul, regionLv, monMaxHp, monDmg, atkInterval, castTime, nwMaxHp, nwTier, nwLaneW,
   stdSecs, attacksFor, attackMul, spKeyOf, statusOf
 } from '../core/combat/monsters.js';
-import { gearStats, gearMul } from '../core/gear/stats.js'; import { cutOf } from '../core/gear/def2.js';
+import { gearStats, gearMul } from '../core/gear/stats.js'; import { cutOf } from '../core/gear/def2.js'; import { eliteAmCap } from '../core/combat/coast-rules.js'; import { createBattleCoast } from './battle-coast.js'; import { usePeck, peckAtk, peckStrikes } from '../core/combat/peck.js';
 import { RANK_MIN_ACC, SUS } from '../data/rank.js';
 import { qBand } from '../core/ranking/sus.js';
 import { strikeDamage } from '../core/combat/damage.js'; import { twoLayer } from '../core/combat/defend.js'; import { newFx, attackFx, laneFx, avoidHit, onHurt, clearPlayer, downRestOf, cleanseMul, tickFx } from '../core/combat/affix-fx.js';
@@ -96,7 +96,7 @@ export function startBattle(env, cfg, done) {
   }; const P = cfg.party ? partyHooks(S, cfg, { finish, banner, root, PX, floatText }) : null;   // 組隊：共用血條與倒下次數，細節在 battle-party.js
   const picker = createQuestionPicker({ S, pool: name => C.q.pool(name), lv, star: cfg.star, weapon, chantEvery: CE });   // 出題在 battle-questions.js
   const { draw } = createBattleDraw({ g, S, art, SKY, LW, OX, EXTRA, RM, wmod, P, nowS, clamp });   // 畫布繪圖在 battle-draw.js
-  host.dataset.mode = mode;
+  S.coast = createBattleCoast({ cfg, S, $q, banner, P, RM }); host.dataset.mode = mode;
 
   $q('nwb-mname').textContent = `${MNAME} Lv ${lv}${DIFF.id === 'hard' ? '・困難' : ''}`;
   $q('nwb-wlabel').textContent = weapon === 'staff' ? '下一次詠唱' : weapon === 'bow' ? '力量條' : weapon === 'dagger' ? '下一次連環斬' : '彈匣';
@@ -212,7 +212,7 @@ export function startBattle(env, cfg, done) {
     /* 裝備攻擊力 × 屬性：只放大打對的字（dmg 已經是打對的字算出來的，打錯是 0）。測試者之刃的 ×1.12 現在是攻擊力 112 */
     if (flow === 'x') dmg = Math.max(1, Math.round(dmg)); else if (flow) { dmg = Math.min(dmg, Math.max(0, Math.floor(S.dmgType * NW_V2.flowCap - S.dmgFlow))); if (dmg <= 0) return; }
     else dmg = Math.max(1, Math.round(dmg * gearMul(GS, cfg.mk, cfg.rk)));
-    if (wmod && wmod.dark) darkBurst();
+    dmg = S.coast.hit(dmg, flow); if (wmod && wmod.dark) darkBurst();
     /* 記「真的打掉的血」（最後一下超出的不算），算 f 用；flow 是第 9 步的流派傷害 */
     if (flow && flow !== 'x') S.dmgFlow += Math.min(dmg, S.mon.hp); else S.dmgType += Math.min(dmg, S.mon.hp);
     S.mon.hp = Math.max(0, S.mon.hp - dmg);
@@ -244,7 +244,7 @@ export function startBattle(env, cfg, done) {
     /* 每題摘要（SPEC §2.5）：[字數, 按鍵數, 毫秒, 打對幾字]，最多 120 題；老師端用它重算「可疑」 */
     if (S.qLog.length < SUS.qMax) S.qLog.push([[...S.q.t].length, S.qKeys, Math.round((T - S.qAt) * 1000), res.correct]);
     if (res.wrong >= S.units.length * BAL.wrongRatio) {
-      S.flags.wrong++; S.combo = 0;
+      S.flags.wrong++; S.combo = 0; S.coast.answer(false);
       hurt(BAL.wrongHit, null, '亂打被反擊！'); showFb({ kind: 'wrong', text: '打錯太多字了，魔物反擊！慢慢打、打對最重要', color: '#ff8a6a' }); playFeedback('wrong', snd);
       S.mon.lungeAt = T;
       nextQuestion(); updateUi(true); return;
@@ -285,7 +285,7 @@ export function startBattle(env, cfg, done) {
     hitMonster(dmg, aN || note || (S.combo >= 3 ? `${S.combo} 連擊` : ''));
     /* 藤蔓：全對才種（打錯一個字就不算），整場都在，最多 FD.n 根 */
     if (flow === 'vine' && res.perfect && !S.over && S.vineN < FD.n) { S.vineN++; S.vines = S.vineN; floatText(`🌿 藤蔓 ${S.vineN} 根`, 80, 34, '#8ec96b', true); }
-    nextQuestion(); updateUi(true);
+    S.coast.answer(res.perfect); nextQuestion(); updateUi(true);
   }
   function fire() {
     if (S.volley || S.mag <= 0) return;
@@ -317,7 +317,7 @@ export function startBattle(env, cfg, done) {
   }
   function skip() {
     if (S.over || S.me.down) return;
-    S.combo = 0; nextQuestion(); updateUi(true);
+    S.combo = 0; S.coast.answer(false); nextQuestion(); updateUi(true);
   }
 
   function toast(m) { C.toast(m, 1400); } const afx = r => { if (r.shift) S.nextCast += r.shift; if (r.heal > 0 && !S.me.down) { S.me.hp = Math.min(S.me.max, S.me.hp + r.heal); floatText(`+${r.heal}`, 80 + S.me.x, 62, '#8ec96b'); } if (r.say) floatText(r.say, 70, 40, '#9fd8ff'); };
@@ -357,15 +357,15 @@ export function startBattle(env, cfg, done) {
   function buildStrikes(atk0, H) {
     const W = nwLaneW(tier, V2), B = GS.warn, rl = () => Math.floor(Math.random() * 3);
     const forced = location.hostname === 'localhost' && window.__NW_PATTERN__;
-    const cb = comboOn ? pickCombo(cfg.mk, cfg.rk, cfg.star, forced === 'combo') : null, atk = cb ? cb.atk : atk0; const kind = cb ? 'combo' : forced !== 'combo' && forced || (atk.type === 'defend' ? 'slam' : pickPattern());   // 連擊（困難草原）取代原招，名字與倍率用連擊的
+    const cb = comboOn ? pickCombo(cfg.mk, cfg.rk, cfg.star, forced === 'combo') : null, pk = usePeck(cfg.mk, forced), atk = cb ? cb.atk : pk ? peckAtk() : atk0; const kind = cb ? 'combo' : pk ? 'peck' : forced !== 'combo' && forced || (atk.type === 'defend' ? 'slam' : pickPattern());   // 連擊（困難草原）取代原招，名字與倍率用連擊的
     let strikes = [];
-    if (kind === 'combo') strikes = comboStrikes(cb, H, W, B);
+    if (kind === 'combo') strikes = comboStrikes(cb, H, W, B); else if (kind === 'peck') strikes = peckStrikes(cfg.star, H, W + B);
     else if (kind === 'slam') strikes = [0, 1, 2].map(l => ({ lane: l, warn: H - W * 1.1 - B, hit: H, slam: true, mul: 1 }));
     else if (kind === 'single') strikes = [{ lane: rl(), warn: H - W - B, hit: H, mul: 1 }];
     else if (kind === 'pair') { const safe = rl(); strikes = [0, 1, 2].filter(l => l !== safe).map(l => ({ lane: l, warn: H - W - B, hit: H, mul: 1 })); }
     else if (kind === 'sweep') { const o = Math.random() < .5 ? [0, 1, 2] : [2, 1, 0]; strikes = o.map((l, i) => ({ lane: l, warn: H + i * .7 - W * .8 - B, hit: H + i * .7, mul: .5 })); }
     else { const a = rl(), b = (a + 1 + Math.floor(Math.random() * 2)) % 3; strikes = [{ lane: a, warn: H - W - B, hit: H, cancel: H - W * .5, mul: 1 }, { lane: b, warn: H - W * .5 - B, hit: H + .4, mul: 1 }]; }
-    return { kind, atk, strikes, base: monDmg(lv, atk.mul * attackMul(cfg.mk, V2) * (EL ? EL.am : 1) * HM.dmgMul), hurt: false };
+    return { kind, atk, strikes, base: monDmg(lv, atk.mul * attackMul(cfg.mk, V2) * (EL ? eliteAmCap(cfg.mk, EL.am) : 1) * HM.dmgMul), hurt: false };
   }
   function castStart(T) {
     const usable = mon0.attacks.filter(a => a.type === 'defend' ? enabled.includes('slam') : enabled.some(k => k !== 'slam'));
@@ -380,7 +380,7 @@ export function startBattle(env, cfg, done) {
     const box = $q('nwb-cast');
     box.style.display = 'block'; box.className = 'nwb2-cast ' + S.cast.atk.type;
     $q('nwb-cast-t').textContent = `⚠ ${MNAME}要用「${S.cast.atk.name}」！`;
-    $q('nwb-cast-h').textContent = S.cast.kind === 'combo' ? '👉 連續兩下！先離開中路，兩條線都看清楚（藍色整排要按 Alt 舉盾）' : S.cast.kind === 'slam' ? '👉 整排都會危險，按 Alt 舉盾' : '👉 紅色的線出現後，站到沒有紅色的線（左右 Ctrl 換線）';
+    $q('nwb-cast-h').textContent = S.cast.kind === 'peck' ? '👉 會啄三下，每一下都瞄準你站的線，要一直換線！' : S.cast.kind === 'combo' ? '👉 連續兩下！先離開中路，兩條線都看清楚（藍色整排要按 Alt 舉盾）' : S.cast.kind === 'slam' ? '👉 整排都會危險，按 Alt 舉盾' : '👉 紅色的線出現後，站到沒有紅色的線（左右 Ctrl 換線）';
     if (SPK === 'bubble') { S.bubUntil = T + 5; showBubbles(); host.classList.add('nwb2-nozy'); }
     if (SPK === 'spore') { S.sporeUntil = T + 5; host.classList.add('nwb2-spore'); }
   }
@@ -397,7 +397,7 @@ export function startBattle(env, cfg, done) {
     let dmg = GS.def == null ? strikeDamage(c.base, st.mul, st.slam, GS.cut) : 0;   // 盔甲只減魔物招式，亂打反擊、燃燒、中毒不減（舊分支：只有 cut）
     /* 重壓三條線同時閃光，但沒擋住只扣一次（slamHit 記第一條已經扣過） */
     if (st.slam) { if (shielded) c.blocked = true; if (shielded || c.slamHit) return; c.slamHit = true; }
-    else if (S.lane !== st.lane) return;   if (GS.def != null) dmg = twoLayer({ raw: strikeDamage(c.base, st.mul, st.slam, 0), def: GS.def, dmgMul: HM.dmgMul, dr: (AF && AF.cap.dr) || 0, rnd: Math.random });   // 兩層防禦：先固定扣除再乘減傷詞條（core/combat/defend.js）
+    else if (S.lane !== st.lane) return;   if (GS.def != null) dmg = twoLayer({ raw: strikeDamage(c.base, st.mul, st.slam, 0), def: GS.def * S.coast.defMul(), dmgMul: HM.dmgMul, dr: (AF && AF.cap.dr) || 0, rnd: Math.random });   // 兩層防禦：先固定扣除再乘減傷詞條（core/combat/defend.js）
     if (!st.slam && shielded) { c.blocked = true; dmg = Math.ceil(dmg / 2); banner('盾只擋了一部分…', '#ffd24a', true); }
     if (AF && avoidHit(AF, Math.random)) { floatText('見招拆招！', 80, 50, '#8ec96b', true); return; } c.hurt = true;
     hurt(dmg, statusOf(c.atk, cfg.rk, !!EL));
@@ -416,7 +416,7 @@ export function startBattle(env, cfg, done) {
     if (S.me.down) return;
     S.react.push(c.firstKey ? Math.round((c.firstKey - c.w0) * 1000) : -1);   // -1＝這招沒按過任何換線／舉盾鍵
     if (c.kind === 'slam') { S.defAll++; if (!c.hurt) S.defOk++; } else { S.dodgeAll++; if (!c.hurt) { S.dodgeOk++; if (c.real) S.dodgeReal++; } }
-    if (!c.hurt) { banner(c.kind === 'slam' ? '🛡 擋下來了！' : '✨ 躲開了！', '#8ec96b'); floatText('成功！', 80, 56, '#8ec96b', true);
+    if (!c.hurt) { banner(c.kind === 'slam' ? '🛡 擋下來了！' : c.kind === 'peck' ? '✨ 全部閃開！' : '✨ 躲開了！', '#8ec96b'); floatText('成功！', 80, 56, '#8ec96b', true);
       if (c.kind === 'slam' && SFX.defHeal) S.me.hp = Math.min(S.me.max, S.me.hp + SFX.defHeal);   // 星圖防禦區
       if (c.kind !== 'slam' && SFX.dodgeNext) S.starDodge = true; }   // 星圖閃避區：下一題吃加成
     if (AF) { const r = laneFx(FX, AF, { T, kind: c.kind, hurt: c.hurt, real: !!c.real, blocked: !!c.blocked, boss: BOSS, active: flowActive(T), monMax: S.mon.max, nq: NQ, rnd: Math.random }); afx(r); if (r.counter) hitMonster(r.counter, '詞條反擊', '#9fd8ff', false, 'x'); } /* 守護成功＝擋下重壓、或線上攻擊時舉著盾（擋一半）；換線躲開（c.real）不反擊——閃避之後會是獨立的一套，不併進守護流（老師 2026-11-27 決定，§3.1）。
@@ -441,7 +441,7 @@ export function startBattle(env, cfg, done) {
     runVolley(T); if (AF) { const r = tickFx(FX, AF, T, S.mon.max, BOSS); afx(r); if (r.burn) hitMonster(r.burn, '', '#ff9a4a', true, 'x'); }
     if (!S.me.down) vineAdvance(T); else S.vineT = T;
     if (enabled.length && !S.cast && T >= S.nextCast && !S.me.down) castStart(T);
-    if (S.cast) laneResolve(T);
+    S.coast.tick(T); if (S.cast) laneResolve(T);
     if (S.bubUntil && T > S.bubUntil) { S.bubUntil = 0; $q('nwb-bub').style.display = 'none'; host.classList.remove('nwb2-nozy'); }
     if (S.sporeUntil && T > S.sporeUntil) { S.sporeUntil = 0; host.classList.remove('nwb2-spore'); }
     if (T - S.st.lastTick >= 1) {

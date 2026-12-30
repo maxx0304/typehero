@@ -13,9 +13,9 @@ export const FOREST5_HP_LOOT = 1.10;
      森林最強＝★5（等級 10）橙色、骰到 100、強化 +5：127 × 1.32 × 1.08 × 1.10 ＝ 199.2 → 199 → 1.99，老師定 2.10（留一點空間、不會碰到）。
    草原的上限是用來擋「穿森林裝備回草原打」：森林武器 199 在草原只算 1.76。
    兩個上限都 ≥ 舊裝備的最強（藍 +5 的 130 → 1.30；旗標開時屬性克制沒了，不再 ×1.05），所以舊學生的數字不會被上限壓低。 */
-export const GEAR_CAP_LOOT = { grass: 1.76, forest: 2.10 };
+import { COAST_GEAR_CAP } from './coast.js'; export const GEAR_CAP_LOOT = { grass: 1.76, forest: 2.10, coast: COAST_GEAR_CAP };
 /** 沒帶區域（舊程式、測試）時用最高的那個 */
-export const GEAR_CAP_LOOT_DEFAULT = 2.10;
+export const GEAR_CAP_LOOT_DEFAULT = COAST_GEAR_CAP;
 
 /* 背包上限。老師 2026-12-14 決定背包 60→100 件（不做郵筒、不新增存檔欄位）。
    分兩步：這一版只讓「整理存檔」認得到 100 件（GEAR_KEEP_MAX），新增裝備（掉落、打造、信件、兌換）仍然停在 60（data/gear.js 的 GEAR_MAX）；

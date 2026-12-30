@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as HL from '../../core/progress/hard-loop.js';
 import { MAIN_QUESTS, currentQuest, goalOf } from '../../core/progress/quests.js';
+import { COAST_QUEST_ROWS } from '../../data/coast.js';
 import { checkWords } from '../../core/progress/words.js';
 import { normalizeNw } from '../../core/save/normalize.js';
 import { goalCards, ctxOf } from '../../core/board/rot.js';
@@ -36,7 +37,7 @@ test('旗標關：不新增存檔鍵、不計數、任務與目標跟原本一�
   assert.equal(goalOf(save({ quest: { done: MAIN_QUESTS.map(q => q.id) } })), null);
   assert.equal(HL.teacherQuestText(nw), '全部完成');
   const all = save({ quest: { done: CH3.slice() } });
-  assert.equal(HL.questTotal(all, MAIN_QUESTS), `${all.quest.done.length} / ${MAIN_QUESTS.length - HARD_ROWS.length}`);
+  assert.equal(HL.questTotal(all, MAIN_QUESTS), `${all.quest.done.length} / ${MAIN_QUESTS.length - HARD_ROWS.length - COAST_QUEST_ROWS.length}`);   // 海岸主線 '3b' 沒開時不算在總數裡
   const out = [{ id: 'x' }];
   assert.equal(HL.addExtraGoals(nw, out, {}), out);
   const cards = [{ id: 'grass:coo:1', rk: 'grass', mk: 'coo', star: 1, tag: '' }];

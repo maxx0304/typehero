@@ -239,7 +239,7 @@ export function installParty(X) {
     S.members.forEach(m => { if (m.id === ME.docId) return; o.dmg += +m.dmg || 0; o.downs += +m.downs || 0; if (m.over === 'win' || m.over === 'fail') o.over = o.over === 'win' ? 'win' : m.over; });
     return o;
   };
-  const peers = () => (S ? S.members : []).filter(m => m.id !== ME.docId).map(m => ({ id: m.id, name: m.name, hp: +m.hp || 0, max: +m.max || 0, down: !!m.down, out: m.over === 'out' || staleOf(m, FIGHT_STALE_MS), hero: m.chibi, wk: m.wk, act: m.act, emo: m.emo, title: m.title, tn: m.tn }));
+  const peers = () => (S ? S.members : []).filter(m => m.id !== ME.docId).map(m => ({ id: m.id, name: m.name, hp: +m.hp || 0, max: +m.max || 0, down: !!m.down, out: m.over === 'out' || staleOf(m, FIGHT_STALE_MS), hero: m.chibi, wk: m.wk, act: m.act, emo: m.emo, sh: m.sh, title: m.title, tn: m.tn }));
   const report = snap => { if (S && C.online()) C.withTimeout(C.fb.set(C.db, memberPath(S.id), Object.assign({ t: Date.now() }, snap), { merge: true }), 4000, 'nw-member-sync').catch(() => {}); };
   const partyCfg = () => (S && (S.n || 0) > 1 ? { players: S.n, party: { n: S.n, guest: !S.host, others, peers, report, heal: healMember, selfRv, emote } } : {});
 

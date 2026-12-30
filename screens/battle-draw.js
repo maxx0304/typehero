@@ -24,7 +24,7 @@ export function createBattleDraw({ g, S, art, SKY, LW, OX, EXTRA, RM, wmod, P, n
   function drawLanes(T) {
     g.save(); g.translate(OX, EXTRA);
     g.fillStyle = 'rgba(0,0,0,.2)'; [1, 54, 107, 159].forEach(x => g.fillRect(x, 52, 1, 44));
-    if (S.cast) S.cast.strikes.forEach(st => {
+    if (S.coast) S.coast.under(g, T); if (S.cast) S.cast.strikes.forEach(st => {
       if (st.done || T < st.warn || (st.cancel && T >= st.cancel)) return;
       const k = clamp((T - st.warn) / (st.hit - st.warn), 0, 1);
       const a = (.38 + .5 * k * (Math.sin(T * 22) > 0 ? 1 : .6)) * (st.dim ? .8 : 1);
@@ -67,7 +67,7 @@ export function createBattleDraw({ g, S, art, SKY, LW, OX, EXTRA, RM, wmod, P, n
         g.strokeStyle = 'rgba(159,216,255,.8)'; g.lineWidth = 1; g.beginPath(); g.arc(hx, hy - 16, 18 + Math.sin(T * 12), 0, 7); g.stroke();
       }
     }
-    if (wmod && wmod.dark) drawDark(T, hx, hy); if (P) P.draw(g, T);   // 組隊：隊友固定站位
+    if (S.coast) S.coast.over(g, T, hx); if (wmod && wmod.dark) drawDark(T, hx, hy); if (P) P.draw(g, T);   // 組隊：隊友固定站位
     S.fx = S.fx.filter(f => T - f.t0 < f.dur);
     S.fx.forEach(f => {
       const p = (T - f.t0) / f.dur, sx = hx + 20 + S.me.x, sy = hy - 24;

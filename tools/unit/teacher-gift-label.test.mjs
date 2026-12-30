@@ -30,7 +30,7 @@ test('裝備禮物：每一件（含只掉落的）、每種顏色、Lv 1～10 �
 test('裝備禮物：fixGear 補預設 Lv、擋掉不合法的 Lv／顏色', () => {
   const it = { type: 'gear', key: giftType('gear').pick()[0].value, c: 'blue' }; fixGear(it);
   assert.equal(it.lv, 6); assert.equal(it.p, 0);
-  assert.notEqual(itemError({ ...it, lv: 11 }), '');
+  assert.notEqual(itemError({ ...it, lv: 16 }), '');
   assert.notEqual(itemError({ ...it, c: 'rainbow' }), '');
 });
 

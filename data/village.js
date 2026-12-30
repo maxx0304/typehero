@@ -34,7 +34,7 @@ export const VILLAGE = {
     { id: 'board', kind: 'board', x: 11, y: 13, name: '委託板', act: 'map', text: '選地方、選魔物，出發狩獵！' },
     { id: 'notice', kind: 'notice', x: 17, y: 13, name: '佈告欄', act: 'notice', text: '活動、老師的公告、抓蟲榜，都貼在這裡。' },
     { id: 'shop', kind: 'shop', x: 24, y: 9, name: '商店', wip: '3s', act: 'shop', lv: 4, uq: '1-2u', text: '用字元買材料和改名卡。' },
-    { id: 'armor', kind: 'armor', x: 28, y: 10, name: '防具店', wip: '3b', lv: 10, uq: '2-3u', text: '頭盔、鎧甲、手套、靴子，穿上就會出現在你身上！' },
+    { id: 'armor', kind: 'armor', x: 28, y: 10, name: '防具店', wip: '5', lv: 10, text: '頭盔、鎧甲、手套、靴子，穿上就會出現在你身上！' },
     { id: 'forge', kind: 'forge', x: 24, y: 15, name: '鐵匠鋪', act: 'forge', wip: '2b', lv: 3, uq: '1-1u', text: '用打到的材料，打造、強化自己的武器和裝備！' },
     { id: 'storage', kind: 'storage', x: 28, y: 16, name: '倉庫', act: 'storage', wip: '2b', lv: 2, text: '所有材料和圖紙都放在這裡，一目了然。' }
   ],

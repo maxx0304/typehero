@@ -34,7 +34,7 @@ function pinGrid(c) {
 }
 
 function inkGrid(spr) {
-  const s = mk(spr.w, spr.h);
+  const s = Object.assign(mk(spr.w, spr.h), { px: spr.px });
   for (let i = 0; i < spr.d.length; i++) {
     const v = spr.d[i]; if (!v) continue;
     if (v === OL) { s.d[i] = '#1f1409'; continue; }
@@ -48,7 +48,7 @@ function inkGrid(spr) {
    ink 版（委託卡）：單色圖加冠 */
 const CROWN = ['a.a.a.a', 'GaGGGaG', 'GGGGGGG', 'ooooooo'];
 function eliteGrid(key, phase, ink) {
-  const src = ink ? inkGrid(grid('monster', key)) : grid('monster', key), s = mk(src.w, src.h);
+  const src = ink ? inkGrid(grid('monster', key)) : grid('monster', key), s = Object.assign(mk(src.w, src.h), { px: src.px });
   const gold = phase ? '#ffd98a' : '#e8b64c';
   for (let i = 0; i < src.d.length; i++) { const v = src.d[i]; if (v) s.d[i] = ink ? v : (v === OL ? gold : dk(v, .25)); }
   if (ink) for (let i = 0; i < src.d.length; i++) if (s.d[i] === '#1f1409') s.d[i] = gold;

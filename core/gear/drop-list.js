@@ -8,8 +8,8 @@ import { LOOT_TABLE } from './loot-table.js';
 import { gearDef } from './items.js';
 
 const SLOT_ORDER = ['helm', 'armor', 'gloves', 'boots', 'weapon'];
-/* 套裝在哪一區掉：字尾 _f 森林、其他草原；主題武器（沒有套裝）哪一區都掉 */
-const regionOfSet = set => (set ? (set.endsWith('_f') ? 'forest' : 'grass') : null);
+/* 套裝在哪一區掉：字尾 _c 海岸、_f 森林、其他草原；主題武器（沒有套裝）哪一區都掉 */
+const regionOfSet = set => (set ? (set.endsWith('_c') ? 'coast' : set.endsWith('_f') ? 'forest' : 'grass') : null);
 
 /**
  * 品質範圍的白話：同一色只寫一個字（「灰」），不同色寫「灰～藍」。

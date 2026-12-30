@@ -18,8 +18,8 @@ test('rollColor：分布大致照表（★5 十萬次）；★1 不會出紫橙�
   const r1 = mulberry(2); for (let i = 0; i < 5000; i++) assert.ok(['gray', 'green', 'blue'].includes(rollColor(1, r1)));
   const re = mulberry(3); for (let i = 0; i < 5000; i++) assert.notEqual(rollColor('elite', re), 'gray');
 });
-test('裝備表：36 件（新 29＋舊 7），每件都認得、品質區間合理、金色不在區間外掉', () => {
-  assert.equal(Object.keys(LOOT_TABLE).length, 36);
+test('裝備表：47 件（新 29＋海岸 11＋舊 7），每件都認得、品質區間合理、金色不在區間外掉', () => {
+  assert.equal(Object.keys(LOOT_TABLE).length, 47);
   for (const [k, d] of Object.entries(LOOT_TABLE)) { assert.ok(gearDef(k), k); assert.ok(d.lo >= 0 && d.hi <= GEAR_COLORS.indexOf('orange') && d.lo <= d.hi, `${k} 區間`); }
 });
 test('lootPool：草原咕咕＝咕咕套＋木系武器；森林咕咕＝疾風套；泡泡蛙只有草原有；炎牙狼草原沒有套裝', () => {

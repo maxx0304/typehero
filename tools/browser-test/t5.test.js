@@ -100,11 +100,12 @@ const me = ['id:' + ID5];
     for (const t of order) await p.selectOption('[data-addgift]', t);
     const ix = t => order.indexOf(t);
     const wordVals = await optVals(p, `[data-key="${ix('word')}"]`);
-    ok(D.WORDS.every(w => wordVals.includes(w.id)) && wordVals.length === D.WORDS.length, `稱號清單涵蓋 WORDS 全部 ${D.WORDS.length} 個`);
+    const GW = D.WORDS.filter(w => w.wip !== '3b');   // 海岸（段 '3b'）沒開時不列
+    ok(GW.every(w => wordVals.includes(w.id)) && wordVals.length === GW.length, `稱號清單涵蓋已開放的 WORDS 全部 ${GW.length} 個`);
     const groups = await p.$$eval(`[data-key="${ix('word')}"] optgroup`, g => g.map(x => x.label));
     ok(JSON.stringify(groups) === JSON.stringify(D.WORD_GROUPS), '稱號依三組顯示：' + groups.join('／'));
     const wByG = await p.$$eval(`[data-key="${ix('word')}"] optgroup`, gs => gs.map(g => [...g.querySelectorAll('option')].map(o => o.value)));
-    ok(D.WORD_GROUPS.every((g, i) => JSON.stringify(wByG[i]) === JSON.stringify(D.WORDS.filter(w => w.g === g).map(w => w.id))), '每一組的稱號都放對組');
+    ok(D.WORD_GROUPS.every((g, i) => JSON.stringify(wByG[i]) === JSON.stringify(GW.filter(w => w.g === g).map(w => w.id))), '每一組的稱號都放對組');
     ok(JSON.stringify(await optVals(p, `[data-key="${ix('weapon')}"]`)) === JSON.stringify(Object.keys(D.GIFT_WEAPONS)), '武器清單＝GIFT_WEAPONS');
     /* 裝備（2b）：清單＝GEAR_DEFS，顏色只能選那件做得出來的，強化 +0～+10（ENH 預設開） */
     ok(types.includes('gear'), '禮物種類有「🛡 裝備」');
@@ -114,7 +115,7 @@ const me = ['id:' + ID5];
     const openGear = Object.keys(D.GEAR_DEFS).filter(k => !D.GEAR_DEFS[k].wip), wipGear = Object.keys(D.GEAR_DEFS).filter(k => D.GEAR_DEFS[k].wip);   // 暫代（wip）裝備還沒開放，老師送禮清單不列
     ok(openGear.every(k => gearVals.includes(k)) && !wipGear.some(k => gearVals.includes(k)) && gearVals.length > openGear.length, `裝備清單涵蓋已開放的 GEAR_DEFS ${openGear.length} 件、不含 wip ${wipGear.length} 件，加上掉落專用裝備共 ${gearVals.length} 件`);
     await p.selectOption(`[data-key="${gi}"]`, 'coo_hat'); await p.waitForTimeout(150);
-    ok(JSON.stringify(await optVals(p, `[data-gc="${gi}"]`)) === JSON.stringify(['gray', 'green', 'blue', 'purple', 'orange', 'gold']) && JSON.stringify(await optVals(p, `[data-gl="${gi}"]`)) === JSON.stringify(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']) && JSON.stringify(await optVals(p, `[data-gp="${gi}"]`)) === JSON.stringify(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']), '咕咕帽：6 種顏色、Lv 1～10、強化 +0～+10（3.18.30 ENH 預設開，原 +0～+5）');
+    ok(JSON.stringify(await optVals(p, `[data-gc="${gi}"]`)) === JSON.stringify(['gray', 'green', 'blue', 'purple', 'orange', 'gold']) && JSON.stringify(await optVals(p, `[data-gl="${gi}"]`)) === JSON.stringify(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15']) && JSON.stringify(await optVals(p, `[data-gp="${gi}"]`)) === JSON.stringify(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']), '咕咕帽：6 種顏色、Lv 1～15、強化 +0～+10（3.18.30 ENH 預設開，原 +0～+5）');
     await p.selectOption(`[data-gp="${gi}"]`, '3'); await p.waitForTimeout(150);
     ok((await p.textContent('[data-pv]')).includes('咕咕帽 +3'), '預覽：「🛡 咕咕帽 +3」');
     await p.selectOption(`[data-key="${gi}"]`, 'w_dagger'); await p.waitForTimeout(150);
@@ -141,7 +142,7 @@ const me = ['id:' + ID5];
     await p.fill(`[data-gq="${ix('word')}"]`, '獵人等級 20');
     ok(JSON.stringify(await optVals(p, `[data-key="${ix('word')}"]`)) === '["ace"]' && (await p.inputValue(`[data-key="${ix('word')}"]`)) === 'ace', '用解鎖條件的字搜尋：「獵人等級 20」→ 王牌，並且自動選到它');
     await p.fill(`[data-gq="${ix('word')}"]`, '');
-    ok((await optVals(p, `[data-key="${ix('word')}"]`)).length === D.WORDS.length, '清掉搜尋字又回到全部');
+    ok((await optVals(p, `[data-key="${ix('word')}"]`)).length === GW.length, '清掉搜尋字又回到全部');
 
     /* 補發任務、補發菁英獎勵：預覽要有名字，不能是「❓ 新東西」 */
     await p.selectOption('[data-addgift]', 'quest'); await p.selectOption('[data-addgift]', 'elite');
@@ -228,7 +229,7 @@ const me = ['id:' + ID5];
     await p.click('[data-pc-act="title"]'); await p.waitForSelector('[data-tlist]');
     ok((await modalText(p)).includes('頒稱號：503・5號 小明') && await p.$('[data-tpick]') !== null, '頒稱號視窗開啟（寫著是誰）');
     const total = await p.$$eval('[data-tpick]', e => e.length);
-    ok(total === D.WORDS.filter(w => w.wip !== '3q').length, `列出全部稱號詞條（段 3q 沒開，第 4 章與循環的 4 個不列）：${total}`);
+    ok(total === D.WORDS.filter(w => w.wip !== '3q' && w.wip !== '3b').length, `列出全部稱號詞條（段 3q 沒開，第 4 章與循環的 4 個不列）：${total}`);
     ok(await p.$eval('[data-tpick="novice"]', e => e.disabled) && await p.$eval('[data-tpick="rookie"]', e => e.disabled) && (await T(p, '[data-tpick="novice"]')).includes('已擁有') && !(await T(p, '[data-tpick="ace"]')).includes('已擁有'), '已經擁有的標「已擁有」且不能選');
     { const mt = await modalText(p); ok(['等級詞條', '武器詞條', '成就詞條'].every(x => mt.includes(x)), '依三組（等級、武器、成就）分類顯示'); }
     ok((await T(p, '[data-tpick="senior"]')).includes('獵人等級 10'), '每個稱號旁邊顯示解鎖條件');

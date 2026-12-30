@@ -1,12 +1,12 @@
 /* 支線、每週任務的資料欄位，與菁英魔物參數（docs/SPEC-QUESTS-ELITE.md）。判斷函式（test／on／prog）留在 nw-data.js 的 SIDE_FN／WEEKLY_FN。 */
-export const SIDE_KINDS = { collect: '📦 收集', hunt: '⚔ 討伐', challenge: '🎯 挑戰', econ: '🪙 經濟', explore: '🧭 探索' };
+import { COAST_ELITE_NAMES } from './coast.js'; export const SIDE_KINDS = { collect: '📦 收集', hunt: '⚔ 討伐', challenge: '🎯 挑戰', econ: '🪙 經濟', explore: '🧭 探索' };
 
 /* ── 菁英魔物的參數與名字（docs/SPEC-QUESTS-ELITE.md §4）。數字用 tools/nw-sim/elite.mjs 驗過：不要憑感覺改 ──
    tt＝快的人打一場約幾秒（血量倍率 hm＝clamp(tt／預估秒數, 1, hmMax)）；tmax＝挑底時預估秒數的上限；
    s0＝第一次的攻擊階（加 floor(防具戰力／40)），每階攻擊 +step、贏 +up、輸 −dn（不低於 sm）、最高 smax；
    uMin＝輸了要有在打字（u≥0.6）才算；tries＝同一隻最多試幾次；perWeek＝一週最多拿幾次獎勵；pAppear＝每天第一次開板出現的機率；pAgain＝之後每打贏一場一般魔物再刷出一隻的機率 */
 export const ELITE = {
-  names: { coo: '暴風咕咕鳥', frog: '巨浪泡泡蛙', shroom: '毒霧跳跳菇', wolf: '烈焰炎牙狼', cat: '夜影爪貓（暫代）', qilin: '森光麒麟王（暫代）', crab: '鋼鐵機械蟹（暫代）', octo: '海盜章魚船長（暫代）', lava: '熔岩龜王（暫代）', crane: '雪羽鶴后（暫代）', dragon: '天空龍王（暫代）', ink: '墨鱗龍王（暫代）' },
+  names: { coo: '暴風咕咕鳥', frog: '巨浪泡泡蛙', shroom: '毒霧跳跳菇', wolf: '烈焰炎牙狼', cat: '夜影爪貓（暫代）', qilin: '森光麒麟王（暫代）', ...COAST_ELITE_NAMES, octo: '海盜章魚船長（暫代）', lava: '熔岩龜王（暫代）', crane: '雪羽鶴后（暫代）', dragon: '天空龍王（暫代）', ink: '墨鱗龍王（暫代）' },
   tt: 300, tmax: 450, hmMax: 3, s0: 2, step: 0.5, up: 1, dn: 2, smax: 6, uMin: 0.6, tries: 3, perWeek: 3, pAppear: 0.6, pAgain: 0.3, expMul: 2, matMul: 1.5
 };
 
