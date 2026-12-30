@@ -1,27 +1,29 @@
 /* 浪花雙刀（魔物：螳螂蝦）。照 docs/research/art/gear/tide_dagger.md 的設定單畫，要改造型先改設定單。 */
-import { forge, uv, sq } from './forge.mjs';
+import { forge } from './forge.mjs';
 export const key = 'tide_dagger';
-const TIP = 50;
+/* 中心線：握柄直，刀身一路往上彎。每格找最近的一點，s＝離柄尾多遠，w＝離中心線多遠（正＝刀背、左上） */
+const A0 = 31, A1 = 74, GRIP = 13, LEN = 52, path = [];
+for (let s = 0, x = 4.5, y = 42.5; s <= LEN; s += .1) {
+  const a = (A0 + (A1 - A0) * Math.max(0, (s - GRIP) / (LEN - GRIP)) ** 1.15) * Math.PI / 180;
+  path.push([s, x, y, a]); x += Math.cos(a) * .1; y -= Math.sin(a) * .1;
+}
+const seg = (k, pts) => { for (let i = 1; i < pts.length; i++) if (k <= pts[i][0]) { const [a, p] = pts[i - 1], [b, q] = pts[i]; return p + (q - p) * (k - a) / (b - a); } return pts.at(-1)[1]; };
 export const grid = () => forge((x, y) => {
-  const [u, v] = uv(x, y);
-  /* 護手：一片薄硬殼，斜的方向跟刀身往前折的方向一致；兩端切尖。殼不畫白點 */
-  if (Math.abs(v) <= 7 && Math.abs(v) > 2.2) {
-    const d = u - (16.6 - v * .42), half = 1.75 - Math.max(0, Math.abs(v) - 4.5) * .45;
-    if (Math.abs(d) <= half) return { m: 'coral', h: .6, lvl: (d > 0 ? 0 : 1) + (v < 0 ? 1 : 0) };
-  }
-  if (u >= 14.2 && u <= 18.6 && Math.abs(v) <= 3) return { m: 'gold', h: .9 - .2 * Math.abs(u - 16.2) - .12 * Math.abs(v) };
-  if (Math.abs(u - 2.6) + Math.abs(v) * .8 <= 3.3) return { m: 'gold', h: .9 - .22 * Math.abs(u - 2.6) - .2 * Math.abs(v) };   // 柄尾切成菱形
-  if (u >= 4.4 && u <= 14.6 && Math.abs(v) <= 2.1) { const seam = u % 3.4 < 1; return { m: 'shell', h: .7 * sq(1 - (v / 2.4) ** 2), o: seam ? 1 : 0 }; }
-  if (u < 18 || u > TIP) return null;
-  /* 刀背（上緣）與刀刃（下緣）都用直線折出來：中段往前折，前端最寬，尖端斜切 */
-  const k = u - 18, seg = pts => { for (let i = 1; i < pts.length; i++) if (k <= pts[i][0]) { const [a, p] = pts[i - 1], [b, q] = pts[i]; return p + (q - p) * (k - a) / (b - a); } return pts.at(-1)[1]; };
-  let hi = seg([[0, 3], [11, 4.6], [22, 2], [TIP - 18, -8.6]]); const lo = seg([[0, -2.6], [9, -1.4], [21, -8.6], [26, -9.8], [TIP - 18, -8.8]]);
-  for (const c of [3.5, 10.5]) if (k > c && k < c + 7) hi += 2.4 * ((k - c) / 7) ** 1.6;      // 兩個浪頭，往刀尖捲
-  if (v < lo || v > hi) return null;
-  const ridge = lo + (hi - lo) * .42, b = hi - v;
-  if (k > 1) { const lvl = b < .9 ? 0 : b < 1.6 ? 1 : b < 2.4 ? 2 : b < 2.9 ? 3 : -1; if (lvl >= 0) return { m: 'foam', h: .8, lvl }; }
-  /* 上面是亮面，靠刃是暗面，刃口一條細亮邊只在寬的那段 */
-  if (v - lo < 1 && k > 13 && k < 29) return { m: 'steel', h: .8, lvl: 1 };
-  if (Math.abs(v - ridge) < .6 && ((k > 5 && k < 9) || (k > 19 && k < 23))) return { m: 'steel', h: .8, lvl: 0 };
-  return { m: 'steel', h: .8, lvl: v > ridge ? 2 : v > ridge - 1.2 ? 3 : 4 };
+  const X = x + .5, Y = y + .5; let d = 1e9, p; for (const q of path) { const e = (X - q[1]) ** 2 + (Y - q[2]) ** 2; if (e < d) { d = e; p = q; } }
+  const [s, px, py, a] = p, w = -(X - px) * Math.sin(a) - (Y - py) * Math.cos(a), al = (X - px) * Math.cos(a) - (Y - py) * Math.sin(a);
+  if (Math.abs(al) > .8) return null;
+  if (s < 3) return Math.abs(w) <= 1.5 + s * .3 ? { m: 'gold', h: .8, lvl: w > .6 ? 1 : w > -.8 ? 2 : 3 } : null;
+  const g = s - 13.4 - Math.abs(w) * .22;                                       // 護手：小，兩端微微往刀身收
+  if (Math.abs(g) <= 1.35 && Math.abs(w) <= 5.2) return { m: 'gold', h: .8, lvl: w > 3.6 && g > 0 ? 0 : w > .5 ? 1 : w > -2.5 ? 2 : 3 };
+  if (s < 13) return Math.abs(w) <= 1.9 ? { m: 'coral', h: .8, lvl: (s + w * .8) % 3 < .9 ? 3 : w > .2 ? 1 : 2 } : null;   // 斜纏的握柄
+  if (s < 17) return Math.abs(w) <= 2.5 ? { m: 'shell', h: .8, lvl: w > .8 ? 1 : w > -1 ? 2 : 3 } : null;
+  const k = (s - 17) / (LEN - 17), hi = seg(k, [[0, 2.2], [.6, 3.4], [.69, 4.9], [.72, 2.2], [1, .3]]), lo = seg(k, [[0, 2.3], [.4, 3.2], [.68, 4.5], [.86, 3.4], [1, .4]]);
+  if (w > hi || w < -lo) return null;
+  const e = w + lo;                                                              // 離刀刃多遠：浪花在刀刃，自己亮
+  if (e < 1.1) return { m: 'foam', h: .8, lvl: 0 };
+  if (e < 2) return { m: 'foam', h: .8, lvl: 1 };
+  if (e < 2.8 && k < .93) return { m: 'foam', h: .8, lvl: 2 };
+  const t = (w + lo) / (hi + lo);
+  if (Math.abs(t - .6) < .07 && ((k > .16 && k < .28) || (k > .5 && k < .6))) return { m: 'steel', h: .8, lvl: 0 };
+  return { m: 'steel', h: .8, lvl: t < .66 ? 2 : t < .8 ? 3 : 4 };
 });

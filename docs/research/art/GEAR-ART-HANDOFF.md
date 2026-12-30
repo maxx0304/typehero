@@ -21,7 +21,7 @@
 - 想把範本上傳 Canva 當參考圖時，`www.canva.com` 被這個環境的網路設定擋下；目前程式畫就對得上，先不需要。
 
 - 流程定案：`.claude/skills/typehero-gear-art/WORKFLOW.md`。設定單自己決定，不用先給老師看；HD-2D 畫法保留備用。
-- 浪花雙刀照流程重畫（廓爾喀彎刀，設定單 `docs/research/art/gear/tide_dagger.md`），等老師看成品。
+- 浪花雙刀已退三版，現在是上揚彎刀（設定單 `docs/research/art/gear/tide_dagger.md`），等老師看成品。
 
 ## 界線
 只動 `art/`、`tools/art/`、`docs/`、`.claude/skills/`。不接進遊戲、不開旗標、不改版本號、不推 main、不開 PR。海岸的規則與主線由原本的主對話負責。
