@@ -86,7 +86,7 @@ test('一天高段（+8～+10）合計 3 次；+6、+7 不算；換日恢復、h
 /* 2026-12-30 老師改：強化每 +1 ＝裝備等級 +1、+6 以上不減半、沒有傷害上限。原本釘「+6 起減半、上限 1.42、每級 2%」的兩條換成下面這條 */
 test('數值：強化每 +1 ＝裝備等級 +1；五個部位、每種顏色與等級，每一級都真的變大；戰力每級 +2', async () => {
   flags(); assert.equal(GEAR_MAX_P, 10);
-  const { effLv, weaponAtk, enhMul } = await import('../../core/gear/formula.js');
+  const { weaponAtk, enhMul } = await import('../../core/gear/formula.js'), { effLv } = await import('../../core/gear/eff-lv.js');
   assert.equal(effLv({ c: 'gray', lv: 4, p: 3 }), 7); assert.equal(effLv({ c: 'blue' }), 6);   // 沒有 lv 照顏色估
   assert.equal(weaponAtk({ c: 'blue', lv: 5, r: 50, p: 5 }), weaponAtk({ c: 'blue', lv: 10, r: 50, p: 0 }));
   for (const k of ['wolf_bow', 'flame_dagger', 'w_staff', 'testblade', 'coo_f_hat', 'cloth_hat', 'coo_f_vest', 'coo_f_gloves', 'coo_f_boots', 'frog_boots'])

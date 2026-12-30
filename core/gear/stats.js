@@ -29,7 +29,7 @@ export function slotNote(slot) {
   return `對會攻擊你的魔物才有用。現在會攻擊的：${who}。`;
 }
 
-/* 五格加總。戰鬥用：atk（傷害 × atk/100）、elem、hp（生命上限加多少）、cut（招式傷害少幾成）、shield（舉盾多幾秒）、warn（紅線早幾秒）；pw＝戰力 */
+/* 五格加總。戰鬥用：atk（傷害 × atk/100）、elem、hp（生命上限加多少）、cut（招式傷害少幾成）、shield（舉盾多幾秒）、warn（紅線早幾秒；詞條旗標開時固定 0，護腳只給防禦）；pw＝戰力 */
 /**
  * @param {NwSave} nw
  * @returns {GearStats}
@@ -45,7 +45,7 @@ export function gearStats(nw) {
     else if (slot === 'helm') s.hp = v;
     else if (slot === 'armor') s.cut = on ? 0 : v;
     else if (slot === 'gloves') s.shield = v;
-    else s.warn = v;
+    else s.warn = on ? 0 : v;
   }
   s.pw = bodyPower(its); return on ? withAffixes(s, its) : s;   // 戰力＝新算法：底數×等級係數＋全身詞條（power-view.js）
 }

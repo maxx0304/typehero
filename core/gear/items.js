@@ -1,6 +1,6 @@
 import { GEAR_COLORS, GEAR_DEFS, POWER_BASE, defColors } from '../../data/gear.js';
 import { GIFT_WEAPONS } from '../../data/weapons.js';
-import { LIVE_LOOT, LOOT_GEAR } from '../../data/gear-loot.js'; import { effLv, weaponAtk, armorValue } from './formula.js'; import { affixOn } from './affix-flag.js'; import { armorValue2 } from './def2.js'; import { affixScore, levelMul } from './power.js';
+import { LIVE_LOOT, LOOT_GEAR } from '../../data/gear-loot.js'; import { weaponAtk, armorValue } from './formula.js'; import { effLv } from './eff-lv.js'; import { affixOn } from './affix-flag.js'; import { armorValue2 } from './def2.js'; import { affixScore, levelMul } from './power.js';
 /**
  * @typedef {import('../save/types.js').NwSave} NwSave
  * @typedef {import('../save/types.js').GearItem} GearItem
@@ -20,7 +20,7 @@ export const colorRank = c => GEAR_COLORS.indexOf(c);
 const armorOf = (slot, it) => affixOn() ? armorValue2(slot, it) : armorValue(slot, it);
 /* 固定攻擊力的武器（老師送的）從等級 1 開始，跟著同一條等級曲線長 */
 const fixedAtk = (atk, p) => Math.round(atk * (97 + 3 * effLv({ c: 'gray', lv: 1, p })) / 100);
-/* 只知道部位、顏色、強化時的數字，等級照顏色估（研究工具與測試用，畫面用 itemValue）。武器＝攻擊力、頭盔＝生命、盔甲＝防禦、護手＝舉盾多幾秒、護腳＝紅線早幾秒 */
+/* 只知道部位、顏色、強化時的數字，等級照顏色估（研究工具與測試用，畫面用 itemValue）。武器＝攻擊力、頭盔＝生命、盔甲＝防禦、護手＝舉盾多幾秒、護腳＝防禦 */
 /**
  * @param {string} slot
  * @param {string} c
@@ -98,6 +98,6 @@ export function valueText(slot, v) {
   if (slot === 'helm') return `生命 +${v}`;
   if (slot === 'armor') return affixOn() ? `防禦 ${v}` : `受傷少 ${Math.round(v * 100)}%`;
   if (slot === 'gloves') return `舉盾多 ${v} 秒`;
-  return `紅線早 ${v} 秒出現`;
+  return affixOn() ? `防禦 ${v}` : `紅線早 ${v} 秒出現`;
 }
 export const itemText = it => { const d = gearDef(it.k); return d ? valueText(d.slot, itemValue(it)) : ''; };
