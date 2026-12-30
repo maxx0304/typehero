@@ -1,5 +1,5 @@
 /* 浪花長弓（魔物：海鷗）。照 docs/research/art/gear/tide_bow.md 的設定單畫，要改造型先改設定單。 */
-import { plate, uvxy } from './plate.mjs';
+import { plate, uvxy } from '../plate.mjs';
 export const key = 'tide_bow';
 /* a＝離握把中心多遠（沿著弦），p＝離弦多遠（正＝左上）。兩支弓臂對稱，只寫一邊。
    羽毛就是輪廓上的兩個大台階；另外加細羽毛在 48 格會變成亂鋸齒（試過兩次） */

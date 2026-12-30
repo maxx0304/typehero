@@ -88,7 +88,7 @@ npm run release:check                      # 發版前總檢查
 | 碰存檔或 Firestore | [`../architecture/FIREBASE-DATA.md`](../architecture/FIREBASE-DATA.md)、[`../architecture/DATA-FLOW.md`](../architecture/DATA-FLOW.md) |
 | 架構決策、重建過程 | [`../architecture/TARGET-ARCHITECTURE.md`](../architecture/TARGET-ARCHITECTURE.md)、[`../architecture/REBUILD-PLAN.md`](../architecture/REBUILD-PLAN.md)、`../architecture/ADR/` |
 | 進度與歷史 | [`../HANDOFF.md`](../HANDOFF.md)；雲端只讀 GitHub：[`../HANDOFF-CLOUD.md`](../HANDOFF-CLOUD.md) |
-| 規格、企畫、UI | `docs/SPEC-*.md`（最後一節「與規格不同處」優先）、`GDD-NEWWORLD.md`、`UI-ART-SPEC.md`、`CODING-STANDARDS.md` |
+| 規格、企畫、UI | `docs/SPEC-*.md`（最後一節「與規格不同處」優先）、`GDD-NEWWORLD.md`、`UI-ART-SPEC.md`、美術總目錄 `ART-README.md`、`CODING-STANDARDS.md` |
 
 ## 8. 已知問題與後續
 見 [`../HANDOFF.md`](../HANDOFF.md) 最上面「2026-12-04 架構重建完成」的「後續」。`mg_scores` 規則（任何登入者可寫任何學生存檔）是已知取捨，另案評估。

@@ -1,5 +1,5 @@
 /* 浪花法杖（留給深海區，只用海洋元素）。照 docs/research/art/gear/tide_staff.md 的設定單畫，要改造型先改設定單。 */
-import { plate, ribbon, prof } from './plate.mjs';
+import { plate, ribbon, prof } from '../plate.mjs';
 export const key = 'tide_staff';
 /* 中心線：直的杖身 → 微微上彎 → 順時針捲成鉤 */
 const S1 = 27, S2 = 34, TURN = 218, END = S2 + 8.6 * TURN * Math.PI / 180, path = [], C = [34.2, 21.2];

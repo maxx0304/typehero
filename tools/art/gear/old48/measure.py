@@ -1,5 +1,5 @@
-"""量一件裝備圖的立體感，跟同類參考圖比。用法：python3 -I tools/art/gear/measure.py <鍵或圖檔.png> [更多…]
-鍵＝tools/art/gear/<鍵>.mjs；參考圖要先縮回原始格子（一格一點），只放暫存資料夾，不進 repo。"""
+"""量一件裝備圖的立體感，跟同類參考圖比。用法：python3 -I tools/art/gear/old48/measure.py <鍵或圖檔.png> [更多…]
+鍵＝tools/art/gear/old48/<鍵>.mjs；參考圖要先縮回原始格子（一格一點），只放暫存資料夾，不進 repo。"""
 import json, os, subprocess, sys
 import numpy as np
 from PIL import Image

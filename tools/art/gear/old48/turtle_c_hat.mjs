@@ -1,5 +1,5 @@
 /* 龜甲盔。照 docs/research/art/gear/turtle_c_hat.md 的設定單畫，要改造型先改設定單。 */
-import { plate, pair, mirror } from './plate.mjs';
+import { plate, pair, mirror } from '../plate.mjs';
 export const key = 'turtle_c_hat';
 const HALF = [[24, 4], [18.5, 5.2], [12.5, 9], [8.4, 15], [7.6, 24]], DOME = [...HALF, ...mirror(HALF).slice(0, -1)];
 const hex = [[24, 7.4], [18.8, 7.6], [15, 13.8], [18.8, 21]], S = [hex, [[15, 13.8], [7.5, 13.4]], [[18.8, 7.6], [16.4, 5]]];

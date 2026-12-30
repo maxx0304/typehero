@@ -1,8 +1,8 @@
-/* 裝備範本並排圖（給老師看，標編號）：NODE_PATH=$(npm root -g) node tools/art/gear/board.mjs <輸出.png> */
+/* 裝備範本並排圖（給老師看，標編號）：NODE_PATH=$(npm root -g) node tools/art/gear/old48/board.mjs <輸出.png> */
 import { createRequire } from 'node:module';
-import { light } from '../../../art/hd/core.js';
-import { HG_SAMPLE } from '../../../art/hd/gear-sample.js';
-import * as vest from './shore_c_vest.mjs';
+import { light } from '../../../../art/hd/core.js';
+import { HG_SAMPLE } from '../../../../art/hd/gear-sample.js';
+import * as vest from '../shore_c_vest.mjs';
 const out = process.argv[2]; if (!out) { console.error('要給輸出檔名'); process.exit(1); }
 const NAMES = { w_staff: '學徒木杖', wolf_staff: '餘燼法杖', frog_bow: '潮汐弓', coo_dagger: '咕咕羽刃', w_crossbow: '木弩', coo_hat: '咕咕帽', frog_g_hat: '泡泡帽', shroom_g_vest: '菇菇背心', cat_gloves: '影爪手套', frog_boots: '泡泡靴' };
 const im = Object.entries(NAMES).map(([k, n]) => { const s = HG_SAMPLE[k](), i = s.data ? s : light(s); return { n, w: i.w, h: i.h, d: [...i.data] }; });

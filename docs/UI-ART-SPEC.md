@@ -1,6 +1,8 @@
 # 新世界 UI 與美術規範
 
 給之後要新增建築、魔物、武器、畫面的人。照這份做，新東西放進去就會跟其他東西長得一樣。
+> 找不到要看哪份？先看美術總目錄 `docs/ART-README.md`。
+
 最後更新：2026-11-17（村莊改 32×22 與小地圖）。
 
 ---
@@ -189,6 +191,8 @@
 6. 把新東西補進預告頁（`NW_*` 清單）與 `CHANGELOG.md`。
 
 ### 新增裝備的檢查表（第 2 段 2b）
+> **這段只管遊戲裡現在用的舊版圖（16／28 格）。新版裝備圖（36 格）看 `docs/ART-README.md`。**
+
 1. `nw-data.js`：`GEAR_DEFS` 一列（名稱、格、配方、外觀 `look`），圖紙放進某隻魔物的 `rare`（或 `CLOTH_BPS`）。
 2. `pixel.js`：`GR.xxx` 16×16 圖示（有輪廓）；頭盔同時畫 `hero()` 與 `chibiGrid()`；武器用 28×28 的 `W.xxx`。
 3. 只用調色盤顏色；沒學會的圖紙＝轉灰。
@@ -204,6 +208,8 @@
 - **畫武器前**先讀 `docs/research/WEAPON-REF.md`，用 `node tools/art/weapon-pick.mjs <類別> <魔物id>` 抽還沒用過的外型，畫完寫回 `art/weapon-ref.js` 的 `ASSIGNED`。
 
 ### 畫裝備（武器與防具）的固定流程（老師 2026-12-12：之後自己照這個做，不用再問）
+> **這段只管遊戲裡現在用的舊版圖（16／28 格）。新版裝備圖（36 格）看 `docs/ART-README.md`。**
+
 **查參考 → 分類 → 抽沒用過的樣子 → 畫 → 登記 → 預覽 → 自己看圖 → lint → 對照鍵表。**
 1. **抽樣子**：武器 `node tools/art/weapon-pick.mjs <staff|bow|dagger|crossbow> <魔物id>`（庫 `art/weapon-ref.js`，說明 `docs/research/WEAPON-REF.md`）；防具 `node tools/art/armor-pick.mjs <hat|vest|gloves|boots> <套裝id>`（庫 `art/armor-ref.js`，說明 `docs/research/ARMOR-REF.md`）。同一類別不重複用同一個樣子；庫裡的樣子用完就先補庫。
 2. **照魔物特性畫**：鳥＝羽毛與爪、菇＝傘蓋與孢子、蛙＝眼睛與蹼、狼＝耳朵與獠牙。顏色沿用魔物原色，屬性只剩外觀（拿掉左上角記號、只換色）。

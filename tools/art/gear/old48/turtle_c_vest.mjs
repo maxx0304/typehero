@@ -1,5 +1,5 @@
 /* 龜甲胸甲。照 docs/research/art/gear/turtle_c_vest.md 的設定單畫，要改造型先改設定單。 */
-import { plate, pair, mirror } from './plate.mjs';
+import { plate, pair, mirror } from '../plate.mjs';
 export const key = 'turtle_c_vest';
 const half = [[24, 32], [17, 28.5], [11.4, 22], [11.4, 9.6], [24, 16.4]], CHEST = [...half, ...mirror(half).slice(1, -1)];
 const S = [[[24, 20.6], [19, 20.6], [15.8, 25], [18.6, 30]], [[15.8, 25], [11, 21]], [[19, 20.6], [16.4, 12]]];     // 六角殼片往下放，才不會被領口的影子蓋掉

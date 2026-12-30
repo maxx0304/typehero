@@ -1,5 +1,5 @@
 /* 浪花雙刀（魔物：彈塗魚）。照 docs/research/art/gear/tide_dagger.md 的設定單畫，要改造型先改設定單。 */
-import { plate, ribbon, prof } from './plate.mjs';
+import { plate, ribbon, prof } from '../plate.mjs';
 export const key = 'tide_dagger';
 /* 中心線：握柄直，刀身一路往上彎。s＝離柄尾多遠 */
 const A0 = 31, A1 = 74, GRIP = 13, LEN = 52, path = [];

@@ -1,5 +1,5 @@
 /* 浪花連弩（魔物：螃蟹）。照 docs/research/art/gear/tide_crossbow.md 的設定單畫，要改造型先改設定單。 */
-import { plate, uvxy } from './plate.mjs';
+import { plate, uvxy } from '../plate.mjs';
 export const key = 'tide_crossbow';
 /* u＝沿弩身往箭頭，v＝左上。弩臂兩邊對稱，只寫一邊：外緣、外鉗尖、鉗口、內鉗尖、內緣 */
 const xy = uvxy(5, 43), all = P => P.map(xy), both = f => [1, -1].map(s => f(P => P.map(([u, v]) => xy([u, v * s])))), box = (a, b, w) => all([[a, w], [b, w], [b, -w], [a, -w]]);
