@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>樣品：詞條「預感」</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#1b1738;color:#f0eee8;font:16px/1.6 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:860px;margin:auto;padding:16px}h1{font-size:1.3rem;margin:0 0 4px}p{margin:4px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.row>b{min-width:5em}
+button{font:inherit;font-weight:700;color:#f0eee8;background:#2a2555;border:3px solid #4a4390;padding:7px 13px;min-height:44px;cursor:pointer}
+button[aria-pressed=true]{background:#e8b64c;border-color:#fff0c0;color:#2a1a10}button:focus-visible{outline:3px solid #9fd8ff}
+#stage{position:relative;border:4px solid #4a4390;background:#000}canvas{display:block;width:100%;image-rendering:pixelated}
+#say{position:absolute;left:0;right:0;top:0;text-align:center;font-weight:900;background:rgba(10,8,30,.78);padding:5px 8px}
+#tl{position:relative;height:58px;background:#0f0c24;border:3px solid #4a4390;margin-top:10px;overflow:hidden}
+#tl i{position:absolute;height:16px;font:700 12px/16px system-ui;font-style:normal;padding-left:4px;overflow:hidden;white-space:nowrap}
+#tl u{position:absolute;top:0;bottom:0;width:3px;background:#fff}
+.k{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px}small{color:#c4c0e8}
+</style></head><body><main>
+<h1>樣品：高級詞條「預感」</h1>
+<p>魔物要用連續攻擊時，紫色會先把整套路線畫出來。紅線一亮，紫色就消失。</p>
+<div class="row" id="scn"><b>攻擊</b></div>
+<div class="row" id="lead"><b>提前幾秒</b></div>
+<div id="stage"><canvas id="c" width="160" height="116"></canvas><div id="say" role="status"></div></div>
+<div class="row"><button id="L">◀ 往左</button><button id="R">往右 ▶</button><button id="A">🛡 舉盾</button><span id="score"></span></div>
+<small>也可以用鍵盤：左右方向鍵換線、空白鍵舉盾。會一直重複播放，按上面的按鈕可以換招式、換秒數。</small>
+<div id="tl" aria-hidden="true"></div>
+<p><small><span class="k" style="background:#a03cf0"></span>預感　<span class="k" style="background:#ff3232"></span>紅線（要躲開）　<span class="k" style="background:#508cff"></span>整排攻擊（要舉盾）　白線＝現在</small></p>
+</main><script>
+const ART=/*ART*/;const LC=[27,80,133],EX=20,DUR=6.8,W=3,$=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
+const img={};for(const k in ART){img[k]=new Image();img[k].src=ART[k]}
+const SC={
+ combo:{n:'草原・連續兩下',bg:'grass',m:'coo',t:'咕咕鳥要用「連環啄」！',mk:()=>{const l=Math.random()<.5?0:2;return[{l:1,w:DUR-W,h:DUR,o:1},{l,w:DUR+2-W,h:DUR+2,o:2}]}},
+ slam:{n:'草原・一下＋整排',bg:'grass',m:'shroom',t:'跳跳菇要用「連跳壓」！',mk:()=>[{l:1,w:DUR-W,h:DUR,o:1},...[0,1,2].map(l=>({l,w:DUR+2-W*1.1,h:DUR+2,o:2,s:1}))]},
+ sweep:{n:'森林・連掃三條線',bg:'forest',m:'wolf',t:'炎牙狼要連續掃過去！',mk:()=>(Math.random()<.5?[0,1,2]:[2,1,0]).map((l,i)=>({l,w:DUR+i*.7-W*.8,h:DUR+i*.7,o:i+1}))},
+ fake:{n:'森林・假動作',bg:'forest',m:'wolf',t:'炎牙狼要出招了！',mk:()=>{const a=Math.random()*3|0,b=(a+1+(Math.random()*2|0))%3;return[{l:a,w:DUR-W,h:DUR,x:DUR-W*.5},{l:b,w:DUR-W*.5,h:DUR+.4,o:'!'}]}}};
+let sc=new URLSearchParams(location.search).get('s')||'combo',lead=+(new URLSearchParams(location.search).get('v')||2),st=[],t0=0,lane=1,hx=78,sh=0,hit=-9,fl=[],ok=0,all=0,hurt=0,end=9;
+const now=()=>window.__T!=null?window.__T:performance.now()/1000-t0;
+const w0=()=>Math.min(...st.map(s=>s.w));
+function start(){st=SC[sc].mk();t0=performance.now()/1000;hurt=0;fl=[];lane=1;end=Math.max(...st.map(s=>s.h))+1.6;tl()}
+function tl(){const p=x=>x/end*100+'%',e=$('tl');e.innerHTML='';const add=(a,b,col,top,tx)=>{const i=document.createElement('i');i.style.cssText=`left:${p(a)};width:${p(b-a)};background:${col};top:${top}px`;i.textContent=tx;e.append(i)};
+ if(lead)add(w0()-lead,w0(),'#a03cf0',2,'預感');const seen={};st.forEach(s=>{const k=s.s?'s':s.l;if(seen[k])return;seen[k]=1;add(s.w,s.x||s.h,s.s?'#508cff':'#ff3232',2+18*(Object.keys(seen).length-1),s.x?'假的':s.s?'整排':'紅線')});const u=document.createElement('u');u.id='now';e.append(u)}
+const DG={1:['010','110','010','010','111'],2:['110','001','010','100','111'],3:['110','001','010','001','110'],'!':['010','010','010','000','010']};
+function dig(ch,x,y,s){for(const pass of[0,1]){g.fillStyle=pass?'#fff':'#1b0a30';DG[ch].forEach((r,j)=>[...r].forEach((b,i)=>{if(b=='1')pass?g.fillRect(x+i*s,y+j*s,s,s):g.fillRect(x+i*s-1,y+j*s-1,s+2,s+2)}))}}
+function purple(T){const v=st.filter(s=>s.o);const rows=new Set(v.map(s=>s.l));
+ [...rows].forEach(l=>{const x=LC[l]-25;g.fillStyle='rgba(130,30,230,.7)';g.fillRect(x,52,50,44);g.fillStyle='#d9a0ff';const o=Math.floor(T*8)%6;for(let i=-o;i<50;i+=6){const a=Math.max(0,i),b=Math.min(50,i+3);if(b>a){g.fillRect(x+a,52,b-a,1);g.fillRect(x+a,95,b-a,1)}}for(let i=-o;i<44;i+=6){const a=Math.max(0,i),b=Math.min(44,i+3);if(b>a){g.fillRect(x,52+a,1,b-a);g.fillRect(x+49,52+a,1,b-a)}}
+ });
+}
+function marks(){st.filter(s=>s.o).forEach(s=>{const x=s.s?LC[s.l]+13:LC[s.l]-23;dig(s.o,x,78,3);if(s.s){g.fillStyle='#1b0a30';g.fillRect(x-1,62,11,13);g.fillStyle='#9fd8ff';g.fillRect(x,63,9,8);g.fillRect(x+2,71,5,2);g.fillStyle='#fff';g.fillRect(x+4,64,1,7);g.fillRect(x+2,67,5,1)}})}
+function frame(){const T=now(),S=SC[sc];if(T>end){all++;if(!hurt)ok++;$('score').textContent=`躲過 ${ok}／${all}`;start();return requestAnimationFrame(frame)}
+ g.fillStyle=S.bg=='forest'?'#2a4a3e':'#6ec1ee';g.fillRect(0,0,160,116);g.drawImage(img[S.bg],0,EX);g.save();g.translate(0,EX);
+ g.fillStyle='rgba(0,0,0,.2)';[1,54,107,159].forEach(x=>g.fillRect(x,52,1,44));
+ const P=lead&&T>=w0()-lead&&T<w0();if(P)purple(T);
+ st.forEach(s=>{if(!s.d&&T>=s.h){s.d=1;fl.push([s.l,T]);const bad=s.s?sh<T:s.l===lane;if(bad){hurt=1;hit=T}}if(s.d||T<s.w||(s.x&&T>=s.x))return;const k=(T-s.w)/(s.h-s.w),a=.38+.5*k*(Math.sin(T*22)>0?1:.6);g.fillStyle=s.s?`rgba(80,140,255,${a})`:`rgba(255,50,50,${a})`;g.fillRect(LC[s.l]-25,52,50,44)});
+ fl=fl.filter(f=>T-f[1]<.25);fl.forEach(f=>{g.fillStyle=`rgba(255,255,255,${(1-(T-f[1])/.25)*.8})`;g.fillRect(LC[f[0]]-25,52,50,44)});
+ g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(80,61,32,4,0,0,7);g.fill();const lu=fl.length?6:0;g.drawImage(img[S.m],40,-2+Math.round(Math.sin(T*2))+lu);
+ hx+=(LC[lane]-2-hx)*.35;g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.ellipse(hx,88,8,2,0,0,7);g.fill();if(!(T-hit<.4&&T>=hit&&Math.floor(T*20)%2))g.drawImage(img.hero,Math.round(hx-11),58+(Math.sin(T*4)>0?0:1));
+ if(sh>T){g.strokeStyle='#9fd8ff';g.lineWidth=2;g.beginPath();g.arc(hx,72,18,0,7);g.stroke()}if(P)marks();g.restore();
+ $('say').textContent=P?(sc=='fake'?'💜 預感：真正會打的是這一條！':'💜 預感：先記住 '+(sc=='sweep'?'1、2、3':'1、2')+' 的順序！'):T<w0()?'⚠ '+S.t:T<end-1.6?(st.some(s=>s.s&&T>=s.w)?'藍色整排：舉盾！':'紅線亮了，快躲開！'):hurt?'被打到了，再試一次':'全部躲過！';
+ $('say').style.color=P?'#e3b8ff':'#fff';$('now').style.left=T/end*100+'%';requestAnimationFrame(frame)}
+function btns(box,list,get,set){list.forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{set(v);ok=all=0;$('score').textContent='';upd();start()};b.dataset.v=v;$(box).append(b)});function upd(){$(box).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==get()))}upd()}
+btns('scn',Object.entries(SC).map(([k,v])=>[k,v.n]),()=>sc,v=>sc=v);btns('lead',[[0,'沒有預感'],[1,'1 秒'],[1.5,'1.5 秒'],[2,'2 秒'],[3,'3 秒']],()=>lead,v=>lead=v);
+const mv=d=>lane=Math.max(0,Math.min(2,lane+d)),gd=()=>sh=now()+1.5;$('L').onclick=()=>mv(-1);$('R').onclick=()=>mv(1);$('A').onclick=gd;
+addEventListener('keydown',e=>{if(e.key=='ArrowLeft')mv(-1);else if(e.key=='ArrowRight')mv(1);else if(e.key==' ')gd();else return;e.preventDefault()});
+Promise.all(Object.values(img).map(i=>i.decode())).then(()=>{start();frame()});
+</script></body></html>
