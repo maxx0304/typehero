@@ -84,7 +84,7 @@ async function answer(p, wrong) {
   await H.click('[data-pstart]');
   for (const p of [H, G]) { await p.waitForFunction(() => window.__NWB, null, { timeout: 15000 }); await p.evaluate(() => { window.__NWB.S.nextCast = 1e9; }); }
   ok(await H.evaluate(() => window.__NWB.S.coast.shell.need) === 5, '兩人組隊要敲 5 下');
-  await H.evaluate(() => { const S = window.__NWB.S; S.dmgType += Math.ceil(S.mon.max * .27); });
+  await H.evaluate(() => { const S = window.__NWB.S; S.dmgType += Math.ceil(S.mon.max * .52); });
   await H.waitForTimeout(5000);
   ok((await bar(H)).includes('敲殼 0／5') && (await bar(G)).includes('敲殼 0／5'), `兩邊一起縮殼（${await bar(H)}｜${await bar(G)}）`);
   await answer(H); await answer(H); await answer(H);
@@ -94,7 +94,7 @@ async function answer(p, wrong) {
   await answer(G, true); await G.waitForTimeout(300);
   ok((await bar(G)).includes('敲殼 4／5'), '打錯不清掉進度');
   const sh = await G.evaluate(k => (window.__FS[k] || {}).sh, MATE);
-  ok(!!sh && sh.c === 1 && sh.n === 1, `隊員回報帶 sh：${JSON.stringify(sh)}`);
+  ok(!!sh && sh.c === 1 && sh.a === 1, `隊員回報帶 sh：${JSON.stringify(sh)}`);
   await G.bringToFront(); await G.screenshot({ path: path.join(OUT, 'shell-party.png') });
   await answer(G); await G.waitForTimeout(400);
   ok((await bar(G)).includes('殼破了'), '自己敲開');

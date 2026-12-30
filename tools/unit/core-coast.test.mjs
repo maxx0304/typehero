@@ -23,6 +23,7 @@ const { COAST_FN, coastWorn } = await import('../../core/progress/coast-quests.j
 const { SIDE_QUESTS } = await import('../../core/progress/side-data.js');
 const { normalizeNw } = await import('../../core/save/normalize.js');
 const T = await import('../../core/combat/tide.js');
+const { SHELL } = await import('../../data/coast.js');
 const S = await import('../../core/combat/shell.js');
 const P = await import('../../core/combat/peck.js');
 
@@ -126,7 +127,16 @@ test('浪潮：倒下不出新浪、也不潮濕', () => {
   assert.equal(T.wetLeft(t, 1), 0);
 });
 
-test('縮殼：三個血量點各一次、減傷加傷、60 秒自動開', () => {
+test('縮殼：海龜剩一半血縮一次、180 秒保險', () => {
+  const s = S.newShell(1);
+  assert.equal(S.shellStep(s, { now: 1, frac: .51 }), ''); assert.equal(S.shellStep(s, { now: 2, frac: .5 }), 'close');
+  assert.equal(S.shellStep(s, { now: 181, frac: .4 }), ''); assert.equal(S.shellStep(s, { now: 182, frac: .4 }), 'timeout');
+  assert.equal(S.shellStep(s, { now: 190, frac: .1 }), '');
+});
+
+/* 規則本身支援多個血量點（以後調 SHELL.at 就好），所以用三個點測 */
+const three = fn => () => { const at = SHELL.at; SHELL.at = [.75, .5, .25]; try { fn(); } finally { SHELL.at = at; } };
+test('縮殼：多個血量點各一次、減傷加傷、時間到自動開', three(() => {
   assert.equal(S.shellOn('turtle'), true); assert.equal(S.shellOn('crab'), false);
   assert.deepEqual([.8, .75, .5, .2].map(S.crossed), [0, 1, 2, 3]);
   const s = S.newShell(1);
@@ -138,22 +148,23 @@ test('縮殼：三個血量點各一次、減傷加傷、60 秒自動開', () =>
   assert.equal(S.shellStep(s, { now: 10, frac: .7 }), 'break');
   assert.equal(S.shellMul(s, 17), 1.5); assert.equal(S.shellBoosted(s, 18), false); assert.equal(S.shellMul(s, 18), 1);
   assert.equal(S.shellStep(s, { now: 20, frac: .2 }), 'close');   // 一次掉過兩格只縮一次
-  assert.equal(S.shellStep(s, { now: 79, frac: .2 }), '');
-  assert.equal(S.shellStep(s, { now: 80, frac: .2 }), 'timeout'); assert.equal(S.shellMul(s, 80), 1);
-  assert.equal(S.shellStep(s, { now: 90, frac: .1 }), '');   // 三次用完
-});
+  assert.equal(S.shellStep(s, { now: 199, frac: .2 }), '');
+  assert.equal(S.shellStep(s, { now: 200, frac: .2 }), 'timeout'); assert.equal(S.shellMul(s, 200), 1);
+  assert.equal(S.shellStep(s, { now: 210, frac: .1 }), '');   // 三次用完
+}));
 
-test('縮殼：組隊 5／7／9 下、各自加總、打錯不清、舊版隊友沒有 sh 當 0', () => {
+test('縮殼：組隊 5／7／9 下、各自加總、打錯不清、舊版隊友沒有 sh 當 0', three(() => {
   assert.deepEqual([2, 3, 4].map(n => S.newShell(n).need), [5, 7, 9]);
   const a = S.newShell(2), b = S.newShell(2);
   S.shellStep(a, { now: 1, frac: .7 }); S.shellStep(b, { now: 1.5, frac: .7 });
   [1, 2, 3].forEach(() => S.shellAnswer(a, true)); S.shellAnswer(a, false); assert.equal(a.c, 3);
   S.shellAnswer(b, true); S.shellAnswer(b, true);
-  const others = list => S.shellOthers(list, 1);
-  assert.equal(others([undefined, null, { n: 2, c: 9 }]), 0);
+  const others = list => S.shellOthers(list, a);
+  assert.equal(others([undefined, null, { n: 2, a: 2, c: 9 }]), 0);
+  assert.equal(others([{ n: 2, a: 1, c: 2 }]), 2);   // 隊友的血量先跌破下一點：還是同一次縮殼，進度不可以跳回去
   assert.equal(S.shellStep(a, { now: 3, frac: .7, others: others([S.shellSnap(b), undefined]) }), 'break');
   assert.equal(S.shellStep(b, { now: 4, frac: .7, others: others([S.shellSnap(a)]) }), 'break');
-});
+}));
 
 test('三連啄：只有海鷗、約四成、間隔照星級、每下瞄準預告當下的線、預告至少 0.9 秒', () => {
   assert.equal(P.usePeck('gull', false, () => .39), true); assert.equal(P.usePeck('gull', false, () => .41), false);

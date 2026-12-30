@@ -122,8 +122,8 @@ const noErr = (p, m) => { ok(p.errs.length === 0, `${m}：主控台沒有錯誤$
 
   /* 四、縮殼（單人） */
   await fight(p, 'turtle', 1);
-  await S(p, 'S => { S.mon.hp = Math.floor(S.mon.max * .7); }'); await p.waitForTimeout(150);
-  ok((await p.textContent('#nwb-shell')).includes('敲殼 0／3') && await S(p, 'S => S.coast.hit(100)') === 50, '血量跌到 75% 以下 → 縮殼、傷害減半');
+  await S(p, 'S => { S.mon.hp = Math.floor(S.mon.max * .45); }'); await p.waitForTimeout(150);
+  ok((await p.textContent('#nwb-shell')).includes('敲殼 0／3') && await S(p, 'S => S.coast.hit(100)') === 50, '血量跌到一半以下 → 縮殼、傷害減半');
   await answer(p); await answer(p);
   ok((await p.textContent('#nwb-shell')).includes('敲殼 2／3'), '打對 2 題 → 敲殼 2／3');
   await p.setViewportSize({ width: 390, height: 780 }); await p.waitForTimeout(400); await p.screenshot({ path: path.join(OUT, 'shell.png') }); await p.setViewportSize({ width: 1200, height: 900 });

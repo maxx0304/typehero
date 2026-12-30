@@ -36,8 +36,8 @@ export const COAST_HP = { 20: .74, 23: .76, 26: .72, 29: .73, 32: .87 };
 export const COAST_ELITE_AM_MAX = 1.4;
 /* 掉裝備旗標開時，武器總倍率上限（F1：最強 +10 ＝ 2.33） */
 export const COAST_GEAR_CAP = 2.35;
-/* 打贏秒數（F5b）★1～★5。海龜＝原估 [230,256,275,300,381] ＋ 縮殼三次 × 30 秒（11 字/分湊不到 60 秒內連對 3 題，等於半傷 60 秒；算法見 docs/FORMULAS.md） */
-const TURTLE_STD = [320, 346, 365, 390, 471];
+/* 打贏秒數（F5b）★1～★5。海龜＝原估 [230,256,275,300,381] ＋ 縮殼一次約 56 秒（11 字/分連對 3 題約 120 秒、傷害減半；算法見 docs/FORMULAS.md） */
+const TURTLE_STD = [286, 312, 331, 356, 437];
 export const COAST_STD_SECS = {
   'coast:crab': [208, 231, 247, 271, 342], 'coast:mudskipper': [185, 206, 221, 240, 303], 'coast:gull': [171, 189, 202, 220, 276],
   'coast:turtle': TURTLE_STD, 'coast:mantis': [193, 214, 229, 250, 316]
@@ -50,7 +50,7 @@ export const COAST_HARD = { hpMul: 1.1, iv: [0.88, 0.85, 0.82, 0.80, 0.78], chai
 /* ── 浪潮與潮濕（§2.2）：秒數與倍率。跟魔物招式各自獨立 ── */
 export const TIDE = { minStar: 2, every: 25, jitter: 3, warn: 2, stay: 6, wet: 8, atkMul: 0.85, defMul: 0.8 };
 /* ── 海龜縮殼（§2.3）── at＝血量剩幾成時縮；need＝開場人數→敲幾下（一個人要連續） */
-export const SHELL = { mk: 'turtle', at: [0.75, 0.5, 0.25], cut: 0.5, open: 8, boost: 1.5, timeout: 60, need: { 1: 3, 2: 5, 3: 7, 4: 9 } };
+export const SHELL = { mk: 'turtle', at: [0.5], cut: 0.5, open: 8, boost: 1.5, timeout: 180, need: { 1: 3, 2: 5, 3: 7, 4: 9 } };
 /* ── 海鷗三連啄（§2.4）── gap＝★1～★5 兩下相隔秒數 */
 export const PECK = { mk: 'gull', name: '三連啄', p: 0.4, hits: 3, mul: 0.35, gap: [1.4, 1.4, 1.2, 1.2, 1.0], minWarn: 0.9 };
 

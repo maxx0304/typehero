@@ -53,7 +53,7 @@ export function createBattleCoast({ cfg, S, $q, banner, P, RM }) {
       }
       lane = S.lane;
       if (shell) {
-        const ev = shellStep(shell, { now: T, frac: S.mon.hp / S.mon.max, others: P ? shellOthers(cfg.party.peers().map(m => m.sh), shell.n) : 0 });
+        const ev = shellStep(shell, { now: T, frac: S.mon.hp / S.mon.max, others: P ? shellOthers(cfg.party.peers().map(m => m.sh), shell) : 0 });
         if (ev === 'close' && !toldShell) { toldShell = true; banner(shell.party ? '牠縮進殼裡了！大家一起打對敲開它！' : '牠縮進殼裡了！連續打對敲開它！', '#ffd98a', true); }
         if (ev === 'break') { banner('殼破了！快打！', '#8ec96b'); burst(T); }
         if (ev === 'timeout') banner('牠自己把頭伸出來了', '#aab0d8', true);
@@ -93,7 +93,7 @@ export function createBattleCoast({ cfg, S, $q, banner, P, RM }) {
         g.fillStyle = 'rgba(138,90,58,.45)'; g.fill(); g.strokeStyle = '#ffd98a'; g.lineWidth = 2; g.stroke();
       }
       const s = tide ? Math.ceil(wetLeft(tide, T)) : 0; if (s <= 0) return;
-      const x = Math.round(hx) - 9, y = 49 - (RM ? 0 : Math.round(Math.sin(T * 5)));
+      const x = Math.round(hx) + 15, y = 70 - (RM ? 0 : Math.round(Math.sin(T * 5)));
       g.fillStyle = '#0a0714'; g.fillRect(x - 1, y - 2, 20, 9);
       g.fillStyle = '#8fd8ff';
       DROP.forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') g.fillRect(x + 1 + i, y + j, 1, 1); }));
