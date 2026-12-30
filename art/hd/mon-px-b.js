@@ -1,5 +1,6 @@
 // 同框統一版（B 案）：造型同 mon-px／mon-px-wolf，重擺小一號、深色有色外框、濁一點的多階色，配 hero-px 主角。還沒進遊戲。
 // 一個字＝一格，'.' 透明；畫面上跟主角用同一個整數倍率。
+import { lift } from './lift.js';
 export const MONPX_B = {
   frog: { pal: { I: '#21405e', '1': '#1c2a48', '2': '#305874', H: '#d0f4e0', n: '#a8e4d8', L: '#80d0d0', l: '#66bcc6', B: '#50a8bc', j: '#4498b0', m: '#3a86a2', D: '#30708e', b: '#4488a0', t: '#fff6d2', w: '#f8ecc2', Y: '#eedcac', v: '#dcc896', u: '#c8b088', y: '#a89078', E: '#f8d454', e: '#d49838', P: '#1c1424', W: '#fffaee', a: '#4c86b4', f: '#e8f8f0', g: '#acd8e0' },
     rows: [
@@ -169,5 +170,5 @@ export function pxImageB(name) {
     const v = parseInt(pal[c].slice(1), 16);
     data.set([v >> 16, v >> 8 & 255, v & 255, 255], ((y + 1) * w + x + 1) * 4);
   }));
-  return { w, h, data };
+  return lift({ w, h, data });
 }

@@ -1,7 +1,7 @@
 /* eggbunny：由自家概念圖經 from-image.py 轉成格子（一個字＝一格）。小修直接改 rows；要換造型就重生概念圖。 */
 export const key = 'eggbunny';
 export const maxH = 60;
-export const pal = { A: '#cec1ae', B: '#b9a68b', C: '#9c8d7e', D: '#68949b', E: '#9f7f60', F: '#a06860', G: '#8e599f', H: '#7f644d', I: '#864d49', J: '#236458', K: '#5c4534', L: '#3c291e', M: '#0a372e', N: '#08060c', O: '#020201' };
+export const pal = { A: '#dfd0bc', B: '#d0bb9c', C: '#b7a694', D: '#7cb1b9', E: '#bf9973', F: '#c78177', G: '#b371c8', H: '#a48164', I: '#b26761', J: '#318c7b', K: '#83634a', L: '#634331', M: '#125d4e', N: '#08060c', O: '#020201' };
 export const rows = [
   '....................................',
   '.........NNNN.......................',

@@ -104,6 +104,11 @@ if a.soft_rim:
 for y, x, c in e:
     if not dark: C.append(c); N.append(1); dark.append(len(C) - 1)
     g[y, x] = min(dark, key=lambda i: np.linalg.norm(C[i] - c))
+# 調亮（老師 2026-12-29）：跟 art/hd/lift.js 同一條曲線，兩邊要一起改；黑框不動
+if not a.raw:
+    for i, c in enumerate(C):
+        l = float(lum(c))
+        if l >= 18: C[i] = c * max(1, min(255 * (l / 255) ** (1 / 1.4) / l, 252 / max(c)))
 use = sorted({int(t) for t in g.ravel() if t >= 0}, key=lambda i: -lum(C[i])); ch = dict(zip(use, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'))
 hexs = lambda c: '#' + ''.join('%02x' % int(round(min(255, max(0, v)))) for v in c)
 rows = [''.join(ch.get(int(t), '.') for t in r) for r in g]

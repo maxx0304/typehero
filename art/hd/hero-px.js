@@ -4,6 +4,7 @@ import { INK, R, PIECES } from './hero-px-gear.js';
 import { W, H, setsOf } from './hero-px-kit.js';
 import { pxMale } from './hero-px-m.js';
 import { pxFemale } from './hero-px-f.js';
+import { lift } from './lift.js';
 
 export const PW = W, PH = H;
 /* 還沒重畫的套裝沿用 34×38 的舊畫法，置中墊進同一塊畫布 */
@@ -128,7 +129,8 @@ function paint(buf, part, dx = 0, dy = 0, keep) {
 }
 
 /** look：{ body:'m'|'f', gear:{helm,armor,gloves,boots,weapon} }；沒給的部位露出底層。回傳 {w,h,data} */
-export function pxHero(look = {}) {
+export const pxHero = look => lift(rawHero(look));
+function rawHero(look = {}) {
   if (setsOf(look.gear)) return (look.body === 'f' ? pxFemale : pxMale)(look.gear || {});
   const G = look.gear || {}, f = look.body === 'f', buf = new Array(OW * OH).fill(null);
   const piece = slot => G[slot] && PIECES[slot][typeof G[slot] === 'string' ? G[slot] : G[slot].id];
