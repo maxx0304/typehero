@@ -28,7 +28,8 @@ test('L 係數：uOf(這件) ÷ uOf(同品質同強化、預設等級、骰 50)'
 });
 test('各類詞條折算：傷害類、效果類、防禦類（算術例）', () => {
   const e = (m, ctx) => affixStrength(m, ctx);
-  near(e({ atk: 15 }, { atk: 150 }).atk, 10); near(e({ atk_pct: 2 }).atk_pct, 2);
+  near(e({ atk: 4 }, { atk: 150 }).atk, 4); near(e({ atk: 4 }, { atk: 220 }).atk, 4);   // 2026-12-30：有武器就固定除以 100，武器變強鋒利不會變不值錢
+  near(e({ atk_pct: 2 }).atk_pct, 2);
   near(e({ crit: 1 }).crit, .5); near(e({ critd: 4 }).critd, .2); near(e({ first: 25 }).first, 25 / P.NQ); near(e({ execute: 3 }).execute, 1.5);
   near(e({ dodge: 2, guard: 3 }).bonus, 3 * P.BONUS_RATIO);   // 借力、盾勢共用一格取較大值
   near(foldAffix([{ k: 'godly', v: 2 }]).atk_pct, 2); near(foldAffix([{ k: 'godly', v: 2 }]).crit, 2 * AFFIX.godly.wm); assert.equal(foldAffix([{ k: 'godly', v: 2 }]).godly, 0);
@@ -69,4 +70,11 @@ test('升降一致：箭頭＝換上去之後的總戰力 − 現在的總戰力
 test('arrowOf 與舊戰力', () => {
   assert.deepEqual(arrowOf(10, 14), { delta: 4, arrow: 'up', text: '▲＋4' }); assert.deepEqual(arrowOf(14, 10), { delta: -4, arrow: 'down', text: '▼－4' }); assert.equal(arrowOf(5, 5).arrow, '');
   const n = nw(); n.eq.helm = 'h1'; assert.equal(legacyTotalPower(n), 10 + 10 + affixPower(n.gear[2]));
+});
+
+test('帶「鋒利」的武器每強化一級戰力都上升（以前鋒利除以武器攻擊力，有些級會不動）', () => {
+  for (const k of ['flame_dagger', 'wolf_bow', 'coo_dagger']) for (const c of ['green', 'blue', 'purple', 'orange']) for (const lv of [6, 9, 10]) for (const v of [1, 2, 3, 4]) for (let p = 1; p <= 10; p++) {
+    const at = q => itemPower({ k, c, lv, r: 50, p: q, af: [{ k: 'atk', v }] });
+    assert.ok(at(p) > at(p - 1), `${k} ${c} Lv${lv} 鋒利${v} +${p}`);
+  }
 });
