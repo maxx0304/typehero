@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const flags = (o = {}) => { globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: false, ...o }; };
 flags();
-const { ENH, UP_TABLE, upMax, PER_HI } = await import('../../data/enhance.js');
+const { ENH, UP_TABLE, upMax } = await import('../../data/enhance.js');
 const { upCost, upCheck, doUpgrade, doUpgradeX, rollStone, hiUsed, stoneOf } = await import('../../core/gear/enhance.js');
 const { doUpgrade: viaForge, giveGear } = await import('../../core/gear/forge.js');
 const { slotValue, gearPowerOf, itemValue } = await import('../../core/gear/items.js');
@@ -12,7 +12,7 @@ const { cleanGear } = await import('../../core/gear/legacy.js');
 const { defaultNw, normalizeNw, normalizeShop } = await import('../../core/save/normalize.js');
 const { shopList, shopBuy } = await import('../../screens/shop.js');
 const { plusTier, plusHtml, PLUS_TIERS, plusCss } = await import('../../art/plus-tier.js');
-const { GEAR_CAP, GEAR_MAX_P } = await import('../../data/gear.js');
+const { GEAR_MAX_P } = await import('../../data/gear.js');
 
 const DAY = 20000 * 86400000, T0 = DAY + 6 * 3600000;
 const mk = (p, c = 'green', extra = {}) => {
@@ -83,20 +83,18 @@ test('一天高段（+8～+10）合計 3 次；+6、+7 不算；換日恢復、h
   const x = mk(5); x.coins = 1e6; for (let i = 0; i < 6; i++) doUpgradeX(x, 'a', undefined, { rnd: seq(.99), now: T0 }); assert.equal(x.forge.hn | 0, 0, '+6 的嘗試不算高段');
   doUpgradeX(nw, 'a', undefined, { rnd: seq(.99, .9), now: T0 + 86400000 }); assert.equal(nw.forge.hn, 1); assert.equal(nw.forge.hd, 20001);
 });
-test('數值：+6 起每級減半、戰力 +1、GEAR_CAP 1.42', () => {
-  flags(); assert.equal(GEAR_CAP, 1.42); assert.equal(GEAR_MAX_P, 10);
-  assert.deepEqual(PER_HI, { weapon: 1, helm: 2, armor: .005, gloves: .02, boots: .015 });
-  assert.equal(slotValue('weapon', 'green', 5), 120); assert.equal(slotValue('weapon', 'green', 10), 125); assert.equal(slotValue('weapon', 'blue', 10), 135);
-  assert.equal(slotValue('helm', 'green', 10), 50); assert.equal(slotValue('helm', 'blue', 10), 65);
-  assert.equal(slotValue('armor', 'green', 10), .175); assert.equal(slotValue('armor', 'blue', 10), .225);
-  assert.equal(slotValue('gloves', 'blue', 10), .9); assert.equal(slotValue('boots', 'green', 10), .425);
-  assert.deepEqual([gearPowerOf('green', 5), gearPowerOf('green', 10), gearPowerOf('blue', 10)], [32, 37, 49]);
-  assert.equal(itemValue({ k: 'w_staff', c: 'blue', p: 10 }), 135);
-});
-test('新掉落公式（lootOn）：+1～+5 每級 2%、+6 起每級 1%（enhMul）', async () => {
-  const { enhMul, weaponAtk } = await import('../../core/gear/formula.js');
-  assert.deepEqual([0, 5, 6, 10].map(p => Math.round(enhMul(p) * 1000) / 1000), [1, 1.1, 1.11, 1.15]);
-  assert.ok(weaponAtk({ c: 'blue', lv: 5, r: 50, p: 10 }) > weaponAtk({ c: 'blue', lv: 5, r: 50, p: 5 }));
+/* 2026-12-30 老師改：強化每 +1 ＝裝備等級 +1、+6 以上不減半、沒有傷害上限。原本釘「+6 起減半、上限 1.42、每級 2%」的兩條換成下面這條 */
+test('數值：強化每 +1 ＝裝備等級 +1；五個部位、每種顏色與等級，每一級都真的變大；戰力每級 +2', async () => {
+  flags(); assert.equal(GEAR_MAX_P, 10);
+  const { weaponAtk, enhMul } = await import('../../core/gear/formula.js'), { effLv } = await import('../../core/gear/eff-lv.js');
+  assert.equal(effLv({ c: 'gray', lv: 4, p: 3 }), 7); assert.equal(effLv({ c: 'blue' }), 6);   // 沒有 lv 照顏色估
+  assert.equal(weaponAtk({ c: 'blue', lv: 5, r: 50, p: 5 }), weaponAtk({ c: 'blue', lv: 10, r: 50, p: 0 }));
+  for (const k of ['wolf_bow', 'flame_dagger', 'w_staff', 'testblade', 'coo_f_hat', 'cloth_hat', 'coo_f_vest', 'coo_f_gloves', 'coo_f_boots', 'frog_boots'])
+    for (const c of ['gray', 'green', 'blue', 'purple', 'orange']) for (const lv of [1, 5, 10]) for (const r of [0, 50, 100]) for (let p = 1; p <= 10; p++)
+      assert.ok(itemValue({ k, c, lv, r, p }) > itemValue({ k, c, lv, r, p: p - 1 }), `${k} ${c} Lv${lv} r${r} +${p}`);
+  assert.deepEqual([gearPowerOf('green', 5), gearPowerOf('green', 10), gearPowerOf('blue', 10)], [32, 42, 54]);
+  assert.equal(slotValue('weapon', 'gray', 5), 115); assert.equal(itemValue({ k: 'w_staff', c: 'gray', p: 5 }), 115);
+  assert.equal(enhMul(5), 1.1);   // 舊倍率，留給舊快取，下一版刪
 });
 test('舊存檔相容：存檔容得下 +6～+10（旗標關也不會被刪掉）、超過 10 丟掉', () => {
   flags(); const o = defaultNw();

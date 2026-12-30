@@ -1,6 +1,6 @@
 /* 戰力算法（老師 2026-12-22 定案）：純函式，係數全在 data/power.js。
    一件：itemPower ＝ round(B × L) ＋ round(K × Σe)。
-     B＝gearPowerOf（品質底數＋強化，items.js）；L＝等級係數＝這件 uOf ÷ 同品質同強化「預設等級、骰值 50」的 uOf（沒有 lv 也沒有 r 的舊件 L＝1，所以沒詞條的舊裝備戰力不變）。
+     B＝gearPowerOf（品質底數＋強化，items.js）；L＝等級係數＝這件 +0 的 uOf ÷ 同品質 +0「預設等級、骰值 50」的 uOf（沒有 lv 也沒有 r 的舊件 L＝1，所以沒詞條的舊裝備戰力不變）。
      e＝每條詞條折成「全身有效強度 %」：傷害類＝多打幾 %；防禦、控場、回血類＝少受傷幾 % × DEF_W；經濟類（財富、求知、幸運、藥師）× ECON_W。
    人物總戰力（totalPower，power-view.js）：底數照每件加總，詞條改用整身 sumAffix（有 capEffect 與群組上限）一起算，超過上限的部分不加分。
    單件分數用單條 e 直接算、不套上限（上限是全身的事）。 */
@@ -9,11 +9,11 @@ import { DEF2 } from '../../data/gear-def2.js'; import { LV_BY_COLOR } from '../
 import { FXC } from '../combat/affix-fx.js'; import { POWER as P } from '../../data/power.js';
 /** @typedef {{ k: string, v: number }} Af */
 
-/** 等級係數 L：沒有 lv 也沒有 r 的舊件＝1；其他＝uOf(這件) ÷ uOf(同品質同強化、預設等級、骰值 50)。 @param {{ c: string, p?: number, lv?: number, r?: number }} it */
+/** 等級係數 L：沒有 lv 也沒有 r 的舊件＝1；其他＝uOf(這件 +0) ÷ uOf(同品質 +0、預設等級、骰值 50)。 @param {{ c: string, p?: number, lv?: number, r?: number }} it */
 export function levelMul(it) {
   if (!it || (it.lv == null && it.r == null)) return 1;
-  const ref = uOf({ c: it.c, p: it.p, lv: /** @type {any} */ (LV_BY_COLOR)[it.c] || 1, r: 50 });
-  return ref > 0 ? uOf(it) / ref : 1;
+  const ref = uOf({ c: it.c, lv: /** @type {any} */ (LV_BY_COLOR)[it.c] || 1, r: 50 });
+  return ref > 0 ? uOf({ ...it, p: 0 }) / ref : 1;   // 強化已經算在底數裡，這裡只看裝備原本的等級
 }
 
 /** 一件的詞條 → { k: v }（同鍵相加；神聖折成強襲＋暴擊，跟 sumAffix 一樣）。 @param {Af[]|undefined} af */
@@ -39,7 +39,7 @@ const defPct = (/** @type {number} */ v) => {
  * @returns {Record<string, number>}
  */
 export function affixStrength(m, ctx = {}) {
-  const v = (/** @type {string} */ k) => m[k] || 0, atk = ctx.atk || P.REF_ATK, D = P.DEF_W, T = P.FIGHT_SECS;
+  const v = (/** @type {string} */ k) => m[k] || 0, atk = ctx.atk ? 100 : P.REF_ATK,   /* 有武器時固定除以 100（空手攻擊力）：除以武器自己的攻擊力的話，武器越強鋒利越不值錢，強化一級戰力可能不動 */ D = P.DEF_W, T = P.FIGHT_SECS;
   /** @type {Record<string, number>} */ const e = {};
   e.atk = v('atk') / atk * 100;
   e.atk_pct = v('atk_pct');

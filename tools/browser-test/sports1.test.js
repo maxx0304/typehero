@@ -110,16 +110,16 @@ const boxes = n => n.gear.filter(g => ['green', 'blue', 'purple', 'orange'].incl
 
   /* ── 三、背包滿了：不領、不記，整理後下一場補領，且只補一次 ── */
   {
-    const full = Array.from({ length: 60 }, (_, i) => ({ id: 'f' + i, k: 'coo_hat', c: 'gray', p: 0, t: 1 }));
+    const full = Array.from({ length: 100 }, (_, i) => ({ id: 'f' + i, k: 'coo_hat', c: 'gray', p: 0, t: 1 }));
     const p = await open(b, { nw: { gearV: 1, gear: full, eq: { weapon: null, helm: null, armor: null, gloves: null, boots: null } }, seed: { 'mg_events/sports1': sportsDoc() } });
     await runs(p, 5); let n = await nwLocal(p);
-    ok(n.gear.length === 60 && !(n.ev.sports1.got || []).length, '背包 60 件：第 5 場沒領、沒記');
-    await runs(p, 2); n = await nwLocal(p); ok(n.gear.length === 60, '還是滿的：繼續留著');
+    ok(n.gear.length === 100 && !(n.ev.sports1.got || []).length, '背包 100 件：第 5 場沒領、沒記');
+    await runs(p, 2); n = await nwLocal(p); ok(n.gear.length === 100, '還是滿的：繼續留著');
     await openBoard(p); const w = await p.evaluate(() => !!document.querySelector('[data-evcard] [data-spwait]')); ok(w, '進度條提示：達標了，背包空出位子再領'); await closeBoard(p);
     await p.evaluate(() => { window.__NWG.nw.gear.splice(0, 5); });
     ok(await runs(p, 1) === 1, '空出位子後下一場：補領'); await dismissGifts(p);
-    n = await nwLocal(p); ok(n.gear.length === 56 && n.ev.sports1.got.join() === '0', '補領 1 箱、記 got=[0]');
-    ok(await runs(p, 1) === 0 && (await nwLocal(p)).gear.length === 56, '之後（9 場，未到第 2 階）不再發');
+    n = await nwLocal(p); ok(n.gear.length === 96 && n.ev.sports1.got.join() === '0', '補領 1 箱、記 got=[0]');
+    ok(await runs(p, 1) === 0 && (await nwLocal(p)).gear.length === 96, '之後（9 場，未到第 2 階）不再發');
     noErr(p); await p.close();
   }
 

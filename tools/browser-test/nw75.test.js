@@ -82,7 +82,7 @@ async function answer(p, wrong) {
   if (!jb) { console.log('FAIL 加不進房間：', row ? await row.textContent() : await G.evaluate(() => document.body.innerText.slice(0, 600)), await H.evaluate(() => document.body.innerText.slice(0, 200))); process.exit(1); }
   await jb.evaluate(e => e.click()); await G.waitForTimeout(1500);
   await H.click('[data-pstart]');
-  for (const p of [H, G]) { await p.waitForFunction(() => window.__NWB, null, { timeout: 15000 }); await p.evaluate(() => { window.__NWB.S.nextCast = 1e9; }); }
+  for (const p of [H, G]) { await p.waitForFunction(() => window.__NWB, null, { timeout: 15000 }); await p.evaluate(() => { const S = window.__NWB.S; S.nextCast = 1e9; S.mon.max *= 4; S.mon.hp *= 4; }); }   // 血量加大：這支只測敲殼，不能在敲開前就先打死
   ok(await H.evaluate(() => window.__NWB.S.coast.shell.need) === 5, '兩人組隊要敲 5 下');
   await H.evaluate(() => { const S = window.__NWB.S; S.dmgType += Math.ceil(S.mon.max * .52); });
   await H.waitForTimeout(5000);

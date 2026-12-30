@@ -25,7 +25,7 @@ test('items：數值公式與一件裝備的查詢', async () => {
   assert.equal(I.colorRank('purple'), 3);                           // 存檔認得紫橙金（接在藍後面），不認得的顏色才是 -1
   assert.equal(I.colorRank('rainbow'), -1);
   assert.equal(I.slotValue('weapon', 'gray', 0), 100);
-  assert.equal(I.slotValue('weapon', 'green', 5), 120);          // 下一色 +0 ＝ 上一色 +5
+  assert.equal(I.slotValue('weapon', 'green', 5), 131);          // 綠 Lv3 ＋5 級
   assert.equal(I.slotValue('weapon', 'blue', 0, 112), 112);       // fixed 取代 base
   assert.equal(I.gearPowerOf('gray', 5), 20);
   assert.ok(I.gearPowerOf('green', 0) > I.gearPowerOf('gray', 5));
@@ -77,7 +77,7 @@ test('weapons：初心／老師送／加碼武器的查詢與目前武器', asyn
 test('stats：五格加總、屬性倍率、防具說明', async () => {
   const nw = await rich();
   const gs = S.gearStats(nw);
-  assert.deepEqual(gs, { atk: 100, elem: null, hp: 31, cut: 0, shield: 0, warn: 0, pw: 10 + I.gearPowerOf('green', 2) });
+  assert.deepEqual(gs, { atk: 100, elem: null, hp: 37, cut: 0, shield: 0, warn: 0, pw: 10 + I.gearPowerOf('green', 2) });
   G.check('gearStats-rich', gs);
   nw.gear.push({ id: 'g9', k: 'flame_dagger', c: 'blue', p: 5, t: 1 }); nw.eq.weapon = 'g9';
   const hot = S.gearStats(nw);
@@ -88,7 +88,6 @@ test('stats：五格加總、屬性倍率、防具說明', async () => {
   assert.equal(S.elemMulOf('fire', 'nobody'), 1);
   G.check('elemMulOf', ['coo', 'frog', 'shroom', 'wolf'].map(mk => S.elemMulOf('fire', mk)));
   G.check('gearMul', ['coo', 'wolf'].map(mk => S.gearMul(hot, mk)));
-  assert.ok(S.gearMul({ atk: 999, elem: null }, 'coo') <= 1.42);   // GEAR_CAP
   assert.equal(S.monShortName('wolf').includes('（'), false);
   assert.equal(S.monShortName('xx'), 'xx');
   G.check('attackingMons', S.attackingMons());

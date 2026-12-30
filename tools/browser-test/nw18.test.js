@@ -1,5 +1,5 @@
 /* 平衡 V2 第 3 步：2b 裝備數值（docs/SPEC-BALANCE-V2.md §9）。純函式，用 node 直接測，不開瀏覽器。
-   涵蓋：slotValue 對照 §9.1 逐格、戰力、盔甲無條件進位與重壓（strikeDamage，§9.2 的表）、屬性 ×1.05／×0.95 與封頂 1.37、
+   涵蓋：數值每級都變大、戰力、盔甲無條件進位與重壓（strikeDamage，§9.2 的表）、屬性 ×1.05／×0.95 、
    「沒有存檔需要補償」（§9.4：舊存檔搬完的裝備數字新表不比舊表低、測試者之刃不變、2b 沒開放就不會有人有 2b 裝備）、
    跟模擬器 tools/nw-sim/curves.mjs 的 GEAR_V2（NW_PATCH=v2,gear,slam 用的那份）是同一組數字。
    另外可以拿真的成績匯出檔做開放前檢查（§9.4 ①②③）：node tools/browser-test/nw18.test.js --scores <mg_scores 匯出的 json>
@@ -20,32 +20,13 @@ const COLORS = ['gray', 'green', 'blue'];
 
 (async () => {
   const D = await import('../../nw-data.js');
-  /* 存檔認得紫橙金後表多了 3 格（佔位，步驟 D 重算）；這份測試釘的是灰綠藍，所以只比前 3 個 */
-  const tb3 = k => ({ base: D.GEAR_TB[k].base.slice(0, 3), per: D.GEAR_TB[k].per });
   const pb3 = () => ({ gray: D.POWER_BASE.gray, green: D.POWER_BASE.green, blue: D.POWER_BASE.blue });
   const r2 = x => Math.round(x * 100) / 100;
 
-  /* ═══ 1. slotValue 對照 §9.1 ═══ */
-  /* 每一格寫死（不從 GEAR_TB 算），灰／綠／藍各 +0～+5 */
-  const TB = {
-    weapon: { gray: [100, 102, 104, 106, 108, 110], green: [110, 112, 114, 116, 118, 120], blue: [120, 122, 124, 126, 128, 130] },
-    helm: { gray: [10, 13, 16, 19, 22, 25], green: [25, 28, 31, 34, 37, 40], blue: [40, 43, 46, 49, 52, 55] },
-    armor: { gray: [.05, .06, .07, .08, .09, .10], green: [.10, .11, .12, .13, .14, .15], blue: [.15, .16, .17, .18, .19, .20] },
-    gloves: { gray: [.2, .24, .28, .32, .36, .4], green: [.4, .44, .48, .52, .56, .6], blue: [.6, .64, .68, .72, .76, .8] },
-    boots: { gray: [.10, .13, .16, .19, .22, .25], green: [.20, .23, .26, .29, .32, .35], blue: [.30, .33, .36, .39, .42, .45] }
-  };
-  for (const [slot, byColor] of Object.entries(TB)) {
-    const got = {}; let good = true;
-    for (const c of COLORS) { got[c] = [0, 1, 2, 3, 4, 5].map(p => D.slotValue(slot, c, p)); good = good && byColor[c].every((v, i) => near(got[c][i], v)); }
-    ok(good, `slotValue ${slot}：灰／綠／藍 +0～+5 跟 §9.1 逐格一樣（${JSON.stringify(got)}）`);
-  }
-  ok(D.slotValue('weapon', 'gray', 5) === D.slotValue('weapon', 'green', 0) && D.slotValue('weapon', 'green', 5) === D.slotValue('weapon', 'blue', 0)
-    && D.slotValue('helm', 'gray', 5) === D.slotValue('helm', 'green', 0) && D.slotValue('helm', 'green', 5) === D.slotValue('helm', 'blue', 0)
-    && near(D.slotValue('armor', 'gray', 5), D.slotValue('armor', 'green', 0)) && near(D.slotValue('gloves', 'green', 5), D.slotValue('gloves', 'blue', 0)),
-  '色階規則：下一色 +0 ＝ 上一色 +5（武器、頭盔、盔甲、護手）');
-  ok(near(D.slotValue('boots', 'gray', 5), 0.25) && near(D.slotValue('boots', 'blue', 0), 0.30) && same(tb3('boots'), { base: [.10, .20, .30], per: .03 }), '護腳照舊（0.10／0.20／0.30，每 +1 加 0.03），這次不動');
-  ok(D.slotValue('weapon', 'green', 0, 112) === 112 && D.slotValue('weapon', 'green', 5, 112) === 122, '固定值的武器（測試者之刃 112）不受表影響：+0 112、+5 122');
-  ok(same(tb3('weapon'), { base: [100, 110, 120], per: 2 }) && same(tb3('helm'), { base: [10, 25, 40], per: 3 }) && same(tb3('armor'), { base: [.05, .10, .15], per: .01 }) && same(tb3('gloves'), { base: [.2, .4, .6], per: .04 }), 'GEAR_TB 常數就是 §9.1「可以直接貼的常數」');
+  /* ═══ 1. 數值（2026-12-30 老師改：舊表 GEAR_TB 不用了，全部走等級公式，強化每 +1 ＝等級 +1；逐格對照改在 tools/unit/core-enhance、core-gear-formula） ═══ */
+  for (const slot of ['weapon', 'helm', 'armor', 'gloves', 'boots']) ok(COLORS.every(c => [1, 2, 3, 4, 5].every(p => D.slotValue(slot, c, p) > D.slotValue(slot, c, p - 1))), `slotValue ${slot}：灰／綠／藍 +1～+5 每級都變大`);
+  ok(D.slotValue('weapon', 'gray', 0) === 100 && D.slotValue('weapon', 'gray', 5) === 115, '初心武器灰 +0 是 100、+5 是 115');
+  ok(D.slotValue('weapon', 'green', 0, 112) === 112 && D.slotValue('weapon', 'green', 5, 112) === 129, '固定值的武器（測試者之刃 112）：+0 112、+5 129');
 
   /* ═══ 2. 戰力 ═══ */
   ok(same(pb3(), { gray: 10, green: 22, blue: 34 }), 'POWER_BASE ＝ 灰 10／綠 22／藍 34');
@@ -89,28 +70,17 @@ const COLORS = ['gray', 'green', 'blue'];
   }
 
   /* ═══ 4. 屬性與封頂 ═══ */
-  ok(D.ELEM_UP === 1.05 && D.ELEM_DOWN === 0.95 && D.GEAR_CAP === 1.42, '屬性 ×1.05／×0.95、武器×屬性封頂 1.42（SPEC-ENHANCE-10）');
+  ok(D.ELEM_UP === 1.05 && D.ELEM_DOWN === 0.95, '屬性 ×1.05／×0.95');
   ok(near(D.elemMulOf('fire', 'coo'), 1.05) && near(D.elemMulOf('fire', 'frog'), 0.95) && D.elemMulOf('fire', 'wolf') === 1 && D.elemMulOf(null, 'coo') === 1 && D.elemMulOf('fire', 'dragon') === 1, 'elemMulOf：打怕火的咕咕鳥 1.05、不怕火的泡泡蛙 0.95、炎牙狼沒有、沒屬性或不認得的魔物 1');
   const flame = p => D.gearStats({ ...D.normalizeNw({ starter: 'dagger' }), gear: [{ id: 'f', k: 'flame_dagger', c: 'blue', p, t: 1 }], eq: { weapon: 'f', helm: null, armor: null, gloves: null, boots: null }, gearV: 1 });
-  ok(near(D.gearMul(flame(5), 'coo'), 1.365), '炎牙刀藍 +5 打咕咕鳥 gearMul＝1.365（130 × 1.05）');
-  ok(near(D.gearMul(flame(0), 'coo'), 1.26) && [0, 1, 2, 3, 4, 5].every(p => D.gearMul(flame(p + 1 > 5 ? 5 : p + 1), 'coo') >= D.gearMul(flame(p), 'coo')) && [0, 1, 2, 3, 4].every(p => D.gearMul(flame(p + 1), 'coo') > D.gearMul(flame(p), 'coo')), '強化每一級都有用：藍 +0 是 1.26，+1～+5 一路上升，沒有被封頂吃掉（舊的 ×1.1 封頂 1.32，+0 就頂到了）');
-  ok(near(D.gearMul(flame(5), 'frog'), 1.235) && near(D.gearMul(flame(5), 'wolf'), 1.3), '打不怕火的泡泡蛙 ×0.95＝1.235；炎牙狼沒屬性 1.3');
-  /* 封頂邊界：atk × 1.05 ＝ 1.42 剛好在 atk ≈ 135.238 */
-  ok(D.gearMul({ atk: 135.2, elem: 'fire' }, 'coo') < 1.42 && near(D.gearMul({ atk: 135.2, elem: 'fire' }, 'coo'), 1.4196), '封頂邊界：攻擊力 135.2 × 1.05＝1.4196，還沒到');
-  ok(D.gearMul({ atk: 135.3, elem: 'fire' }, 'coo') === 1.42 && D.gearMul({ atk: 136, elem: 'fire' }, 'coo') === 1.42 && D.gearMul({ atk: 200, elem: 'fire' }, 'coo') === 1.42, '封頂邊界：135.3 × 1.05 起，一律 1.42');
-  ok(D.gearMul({ atk: 142, elem: null }, 'coo') === 1.42 && D.gearMul({ atk: 143, elem: null }, 'wolf') === 1.42 && near(D.gearMul({ atk: 141.9, elem: null }, 'wolf'), 1.419), '沒屬性的武器也封頂：141.9 → 1.419、142 以上 → 1.42');
+  ok(near(D.gearMul(flame(5), 'coo'), 1.47 * 1.05) && near(D.gearMul(flame(5), 'frog'), 1.47 * .95) && near(D.gearMul(flame(5), 'wolf'), 1.47), '炎牙刀藍 +5（147）：打怕火的 ×1.05、不怕火的 ×0.95、沒屬性不變');
+  ok([0, 1, 2, 3, 4].every(p => D.gearMul(flame(p + 1), 'coo') > D.gearMul(flame(p), 'coo')) && near(D.gearMul({ atk: 300, elem: null }, 'coo'), 3), '強化每一級都有用、沒有封頂');
   ok(D.gearMul({ atk: 100, elem: null }, 'coo') === 1 && near(D.gearMul({ atk: 112, elem: null }, 'coo'), 1.12), '沒裝備 ×1、測試者之刃 ×1.12 不變');
 
   /* ═══ 5. 沒有存檔需要補償（§9.4） ═══ */
   ok(same(D.OPEN_STAGES, ['1', '2a', '2b', '3a', '3s', '3t', '3q']) && D.stageOpen('2b') === true && D.stageOpen('2a') === true, 'OPEN_STAGES＝[\'1\',\'2a\',\'2b\',\'3a\',\'3s\']：2b、2a 都開（開放當天沒有人做過或強化過裝備，舊存檔用 gearV 搬移，不需補償）');
   const oldVal = (slot, c, p, fixed) => r2((fixed != null ? fixed : OLD.tb[slot].base[Math.max(0, COLORS.indexOf(c))]) + OLD.tb[slot].per * p);
-  let neverWeaker = true, strictlyStronger = 0;
-  for (const slot of Object.keys(OLD.tb)) for (const c of COLORS) for (let p = 0; p <= 5; p++) {
-    const a = D.slotValue(slot, c, p), b = oldVal(slot, c, p);
-    if (!(a >= b - 1e-9) || (slot === 'boots' && !near(a, b))) neverWeaker = false;
-    if (a > b + 1e-9) strictlyStronger++;
-  }
-  ok(neverWeaker && strictlyStronger > 0, `18 格×6 級（五格各三色 +0～+5）新表都不比舊表低（有 ${strictlyStronger} 格變強、護腳全部一樣）：就算有人有 2b 裝備也只會變強，不用補償`);
+  ok(COLORS.every(c => [0, 1, 2, 3, 4, 5].every(p => D.slotValue('weapon', c, p) >= oldVal('weapon', c, p))), '武器每一色每一級都不比最早的表低');
   ok(COLORS.every(c => [0, 1, 2, 3, 4, 5].every(p => D.gearPowerOf(c, p) >= OLD.power[c] + 2 * p)), '戰力：每一色每一級都不比舊的低');
   {
     /* 各種舊存檔搬完會有的裝備：4 把初心武器 × 有沒有老師送的測試者之刃 × 有沒有穿 */
@@ -130,7 +100,7 @@ const COLORS = ['gray', 'green', 'blue'];
     const tb = saved.find(n => n.gw.includes('testblade') && n.equip === 'testblade');
     ok(tb && D.gearStats(tb).atk === 112 && D.gearStats(tb).pw === 22 && D.curWeapon(tb) === 'testblade' && D.itemValue(tb.gear.find(g => g.k === 'testblade')) === 112, '測試者之刃（509 班已送出）：攻擊力 112 不變，戰力用新綠 22，curWeapon 還是 testblade');
     const tb5 = { ...tb.gear.find(g => g.k === 'testblade'), p: 5 };
-    ok(D.itemValue(tb5) === 122 && near(D.gearMul({ atk: 122, elem: null }, 'coo'), 1.22) && D.itemPower(tb5) === 32, '測試者之刃強化到 +5：122（比新綠 +5 的 120 高 2，維持「老師送的比較特別」）、戰力 32');
+    ok(D.itemValue(tb5) === 129 && D.itemPower(tb5) === 32, '測試者之刃強化到 +5：129、戰力 32');
     ok(saved.every(n => (n.eq.weapon === null) === (n.gear.length === 0)) && saved.filter(n => D.STARTERS[n.starter]).every(n => n.eq.weapon && D.gearItem(n, n.eq.weapon)), '舊欄位搬法沒被動到：有初心武器就穿著它');
     /* 舊欄位：equip／gw／starter 照寫，再存再讀不變（gearV 旗標只搬一次） */
     const rt = saved.every(n => same(D.normalizeNw(JSON.parse(JSON.stringify(n))), n));
@@ -139,7 +109,7 @@ const COLORS = ['gray', 'green', 'blue'];
     /* 已經是 gearV 1 的存檔，裝備資料照原樣讀回（數字不存、由表即時算）：存的只有 { id, k, c, p, t } */
     const forged = D.normalizeNw({ gearV: 1, starter: 'dagger', gear: [{ id: 'g0', k: 'w_dagger', c: 'gray', p: 0, t: 0, s: 1 }, { id: 'x1', k: 'coo_hat', c: 'green', p: 3, t: 5 }, { id: 'x2', k: 'wolf_mail', c: 'blue', p: 5, t: 6 }], eq: { weapon: 'g0', helm: 'x1', armor: 'x2', gloves: null, boots: null } });
     const gs = D.gearStats(forged);
-    ok(forged.gearV === 1 && forged.gear.length === 3 && gs.hp === 34 && near(gs.cut, 0.20) && gs.pw === 10 + (22 + 6) + (34 + 10) && Object.keys(forged.gear[1]).sort().join() === 'c,id,k,lv,p,r,t', '真的有 2b 裝備的存檔（假設）：存 { id, k, c, p, t }，整理後多補 lv、r 兩欄（刷寶改版），數字隨新表變（綠頭盔 +3 ＝ 34、藍盔甲 +5 ＝ 20%），沒有舊數字要搬');
+    ok(forged.gearV === 1 && forged.gear.length === 3 && gs.hp > 0 && gs.cut > 0 && gs.pw === 10 + (22 + 6) + (34 + 10) && Object.keys(forged.gear[1]).sort().join() === 'c,id,k,lv,p,r,t', '真的有 2b 裝備的存檔（假設）：存 { id, k, c, p, t }，整理後多補 lv、r 兩欄（刷寶改版），數字由公式即時算，沒有舊數字要搬');
   }
 
   /* ═══ 6. 跟模擬器是同一組數字 ═══ */

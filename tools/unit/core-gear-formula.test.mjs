@@ -5,11 +5,20 @@ import { itemValue } from '../../core/gear/items.js';
 /* 旗標 __NW_LOOT__ 2026-12-14 起預設開；這份測試測的是「旗標關」的舊行為，所以一開始就強制關（要測旗標開的地方自己設 true，用完 OFF() 回來） */
 const OFF = () => { globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: false }; }; OFF();
 
-test('旗標預設關：itemValue 跟舊公式一樣（初心武器 100、綠 110、藍 120 +強化 2）', () => {
+/* 2026-12-30 新舊兩張表併成一張：旗標關也走同一條公式（舊表的數字不再存在） */
+test('一張表：初心武器灰 +0 還是 100；炎牙刀跟其他掉落武器同一條公式；老師送的從 112 開始', () => {
   assert.equal(lootOn(), false);
-  assert.equal(itemValue({ k: 'w_dagger', c: 'gray', p: 0 }), 100);
-  assert.equal(itemValue({ k: 'w_dagger', c: 'green', p: 0 }), 110);
-  assert.equal(itemValue({ k: 'flame_dagger', c: 'blue', p: 5 }), 130);
+  assert.equal(itemValue({ k: 'w_dagger', c: 'gray', p: 0, lv: 1, r: 50 }), 100);
+  assert.equal(itemValue({ k: 'testblade', c: 'green', p: 0, lv: 3, r: 50 }), 112);
+  for (const c of ['blue', 'orange']) for (const p of [0, 5, 10]) assert.equal(itemValue({ k: 'flame_dagger', c, p, lv: 8, r: 30 }), itemValue({ k: 'wolf_bow', c, p, lv: 8, r: 30 }));
+});
+test('併表後沒有人變弱：正常拿得到的等級，武器都不低於舊表（底數 100／110／120／130／140，每級 +2、+6 起 +1）', () => {
+  const base = { gray: 100, green: 110, blue: 120, purple: 130, orange: 140 }, old = (b, p) => b + 2 * Math.min(p, 5) + Math.max(0, p - 5);
+  for (const [c, b] of Object.entries(base)) for (let p = 0; p <= 10; p++) {
+    assert.ok(itemValue({ k: 'w_staff', c, p }) >= old(b, p), `初心 ${c} +${p}`);
+    for (let lv = 6; lv <= 10; lv++) for (const r of [0, 100]) assert.ok(itemValue({ k: 'flame_dagger', c, p, lv, r }) >= old(b, p), `炎牙刀 ${c} Lv${lv} +${p}`);   // 炎牙狼只在森林，最低 Lv6
+    assert.ok(itemValue({ k: 'testblade', c: 'green', p }) >= old(112, p));
+  }
 });
 test('weaponAtk：規格 §2.4 的表（草原 ★1 Lv1、森林 ★5 Lv10；橙色倍率 1.32）', () => {
   const at = (c, lv, r) => weaponAtk({ c, lv, r, p: 0 });
@@ -21,24 +30,24 @@ test('weaponAtk：規格 §2.4 的表（草原 ★1 Lv1、森林 ★5 Lv10；橙
   assert.deepEqual([at('gray', 10, 0), at('gray', 10, 100)], [122, 127]);
   assert.deepEqual([at('blue', 10, 0), at('blue', 10, 100)], [139, 148]);
 });
-test('同一個品質森林一定比草原好；草原橙色比森林綠色強；強化 +5＝+10%；金色固定不骰', () => {
+test('同一個品質森林一定比草原好；草原橙色比森林綠色強；強化 +5＝高 5 級；金色固定不骰', () => {
   for (const c of Object.keys(QUALITY_MUL)) assert.ok(weaponAtk({ c, lv: 6, r: 50 }) > weaponAtk({ c, lv: 5, r: 50 }), c);   // 中位數一定比較高；骰到的數最多讓相鄰等級重疊一點點（規格 §2.4）
   assert.ok(weaponAtk({ c: 'orange', lv: 5, r: 0 }) > weaponAtk({ c: 'green', lv: 10, r: 100 }));
-  assert.equal(weaponAtk({ c: 'gray', lv: 1, r: 100, p: 5 }), 110);
+  assert.equal(weaponAtk({ c: 'gray', lv: 1, r: 100, p: 5 }), 115);
   assert.equal(weaponAtk({ c: 'gold', lv: 3, r: 0 }), weaponAtk({ c: 'gold', lv: 3, r: 100 }));
   assert.equal(ROLL_RANGE.gold[0], ROLL_RANGE.gold[1]);
 });
 
-test('旗標開（模擬 localhost）：屬性克制沒了、倍率上限放寬；關掉又回來', async () => {
+test('旗標開（模擬 localhost）：屬性克制沒了；關掉又回來', async () => {
   const { elemMulOf, gearMul } = await import('../../core/gear/stats.js');
   const fire = Object.entries((await import('../../data/monsters.js')).MONSTERS).find(([, m]) => m.fear === 'fire');
   const off = elemMulOf('fire', fire[0]); assert.ok(off > 1);
   globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: true };
   try {
     assert.equal(elemMulOf('fire', fire[0]), 1);
-    assert.equal(gearMul({ atk: 200, elem: 'fire' }, fire[0]), 2);   // 舊上限 1.37／1.42 會把 200 砍到 1.37
+    assert.equal(gearMul({ atk: 200, elem: 'fire' }, fire[0]), 2);
   } finally { OFF(); }
-  assert.equal(elemMulOf('fire', fire[0]), off); assert.equal(gearMul({ atk: 200, elem: null }, fire[0]), 1.42);
+  assert.equal(elemMulOf('fire', fire[0]), off);
 });
 
 test('旗標開：森林 ★5 血量 ×1.10、標準秒數換成新表；其他格與旗標關時一個都不變', async () => {
@@ -82,31 +91,11 @@ test('防具線性公式（uOf／armorValue）：對得上 GEAR-TABLE-AFFIX 的�
   assert.ok(A('helm', 'gray', 1, 50, 5) > A('helm', 'gray', 1, 50, 0));   // 強化有加
 });
 
-test('旗標開：舊裝備（GEAR_DEFS、初心武器、老師送的）每一種顏色、強化 0～5、不管 lv／r，數字跟旗標關完全相同；新掉落的 29 件才換公式', async () => {
-  const { GEAR_DEFS, GEAR_COLORS } = await import('../../data/gear.js'), { GIFT_WEAPONS, EXTRA_WEAPONS } = await import('../../data/weapons.js'), { LOOT_GEAR } = await import('../../data/gear-loot.js');
-  const keys = [...Object.keys(GEAR_DEFS), ...Object.keys(GIFT_WEAPONS), ...Object.keys(EXTRA_WEAPONS)];
-  const items = []; for (const k of keys) for (const c of GEAR_COLORS) for (let p = 0; p <= 5; p++) for (const [lv, r] of [[1, 50], [9, 0], [10, 100]]) items.push({ k, c, p, lv, r });
-  const off = items.map(it => itemValue(it));
-  globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: true };
-  try {
-    const on = items.map(it => itemValue(it));
-    assert.deepEqual(on, off);   // 一個都不能變
-    assert.ok(items.length > 500);
-    const k = Object.keys(LOOT_GEAR).find(x => LOOT_GEAR[x].slot === 'helm');
-    assert.notEqual(itemValue({ k, c: 'blue', p: 0, lv: 6, r: 100 }), itemValue({ k, c: 'blue', p: 0, lv: 1, r: 0 }));   // 新掉落的有看 lv／r
-  } finally { OFF(); }
-});
-
-test('倍率上限：旗標開時每區各自的上限（草原 1.76、森林 2.10），旗標關仍是 1.42（SPEC-ENHANCE-10 起）；都不低於舊裝備最強（1.30）', async () => {
-  const { gearMul } = await import('../../core/gear/stats.js'), { GEAR_CAP_LOOT } = await import('../../data/loot-balance.js');
-  assert.equal(gearMul({ atk: 300, elem: null }, 'coo', 'forest'), 1.42);
-  globalThis.location = { hostname: 'localhost' }; globalThis.window = { __NW_LOOT__: true };
-  try {
-    assert.equal(gearMul({ atk: 300, elem: null }, 'coo', 'grass'), 1.76);
-    assert.equal(gearMul({ atk: 300, elem: null }, 'coo', 'forest'), 2.10);
-    assert.equal(gearMul({ atk: 130, elem: 'fire' }, 'coo', 'grass'), 1.30);   // 舊最強（藍 +5）不會被上限壓低
-    assert.ok(GEAR_CAP_LOOT.grass >= 1.30 && GEAR_CAP_LOOT.forest > GEAR_CAP_LOOT.grass);
-  } finally { OFF(); }
+test('沒有傷害上限（老師 2026-12-30）：攻擊力多少就是幾倍，旗標開關都一樣', async () => {
+  const { gearMul } = await import('../../core/gear/stats.js');
+  assert.equal(gearMul({ atk: 300, elem: null }, 'coo'), 3);
+  globalThis.window = { __NW_LOOT__: true };
+  try { assert.equal(gearMul({ atk: 300, elem: null }, 'coo'), 3); } finally { OFF(); }
 });
 
 test('背包上限 100：整理存檔認得 100 件、新增裝備也到 100（第二步 2026-12-30）', async () => {

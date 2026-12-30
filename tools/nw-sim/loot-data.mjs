@@ -18,10 +18,9 @@ export const QTAB = {
 export const LV_BASE = { grass: 0, forest: 5 };
 export const lvOf = (rk, star) => LV_BASE[rk] + star;
 export const baseW = lv => 97 + 3 * lv;                       // 草原★1（Lv1）＝100，跟初心武器一樣
-export const enhF = p => 1 + .02 * Math.min(p, 5) + .01 * Math.max(0, p - 5);   // §2.4：+1～+5 每級 2%，+6～+10 每級 1%
 export const rollMul = (q, r) => ROLL[q][0] + (ROLL[q][1] - ROLL[q][0]) * r / 100;   // r＝0～100 的整數（§2.5）
 /* 一件的「武器等效倍數」u（武器攻擊力＝100u）。防具用同一個 u 換算（見下面 ARMOR_MODE） */
-export const uOf = (lv, q, r, p = 0) => baseW(lv) / 100 * QMUL[q] * rollMul(q, r) * enhF(p);
+export const uOf = (lv, q, r, p = 0) => baseW(lv + p) / 100 * QMUL[q] * rollMul(q, r);   // 強化每 +1 ＝等級 +1（老師 2026-12-30，跟 core/gear/formula.js 同一條）
 
 /* ── 防具公式：規格只說「照同一個算式、每格有自己的基礎」，沒給基礎。兩種做法都算（老師要看）──
    lin（建議）：值 ＝ 灰 +0 的現值 ＋ 斜率 × (u − 1)。斜率取「現在灰→綠→藍每升一色（u 約 +0.1）的差」，所以 u 1.0／1.1／1.2 剛好還原 10/25/40 HP、5/10/15%、0.2/0.4/0.6、0.10/0.20/0.30。

@@ -34,8 +34,6 @@ export const COAST_ELITE_NAMES = { crab: '巨鉗大螃蟹', mudskipper: '跳跳�
 export const COAST_HP = { 20: .74, 23: .76, 26: .72, 29: .73, 32: .87 };
 /* 菁英招式倍率上限：照現行 ×2～×4 的話重壓會一下倒 */
 export const COAST_ELITE_AM_MAX = 1.4;
-/* 掉裝備旗標開時，武器總倍率上限（F1：最強 +10 ＝ 2.33） */
-export const COAST_GEAR_CAP = 2.35;
 /* 打贏秒數（F5b）★1～★5。海龜＝原估 [230,256,275,300,381] ＋ 縮殼一次約 56 秒（11 字/分連對 3 題約 120 秒、傷害減半；算法見 docs/FORMULAS.md） */
 const TURTLE_STD = [286, 312, 331, 356, 437];
 export const COAST_STD_SECS = {
