@@ -1,16 +1,12 @@
-/* 浪花法杖（留給深海區，只用海洋元素）。照 docs/research/art/gear/tide_staff.md 的設定單畫，要改造型先改設定單。 */
-import { icon } from '../icon.mjs'; import {  ribbon, prof } from '../plate.mjs';
+/* 浪花法杖 36 格版（留給深海區）。概念同設定單：杖頭是一道捲浪，圈住一顆水晶。浪從杖頭一體長出來、大小不一；水晶用爪子接在鉤上。 */
+import { icon } from '../icon.mjs'; import { ribbon, prof } from '../plate.mjs';
 export const key = 'tide_staff';
-/* 中心線：直的杖身 → 微微上彎 → 順時針捲成鉤 */
-const S1 = 27, S2 = 34, TURN = 218, END = S2 + 8.6 * TURN * Math.PI / 180, path = [], C = [34.2, 21.2];
-for (let s = 0, x = 4.5, y = 44; s <= END; s += .5) { path.push([x, y]); const a = (s < S1 ? 47 : s < S2 ? 47 + (s - S1) / (S2 - S1) * 30 : 77 - (s - S2) / (END - S2) * TURN) * Math.PI / 180; x += Math.cos(a) * .5; y -= Math.sin(a) * .5; }
-const cut = (a, b) => path.slice(a * 2, b * 2 + 1), at = (s, w) => ribbon(path, () => w).hi[Math.round(s * 2)];
-const wave = (a, b, h) => ({ P: [at(a, 0), at(a + (b - a) * .55, h * .8), at(b + 1, h + 3), at(b + .4, h * .45), at(b + 1.5, 0)], m: 'sea', r: 3.4, k: 2, tips: [{ P: [at(b - 3.4, h - 1), at(b - 2, h + 5), at(b + 4, h + 5), at(b + 3, h - 1)], m: 'foam' }] });
-const [T, R, B, L] = [[0, -6.2], [4.3, 0], [0, 6.2], [-4.3, 0]].map(([x, y]) => [C[0] + x, C[1] + y]), M = [C[0] - .6, C[1] - .6];
-const facet = (P, tilt) => ({ P, m: 'foam', r: 1, k: .3, g: 'gem', tilt });
+const pts = [[4, 44.5], [9, 40.6], [12.4, 36], [17, 32.4], [20.4, 28], [23.6, 22], [25, 15], [29.6, 9.6], [36.4, 8.6], [42, 12.6], [43.6, 19], [40.8, 24.6], [36.6, 26]];
+const path = []; pts.slice(1).forEach((q, i) => { const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 2)]; for (let t = 0; t < 1; t += .1) path.push([0, 1].map(j => .5 * (2 * p[j] + (q[j] - a[j]) * t + (2 * a[j] - 5 * p[j] + 4 * q[j] - b[j]) * t * t + (3 * p[j] - a[j] - 3 * q[j] + b[j]) * t ** 3))); });
 export const grid = () => icon([
-  wave(44.5, 51.5, 5.2), wave(37, 45, 7.6), wave(28.5, 36.5, 7.4),
-  { ...ribbon(cut(0, 66), prof([[0, .9], [.35, 1.1], [.55, 2.3], [.75, 1.8], [1, .7]])), m: 'bone', r: 2.6, k: 2.8 },
-  { ...ribbon(cut(25, 28), () => 2.3), m: 'gold', r: 2, k: 1.6 }, { ...ribbon(cut(0, 3), () => 2), m: 'gold', r: 1.8, k: 1.8 },
-  { P: [T, M, L], m: 'foam', g: 'gem', one: 1 }, { P: [T, R, M], m: 'foam', g: 'gem', one: 2 }, { P: [L, M, B], m: 'foam', g: 'gem', one: 3 }, { P: [M, R, B], m: 'foam', g: 'gem', one: 4 }
+  { ...ribbon(path, prof([[0, .9], [.24, 1.1], [.27, 2.2], [.31, 1.2], [.46, 1.6], [.6, 2.8], [.8, 2.2], [1, .3]]), prof([[0, .9], [.14, 1.1], [.17, 2], [.21, 1.1], [.46, 1.6], [.6, 2.4], [.8, 2], [1, .3]])), m: 'horn', tex: 1 },
+  /* 浪：一大兩小，從鉤背一起往前撲 */
+  { P: [[21, 25], [18.4, 17], [21.4, 18], [20.6, 7.4], [25.4, 11], [27.4, 1.6], [31.4, 7], [40, 3.4], [37.4, 8], [45.6, 9.6], [41, 12], [36, 9.8], [30.4, 10.8], [26.8, 15.6], [25, 22], [22.6, 27]], m: 'sea', tex: 1 },
+  { P: [[30, 17.4], [33.4, 14.6], [35.6, 10.8], [36.8, 15.4], [39.8, 17.8], [38.6, 22.4], [35, 27], [31.6, 23]], m: 'foam', tex: 1 },
+  { P: [[33.4, 24.4], [35.2, 26], [38.6, 22.6], [39.4, 25.4], [35.6, 29.4], [31.4, 26.6], [30.8, 22.6]], m: 'horn' }
 ], 36, .75);
