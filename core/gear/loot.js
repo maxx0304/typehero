@@ -1,6 +1,5 @@
-/* 掉裝備（SPEC-GEAR-LOOP §3.2）：骰品質 → 骰裝備 → 骰數值。純函式，亂數（rnd，回 0～1）由呼叫端傳進來，tools/nw-sim 與單元測試共用。
-   這一版只有「怎麼骰」，還沒有任何畫面或結算呼叫它（旗標 LOOT_ON 預設關，見 config/flags.js）：數字都是規格的「起點」，
-   魔物血量、GEAR_CAP、掉落機率要用模擬器調過、老師同意才開（HANDOFF-GEAR-LOOP §3）。
+/* 掉裝備（SPEC-GEAR-LOOP §3.2）：骰件數 → 每件各自骰品質 → 骰裝備 → 骰數值。純函式，亂數（rnd，回 0～1）由呼叫端傳進來，tools/nw-sim 與單元測試共用。
+   件數與顏色機率在 data/loot-drop.js。
    裝備表＝新掉落的 29 件（data/gear-loot.js 的 LOOT_DEFS）＋已上線的 7 件（鍵不能改，品質區間照 docs/research/GEAR-KEY-MAP.md）。 */
 import { GEAR_COLORS, GEAR_MAX } from '../../data/gear.js';
 import { lootOn } from './formula.js'; import { lootAf } from './affix-migrate.js'; import { ecoOf } from './affix-eco.js';
@@ -8,19 +7,11 @@ import { newGearId } from './forge.js';
 import { gearFields } from './fields.js';
 import { LOOT_TABLE } from './loot-table.js';
 import { applyPity, nextPity, pityOf } from './pity.js';
+import { COLOR_ODDS } from '../../data/loot-drop.js'; import { rollCount, preferNew, PREFER_NEW } from './loot-count.js';
+export { COLOR_ODDS, rollCount, PREFER_NEW };
 
-/** 每個星級的顏色機率（規格 §2.2；金色不從魔物掉）。elite＝菁英那一列 */
-export const COLOR_ODDS = {
-  1: { gray: 70, green: 25, blue: 5 },
-  2: { gray: 55, green: 30, blue: 12, purple: 3 },
-  3: { gray: 40, green: 35, blue: 18, purple: 6, orange: 1 },
-  4: { gray: 25, green: 38, blue: 25, purple: 10, orange: 2 },
-  5: { gray: 15, green: 35, blue: 30, purple: 15, orange: 5 },
-  elite: { green: 30, blue: 40, purple: 22, orange: 8 }
-};
-export const DROP_BASE = 0.22;      // 打贏一場掉裝備的起點機率。老師 2026-12-14 要「平均約 35%」：起點 0.22＋保底每場 0.10，算出長期平均 ≈ 35.2%（起點 0.35 時是 44.6%）
-export const DROP_PITY = 0.10;      // 每沒掉一場多加的機率（每隻魔物各自算）。跟 tools/nw-sim 的 p0＋pity×連續沒掉場數 同一個算法；平均每場掉落率＝1 ÷ Σₙ Πⱼ<ₙ（1−min(1, 起點＋0.10·j)）
-export const PREFER_NEW = 0.7;      // 還沒有的優先
+export const DROP_BASE = 0.22;      // 舊制（0 或 1 件）的起點與保底；現在件數看 data/loot-drop.js。名稱留著不刪（快取規則 R6）
+export const DROP_PITY = 0.10;
 export { LOOT_TABLE };   // 表搬到 loot-table.js（forge.js 的強化材料也要查，而 loot.js import forge.js，放這裡會循環）
 const idx = c => GEAR_COLORS.indexOf(c);
 /** 套裝在哪一區掉（沒有套裝＝主題武器，哪一區都掉） */
@@ -66,9 +57,7 @@ export function pickLoot(pool, color, owned, rnd) {
   for (const ci of order) {
     const fit = pool.filter(k => LOOT_TABLE[k].lo <= ci && ci <= LOOT_TABLE[k].hi);
     if (!fit.length) continue;
-    const fresh = fit.filter(k => !have.has(k));
-    const from = fresh.length && (fresh.length === fit.length || rnd() < PREFER_NEW) ? fresh : fit;
-    return { k: from[Math.floor(rnd() * from.length) % from.length], c: GEAR_COLORS[ci] };
+    return { k: preferNew(fit, have, rnd), c: GEAR_COLORS[ci] };
   }
   return null;
 }
@@ -76,20 +65,26 @@ export function pickLoot(pool, color, owned, rnd) {
 export const rollR = rnd => Math.floor(rnd() * 101);
 
 /**
- * 打贏一場：掉不掉、掉什麼。不改存檔；保底計數由呼叫端用回傳的 dry 寫回 nw.bpDry['g:'+mk]。
- * @param {{ bpDry?: Record<string, number>, gear?: { k: string }[] }} nw
+ * 打贏一場：先骰掉幾件，每件各自骰顏色（骰到灰就是灰，不因那件裝備平常最低是綠而升級）。不改存檔。
+ * 同一場先挑還沒有的（剛掉的也算有了）；結果顏色高的排前面。
+ * @param {{ gear?: { k: string }[], lootPity?: any }} nw
  * @param {{ rk: string, mk: string, star: number, elite?: boolean }} run  打贏的那一場
- * @param {() => number} rnd  第 4 個參數 diff＝data/difficulty.js 的難度，困難調高起點與保底，沒給＝一般
- * @returns {{ drop: { k: string, c: string, lv: number, r: number } | null, dry: number, pity: { purple: number, orange: number } }}  pity＝新的 nw.lootPity（pity.js）
+ * @param {() => number} rnd
+ * @param {{ id?: string }} [diff]  data/difficulty.js 的難度；沒給＝一般
+ * @returns {{ drops: { k: string, c: string, lv: number, r: number }[], pity: { purple: number, orange: number } }}  pity＝新的 nw.lootPity（pity.js）
  */
-export function rollLoot(nw, run, rnd, diff = /** @type {{ dropBase?: number, dropPity?: number }} */ ({})) {
-  const dry = (nw.bpDry && nw.bpDry['g:' + run.mk]) || 0, pity0 = pityOf(nw);
-  const p = Math.min(1, (diff.dropBase ?? DROP_BASE) * (1 + ecoOf(nw).drop) + (diff.dropPity ?? DROP_PITY) * dry);   // 幸運：只放大起點，不乘保底
-  if (!run.elite && rnd() >= p) return { drop: null, dry: dry + 1, pity: pity0 };
-  const pool = lootPool(run.mk, run.rk), color = applyPity(pool, rollColor(run.elite ? 'elite' : run.star, rnd), pity0, rnd);   // 隱性保底（pity.js）
-  const picked = pickLoot(pool, color, new Set((nw.gear || []).map(g => g.k)), rnd);
-  if (!picked) return { drop: null, dry: dry + 1, pity: pity0 };
-  return { drop: { k: picked.k, c: picked.c, lv: gearLv(run.rk, run.star), r: rollR(rnd) }, dry: 0, pity: nextPity(pity0, picked.c) };
+export function rollLoot(nw, run, rnd, diff = /** @type {{ id?: string }} */ ({})) {
+  const pool = lootPool(run.mk, run.rk), have = new Set((nw.gear || []).map(g => g.k)), drops = [];
+  let pity = pityOf(nw);
+  const n = pool.length ? rollCount(run.elite ? 'elite' : diff.id === 'hard' ? 'hard' : 'normal', ecoOf(nw).drop, rnd) : 0;
+  for (let i = 0; i < n; i++) {
+    const color = applyPity(pool, rollColor(run.elite ? 'elite' : run.star, rnd), pity, rnd);   // 隱性保底（pity.js）
+    const picked = color === 'gray' ? { k: preferNew(pool, have, rnd), c: color } : pickLoot(pool, color, have, rnd);
+    if (!picked) continue;
+    have.add(picked.k); pity = nextPity(pity, picked.c);
+    drops.push({ k: picked.k, c: picked.c, lv: gearLv(run.rk, run.star), r: rollR(rnd) });
+  }
+  return { drops: drops.sort((a, b) => idx(b.c) - idx(a.c)), pity };
 }
 
 export { lootOn };   // 旗標在 formula.js（items.js 也要讀，放這裡會循環引用）
@@ -109,15 +104,17 @@ export function addLoot(nw, drop, now = Date.now(), rnd = Math.random) {
 }
 
 /**
- * 打贏一場之後的掉裝備整套：骰、寫保底、放進背包。輸、逃走不呼叫（不掉也不累進保底）；菁英 res.elite 一定掉。
+ * 打贏一場之後的掉裝備整套：骰、寫隱性保底、放進背包（顏色高的先放，背包快滿時留下好的）。輸、逃走不呼叫。
  * @param {any} nw
  * @param {any} res  結算的結果（rk／mk／star／elite）
- * @param {() => number} [rnd]  第 4 個參數 diff 同 rollLoot
- * @returns {{ k: string, c: string, lv: number, r: number, full: boolean, n: number } | null}
+ * @param {() => number} [rnd]
+ * @param {{ id?: string }} [diff]
+ * @returns {{ k: string, c: string, lv: number, r: number, full: boolean, n: number }[]}  n：放完這件背包幾件，結算畫面用它提醒快滿了
  */
-export function lootAfterWin(nw, res, rnd = Math.random, diff = /** @type {{ dropBase?: number, dropPity?: number }} */ ({})) {
-  const lo = rollLoot(nw, res, rnd, diff); nw.bpDry = nw.bpDry || {}; nw.bpDry['g:' + res.mk] = lo.dry; nw.lootPity = lo.pity;
-  if (!lo.drop) return null;
-  const full = addLoot(nw, lo.drop, undefined, rnd) === 'full';
-  return { ...lo.drop, full, n: (nw.gear || []).length };   // n：現在背包幾件，結算畫面用它提醒快滿了
+export function lootAfterWin(nw, res, rnd = Math.random, diff = /** @type {{ id?: string }} */ ({})) {
+  const lo = rollLoot(nw, res, rnd, diff); nw.lootPity = lo.pity;
+  return lo.drops.map(drop => {
+    const full = addLoot(nw, drop, undefined, rnd) === 'full';
+    return { ...drop, full, n: (nw.gear || []).length };
+  });
 }

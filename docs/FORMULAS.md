@@ -94,7 +94,8 @@
 | 各詞條機率／數值（逐條） | 見 `data/affixes.js` 的 `t` 與 `txt`（例：燒傷每次攻擊 4～15%；冰凍 3～10%；暈眩擋下重壓後 30～50%；緩速強度 10～40%；反擊一題平均傷害的 10～25%；見招拆招 0.3～2%；傷口癒合 2～10%）。**以資料表為準** | — | `data/affixes.js` | GEAR-SPEC §5.4 | `core-affix`、`core-affix-fx` | 現行 3.18.41 |
 | 條件傷害縮放 | 借力＋盾勢＋終結的實際加總超過群組 12% 時，按比例縮小：`condScale = dmg ÷ (借力+盾勢+終結)` | — | `core/combat/affix-fx.js`:`condScale` | GEAR-SPEC §6.1 | `core-affix-fx` | 現行 3.18.41 |
 | 暴擊 | 每次攻擊（每題打對字數>0）獨立擲一次：`rate = min(15%, 5%+會心)`、`mul = min(1.6, 1.5+致命)`；額外傷害 `dmg×(mul−1)`，**累計 ≤ 魔物最大血 12%**；乘在星圖倍率之後、`gearMul` 之前；期望倍率 `1+rate×(mul−1)`（基礎 ×1.025、全封頂 ×1.09）；燒傷、反擊、連弩、藤蔓不暴擊 | 見 FXC | `core/combat/affix-fx.js`:`critRate`、`critMul`、`rollCrit` | GEAR-SPEC §5.6 | `core-affix-fx` | 現行 3.18.41 |
-| 經濟類詞條 | **財富**（字元）：`字元 = huntCoins × ratio × boost × 難度倍率 × (1+min(30%, 星圖寶藏區+財富))`，財富全身 ≤ +10%；**幸運**（掉寶）：`p = min(1, dropBase×(1+幸運) + dropPity×dry)`，只放大起點、不碰保底，≤ +6%（長期平均只 ×1.03）；**求知**（經驗）≤ +3%。只出在防具四件，同件最多 1 條幸運類 | `coinMulOf`、`ecoOf` | `core/gear/affix-eco.js`:`ecoOf`、`coinMulOf`；`core/gear/loot.js`:`rollLoot`；`screens/hunt.js`（結算） | GEAR-SPEC §5.7 | `core-affix`、`core-gear-loot-roll` | 現行 3.18.41 |
+| 經濟類詞條 | **財富**（字元）：`字元 = huntCoins × ratio × boost × 難度倍率 × (1+min(30%, 星圖寶藏區+財富))`，財富全身 ≤ +10%；**幸運**（掉寶）：放大「一場掉 2 件以上」的機率 `(p2+p3)×(1+幸運)`，≤ +6%；**求知**（經驗）≤ +3%。只出在防具四件，同件最多 1 條幸運類 | `coinMulOf`、`ecoOf` | `core/gear/affix-eco.js`:`ecoOf`、`coinMulOf`；`core/gear/loot.js`:`rollLoot`；`screens/hunt.js`（結算） | GEAR-SPEC §5.7 | `core-affix`、`core-gear-loot-roll` | 現行 3.18.41 |
+| 詞條傾向 | 掉牠的裝備，下列詞條抽中權重 ×3：咕咕＝會心、致命、先手、借力；菇菇＝強健、壯碩、吸血、傷口癒合；泡泡蛙＝緩速、冰凍、穩盾、淨化；炎牙狼＝燒傷、強襲、終結、厚甲。部位與品質門檻照舊（咕咕的盔甲、泡泡蛙的頭盔抽不到傾向詞條）；新掉落與重新打磨套用，已有的詞條不變 | `AFFIX_LEAN`、`LEAN_MUL` | `data/loot-drop.js`；`core/gear/affix-pool.js`:`affixPool`、`leanOf` | 老師 2026-12-30 | `core-affix` | 同上 |
 | **減傷（dr）詞條** | 百分比減傷，全身上限 50%（實際預期 ≤ 約 20%）；屬新防禦第二層 | 見 §4 | `data/affixes.js`:`dr`（前綴、R2；T1～T4 名稱：庇護／屏障／護佑／不壞；區間 1～1.5／1.5～2.5／2.5～3.5／3.5～5%） | GEAR-SPEC §3b、§5.1～5.4 | `tools/unit/core-defend.test.mjs` | **現行 3.18.42** |
 
 ## 6. 困難模式
@@ -125,13 +126,13 @@
 | 材料：一天前 4 場全額、第 5 場起 ×0.5 | 經驗字元不減；勤勞（有在打字滿 10 分鐘 +1 綠材料，一天最多 2）；⚡快手（比標準秒快 +1 綠材料） | `dayFull 4`、`dayHalf 0.5`、`workEvery 600`、`workMax 2`、`bonusMat 1` | `core/economy/rewards.js`；`data/balance.js` | SPEC-BALANCE-V2 | `core-economy` | 現行 3.18.41 |
 | 每種魔物的材料數量 | **未查到逐項**（資料在 `data/monsters.js` 的 `drops`，未抄） | — | `data/monsters.js`、`screens/hunt.js` | ECONOMY §2.1 | — | 現行 3.18.41 |
 | 獵人經驗曲線 | 升到下一級要 `hrNeed(HR) = 20 + 15×(HR−1)`；每升 1 級 +1 星星；上限 `HR_MAX=50`（滿級經驗歸 0） | `HR_MAX 50` | `core/progress/hr.js`:`hrNeed`、`addHrExp`、`expTotal`；`data/balance.js`（`HR_MAX`） | `docs/META-GROWTH.md` | `core-progress` | 現行 3.18.41 |
-| 掉裝備機率 | `p = min(1, 起點×(1+幸運) + 保底×連續沒掉場數 dry)`；一般起點 0.22／保底 0.10（長期平均 ≈35.2%）；困難 0.37／0.16（≈49.2%，約 ×1.40）；**菁英必掉**；還沒有的優先 70%；`dry` 每隻魔物各自算 | `DROP_BASE`、`DROP_PITY`、`PREFER_NEW`；困難 `dropBase`／`dropPity` | `core/gear/loot.js`:`rollLoot`、`pickLoot`；`data/difficulty.js` | `docs/SPEC-GEAR-LOOP.md`；FORMULAS-BALANCE F8（每場期望 1/E[連續沒掉場數]） | `core-gear-loot-roll`、`core-loot-roll` | 現行 3.18.41 |
-| 掉落顏色 | 依星級查表（％）：★1 灰70綠25藍5；★2 灰55綠30藍12紫3；★3 灰40綠35藍18紫6橙1；★4 灰25綠38藍25紫10橙2；★5 灰15綠35藍30紫15橙5；菁英 綠30藍40紫22橙8 | `COLOR_ODDS` | `core/gear/loot.js`:`rollColor` | SPEC-GEAR-LOOP | `core-gear-loot` | 現行 3.18.41 |
-| 隱性保底（紫、橙） | 計數單位是「掉落件數」（不是場數）。連續 `start` 件沒出該色以上，下一件起機率線性升高、到第 `hard` 件必出：`(n−start+1)/(hard−start)`；紫 start 7／hard 12、橙 start 28／hard 45；先橙後紫；不顯示給學生 | `LOOT_PITY` | `core/gear/pity.js`:`pityFires`、`applyPity`；`data/loot-pity.js` | 老師 2026-12-21；`docs/research/BALANCE-GEAR-LOOP.md` | `core-gear-loot-pity` | 現行 3.18.41 |
+| 掉裝備件數 | 打贏**至少 1 件**，先骰件數再一件件骰顏色。1／2／3 件：一般 60／30／10%（平均 1.5）、困難 45／40／15%（1.7）、菁英 0／85／15%（2.15）。幸運只放大「2 件以上」：`min(1, (p2+p3)×(1+幸運))`。輸、逃走不掉。同一場優先還沒有的（70%） | `DROP_COUNT`、`PREFER_NEW` | `data/loot-drop.js`；`core/gear/loot.js`:`rollLoot`；`core/gear/loot-count.js`:`rollCount`、`preferNew` | 老師 2026-12-30 | `core-gear-loot-roll`、`core-difficulty` | 現行（分支 claude/loot-rate，未上線） |
+| 掉落顏色 | 每件各自依星級查表（％）：★1 灰40綠45藍15；★2 灰28綠47藍22紫3；★3 灰18綠45藍30紫6橙1；★4 灰10綠45藍33紫10橙2；★5 灰5綠40藍35紫15橙5；菁英 綠30藍40紫22橙8。**骰到灰就是灰**（那件裝備平常最低是綠也一樣）；其他顏色沒有符合的裝備時往下降一級 | `COLOR_ODDS` | `data/loot-drop.js`；`core/gear/loot.js`:`rollColor`、`pickLoot` | 老師 2026-12-30 | `core-gear-loot-roll` | 同上 |
+| 隱性保底（紫、橙） | 計數單位是「掉落件數」（不是場數），每件各算。連續 `start` 件沒出該色以上，下一件起機率線性升高、到第 `hard` 件必出：`(n−start+1)/(hard−start)`；紫 start 12／hard 20、橙 start 45／hard 75；先橙後紫；不顯示給學生 | `LOOT_PITY` | `core/gear/pity.js`:`pityFires`、`applyPity`；`data/loot-pity.js` | 老師 2026-12-30 | `core-gear-loot-pity` | 同上 |
 | 強化石（通用材料）掉落 | 只有**困難**打贏才擲；一場最多 1 顆；機率 ★1 0.30、每高 1 星 +0.04（★5 0.46）、菁英 0.70；顏色：草原 灰80綠20、森林 灰25綠65藍10、更後面 灰10綠55藍35；★4 以上再把 5 個百分點挪到藍 | `UST_DROP_BASE 0.30`、`PER_STAR 0.04`、`ELITE 0.70`、`MAX 1`、`STAR_BLUE 5`、`UST_DROP_ODDS` | `core/gear/ust-drop.js`:`rollUstDrop`；`data/ust-drop.js` | `docs/ECONOMY.md` §2.2 | `core-gear-ust`、`core-ust-drop-refund` | 現行 3.18.41 |
 | 保護石掉落 | ★3 以上打贏 2%、菁英 20%；困難 ×1.4（`stoneMul`）；強化 +10 旗標開著才掉 | `ENH.dropStar 3`、`dropRate 0.02`、`dropElite 0.2` | `data/enhance.js`；`data/difficulty.js`（`stoneMul 1.4`） | SPEC-ENHANCE-10 | `core-enhance`、`core-difficulty` | 現行 3.18.41 |
-| 困難獎勵倍率 | 魔物材料 ×1.5（`matMul`）；掉裝備約 ×1.4（0.37／0.16）；保護石 ×1.4；強化石只有困難掉；經驗字元 ×1.0（節奏開）。解鎖：主線 1-7 | `DIFFICULTIES.hard` | `data/difficulty.js`；`data/hard-tempo.js` | ECONOMY §2.3 | `core-difficulty` | 現行 3.18.41 |
-| 菁英 | 經驗 ×2、材料 ×1.5 進位＋綠 +1、裝備必掉、保護石 20%、每週最多 3 次獎勵（`expMul 2`、`matMul 1.5`、`perWeek 3`） | `ELITE` | `data/side.js`；`core/combat/elite.js` | `docs/SPEC-QUESTS-ELITE.md` | `core-economy` | 現行 3.18.41 |
+| 困難獎勵倍率 | 魔物材料 ×1.5（`matMul`）；掉裝備件數較多（平均 1.7，一般 1.5）；保護石 ×1.4；強化石只有困難掉；經驗字元 ×1.0（節奏開）。解鎖：主線 1-7 | `DIFFICULTIES.hard` | `data/difficulty.js`；`data/hard-tempo.js` | ECONOMY §2.3 | `core-difficulty` | 現行 3.18.41 |
+| 菁英 | 經驗 ×2、材料 ×1.5 進位＋綠 +1、裝備 2～3 件、保護石 20%、每週最多 3 次獎勵（`expMul 2`、`matMul 1.5`、`perWeek 3`） | `ELITE` | `data/side.js`；`core/combat/elite.js` | `docs/SPEC-QUESTS-ELITE.md` | `core-economy` | 現行 3.18.41 |
 | 紀錄榜獎勵 | 第 1／2／3 名＝3／2／1 場的字元，只補名次進步的差額 | `REC_WINS` | `core/ranking/records.js`:`REC_WINS`、`recCoins` | ECONOMY §2.4 | `core-records` | 現行 3.18.41 |
 | 教學、回饋、重複圖紙 | 教學課每堂 200 字元；回饋 30；bug 15×嚴重度（前 5 個確認的）；重複圖紙 30 字元 | `LESSON_COINS`、`FB_COINS`、`BUG_COINS`、`BP_DUP_COINS` | `data/rewards.js`；`core/economy/bug-reward.js` | ECONOMY §2.4 | `core-bug-reward` | 現行 3.18.41 |
 | 經濟類加成上限（彙整） | 財富 ≤ +10%、幸運 ≤ +6%、求知 ≤ +3%（防具四件加總，同件最多 1 條）；**字元與星圖寶藏區合計 ≤ +30%**；字元活動加倍只取最大、不疊加（數值**未重驗**，引自 ECONOMY §2.5） | — | `data/affixes.js`；`core/gear/affix-eco.js` | GEAR-SPEC §5.7、§6.1 | `core-affix` | 現行 3.18.41 |
@@ -152,7 +153,7 @@
 | F5 | `hpFor(目標秒, g, 手速, 武器)`：對 F4 二分法反解；F5b `STD_SECS≈135.1+7.03·Lv`；F5c `gearTimeFit` | 想要幾秒 → 血量要多少；新區域目標秒（現決定：★5 固定 192 秒） |
 | F6 | `P(逃跑) = 1 − Φ(ln(cap/T)/σ)`，`σ=0.20`，`cap=600` | 慢手會不會被「魔物逃走」卡住 |
 | F7 | 受傷速率 `= 招式傷害/出招間隔 × c × (1−盔甲減傷)`，`c=0.45`；倒下次數 ≈ 受傷總量 ÷ 100 | 盔甲、血量夠不夠 |
-| F8 | 每場掉落期望 `1/E[連續沒掉場數]`，p0=.35、pity=.10 → 0.446 件／場 | 掉落量、橙件期待 |
+| F8 | 每場掉落期望 `1/E[連續沒掉場數]`，p0=.35、pity=.10 → 0.446 件／場（舊制；2026-12-30 起期望＝`Σ n×DROP_COUNT[n]`） | 掉落量、橙件期待 |
 
 另有兩條總帳：攻方 `有效 DPS = 血量 ÷ (TTK − T0)`；守方 `承受 DPS = 招式傷害 ÷ 出招間隔 × 打中率 × (1−減傷)`，`撐住秒數 = 玩家血量 ÷ 承受 DPS`。乘區約定（同區相加、區與區相乘）：裝備區 g、暴擊區 `1+p(m−1)`、增傷區、易傷區、持續傷害區（與打字並行，加在速率上）；**新機制先決定屬於哪一區，不要直接乘 g**。
 **要注意：** F6 的 σ、F7 的 c、`stdCorr` 的 0.03、`E_PROG` 都是「起點」（FORMULAS-BALANCE 已註明）；`tools/nw-sim/hard-line.mjs` 的防禦還是舊公式。

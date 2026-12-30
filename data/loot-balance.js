@@ -18,10 +18,9 @@ import { COAST_GEAR_CAP } from './coast.js'; export const GEAR_CAP_LOOT = { gras
 export const GEAR_CAP_LOOT_DEFAULT = COAST_GEAR_CAP;
 
 /* 背包上限。老師 2026-12-14 決定背包 60→100 件（不做郵筒、不新增存檔欄位）。
-   分兩步：這一版只讓「整理存檔」認得到 100 件（GEAR_KEEP_MAX），新增裝備（掉落、打造、信件、兌換）仍然停在 60（data/gear.js 的 GEAR_MAX）；
-   下一版再把 GEAR_MAX 改成 100。為什麼：Pages 快取會讓少數學生跑到舊版程式，舊的 cleanGear 會把超過 60 件的存檔砍到 60 件、多的就永遠消失；
+   分兩步：先讓「整理存檔」認得到 100 件（GEAR_KEEP_MAX，已上線），再把新增裝備的上限（data/gear.js 的 GEAR_MAX）改成 100（2026-12-30）。為什麼：Pages 快取會讓少數學生跑到舊版程式，舊的 cleanGear 會把超過 60 件的存檔砍到 60 件、多的就永遠消失；
    先讓所有人的程式都認得 100，再讓大家能存到 100，這個風險就沒有了。
    放在這個新檔（不放 data/gear.js）：既有檔新增 export、又被既有檔 import，舊快取會讓整個遊戲載入失敗（R6）。 */
 export const GEAR_KEEP_MAX = 100;
-/** 背包快滿的提醒線：上限的 9 成（上限 100 時是 90 件；現在上限 60 是 54 件）。結算與背包提醒「去鐵匠鋪分解」 */
+/** 背包快滿的提醒線：上限的 9 成（上限 100 時是 90 件）。結算與背包提醒「去鐵匠鋪分解」 */
 export const nearFull = max => Math.ceil(max * 0.9);

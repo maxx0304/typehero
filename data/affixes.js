@@ -17,7 +17,7 @@ export const AFFIX = {
   exp: { name: '求知', g: 'S', r: 2, on: 1, txt: '打完拿到的經驗 +{v}%', t: [[.3, .5], [.5, .8], [.8, 1.1], [1.1, 1.5]], slots: ['helm', 'armor'], cap: 3, dec: 1, luck: 1 },
   leech: { name: '吸血', g: 'S', r: 3, on: 1, txt: '每次攻擊回復 {v} 點生命（5 秒內只算一次，一場最多 6 次）', t: [[1, 1], [1, 1], [1, 2], [2, 2]], slots: ['weapon', 'armor'], cap: 3, dec: 0, int: 1 },
   burn: { name: '燒傷', g: 'S', r: 3, on: 1, txt: '每次攻擊有 {v}% 機率讓魔物燃燒 3 秒（10 秒內只算一次）', t: [[4, 6], [6, 9], [9, 12], [12, 15]], slots: ['weapon', 'gloves'], cap: 20, dec: 0 },
-  drop: { name: '幸運', g: 'S', r: 3, on: 1, txt: '比較容易掉裝備 +{v}%', t: [[.5, 1], [1, 1.5], [1.5, 2.5], [2.5, 4]], slots: ARM, cap: 6, dec: 1, luck: 1 },
+  drop: { name: '幸運', g: 'S', r: 3, on: 1, txt: '比較容易一次掉好幾件裝備 +{v}%', t: [[.5, 1], [1, 1.5], [1.5, 2.5], [2.5, 4]], slots: ARM, cap: 6, dec: 1, luck: 1 },
   potion: { name: '藥師', g: 'S', r: 3, txt: '回復藥回復量 +{v}%', t: [[2, 4], [4, 6], [6, 8], [8, 10]], slots: ['helm', 'armor'], cap: 15, dec: 0 },
   crit: { name: '會心', tn: ['精確', '敏銳', '吉運', '熱忱'], g: 'P', r: 2, on: 1, txt: '每次攻擊的暴擊率 +{v}%（基礎 5%）', t: [[.5, 1], [1, 1.5], [1.5, 2], [2, 3]], slots: ['weapon', 'gloves'], cap: 10, dec: 1 },
   critd: { name: '致命', g: 'P', r: 3, on: 1, txt: '暴擊傷害 +{v}%（基礎 ×1.5）', t: [[1, 2], [2, 3], [3, 4], [4, 5]], slots: ['weapon', 'gloves'], cap: 10, dec: 1 },

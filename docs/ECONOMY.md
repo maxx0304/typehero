@@ -39,7 +39,7 @@ flowchart LR
   end
   WIN --> COIN & EXP & MAT & GEAR
   HARD -->|只困難| UST
-  HARD -.x1.5 材料 x1.4 掉裝備 x1.4 保護石.-> WIN
+  HARD -.x1.5 材料 x1.4 掉裝備更多件 保護石.-> WIN
   WIN -.2%.-> PRO
   ELI --> COIN & EXP & MAT & GEAR & PRO
   QST --> COIN & EXP & MAT & PRO & GEAR
@@ -76,7 +76,7 @@ flowchart LR
 | 典型一場（一般、前 4 場）：草原★5 字元 92／經驗 56；森林★5 字元 152／經驗 86 | 依上面兩式（Lv 12／22） | 引自 `docs/RESOURCE-MAP.md` §3，公式已對過 |
 
 ### 2.2 掉落結構：兩層【現行：專屬層；通用層只有雛形】
-- **魔物專屬層【現行，不動】**：魔物材料、武器與裝備。裝備：打贏掉落機率 `p=min(1, 起點×(1+幸運)+保底×連續沒掉場數)`，一般起點 **0.22**、保底 **+0.10**（長期平均約 35.2%），困難 **0.37／0.16**（約 49.2%，×1.4）；**菁英必掉**；還沒有的優先 **70%**。出處：`core/gear/loot.js`（`DROP_BASE`、`DROP_PITY`、`PREFER_NEW`、`rollLoot`）、`data/difficulty.js`（`dropBase`／`dropPity`）。
+- **魔物專屬層**：魔物材料、武器與裝備。裝備：打贏**至少 1 件**，先骰件數（一般 60／30／10% 掉 1／2／3 件，平均 1.5；困難 45／40／15%；菁英 85% 2 件、15% 3 件），再一件件骰顏色（骰到灰就是灰）；還沒有的優先 **70%**；幸運放大「2 件以上」。出處：`data/loot-drop.js`（`DROP_COUNT`、`COLOR_ODDS`）、`core/gear/loot.js`（`rollLoot`）。2026-12-30 改，分支 `claude/loot-rate` 未上線。
 - 顏色（★1～5；菁英另表）：★5＝灰15 綠35 藍30 紫15 橙5；菁英＝綠30 藍40 紫22 橙8。出處：`core/gear/loot.js` `COLOR_ODDS`。
 - **通用層【現行雛形＋計畫中】**：目前通用層只有各自獨立的幾條——
   - 通用材料（強化石，id `ust_gray／ust_green／ust_blue`，畫面名「灰／綠／藍通用材料」）：**只有困難打贏才掉**，一場最多 1 顆；機率 ★1 0.30、每高一星 +0.04（★5 0.46）、菁英 0.70；顏色草原灰80綠20、森林灰25綠65藍10、更後面灰10綠55藍35，★4 以上把 5 個百分點挪到藍。出處：`data/ust-drop.js`、`core/gear/ust-drop.js`（`rollUstDrop`）。
@@ -88,7 +88,7 @@ flowchart LR
 | 項目 | 倍率 | 出處 |
 |---|---|---|
 | 素材（魔物材料，只算打贏） | ×1.5（`matMul`） | `data/difficulty.js` |
-| 掉裝備 | ×1.4（0.37／0.16 取代 0.22／0.10） | `data/difficulty.js` |
+| 掉裝備 | 件數較多：平均 1.7（一般 1.5） | `data/loot-drop.js` |
 | 保護石掉落 | ×1.4（`stoneMul`） | `data/difficulty.js` |
 | 通用材料掉落 | 只有困難才掉（`ustDrop`） | `data/difficulty.js`、`data/ust-drop.js` |
 | **經驗、字元** | **×1.0**（困難節奏生效時；節奏旗標關掉才退回 ×1.5） | `data/hard-tempo.js`（`expMul`、`rewardMul`）、`core/combat/tempo.js` `hardRewards` |
@@ -106,14 +106,14 @@ flowchart LR
 | 教學課 | 每堂 200 字元 | `data/rewards.js`（`LESSON_COINS`） |
 | 回報 bug／回饋 | 回饋 30、bug 15×嚴重度（前 5 個確認的） | `data/rewards.js`（`FB_COINS`、`BUG_COINS`、`BUG_REWARD_MAX`）、`core/economy/bug-reward.js` |
 | 重複圖紙換字元 | 30 | `data/rewards.js`（`BP_DUP_COINS`） |
-| 菁英 | 經驗 ×2、材料 ×1.5 進位＋綠 +1、裝備必掉、保護石 20%、每週最多 3 次獎勵 | `data/side.js`（`ELITE`）、`core/combat/elite.js` |
+| 菁英 | 經驗 ×2、材料 ×1.5 進位＋綠 +1、裝備 2～3 件、保護石 20%、每週最多 3 次獎勵 | `data/side.js`（`ELITE`）、`core/combat/elite.js` |
 
 ### 2.5 活動（運動會、加倍）
 - **運動會**【現行】：活動期間打贏任何魔物累積場數，**5／10／15／30 場領綠／藍／紫／橙隨機裝備箱**（門檻教師頁可調）；開箱＝從該顏色的裝備池抽一件，等級 3／6／8／10。出處：`data/events.js`（`EVENT_DEFAULTS.sports`、`EVENT_TEMPLATES` 的運動會項）、`core/ranking/sports.js`、`core/gear/gearbox.js`、`screens/sports-bar.js`、`teacher/ev-sports.js`。活動進行中老師能改各階場數與獎品、不能加減階（2026-12-28）：已領的不重領；調低後達標的人，下次進村、開佈告欄或打完一場就領到。
 - 加倍活動（boost）：字元／經驗 ×1～5，只取最大、不疊加（引自 RESOURCE-MAP；出處 `core/ranking/events.js`，數值**本次未重驗**）。
 
 ### 2.6 老師寄信（GIFT_KINDS）
-可寄：武器、字元（`bigNorm 1000`）、回復藥、經驗、道具、材料（含通用材料）、圖紙、裝備、隨機裝備箱、稱號詞條、直接升 HR、區域進度。出處：`data/rewards.js`（`GIFT_KINDS`）；學生領取 `app/reward.js`；教師端 `teacher/gifts.js`（三處同步）。背包滿 60 件，裝備類先留著。
+可寄：武器、字元（`bigNorm 1000`）、回復藥、經驗、道具、材料（含通用材料）、圖紙、裝備、隨機裝備箱、稱號詞條、直接升 HR、區域進度。出處：`data/rewards.js`（`GIFT_KINDS`）；學生領取 `app/reward.js`；教師端 `teacher/gifts.js`（三處同步）。背包滿 100 件，裝備類先留著。
 
 ### 2.7 沙盒帳號（不是來源，是測試環境）
 `?sandbox=1`＋老師登入才進；存檔預設 HR 50、字元 999999、每種材料與通用材料 ×99、全部圖紙與主線、一整包裝備，**寫入全被擋、不進排行**。出處：`config/sandbox.js`、`app/sandbox.js`、`app/sandbox-seed.js`、`app/sandbox-helpers.js`（`give()` 指令）、`svc/sandbox-gate.js`、`docs/TEACHER-SANDBOX.md`。做平衡驗證請不要把沙盒存檔當真實進度。
@@ -130,7 +130,7 @@ flowchart LR
 | 保護石 | `nw.items.protectStone` | +8 以上強化失敗要掉級時碎掉擋住；背包上限 99 | `data/shop.js`（`ITEM_DEFS`）、`core/gear/enhance.js` |
 | 回復藥 | `nw.items.potion` | **目前沒有消耗點**（說明寫「現在還不能用」） | `data/shop.js:5` |
 | 改名卡、武器兌換券 | `nw.items.*` | 改名／換 4 種初心武器之一 | `data/shop.js` |
-| 裝備／武器 | `nw.gear[]` | 上限 60 件（存檔認得到 100 件），滿了新掉落先不發 | `data/gear.js:4`（`GEAR_MAX`）、`data/loot-balance.js`（`GEAR_KEEP_MAX`） |
+| 裝備／武器 | `nw.gear[]` | 上限 100 件，滿了新掉落先不發 | `data/gear.js:4`（`GEAR_MAX`）、`data/loot-balance.js`（`GEAR_KEEP_MAX`） |
 | 圖紙 | `nw.bp` | 掉裝備旗標開啟後魔物不掉、也沒有消耗出口（純收藏） | RESOURCE-MAP §1.7（**引自 3.18.32**） |
 | 稱號詞條（稱號） | （稱號清單，欄位未查到） | 收藏型，只進不出 | `data/words.js`、`core/progress/title-fx.js` |
 | 裝備詞條（財富／求知／幸運等） | 裝備上的 `affix` | 見 §6 | `data/affixes.js` |
@@ -212,11 +212,11 @@ flowchart LR
 ## 5. 保底與隱性保底【現行】
 | 保底 | 規則 | 出處 |
 |---|---|---|
-| 掉裝備保底 | 每隻魔物自己算連續沒掉場數，`p` 每場 +0.10（困難 +0.16），掉了歸 0；存 `nw.bpDry['g:'+魔物]` | `core/gear/loot.js`（`rollLoot`） |
-| 紫／橙隱性保底（不顯示給學生） | 單位＝掉落**件數**：連續 7 件沒紫起逐件升機率、第 12 件必出；橙 28 起、45 必出；存 `nw.lootPity` | `data/loot-pity.js`、`core/gear/pity.js` |
-| 菁英必掉 | 菁英打贏必掉一件（顏色表偏高、金不掉） | `core/gear/loot.js` |
+| 掉裝備保底 | 打贏至少 1 件（顏色可能是灰） | `data/loot-drop.js`（`DROP_COUNT`） |
+| 紫／橙隱性保底（不顯示給學生） | 單位＝掉落**件數**：連續 12 件沒紫起逐件升機率、第 20 件必出；橙 45 起、75 必出；存 `nw.lootPity` | `data/loot-pity.js`、`core/gear/pity.js` |
+| 菁英件數 | 菁英打贏掉 2～3 件（顏色表偏高、金不掉） | `data/loot-drop.js` |
 | 圖紙保底 | 掉裝備旗標關時才用（`BP_PITY 5`），現行路徑不用 | `data/rewards.js`（`BP_RATE`、`BP_PITY`） |
-| 幸運詞條 | 只放大「起點機率」，**不乘保底** | `core/gear/loot.js`、`core/gear/affix-eco.js` |
+| 幸運詞條 | 放大「一場掉 2 件以上」的機率 | `core/gear/loot-count.js`（`rollCount`） |
 | 通用池硬保底 | 【計畫中】藍通用材料 30 場、保護石 25 場 | `docs/SPEC-DROP-POOL.md`（分支 `spec/drop-pool`） |
 
 ## 6. 加成與上限一覽
@@ -225,11 +225,11 @@ flowchart LR
 |---|---|---|
 | 財富（打完字元 +%） | 全身上限 **+10%**，只有防具出；四階區間 0.5～5% | `data/affixes.js` `coin`、`core/gear/affix-eco.js` |
 | 求知（打完經驗 +%） | 全身上限 **+3%**，只有頭盔／盔甲出 | `data/affixes.js` `exp` |
-| 幸運（掉裝備起點機率 ×(1+%)） | 全身上限 **+6%**，只放大起點、不乘保底 | `data/affixes.js` `drop`、`core/gear/loot.js` |
+| 幸運（掉 2 件以上的機率 ×(1+%)） | 全身上限 **+6%** | `data/affixes.js` `drop`、`core/gear/loot.js` |
 | 財富／求知／幸運互斥 | 同一件最多 1 條（`luck: 1`） | `data/affixes.js` |
 | 星圖寶藏區（字元） | +5／+5／+5／+10%（合計 25%；**段 5 未開＝目前 0**） | `data/starchart.js:40-44` |
 | 字元倍率上限 | `1+min(30%, 星圖寶藏＋財富)`，星圖本身已超過 30% 時不被砍 | `core/gear/affix-eco.js`（`coinMulOf`） |
-| 困難 | 見 §2.3（材料 ×1.5、掉裝備 ×1.4、保護石 ×1.4、經驗字元 ×1.0） | `data/difficulty.js`、`data/hard-tempo.js` |
+| 困難 | 見 §2.3（材料 ×1.5、掉裝備件數較多、保護石 ×1.4、經驗字元 ×1.0） | `data/difficulty.js`、`data/hard-tempo.js` |
 | 運動會箱 | 5／10／15／30 場 → 綠／藍／紫／橙 | `data/events.js` |
 | 通用材料補材料上限 | 一半（`UST_CAP 0.5`）、+5 以上不能補 | `data/ust.js`、`core/gear/ust.js` |
 旗標：詞條 `AFFIX_ON`（預設開，localhost 可用 `__NW_AFFIX__=false` 關）：`config/flags.js`、`core/gear/affix-flag.js`。詞條規格 `docs/GEAR-SPEC.md` §5.7；上線詞條資料 `data/affixes.js`、骰法 `core/gear/affix-roll.js`、加總與上限 `core/gear/affix-sum.js`、戰鬥效果 `core/combat/affix-fx.js`、卡片 `screens/gear-card-affix.js`。

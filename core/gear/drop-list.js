@@ -29,7 +29,7 @@ export function dropList(mk, rk) {
   const mats = ((m && m.drops) || []).map(([id, name, color, min, max]) => ({ id, name, min, max, lo: color, hi: color }));
   const gear = Object.entries(LOOT_TABLE)
     .filter(([, d]) => d.mk === mk && (!rk || !d.set || regionOfSet(d.set) === rk))
-    .map(([k, d]) => { const def = gearDef(k); return { k, name: def ? def.name : k, slot: d.slot, kind: /** @type {'gear'|'weapon'} */ (d.slot === 'weapon' ? 'weapon' : 'gear'), region: regionOfSet(d.set), lo: GEAR_COLORS[d.lo], hi: GEAR_COLORS[d.hi] }; })
+    .map(([k, d]) => { const def = gearDef(k); return { k, name: def ? def.name : k, slot: d.slot, kind: /** @type {'gear'|'weapon'} */ (d.slot === 'weapon' ? 'weapon' : 'gear'), region: regionOfSet(d.set), lo: 'gray', hi: GEAR_COLORS[d.hi] }; })
     .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot));
   return { mats, gear };
 }

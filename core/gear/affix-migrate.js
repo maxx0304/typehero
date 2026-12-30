@@ -3,7 +3,7 @@
    略過：初心武器（s＝1，灰色本來就 0 槽）、老師送的武器（fixed／gift，數字固定）。
    存檔標記 nw.afV＝1：記「這份存檔套用過詞條遷移」，給教師頁／之後版本辨認；補骰本身不看它（旗標關了再開、或旗標關時掉的裝備，都能補到）。 */
 import { gearDef } from './items.js';
-import { affixOn } from './affix-flag.js'; import { rollAffixes, seededRng, SLOTS_BY_COLOR } from './affix-roll.js';
+import { affixOn } from './affix-flag.js'; import { leanOf } from './affix-pool.js'; import { rollAffixes, seededRng, SLOTS_BY_COLOR } from './affix-roll.js';
 export const AF_V = 1;
 /**
  * @param {any} nw
@@ -29,5 +29,5 @@ export function backfillAffixes(nw) {
  */
 export function lootAf(drop, rnd) {
   const d = affixOn() && gearDef(drop.k); if (!d) return {};
-  const af = rollAffixes(d.slot, drop.c, drop.lv || 1, rnd); return af.length ? { af } : {};
+  const af = rollAffixes(d.slot, drop.c, drop.lv || 1, rnd, [], leanOf(drop.k)); return af.length ? { af } : {};
 }
