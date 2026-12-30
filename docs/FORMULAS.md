@@ -81,7 +81,7 @@
 | 條件傷害縮放 | 借力＋盾勢＋終結的實際加總超過群組 12% 時，按比例縮小：`condScale = dmg ÷ (借力+盾勢+終結)` | — | `core/combat/affix-fx.js`:`condScale` | GEAR-SPEC §6.1 | `core-affix-fx` | 現行 3.18.41 |
 | 暴擊 | 每次攻擊（每題打對字數>0）獨立擲一次：`rate = min(15%, 5%+會心)`、`mul = min(1.6, 1.5+致命)`；額外傷害 `dmg×(mul−1)`，**累計 ≤ 魔物最大血 12%**；乘在星圖倍率之後、`gearMul` 之前；期望倍率 `1+rate×(mul−1)`（基礎 ×1.025、全封頂 ×1.09）；燒傷、反擊、連弩、藤蔓不暴擊 | 見 FXC | `core/combat/affix-fx.js`:`critRate`、`critMul`、`rollCrit` | GEAR-SPEC §5.6 | `core-affix-fx` | 現行 3.18.41 |
 | 經濟類詞條 | **財富**（字元）：`字元 = huntCoins × ratio × boost × 難度倍率 × (1+min(30%, 星圖寶藏區+財富))`，財富全身 ≤ +10%；**幸運**（掉寶）：放大「一場掉 2 件以上」的機率 `(p2+p3)×(1+幸運)`，≤ +6%；**求知**（經驗）≤ +3%。只出在防具四件，同件最多 1 條幸運類 | `coinMulOf`、`ecoOf` | `core/gear/affix-eco.js`:`ecoOf`、`coinMulOf`；`core/gear/loot.js`:`rollLoot`；`screens/hunt.js`（結算） | GEAR-SPEC §5.7 | `core-affix`、`core-gear-loot-roll` | 現行 3.18.41 |
-| 詞條傾向 | 掉牠的裝備，下列詞條抽中權重 ×3：咕咕＝會心、致命、先手、借力；菇菇＝強健、壯碩、吸血、傷口癒合；泡泡蛙＝緩速、冰凍、穩盾、淨化；炎牙狼＝燒傷、強襲、終結、厚甲。部位與品質門檻照舊（咕咕的盔甲、泡泡蛙的頭盔抽不到傾向詞條）；新掉落與重新打磨套用，已有的詞條不變 | `AFFIX_LEAN`、`LEAN_MUL` | `data/loot-drop.js`；`core/gear/affix-pool.js`:`affixPool`、`leanOf` | 老師 2026-12-30 | `core-affix` | 同上 |
+| 詞條傾向 | 掉牠的裝備，下列詞條抽中權重 ×3：咕咕＝會心、致命、先手、借力；菇菇＝強健、壯碩、吸血、傷口癒合；泡泡蛙＝緩速、冰凍、穩盾、淨化；炎牙狼＝燒傷、強襲、終結、厚甲。部位與品質門檻照舊（咕咕的盔甲、泡泡蛙的頭盔抽不到傾向詞條）；新掉落與重新打磨套用，已有的詞條不變 | `AFFIX_LEAN`、`LEAN_MUL` | `data/loot-drop.js`；`core/gear/affix-pool.js`:`affixPool`；`core/gear/affix-lean.js`:`leanOf` | 老師 2026-12-30 | `core-affix` | 同上 |
 | **減傷（dr）詞條** | 百分比減傷，全身上限 50%（實際預期 ≤ 約 20%）；屬新防禦第二層 | 見 §4 | `data/affixes.js`:`dr`（前綴、R2；T1～T4 名稱：庇護／屏障／護佑／不壞；區間 1～1.5／1.5～2.5／2.5～3.5／3.5～5%） | GEAR-SPEC §3b、§5.1～5.4 | `tools/unit/core-defend.test.mjs` | **現行 3.18.42** |
 
 ## 6. 困難模式

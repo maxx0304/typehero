@@ -7,7 +7,7 @@ import { COLOR_MUL } from '../../data/gear.js';
 import { UST_COLORS, UST_ID, UST_NAME } from '../../data/ust.js';
 import * as FLAGS from '../../config/flags.js';
 import { affixOn } from './affix-flag.js';
-import { affixPool, leanOf } from './affix-pool.js';
+import { affixPool } from './affix-pool.js'; import { leanOf } from './affix-lean.js';
 import { seededRng, SLOTS_BY_COLOR } from './affix-roll.js';
 import { maxTier, tierOf } from './affix-sum.js';
 import { gearDef, gearItem } from './items.js';
