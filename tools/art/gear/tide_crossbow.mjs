@@ -1,30 +1,16 @@
 /* 浪花連弩（魔物：螃蟹）。照 docs/research/art/gear/tide_crossbow.md 的設定單畫，要改造型先改設定單。 */
-import { forge, uv } from './forge.mjs';
+import { plate, uvxy } from './plate.mjs';
 export const key = 'tide_crossbow';
-/* u＝沿弩身往箭頭，v＝左上。弩臂兩邊對稱，只寫一邊的輪廓 [u, |v|]：外緣到外鉗尖、鉗口缺口、內鉗尖、內緣 */
-const FRONT = [[40, 0], [39.6, 5], [42.6, 8.6], [41, 14.6], [35, 19.4], [24, 19.8]], BACK = [[29.5, 17], [34.4, 14.4], [30.5, 12.6], [25, 12.6], [28.5, 9.4], [34.5, 8], [36.6, 5], [36.6, 0]], CLAW = [...FRONT, ...BACK];
-const inside = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if (b > y !== e > y && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
-const line = (x, y, p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - p[0] - t * dx, y - p[1] - t * dy); };
-const dist = (x, y, L) => Math.min(...L.slice(1).map((q, i) => line(x, y, L[i], q)));
-export const grid = () => forge((x, y) => {
-  const [u, v] = uv(x, y, 5, 43), w = Math.abs(v);
-  if (u > 46 && u < 53.5 && w <= (53.5 - u) * .5) return { m: 'foam', h: .8, lvl: v > .7 ? 0 : v > -.7 ? 1 : 2 };
-  if (u > 41 && u <= 46 && w <= 1.1) return { m: 'wood', h: .8, lvl: v > 0 ? 0 : 2 };
-  if (u > 20.5 && u < 34 && w <= Math.min(3.7, (u - 20.5) + 2.2, (34 - u) + 2.2)) return { m: 'sea', h: .8, lvl: [24.4, 28, 31.6].some(s => Math.abs(u - s) < .5) ? 3 : v > 1.4 ? 0 : v > -1.4 ? 1 : 2 };
-  if (u >= 34 && u < 36.6 && w <= 3) return { m: 'gold', h: .8, lvl: v > 1.4 ? 0 : v > -.6 ? 1 : v > -1.8 ? 2 : 3 };
-  if (inside(u, w, CLAW)) {
-    const f = dist(u, w, FRONT);                                                   // 光從左上來：上面那隻外緣受光，下面那隻朝右下、整隻暗一階
-    return { m: 'coral', h: .8, lvl: Math.min(3, (f < 2.2 ? 0 : f < 4.6 ? 1 : 2) + (v < 0 ? 1 : 0)) };
-  }
-  if (u > 1 && u < 21) {
-    const half = u < 9 ? 3.4 - (u > 6 ? (u - 6) * .45 : 0) : 2;                    // 後托厚，往前收
-    if (w <= half) {
-      if (u < 2.8) return { m: 'gold', h: .8, lvl: v > .5 ? 1 : 3 };
-      if (u > 11 && u < 17.5) return { m: 'coral', h: .8, lvl: (u + v * .8) % 3 < .9 ? 3 : v > .2 ? 1 : 2 };
-      return { m: 'wood', h: .8, lvl: v > half * .35 ? 0 : v > -half * .3 ? 1 : v > -half * .7 ? 2 : 3 };
-    }
-  }
-  if (u > 17.6 && u < 19.4 && v < 0 && v > -5) return { m: 'gold', h: .8, lvl: 2 };
-  if (line(u, w, [25.6, 11.8], [19.4, 2]) < .5) return { m: 'slate', h: .8, lvl: 0 };
-  return null;
-});
+/* u＝沿弩身往箭頭，v＝左上。弩臂兩邊對稱，只寫一邊：外緣、外鉗尖、鉗口、內鉗尖、內緣 */
+const xy = uvxy(5, 43), all = P => P.map(xy), both = f => [1, -1].map(s => f(P => P.map(([u, v]) => xy([u, v * s])))), box = (a, b, w) => all([[a, w], [b, w], [b, -w], [a, -w]]);
+const CLAW = [[40, -.5], [39.6, 5], [42.6, 8.6], [41, 14.6], [35, 19.4], [24, 19.8], [29.5, 17], [34.4, 14.4], [30.5, 12.6], [25, 12.6], [28.5, 9.4], [34.5, 8], [36.6, 5], [36.6, -.5]];
+export const grid = () => plate([
+  ...both(f => ({ P: f([[26.4, 13], [27.2, 11.6], [20.4, 1.4], [18.6, 1.4]]), m: 'steel', r: 1, k: 0, tilt: [.35, .35] })),
+  { P: all([[17.6, -1], [19.4, -1], [19, -5.2], [17.6, -5]]), m: 'gold', r: 1, k: 1 },
+  { P: all([[1, 3.4], [6, 3.4], [9.5, 2], [47, 1.3], [47, -1.3], [9.5, -2], [6, -3.4], [1, -3.4]]), m: 'wood', r: 3, k: 3 },
+  ...both(f => ({ P: f(CLAW), m: 'coral', r: 4, k: 3.4 })),
+  { P: box(11, 17.5, 2.3), m: 'coral', r: 2.2, k: 1.3, sd: .4, seams: [11.4, 13.6, 15.8].map(u => all([[u, 2.6], [u + 1.6, -2.6]])) },
+  { P: all([[20.5, 2.2], [22, 3.8], [32.5, 3.8], [34, 2.2], [34, -2.2], [32.5, -3.8], [22, -3.8], [20.5, -2.2]]), m: 'sea', r: 3.8, k: 2.6, seams: [24.4, 28, 31.6].map(u => all([[u, 4], [u, -4]])) },
+  { P: box(33.6, 36.8, 3.2), m: 'gold', r: 2, k: 2.4 }, { P: box(0, 2.6, 3.2), m: 'gold', r: 2, k: 2 },
+  { P: all([[46, 3.8], [53.5, 0], [46, 0]]), m: 'foam', r: 2, k: .8, g: 'tip', tilt: [.5, .5] }, { P: all([[46, 0], [53.5, 0], [46, -3.8]]), m: 'foam', r: 2, k: .8, g: 'tip', tilt: [-.3, -.3] }
+]);
