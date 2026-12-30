@@ -5,6 +5,7 @@ export const RAMP = {
   steel: ['#ffffff', '#e2e8f0', '#aeb9c8', '#77829a', '#454c62'], gold: ['#fff2b8', '#f5c94a', '#c98a22', '#7e4a14'],
   leather: ['#b0743f', '#7c4a26', '#4c2a16'], coral: ['#e08a62', '#cf674c', '#a8432f', '#642318'],
   wood: ['#d8ae7c', '#a9794e', '#744e36', '#402a22'], fin: ['#b48ac0', '#7c5490', '#553a6c', '#33234a'],
+  sea: ['#6fa9d0', '#3f79ac', '#2c5488', '#1c3558'],
   shell: ['#5f9c8c', '#35766c', '#1f5050', '#123238'], foam: ['#ffffff', '#b8f4f0', '#4cc8d8', '#1f7fa8']
 };
 const OL = '#1a1209', OL_FOAM = '#0e2c48';
