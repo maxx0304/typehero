@@ -2,7 +2,7 @@
    ①每個零件自己有完整的亮到暗（照面積配額分階，不會整半邊沉掉）②暗面仍有顏色，純黑只出現在 1 格的交界線與外框
    ③亮點落在塊面裡面，不貼邊 ④邊條一路都是亮的 ⑤成品約 34 格，跟參考圖同一種格子大小。 */
 export const TONE = {   // 亮點、亮、中亮、本色、暗、線。同一個色相直接加深加淺，不往酒紅或奶油偏；線一律純黑
-  carap: ['#ffffff', '#ee8866', '#cc5533', '#993322', '#662211', '#000000'], bone: ['#ffffff', '#eeeedd', '#ccccaa', '#aa9977', '#776644', '#000000'], gold: ['#ffffff', '#ffff44', '#ffcc00', '#dd8800', '#995500', '#000000'],
+  carap: ['#ffffff', '#ff9977', '#dd5533', '#aa2c1c', '#66140c', '#000000'], bone: ['#ffffff', '#eeeedd', '#ccccaa', '#aa9977', '#776644', '#000000'], gold: ['#ffffff', '#ffff44', '#ffcc00', '#dd8800', '#995500', '#000000'],
   horn: ['#ffffff', '#dddde6', '#aaaabb', '#777788', '#444455', '#000000'], dark: ['#666677', '#4a4a58', '#363642', '#262630', '#181820', '#000000'], steel: ['#ffffff', '#e4e8f0', '#b4bccc', '#808a9c', '#4c5464', '#000000'],
   slate: ['#ffffff', '#cce0ff', '#88aaee', '#4c74c4', '#284888', '#000000'], wood: ['#ffeecc', '#ccaa77', '#997744', '#6e5028', '#443014', '#000000'], coral: ['#ffffff', '#ff8866', '#ee4422', '#aa2211', '#661108', '#000000'],
   sea: ['#ffffff', '#88bbff', '#3377dd', '#1a4faa', '#0c2c70', '#000000'], fin: ['#ffffff', '#bb88dd', '#8855bb', '#5c3388', '#381a58', '#000000'], beak: ['#ffffff', '#ffcc44', '#ee9911', '#bb6600', '#774000', '#000000'], foam: ['#ffffff', '#99eeff', '#33bbff', '#0077dd', '#0044aa', '#000000']
@@ -12,7 +12,7 @@ const near = (x, y, p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], t = Mat
 const toLine = (x, y, L) => { let b = [1e9, 0]; L.slice(1).forEach((q, i) => { const [d, t] = near(x, y, L[i], q); if (d < b[0]) b = [d, (i + t) / (L.length - 1)]; }); return b; };
 const QUOTA = [.05, .24, .52, .8];
 /** parts 由後到前：P 輪廓、m 材質、seams 接縫、trims [{ L 線, m 材質 }]、q 整塊偏暗多少（0～.2）、g 同組不畫交界線、one 固定一階、
-    hi／lo 長條形的兩側（明暗橫著走，刀身和握柄用）、glow { L, w } 自己發亮的邊、tips [{ P, m }] 局部換材質、wire 一格寬的弦（不加外框）；scale 把 48 格的座標縮到成品大小 */
+    hi／lo 長條形的兩側（明暗橫著走，刀身和握柄用）、glow { L, w } 自己發亮的邊、tips [{ P, m }] 局部換材質、tex 表面有零星亮暗點（殼、鱗）、wire 一格寬的弦（不加外框）；scale 把 48 格的座標縮到成品大小 */
 export function icon(raw, N = 36, scale = 1) {
   const sc = L => L?.map(([x, y]) => [x * scale, y * scale]), wires = raw.filter(p => p.wire), parts = raw.filter(p => p.P).map(p => scale === 1 ? p : { ...p, P: sc(p.P), hi: sc(p.hi), lo: sc(p.lo), seams: p.seams?.map(sc), trims: p.trims?.map(t => ({ ...t, L: sc(t.L) })), tips: p.tips?.map(t => ({ ...t, P: sc(t.P) })), glow: p.glow && { L: sc(p.glow.L), w: p.glow.w * scale } });
   const own = new Int8Array(N * N).fill(-1), at = (x, y) => x < 0 || y < 0 || x >= N || y >= N ? -1 : own[y * N + x], out = new Array(N * N).fill(null), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -35,7 +35,7 @@ export function icon(raw, N = 36, scale = 1) {
       if (p.seams) for (const L of p.seams) { if (toLine(X - 1, Y - 1, L)[0] < .6) d -= .3; if (toLine(X + 1, Y + 1, L)[0] < .6) d += .25; }              // 接縫：下緣受光、上緣背光
       body.push([d, k]);
     }
-    body.sort((a, b) => a[0] - b[0]).forEach(([, k], n) => { const u = n / body.length + (p.q || 0) + (body.length < 16 ? .06 : 0), t = QUOTA.findIndex(v => u + (body.length > 24 && ((k % N) + Math.floor(k / N)) % 2 ? .045 : 0) < v), X = k % N + .5, Y = Math.floor(k / N) + .5; out[k] = TONE[p.tips?.find(q => inside(X, Y, q.P))?.m || p.m][t < 0 ? 4 : t]; });
+    body.sort((a, b) => a[0] - b[0]).forEach(([, k], n) => { const u = n / body.length + (p.q || 0) + (body.length < 16 ? .06 : 0), t = QUOTA.findIndex(v => u + (body.length > 24 && ((k % N) + Math.floor(k / N)) % 2 ? .045 : 0) < v), X = k % N + .5, Y = Math.floor(k / N) + .5; out[k] = TONE[p.tips?.find(q => inside(X, Y, q.P))?.m || p.m][Math.max(1, Math.min(4, (t < 0 ? 4 : t) + (p.tex ? [-1, 1][(X * 37 + Y * 91 | 0) % 9] || 0 : 0))) * (t !== 0)]; });
     if (body.length > 40 && !p.hi) for (const [, k] of body) { const x = k % N, y = Math.floor(k / N); if (at(x + 2, y + 1) !== i && at(x + 1, y) === i && !cover(x + 1, y, i) && y > cy + h * .3 && y % 3) out[k] = TONE[p.m][2]; }   // 右下緣一點反光
   });
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (at(x, y) < 0 && D4.some(([a, b]) => at(x + a, y + b) >= 0)) out[y * N + x] = '#000000';
