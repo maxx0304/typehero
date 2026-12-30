@@ -252,7 +252,7 @@ export function openForge(ctx, opts = {}) {
     let right = '<p class="px-text">還沒有裝備。</p>';
     if (it && d) {
       ensureEnhCss(); const maxed = it.p >= upMax(), pl0 = n => (n ? plusHtml(n) : '+0');
-      const nxt = maxed ? null : slotValue(d.slot, it.c, it.p + 1, d.fixed ? d.fixed.atk : null);      const pwA = itemPower(it), pwB = maxed ? pwA : itemPower(Object.assign({}, it, { p: it.p + 1 })), pwAr = arrowOf(pwA, pwB);   // 這件強化前後的戰力
+      const nxt = maxed ? null : itemValue({ ...it, p: it.p + 1 });      const pwA = itemPower(it), pwB = maxed ? pwA : itemPower(Object.assign({}, it, { p: it.p + 1 })), pwAr = arrowOf(pwA, pwB);   // 這件強化前後的戰力
       const cost = ck.cost;
       right = `<div class="px-panel in text-center">
         <div class="fg-big" data-big>${sprite(it.k, d.slot === 'weapon' ? 5 : 6)}</div>
