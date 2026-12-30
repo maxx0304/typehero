@@ -1,6 +1,6 @@
 import { ATTACKS_OPEN } from '../../config/flags.js';
 import { ATTACKS_V2, MONSTERS } from '../../data/monsters.js';
-import { ELEM_DOWN, ELEM_UP, GEAR_CAP, GEAR_SLOTS } from '../../data/gear.js'; import { GEAR_CAP_LOOT, GEAR_CAP_LOOT_DEFAULT } from '../../data/loot-balance.js';
+import { ELEM_DOWN, ELEM_UP, GEAR_SLOTS } from '../../data/gear.js';
 import { v2On } from '../util/flags.js';
 import { equippedItem, gearDef, itemValue } from './items.js'; import { bodyPower } from './power-view.js'; import { lootOn } from './formula.js'; import { affixOn } from './affix-flag.js'; import { defOf } from './def2.js'; import { withAffixes } from './stats2.js';
 /**
@@ -65,4 +65,4 @@ export function elemMulOf(elem, mk) {
  * @param {string} mk
  * @returns {number}
  */
-export const gearMul = (gs, mk, rk = '') => Math.min(lootOn() ? (GEAR_CAP_LOOT[rk] || GEAR_CAP_LOOT_DEFAULT) : GEAR_CAP, gs.atk / 100 * elemMulOf(gs.elem, mk));   // 旗標開：每區各自的上限（data/loot-balance.js）
+export const gearMul = (gs, mk) => gs.atk / 100 * elemMulOf(gs.elem, mk);   // 沒有上限（老師 2026-12-30）：強度由等級、顏色、骰值決定，靠魔物血量平衡

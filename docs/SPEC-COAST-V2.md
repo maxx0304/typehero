@@ -68,7 +68,7 @@
 
 - **`all:'coast'`（新增欄位）**：`lootPool`、`drop-list.js`、圖鑑「誰掉什麼」要認得，該區每隻都算進掉落池；強化素材仍看 `mk`。法杖的 `mk` 填螳螂蝦，是因為牠沒有別的裝備，素材才有出口。
 - 四件防具＋5 共要龜甲 24、海藻 12，約贏 10 場海龜。
-- **`GEAR_CAP_LOOT.coast = 2.35`**（`GEAR_CAP_LOOT_DEFAULT` 一併改 2.35）。F1：最強 +5＝(97+3×15)/100×1.32×1.08×1.10＝2.23；+10（`enhMul` 1.15）＝2.33，都在上限內。
+- **傷害上限已拿掉**（老師 2026-12-30），不用加海岸上限。強化每 +1 ＝等級 +1，F1：海岸最強 +5＝(97+3×20)/100×1.32×1.08＝2.24、+10＝2.45；本文 §6 之後用舊強化倍率算的秒數與倒下次數要重算。
 - 掉落件數、顏色、隱性保底、幸運、困難、菁英全沿用（`data/loot-drop.js`：打贏至少 1 件，一般平均 1.5 件）。海岸魔物的詞條傾向還沒定（`AFFIX_LEAN` 沒有海岸的列＝沒有傾向）。
 - **圖**：裝備 8 件照新標準重畫，由裝備美術對話負責（`claude/gear-art` 分支 `tools/art/gear/`），不用舊外型暫代。其他要新畫：**素材 10（含 `crab_shell`、`crab_gear`：舊圖是橘紅殼與齒輪，跟定稿的深藍螃蟹對不上）＋海岸背景 1＝11 張**。五隻魔物造型已定稿、不重畫，但要輸出並接進遊戲（目前連已輸出的 `art/hd/mon/crab.js` 也沒接上）。動畫暫緩。
 
@@ -164,7 +164,7 @@
 | `screens/battle.js:368` | 海岸菁英 `am` 上限 1.4（§6） |
 | `core/gear/show-lv.js` | 11～15 → `regionLv('coast', n-10)`（現在會顯示 25～37） |
 | `core/progress/quest-gear.js` | 支援 `lv` |
-| `data/loot-balance.js`、`data/std-secs.js` | 上限 2.35；併入秒數；`FASTEST_FLOOR` 加 `crab:14, mudskipper:12, gull:10, turtle:16, mantis:13`（估算） |
+| `data/loot-balance.js`、`data/std-secs.js` | 併入秒數；`FASTEST_FLOOR` 加 `crab:14, mudskipper:12, gull:10, turtle:16, mantis:13`（估算） |
 | `data/hard-tempo.js`、`data/side.js` `ELITE.names` | §6、§2 |
 | `core/progress/side-data.js` `sh1` | 固定成 `coo,frog,shroom,wolf`（否則「4 種」變成要打 9 種）。稱號「博學」照舊算全部開放魔物，已拿到不收回 |
 | `core/gear/gearbox.js` | 裝備箱排除海岸裝備（避免草原學生抽到） |

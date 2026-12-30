@@ -9,7 +9,7 @@ import { COLOR_NAME, COLOR_HEX, MAT_INFO } from '../data/mats.js';
 import { GEAR_DEFS, GEAR_SLOTS, GEAR_MAX } from '../data/gear.js'; import { upMax } from '../data/enhance.js'; import { enhPanel, enhResult, ensureEnhCss, stoneOn } from './forge-enh.js'; import { nearFull } from '../data/loot-balance.js';
 import { GIFT_WEAPONS } from '../data/weapons.js';
 import {
-  gearDef, gearItem, equippedItem, itemName, itemText, itemValue, itemPower, valueText, slotValue, colorRank,
+  gearDef, gearItem, equippedItem, itemName, itemText, itemValue, itemPower, valueText, colorRank,
   defColors
 } from '../core/gear/items.js';
 import { slotNote } from '../core/gear/stats.js'; import { powerLine, arrowOf } from '../core/gear/power-view.js'; import { arrowHtml, powerNumHtml } from './power-ui.js';
@@ -89,7 +89,6 @@ export const spriteOf = (key, scale = 3) => {
 };
 const sprite = (key, scale) => `<span class="px-img" data-sprite="${spriteOf(key, scale)}"></span>`;
 /* 某一格的數字說明；這件的 +0 版本 */
-const specText = (d, c, p) => valueText(d.slot, slotValue(d.slot, c, p, d.fixed ? d.fixed.atk : null));
 
 /* ───────────────────────── 鐵匠鋪 ───────────────────────── */
 /* 「處理中」要跨視窗記：等雲端時關掉鐵匠鋪再開、再按，不然會扣兩次。live＝現在開著的那一個的重畫 */
@@ -179,7 +178,7 @@ export function openForge(ctx, opts = {}) {
       right = `<div class="px-panel in">
         <div class="fg-big" data-big>${sprite(e.key, slot === 'weapon' ? 5 : 6)}</div>
         <div class="px-title" style="font-size:1.35em">${esc(def.name)} <span style="font-size:.7em">${sq(c)} ${COLOR_NAME[c]}色</span> <small style="color:#aab0d8;font-size:.55em">${SLOT_NAME[slot]}</small></div>
-        <div class="px-text" style="font-weight:800">${specText(def, c, 0)}　戰力 ${powerNumHtml(itemPower({ c, p: 0 }), 18)}</div>
+        <div class="px-text" style="font-weight:800">${valueText(slot, itemValue({ k: e.key, c, p: 0 }))}　戰力 ${powerNumHtml(itemPower({ c, p: 0 }), 18)}</div>
         <div class="text-sm" style="color:#ffd98a;margin-top:2px">${esc(slotNote(slot))}</div>
         <div class="fg-mats">${matRows(ck)}</div>
         ${ck.rec.any ? swapChips(ck.any) : ''}

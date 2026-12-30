@@ -7,7 +7,7 @@ import { ELEM_UP, GEAR_DEFS, GEAR_SLOTS, defColors } from '../data/gear.js';
 import { EXTRA_WEAPONS, GIFT_WEAPONS, LOCKED_WEAPONS, STARTERS } from '../data/weapons.js';
 import { ITEM_DEFS } from '../data/shop.js';
 import { WORD_GROUPS, WORD_ROWS } from '../data/words.js';
-import { gearDef, slotValue, valueText } from '../core/gear/items.js';
+import { gearDef, itemValue, valueText } from '../core/gear/items.js';
 import { badgeArt, box, card, ELEM_NAME, esc, gemArt, grid, hidden, howText, lockedCard, mysteryCard, pxArt, rarHex, rarName, rarRow, scrollArt, section, table } from './wiki-ui.js';
 import { stageOpen } from '../core/util/flags.js';
 import { MONSTERS } from '../data/monsters.js';
@@ -24,13 +24,12 @@ const hiddenItem = it => it.kind === 'gear' ? hiddenGear(it.key)
 const kindOf = kind => INDEX.filter(x => x.kind === kind);
 const WEAPON_TB = { ...STARTERS, ...GIFT_WEAPONS, ...EXTRA_WEAPONS, ...LOOT_WEAPONS };
 const GEAR_OF_WEAPON = k => Object.entries(GEAR_DEFS).filter(([, d]) => !d.wip && d.slot === 'weapon' && d.wk === k);   // wip 暫代武器不當武器卡的數值代表
-const fixedOf = d => d.fixed ? d.fixed.atk : null;
 const colorTag = c => `<b style="color:${rarHex(c)}">${rarName(c)}</b>`;
 /* 一種顏色：直接一列；多種顏色：小表（顏色｜數字）。只列 +0，強化是鐵匠鋪的事 */
-function statRows(d) {
-  const cs = d.loot ? GEAR_COLORS.slice(0, GEAR_COLORS.indexOf(d.loot.q[1]) + 1) : defColors(d), val = c => valueText(d.slot, slotValue(d.slot, c, 0, fixedOf(d)));
+function statRows(d, k) {
+  const cs = d.loot ? GEAR_COLORS.slice(0, GEAR_COLORS.indexOf(d.loot.q[1]) + 1) : defColors(d), val = c => valueText(d.slot, itemValue({ k, c, p: 0 }));
   const lab = val(cs[0]).split(' ')[0];
-  if (cs.length === 1) return [statRow(d.slot, slotValue(d.slot, cs[0], 0, fixedOf(d))), rarRow(cs[0])];
+  if (cs.length === 1) return [statRow(d.slot, itemValue({ k, c: cs[0], p: 0 })), rarRow(cs[0])];
   return [[lab, table(['顏色', lab], cs.map(c => [colorTag(c), esc(val(c).slice(lab.length + 1))]))]];
 }
 /* 數字和單位拆成「標籤：值」，例「生命 +5」→ 生命｜+5 */
@@ -45,7 +44,7 @@ const CHANT = { staff: '詠唱', dagger: '連環斬' };
 
 function weaponCard(it) {
   const w = WEAPON_TB[it.key] || {}, base = STARTERS[it.key] ? it.key : w.base;
-  const defs = GEAR_OF_WEAPON(it.key), d = defs.length ? defs[0][1] : gearDef(it.key);
+  const defs = GEAR_OF_WEAPON(it.key), d = defs.length ? defs[0][1] : gearDef(it.key), dk = defs.length ? defs[0][0] : it.key;
   const sp = [];
   if (w.chantEvery) sp.push(`${CHANT[base] || '特殊攻擊'}每 ${w.chantEvery} 題一次`);
   if (w.dmgMul) sp.push(`傷害 +${Math.round((w.dmgMul - 1) * 100)}%`);
@@ -55,7 +54,7 @@ function weaponCard(it) {
     uid: it.uid, name: it.name, rarity: it.rarity, art: () => pxArt('weapon', it.key, 6, '⚔'),
     rows: [
       ['類型', box(STARTERS[base] ? STARTERS[base].kind : (w.kind || ''))],
-      ...(d ? statRows({ ...d, slot: 'weapon' }).filter(r => r[0] !== '稀有度') : []),
+      ...(d ? statRows({ ...d, slot: 'weapon' }, dk).filter(r => r[0] !== '稀有度') : []),
       ['特殊攻擊', sp.join('／')],
       ['屬性', w.elem ? `${ELEM_NAME[w.elem] || w.elem}（打怕${ELEM_NAME[w.elem]}的魔物比較痛，×${ELEM_UP}）` : null],
       rarRow(it.rarity), ['怎麼拿', how]
@@ -95,7 +94,7 @@ export function gearSection() {
       const d = GEAR_DEFS[it.key] || LOOT_GEAR[it.key];
       return card({
         uid: it.uid, name: it.name, rarity: it.rarity, art: () => pxArt('gear', it.key, 6, '🛡'),
-        rows: [['部位', esc(label)], ...statRows(d), ['怎麼拿', howText(it.sources)]]
+        rows: [['部位', esc(label)], ...statRows(d, it.key), ['怎麼拿', howText(it.sources)]]
       });
     })));
   }

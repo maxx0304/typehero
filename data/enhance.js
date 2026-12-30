@@ -18,6 +18,6 @@ export const UP_TABLE = [
   { r: .50, drop: .5, coins: 150, mats: 2, mc: 'green', hi: 1 }, { r: .40, drop: .5, coins: 210, mats: 2, mc: 'green', hi: 1 },
   { r: .30, drop: .5, coins: 300, mats: 3, mc: 'green', hi: 1 }
 ];
-/* +6 起每級加成減半（SPEC §A.1）：武器 +1、頭盔 +2、盔甲 +0.5%、護手 +0.02 秒、護腳 +0.015 秒；戰力 +1 */
+/* 舊的 +6 以上加成，2026-12-30 起不用了：強化每 +1 ＝裝備等級 +1（core/gear/formula.js 的 effLv）。留一版給舊快取（R6），下一版刪 */
 export const PER_HI = { weapon: 1, helm: 2, armor: .005, gloves: .02, boots: .015 };
-export const ENH_PER_HI = 0.01;   // 新掉落公式（lootOn）+6 起每級加 +0 數字的 1%（+1～+5 每級 2%）
+export const ENH_PER_HI = 0.01;

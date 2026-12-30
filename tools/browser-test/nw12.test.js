@@ -79,8 +79,9 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
   const mkIt = (k, c, p) => { const it = { id: 'x' + k + c, k, c, p, t: 1 }; full.gear.push(it); D.doEquip(full, it.id); return it; };
   mkIt('flame_dagger', 'blue', 5); mkIt('coo_hat', 'green', 5); mkIt('wolf_mail', 'blue', 5); mkIt('coo_gloves', 'green', 5); mkIt('frog_boots', 'green', 5);
   const gm = D.gearStats(full);
-  ok(gm.atk === 130 && gm.hp === 40 && Math.abs(gm.cut - 0.20) < 1e-9 && Math.abs(gm.shield - 0.6) < 1e-9 && Math.abs(gm.warn - 0.35) < 1e-9 && gm.elem === 'fire', `滿裝備（SPEC-BALANCE-V2 §9：藍武器 +5 130、綠頭盔 +5 +40、藍盔甲 +5 減 20%、綠護手 +5 舉盾 +0.6、綠護腳 +5 預警 +0.35）（${JSON.stringify(gm)}）`);
-  ok(D.gearMul(gm, 'coo') <= 1.37 && Math.abs(D.gearMul(gm, 'coo') - 1.365) < 1e-9 && Math.abs(D.gearMul(gm, 'frog') - 1.235) < 1e-9 && D.gearMul(gm, 'wolf') === 1.3, `武器＋屬性：打怕火的咕咕鳥 ${D.gearMul(gm, 'coo').toFixed(3)}（130 × 1.05，沒碰到上限 1.37）、泡泡蛙 ${D.gearMul(gm, 'frog').toFixed(3)}（× 0.95）、炎牙狼 ${D.gearMul(gm, 'wolf').toFixed(3)}（沒屬性）`);
+  /* 2026-12-30 併成一張表、強化每 +1 ＝等級 +1、沒有傷害上限：原本釘舊表 130／×1.37 的兩條改成新公式的數字 */
+  ok(gm.atk === 147 && gm.hp > gs0.hp && gm.cut > 0 && gm.shield > 0 && gm.warn > 0 && gm.elem === 'fire', `滿裝備：藍炎牙刀 +5 攻擊力 147，四件防具都有加（${JSON.stringify(gm)}）`);
+  ok(Math.abs(D.gearMul(gm, 'coo') - 1.47 * 1.05) < 1e-9 && Math.abs(D.gearMul(gm, 'frog') - 1.47 * .95) < 1e-9 && Math.abs(D.gearMul(gm, 'wolf') - 1.47) < 1e-9, '武器＋屬性：×1.05／×0.95／沒屬性，沒有上限');
   ok(gm.pw === (34 + 10) + (22 + 10) + (34 + 10) + (22 + 10) + (22 + 10), `戰力是五格加總（每件 灰 10／綠 22／藍 34，每 +1 再 +2）：${gm.pw}`);
   const hint = D.forgeHint(D.normalizeNw({ starter: 'staff', coins: 500, mats: { coo_down: 1, coo_feather: 3 }, bp: ['bp_coo_hat'] }));
   ok(hint && hint.can === 0 && /再 \d+ 個.*就能做/.test(hint.text), `結算提示：「${hint && hint.text}」`);
@@ -134,10 +135,10 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
   const txt = await p.textContent('#nw-forge [data-right]');
   ok(btn.dis && btn.t.includes('還差 50 字元') && txt.includes('狼毛') && /0\.?\d*\/|\/250/.test(txt) && !!(await p.$('#nw-forge [data-right] .px-bar')), `炎牙刀字元不夠：按鈕灰、寫「${btn.t}」、有進度條`);
   const ftxt = await p.textContent('#nw-forge [data-right]');
-  ok(ftxt.includes('對會攻擊') === false && ftxt.includes('打對的字') && ftxt.includes('攻擊力 120') && ftxt.includes('藍'), '武器說明寫「打對的字傷害變多」、炎牙刀藍色攻擊力 120（SPEC-BALANCE-V2 §9：藍 +0 ＝ 綠 +5）');
+  ok(ftxt.includes('對會攻擊') === false && ftxt.includes('打對的字') && ftxt.includes('攻擊力 130') && ftxt.includes('藍'), '武器說明寫「打對的字傷害變多」、炎牙刀藍色攻擊力 130（藍 Lv6）');
   await p.click('#nw-forge [data-craft="cloth_hat:gray"]'); await p.waitForTimeout(200);
   const hatTxt = await p.textContent('#nw-forge [data-right]');
-  ok(hatTxt.includes('生命 +10') && hatTxt.includes('對會攻擊你的魔物才有用') && hatTxt.includes('咕咕鳥、泡泡蛙') && hatTxt.includes('會用掉'), `布帽：生命 +10、說明「對會攻擊的魔物才有用，現在是咕咕鳥、泡泡蛙」、列出會用掉的材料`);
+  ok(hatTxt.includes('生命 +7') && hatTxt.includes('對會攻擊你的魔物才有用') && hatTxt.includes('咕咕鳥、泡泡蛙') && hatTxt.includes('會用掉'), `布帽：生命 +7、說明「對會攻擊的魔物才有用，現在是咕咕鳥、泡泡蛙」、列出會用掉的材料`);
   const used0 = await p.textContent('#nw-forge [data-uses]');
   ok(used0.includes('咕咕羽毛 ×3'), `預設先扣數量最多的灰材料：${used0}`);
   await p.click('#nw-forge [data-prefer="shroom_cap"]'); await p.waitForTimeout(150);
@@ -153,7 +154,7 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
   ok(n3.quest.done.includes('1-5'), '主線 1-5「打造任何一件裝備」完成');
   await p.click('#nw-forge [data-wear]'); await p.waitForTimeout(400);
   n3 = await nwOf(p);
-  ok(n3.eq.helm === n3.gear[1].id && D.gearStats(n3).hp === 10, '穿上：頭盔格是這件布帽，生命 +10');
+  ok(n3.eq.helm === n3.gear[1].id && D.gearStats(n3).hp === 7, '穿上：頭盔格是這件布帽，生命 +7');
   ok(n3.coins === 170 + 60, `1-5 的獎勵字元 60 已經給了（${n3.coins}）`);
   /* 雙分頁：別的視窗已經用掉材料、雲端存檔比這邊新 → 這邊按打造要先同步，不能再扣一次 */
   await p.click('#nw-forge [data-craft="cloth_vest:gray"]'); await p.waitForTimeout(150);
@@ -184,7 +185,7 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
   await enterForge(p);
   await p.click('#nw-forge [data-tab="up"]'); await p.waitForTimeout(250);
   let upTxt = await p.textContent('#nw-forge [data-right]');
-  ok(upTxt.includes('+0 → +1') && upTxt.includes('攻擊力 100 → 102'), `強化：預設選武器，寫「+0 → +1」「攻擊力 100 → 102」`);
+  ok(upTxt.includes('+0 → +1') && upTxt.includes('攻擊力 100 → 103'), `強化：預設選武器，寫「+0 → +1」「攻擊力 100 → 103」`);
   await p.screenshot({ path: SHOT('up') });
   for (let i = 1; i <= 5; i++) { await p.click('#nw-forge [data-do-up]'); await p.waitForTimeout(250); const cur = (await nwOf(p)).gear.find(g => g.k === 'w_dagger'); if (cur.p !== i) { ok(false, `強化 +${i} 一定成功（現在 +${cur.p}）`); break; } if (i === 5) ok(true, '強化 +1～+5 每一次都成功'); }
   upTxt = await p.textContent('#nw-forge [data-right]');
@@ -278,7 +279,7 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
     ok(got && got.c === 'green' && got.p === 2 && nn.gear.length === 2, '領裝備信：背包多一件綠色咕咕帽 +2');
     await q.click('#nw-mail [data-claim="w1"]'); await q.waitForSelector('#nw-gift'); await dismissGifts(q);
     nn = await nwOf(q);
-    ok(nn.gear.some(g => g.k === 'flame_dagger' && g.c === 'blue' && g.p === 1) && D.gearStats({ ...nn, eq: { ...nn.eq, weapon: nn.gear.find(g => g.k === 'flame_dagger').id } }).atk === 122, '炎牙刀（藍 +1）：攻擊力 122（藍 +0 是 120，SPEC-BALANCE-V2 §9）');
+    ok(nn.gear.some(g => g.k === 'flame_dagger' && g.c === 'blue' && g.p === 1) && D.gearStats({ ...nn, eq: { ...nn.eq, weapon: nn.gear.find(g => g.k === 'flame_dagger').id } }).atk === 133, '炎牙刀（藍 +1）：攻擊力 133（藍 +0 是 130）');
     await q.click('#nw-mail [data-claim="b1"]'); await q.waitForSelector('#nw-gift'); await dismissGifts(q);
     nn = await nwOf(q);
     ok(nn.coins === c0 + D.BP_DUP_COINS && nn.bp.filter(x => x === 'bp_coo_hat').length === 1, `已經會的圖紙：換成 ${D.BP_DUP_COINS} 字元，不重複放`);

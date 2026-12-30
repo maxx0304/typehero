@@ -57,18 +57,15 @@ test('新防禦公式：對得上 GEAR-SPEC §3 表（整身 4 件、骰 50）',
   const body = (c, lv, p) => SLOTS.slice(1).reduce((s, sl) => s + defOf(sl, { c, lv, p, r: 50 }), 0);
   const cell = (c, lv, p, mlv) => { const d = body(c, lv, p); return [d, Math.round(cutOf(d, mlv) * 1000) / 10]; };
   assert.deepEqual(cell('gray', 1, 0, 1), [5, 3.7]);        // 灰 草原★1
-  assert.deepEqual(cell('orange', 6, 5, 10), [64, 13.8]);    // 橙+5 森林★1
-  assert.deepEqual(cell('orange', 10, 5, 22), [106, 12.2]);  // 橙+5 森林★5
-  assert.deepEqual(cell('orange', 3, 5, 7), [32, 9.4]);      // 橙+5 草原★3
-  assert.deepEqual(cell('blue', 3, 5, 7), [19, 5.8]);        // 藍+5 草原★3
-  assert.deepEqual(cell('purple', 8, 5, 16), [65, 10.1]);    // 紫+5 森林★3
+  for (const [c, lv] of [['orange', 6], ['blue', 3], ['purple', 8]]) assert.equal(body(c, lv, 5), body(c, lv + 5, 0));   // 2026-12-30 起強化 +5＝高 5 級（以前是 ×1.10）
+  assert.equal(body('orange', 10, 5), 144);
   assert.deepEqual(cell('gray', 10, 0, 22), [34, 4.3]);      // 灰+0 森林★5
   assert.equal(Math.round(cutOf(106, 1) * 100), 18);          // 錯位：橙打 Lv1 魔物碰到 18% 上限
-  assert.equal(helmHp({ c: 'orange', lv: 10, p: 5, r: 50 }), 22);   // 橙 Lv10 +5 頭盔生命 +22
+  assert.equal(helmHp({ c: 'orange', lv: 10, p: 5, r: 50 }), 28);   // 橙 Lv10 +5 頭盔生命 +28
 });
 test('itemValue：旗標開防具改點數，旗標關＝舊公式', () => {
   const it = { k: 'shroom_f_vest', c: 'orange', lv: 10, r: 50, p: 5 };
-  assert.equal(itemValue(it), 49);
+  assert.equal(itemValue(it), 67);   // 防禦：Lv10 +5 ＝ Lv15
   OFF(); assert.equal(affixOn(), false);
   const old = itemValue(it); assert.ok(old < 1 && old > 0.05, String(old));
   ON();
