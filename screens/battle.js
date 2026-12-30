@@ -58,7 +58,7 @@ export function startBattle(env, cfg, done) {
   const cvs = $q('nwb-cv'), g = cvs.getContext('2d');
   const stage = $q('nwb-stage'), cvw = $q('nwb-cvw');
   const sh = stage.clientHeight || 420, sw = stage.clientWidth || 800;
-  const EXTRA = 20, SKY = cfg.rk === 'forest' ? '#2a4a3e' : '#6ec1ee';
+  const EXTRA = 20, SKY = cfg.rk === 'forest' ? '#2a4a3e' : cfg.rk === 'coast' ? '#6cc0ea' : '#6ec1ee';
   const sc = clamp(Math.floor(sh / (96 + EXTRA)), 2, 9), LW = Math.max(160, Math.ceil(sw / sc)), OX = Math.round((LW - 160) / 2);
   cvs.width = LW; cvs.height = 96 + EXTRA;
   cvs.style.width = LW * sc + 'px'; cvs.style.height = (96 + EXTRA) * sc + 'px';
@@ -70,7 +70,7 @@ export function startBattle(env, cfg, done) {
   const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const whiteOf = c => { const w = document.createElement('canvas'); w.width = c.width; w.height = c.height; const x = w.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#fff'; x.fillRect(0, 0, w.width, w.height); return w; };
   const art = {
-    bg: PX.bg(cfg.rk === 'forest' ? 'forest' : 'grass', LW),
+    bg: PX.bg(cfg.rk === 'forest' || cfg.rk === 'coast' ? cfg.rk : 'grass', LW),
     mon: EL ? PX.elite(cfg.mk, 2, 0, false, false) : PX.canvas('monster', cfg.mk, 2, false), monA: EL ? PX.elite(cfg.mk, 2, 0, false, true) : PX.canvas('monster', cfg.mk, 2, true),
     monE: EL ? [PX.elite(cfg.mk, 2, 1, false, false), PX.elite(cfg.mk, 2, 1, false, true)] : null,
     hero: PX.hero(env.myHero(wkey), 1)

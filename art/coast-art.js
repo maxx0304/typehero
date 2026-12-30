@@ -1,4 +1,4 @@
-/* 為什麼有這個檔：珊瑚海岸先把圖接上（裝備圖在美術分支、素材圖與背景還沒畫）。art/grid.js 載入它，名字對得上 GRIDS 就畫得出來，不用改呼叫端。
+/* 為什麼有這個檔：珊瑚海岸先把圖接上（裝備圖在美術分支）。art/grid.js 載入它，名字對得上 GRIDS 就畫得出來，不用改呼叫端。
    這裡只接現成的圖、不畫新圖；美術併進來後，把對應的借用行拿掉。 */
 import { mk, put } from './core.js';
 import { M } from './monsters.js';
@@ -17,5 +17,5 @@ const hd = ({ pal, rows }) => () => {
 };
 Object.entries({ crab, mudskipper, gull, turtle, mantis }).forEach(([k, v]) => { M[k] = hd(v); });
 
-/* 海岸武器借同類型的基本圖（沒有圖會直接報錯）。素材的暫代圖在 art/mats-extra.js */
+/* 海岸武器借同類型的基本圖（沒有圖會直接報錯）。素材圖在 art/mats-coast.js */
 Object.assign(W, { tide_bow: W.bow, tide_dagger: W.dagger, tide_crossbow: W.crossbow });
