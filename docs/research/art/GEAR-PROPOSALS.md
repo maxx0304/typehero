@@ -1,5 +1,7 @@
 # 七區新裝備造型提案
 
+> 舊的 48 格階段寫的，只供參考。現在的流程看 `docs/ART-README.md`。
+
 **提案，還沒進遊戲，等老師選。** 沒有寫進 `GEAR_DEFS` 或任何 `data/` 檔，也沒有數值。
 
 圖：`art/hd/gear-prop-*.js`（匯出 `HGP`，48×48，入口 `art/hd/gear-prop-a.js`）。看圖：
