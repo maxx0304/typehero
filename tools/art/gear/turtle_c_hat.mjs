@@ -1,6 +1,6 @@
-/* 海龜頭盔。照 docs/research/art/gear/turtle_hat.md 的設定單畫，要改造型先改設定單。 */
+/* 海龜頭盔。照 docs/research/art/gear/turtle_c_hat.md 的設定單畫，要改造型先改設定單。 */
 import { forge } from './forge.mjs';
-export const key = 'turtle_hat';
+export const key = 'turtle_c_hat';
 const inside = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if (b > y !== e > y && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
 const line = (x, y, p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - p[0] - t * dx, y - p[1] - t * dy); };
 const DOME = [[17, 4], [30, 4], [37, 8], [42, 15], [44, 27.5], [4, 27.5], [6, 15], [10, 8]];
