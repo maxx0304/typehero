@@ -9,7 +9,7 @@ import { COLOR_NAME, COLOR_HEX, MAT_INFO } from '../data/mats.js';
 import { GEAR_DEFS, GEAR_SLOTS, GEAR_MAX } from '../data/gear.js'; import { upMax } from '../data/enhance.js'; import { enhPanel, enhResult, ensureEnhCss, stoneOn } from './forge-enh.js'; import { nearFull } from '../data/loot-balance.js';
 import { GIFT_WEAPONS } from '../data/weapons.js';
 import {
-  gearDef, gearItem, equippedItem, itemName, itemText, itemValue, itemPower, valueText, slotValue, colorRank,
+  gearDef, gearItem, equippedItem, itemName, itemText, itemValue, itemPower, valueText, colorRank,
   defColors
 } from '../core/gear/items.js';
 import { slotNote } from '../core/gear/stats.js'; import { powerLine, arrowOf } from '../core/gear/power-view.js'; import { arrowHtml, powerNumHtml } from './power-ui.js';
@@ -88,8 +88,6 @@ export const spriteOf = (key, scale = 3) => {
   return d && d.slot === 'weapon' ? `weapon:${d.wk}:${Math.max(2, scale - 1)}` : `gear:${key}:${scale}`;
 };
 const sprite = (key, scale) => `<span class="px-img" data-sprite="${spriteOf(key, scale)}"></span>`;
-/* 某一格的數字說明；這件的 +0 版本 */
-const specText = (d, c, p) => valueText(d.slot, slotValue(d.slot, c, p, d.fixed ? d.fixed.atk : null));
 
 /* ───────────────────────── 鐵匠鋪 ───────────────────────── */
 /* 「處理中」要跨視窗記：等雲端時關掉鐵匠鋪再開、再按，不然會扣兩次。live＝現在開著的那一個的重畫 */
@@ -179,7 +177,7 @@ export function openForge(ctx, opts = {}) {
       right = `<div class="px-panel in">
         <div class="fg-big" data-big>${sprite(e.key, slot === 'weapon' ? 5 : 6)}</div>
         <div class="px-title" style="font-size:1.35em">${esc(def.name)} <span style="font-size:.7em">${sq(c)} ${COLOR_NAME[c]}色</span> <small style="color:#aab0d8;font-size:.55em">${SLOT_NAME[slot]}</small></div>
-        <div class="px-text" style="font-weight:800">${specText(def, c, 0)}　戰力 ${powerNumHtml(itemPower({ c, p: 0 }), 18)}</div>
+        <div class="px-text" style="font-weight:800">${esc(itemText({ k: e.key, c, p: 0 }))}　戰力 ${powerNumHtml(itemPower({ c, p: 0 }), 18)}</div>
         <div class="text-sm" style="color:#ffd98a;margin-top:2px">${esc(slotNote(slot))}</div>
         <div class="fg-mats">${matRows(ck)}</div>
         ${ck.rec.any ? swapChips(ck.any) : ''}
@@ -252,13 +250,13 @@ export function openForge(ctx, opts = {}) {
     let right = '<p class="px-text">還沒有裝備。</p>';
     if (it && d) {
       ensureEnhCss(); const maxed = it.p >= upMax(), pl0 = n => (n ? plusHtml(n) : '+0');
-      const nxt = maxed ? null : slotValue(d.slot, it.c, it.p + 1, d.fixed ? d.fixed.atk : null);      const pwA = itemPower(it), pwB = maxed ? pwA : itemPower(Object.assign({}, it, { p: it.p + 1 })), pwAr = arrowOf(pwA, pwB);   // 這件強化前後的戰力
+      const nxt = maxed ? null : itemValue(Object.assign({}, it, { p: it.p + 1 }));      const pwA = itemPower(it), pwB = maxed ? pwA : itemPower(Object.assign({}, it, { p: it.p + 1 })), pwAr = arrowOf(pwA, pwB);   // 這件強化前後的戰力
       const cost = ck.cost;
       right = `<div class="px-panel in text-center">
         <div class="fg-big" data-big>${sprite(it.k, d.slot === 'weapon' ? 5 : 6)}</div>
         <div class="px-title" style="font-size:1.35em">${esc(d.name)} ${sq(it.c)}</div>
         <div class="px-title" style="font-size:1.6em" data-pl>${maxed ? `${pl0(it.p)}（最高）` : `${pl0(it.p)} → ${pl0(it.p + 1)}`}</div>
-        <div class="px-text" style="font-weight:800">${maxed ? esc(itemText(it)) : `${esc(itemText(it))} → ${esc(valueText(d.slot, nxt).replace(/^[^\d+]*/, ''))} <b style="color:#ff6b5e">▲</b>`}</div>
+        <div class="px-text" style="font-weight:800">${maxed ? esc(itemText(it)) : `${esc(itemText(it))} → ${esc(valueText(d.slot, nxt).replace(/^[^\d+]*/, ''))}${nxt > itemValue(it) ? ' <b style="color:#ff6b5e">▲</b>' : ''}`}</div>
         <div class="px-text" data-up-power style="font-weight:900;font-size:1.15em">戰力 ${powerNumHtml(pwA, 20)}${maxed ? '' : ` → ${powerNumHtml(pwB, 20)} ${arrowHtml(pwAr.arrow, pwAr.text, 17)}`}</div>
         ${maxed ? `<p class="px-text mt-2">${upMax() > 5 ? '已經強化到最高 +10 了！' : '已經強化到最高了！+6 以上要等之後開放。'}</p>` : `
         <div class="fg-mats" style="text-align:left">
