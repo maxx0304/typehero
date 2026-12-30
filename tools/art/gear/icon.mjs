@@ -6,6 +6,7 @@ export const TONE = {   // 亮點、亮、中亮、本色、暗、線。同一�
   horn: ['#ffffff', '#dddde6', '#aaaabb', '#777788', '#444455', '#000000'], dark: ['#666677', '#4a4a58', '#363642', '#262630', '#181820', '#000000'], steel: ['#ffffff', '#e4e8f0', '#b4bccc', '#808a9c', '#4c5464', '#000000'],
   tide: ['#ffffff', '#d8e4f4', '#a4bcdc', '#6c88b4', '#3c5480', '#000000'],
   slate: ['#ffffff', '#cce0ff', '#88aaee', '#4c74c4', '#284888', '#000000'], wood: ['#ffeecc', '#ccaa77', '#997744', '#6e5028', '#443014', '#000000'], coral: ['#ffffff', '#ff8866', '#ee4422', '#aa2211', '#661108', '#000000'],
+  navy: ['#ffffff', '#6c98dc', '#3560a8', '#1e3c74', '#0e1e44', '#000000'], crab: ['#ffffff', '#ff8050', '#d84020', '#98240f', '#501006', '#000000'], sand: ['#ffffff', '#ffee66', '#ffc020', '#d08000', '#8a5000', '#000000'], plume: ['#ffffff', '#f4f6fa', '#ccd2dc', '#8c98a8', '#4c5868', '#000000'],
   sea: ['#ffffff', '#88bbff', '#3377dd', '#1a4faa', '#0c2c70', '#000000'], fin: ['#ffffff', '#bb88dd', '#8855bb', '#5c3388', '#381a58', '#000000'], beak: ['#ffffff', '#ffcc44', '#ee9911', '#bb6600', '#774000', '#000000'], foam: ['#ffffff', '#99eeff', '#33bbff', '#0077dd', '#0044aa', '#000000']
 };
 const inside = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if (b > y !== e > y && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };

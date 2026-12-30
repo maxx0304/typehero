@@ -4,7 +4,7 @@ import glob, json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.abspath(H + '/../../..')
 out = sys.argv[1] if len(sys.argv) > 1 else R + '/docs/research/art/gear-now.png'
-keys = sorted((os.path.basename(p)[:-4] for p in glob.glob(H + '/icon36/*.mjs')), key=lambda k: (not k.startswith('turtle'), k))
+keys = sorted((os.path.basename(p)[:-4] for p in glob.glob(H + "/icon36/*.mjs")), key=lambda k: (["turtle", "shore_c", "tide"].index(next(a for a in ("turtle", "shore_c", "tide") if k.startswith(a))) if k.startswith(("turtle", "shore_c", "tide")) else 9, k))
 font = ImageFont.truetype('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc', 20); small = ImageFont.truetype('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc', 14)
 C, S = 4, 7; cw, ch = 36 * S + 20, 36 * S + 74; rows = -(-len(keys) // C)
 im = Image.new('RGB', (C * cw + 10, rows * ch + 10), '#2a3240'); d = ImageDraw.Draw(im)
