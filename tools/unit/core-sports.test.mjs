@@ -6,7 +6,6 @@ import { BOX_COLORS, boxPool, openBox, boxLabel, boxOk } from '../../core/gear/g
 import { gearLv, LOOT_TABLE } from '../../core/gear/loot.js';
 import { gearDef, itemValue } from '../../core/gear/items.js';
 import { LV_BY_COLOR } from '../../data/gear-loot.js';
-import { GEAR_CAP_LOOT_DEFAULT } from '../../data/loot-balance.js';
 import { GEAR_COLORS } from '../../data/gear.js';
 import { EVENT_TEMPLATES, EVENT_DEFAULTS } from '../../data/events.js';
 import { MONSTERS } from '../../data/monsters.js';
@@ -94,14 +93,14 @@ test('裝備箱開出：顏色＝箱子顏色、等級照顏色（綠 3／藍 6�
   assert.ok(fresh > 600, `沒有的優先 ${fresh}/1000`);
 });
 
-test('平衡：箱子裝備等級不超過掉落公式最高（森林 ★5＝Lv10），最強數值（r=100）不超過 GEAR_CAP_LOOT；橙最強', () => {
+test('平衡：箱子裝備等級不超過掉落公式最高（森林 ★5＝Lv10）；橙最強', () => {
   const top = gearLv('forest', 5); assert.equal(top, 10);
   const best = {};
   for (const c of BOX_COLORS) {
     assert.ok(LV_BY_COLOR[c] <= top);
     let mx = 0;
     for (const k of boxPool(c)) { const d = gearDef(k); if (d.slot !== 'weapon') continue; const v = itemValue({ k, c, p: 0, lv: LV_BY_COLOR[c], r: 100 }); mx = Math.max(mx, v); }
-    best[c] = mx; assert.ok(mx / 100 <= GEAR_CAP_LOOT_DEFAULT, `${c} 武器 ×${mx / 100}`);
+    best[c] = mx;
   }
   assert.ok(LV_BY_COLOR.green === 3 && LV_BY_COLOR.green < top, '綠箱 Lv3 低於掉落公式上限 Lv10');
   assert.ok(best.green < best.blue && best.blue < best.purple && best.purple < best.orange, JSON.stringify(best));

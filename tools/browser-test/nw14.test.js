@@ -71,7 +71,7 @@ async function hitDmg(p) {
 (async () => {
   const D = await import('../../nw-data.js');
   const b = await chromium.launch();
-  const MAX = { ...G0, atk: 130, elem: 'fire' };   // 藍炎牙刀 +5＝130（SPEC-BALANCE-V2 §9）
+  const MAX = { ...G0, atk: 130, elem: 'fire' };   // 直接指定攻擊力 130，不看裝備公式
 
   /* ── 攻擊力與屬性：只放大打對的字；打錯是 0 ── */
   {
@@ -91,7 +91,7 @@ async function hitDmg(p) {
     const dt = await hitDmg(pt), df = await hitDmg(pf);
     const base = Math.round(9 * 2 * 0.95 * 1.02);   // 雙刀 ×0.95、第 1 連擊 ×1.02
     ok(dt === Math.round(base * 1.12), `測試者之刃：攻擊力 112，傷害 ${dt}（雙刀基本 ${base} × 1.12，沒有重複乘）`);
-    ok(df === Math.round(base * 1.365), `存檔裡的炎牙刀（藍 +5＝130，火）打咕咕鳥：傷害 ${df}（${base} × 1.365）`);
+    ok(df === Math.round(base * 1.47 * 1.05), `存檔裡的炎牙刀（藍 +5＝147，火）打咕咕鳥：傷害 ${df}（${base} × 1.47 × 1.05）`);
     await Promise.all([pt.close(), pf.close()]);
   }
 

@@ -195,7 +195,7 @@ export function startBattle(env, cfg, done) {
     const until = Math.min(T, S.lastCorrectAt + NW_V2.afkWin, S.lastSubmitAt + NW_V2.submitWin), dt = S.me.down ? 0 : Math.max(0, until - S.vineT);
     S.vineT = Math.max(S.vineT, T);
     if (!S.vineN || !dt || S.over) return;
-    S.vineAcc += dt * S.vineN * S.mon.max * FD.rho * gearMul(GS, cfg.mk, cfg.rk) / FD.every;
+    S.vineAcc += dt * S.vineN * S.mon.max * FD.rho * gearMul(GS, cfg.mk) / FD.every;
     const n = Math.floor(S.vineAcc);
     if (n >= 1) { S.vineAcc -= n; hitMonster(n, '', '#8ec96b', true, true); }
   }
@@ -211,7 +211,7 @@ export function startBattle(env, cfg, done) {
     if (dmg <= 0 || S.over) return;
     /* 裝備攻擊力 × 屬性：只放大打對的字（dmg 已經是打對的字算出來的，打錯是 0）。測試者之刃的 ×1.12 現在是攻擊力 112 */
     if (flow === 'x') dmg = Math.max(1, Math.round(dmg)); else if (flow) { dmg = Math.min(dmg, Math.max(0, Math.floor(S.dmgType * NW_V2.flowCap - S.dmgFlow))); if (dmg <= 0) return; }
-    else dmg = Math.max(1, Math.round(dmg * gearMul(GS, cfg.mk, cfg.rk)));
+    else dmg = Math.max(1, Math.round(dmg * gearMul(GS, cfg.mk)));
     if (wmod && wmod.dark) darkBurst();
     /* 記「真的打掉的血」（最後一下超出的不算），算 f 用；flow 是第 9 步的流派傷害 */
     if (flow && flow !== 'x') S.dmgFlow += Math.min(dmg, S.mon.hp); else S.dmgType += Math.min(dmg, S.mon.hp);
@@ -281,7 +281,7 @@ export function startBattle(env, cfg, done) {
     const comboMul = 1 + Math.min(20, S.combo) * .02;
     const starMul = 1 + SFX.dmg + (res.perfect ? SFX.perfect : 0) + (S.starDodge ? SFX.dodgeNext : 0); S.starDodge = false;
     let dmg = Math.round(BAL.perChar * res.correct * uw * mul * comboMul * angryMul() * (FD ? FD.typeMul : 1) * starMul), aN = '';
-    if (AF && dmg > 0 && res.correct > 0) { const r = attackFx(FX, AF, { T, dmg, angry: S.mon.angry, gm: gearMul(GS, cfg.mk, cfg.rk), monMax: S.mon.max, boss: BOSS, rnd: Math.random }); dmg = r.dmg; aN = r.note; afx(r); } S.me.atkAt = T; if (P) P.act('atk');
+    if (AF && dmg > 0 && res.correct > 0) { const r = attackFx(FX, AF, { T, dmg, angry: S.mon.angry, gm: gearMul(GS, cfg.mk), monMax: S.mon.max, boss: BOSS, rnd: Math.random }); dmg = r.dmg; aN = r.note; afx(r); } S.me.atkAt = T; if (P) P.act('atk');
     hitMonster(dmg, aN || note || (S.combo >= 3 ? `${S.combo} 連擊` : ''));
     /* 藤蔓：全對才種（打錯一個字就不算），整場都在，最多 FD.n 根 */
     if (flow === 'vine' && res.perfect && !S.over && S.vineN < FD.n) { S.vineN++; S.vines = S.vineN; floatText(`🌿 藤蔓 ${S.vineN} 根`, 80, 34, '#8ec96b', true); }
@@ -422,7 +422,7 @@ export function startBattle(env, cfg, done) {
     if (AF) { const r = laneFx(FX, AF, { T, kind: c.kind, hurt: c.hurt, real: !!c.real, blocked: !!c.blocked, boss: BOSS, active: flowActive(T), monMax: S.mon.max, nq: NQ, rnd: Math.random }); afx(r); if (r.counter) hitMonster(r.counter, '詞條反擊', '#9fd8ff', false, 'x'); } /* 守護成功＝擋下重壓、或線上攻擊時舉著盾（擋一半）；換線躲開（c.real）不反擊——閃避之後會是獨立的一套，不併進守護流（老師 2026-11-27 決定，§3.1）。
        沒在打字（§3.4）就不反擊：只按 Alt 不打字，反擊永遠是 0 */
     if (flow === 'guard' && c.blocked) {
-      if (flowActive(T)) { S.guards++; hitMonster(Math.max(1, Math.round(S.mon.max * FD.rho * gearMul(GS, cfg.mk, cfg.rk))), '', '#9fd8ff', false, true); counterFx(T); }
+      if (flowActive(T)) { S.guards++; hitMonster(Math.max(1, Math.round(S.mon.max * FD.rho * gearMul(GS, cfg.mk))), '', '#9fd8ff', false, true); counterFx(T); }
       else if (!S.afkHinted) { S.afkHinted = true; toast('守護成功！不過要一直打字才會反擊喔'); }
     }
   }
