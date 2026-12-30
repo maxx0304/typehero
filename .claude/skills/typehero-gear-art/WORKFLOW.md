@@ -10,7 +10,7 @@
    | 新楓之谷 | `maplestory.io/api/GMS/233/item/<編號>/icon` |
 
    參考圖只放暫存資料夾：不進 repo、不上傳別的服務；生圖提示詞不寫遊戲名。
-2. **選定類型與名稱**：遊戲名稱＋真實類型（例：浪花雙刀＝彎刀）。查 `art/weapon-ref.js`、`art/armor-ref.js` 的 `ASSIGNED`，不跟已有的重複；都用過了就新增一型。
+2. **選定類型與名稱**：先跑 `node tools/art/gear/count.mjs`（說明 `docs/research/art/GEAR-KINDS.md`），優先做比較少的種類、沒用過的外型；再想這隻魔物平常怎麼打，武器要像牠的打法（螳螂蝦出拳＝拳套，不是刀）。遊戲名稱＋真實類型（例：浪花雙刀＝彎刀）。查 `art/weapon-ref.js`、`art/armor-ref.js` 的 `ASSIGNED`，不跟已有的重複；都用過了就新增一型。
 3. **寫設定單**：用下面的格式，存 `docs/research/art/gear/<鍵>.md`。
 4. **照設定單畫**（設定單自己決定，不用先問老師）：`tools/art/gear/<鍵>.mjs`＋`forge.mjs`。設定單沒寫的不要加；想改就先改設定單。
 5. **檢查**：

@@ -23,5 +23,7 @@
 - 流程定案：`.claude/skills/typehero-gear-art/WORKFLOW.md`。設定單自己決定，不用先給老師看；HD-2D 畫法保留備用。
 - 浪花雙刀：老師合格，定稿。浪花法杖：初稿畫好，等老師看。設定單都在 `docs/research/art/gear/`。
 
+- 老師：螳螂蝦應該是拳套，雙刀改給彈塗魚（握柄已換色）。拳套是還沒開放的武器種類，海岸 8 件怎麼重分等老師決定；定了以後由主對話改 `SPEC-COAST-V2.md` §4。
+
 ## 界線
 只動 `art/`、`tools/art/`、`docs/`、`.claude/skills/`。不接進遊戲、不開旗標、不改版本號、不推 main、不開 PR。海岸的規則與主線由原本的主對話負責。

@@ -1,4 +1,4 @@
-/* 浪花雙刀（魔物：螳螂蝦）。照 docs/research/art/gear/tide_dagger.md 的設定單畫，要改造型先改設定單。 */
+/* 浪花雙刀（魔物：彈塗魚）。照 docs/research/art/gear/tide_dagger.md 的設定單畫，要改造型先改設定單。 */
 import { forge } from './forge.mjs';
 export const key = 'tide_dagger';
 /* 中心線：握柄直，刀身一路往上彎。每格找最近的一點，s＝離柄尾多遠，w＝離中心線多遠（正＝刀背、左上） */
@@ -15,8 +15,8 @@ export const grid = () => forge((x, y) => {
   if (s < 3) return Math.abs(w) <= 1.5 + s * .3 ? { m: 'gold', h: .8, lvl: w > .6 ? 1 : w > -.8 ? 2 : 3 } : null;
   const g = s - 13.4 - Math.abs(w) * .22;                                       // 護手：小，兩端微微往刀身收
   if (Math.abs(g) <= 1.35 && Math.abs(w) <= 5.2) return { m: 'gold', h: .8, lvl: w > 3.6 && g > 0 ? 0 : w > .5 ? 1 : w > -2.5 ? 2 : 3 };
-  if (s < 13) return Math.abs(w) <= 1.9 ? { m: 'coral', h: .8, lvl: (s + w * .8) % 3 < .9 ? 3 : w > .2 ? 1 : 2 } : null;   // 斜纏的握柄
-  if (s < 17) return Math.abs(w) <= 2.5 ? { m: 'shell', h: .8, lvl: w > .8 ? 1 : w > -1 ? 2 : 3 } : null;
+  if (s < 13) return Math.abs(w) <= 1.9 ? { m: 'fin', h: .8, lvl: (s + w * .8) % 3 < .9 ? 3 : w > .2 ? 1 : 2 } : null;   // 斜纏的握柄
+  if (s < 17) return Math.abs(w) <= 2.5 ? { m: 'wood', h: .8, lvl: w > .8 ? 1 : w > -1 ? 2 : 3 } : null;
   const k = (s - 17) / (LEN - 17), hi = seg(k, [[0, 2.2], [.6, 3.4], [.69, 4.9], [.72, 2.2], [1, .3]]), lo = seg(k, [[0, 2.3], [.4, 3.2], [.68, 4.5], [.86, 3.4], [1, .4]]);
   if (w > hi || w < -lo) return null;
   const e = w + lo;                                                              // 離刀刃多遠：浪花在刀刃，自己亮
