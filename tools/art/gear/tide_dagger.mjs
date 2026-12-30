@@ -4,11 +4,10 @@ export const key = 'tide_dagger';
 const TIP = 50;
 export const grid = () => forge((x, y) => {
   const [u, v] = uv(x, y);
-  /* 護手：兩個鈍頭錘。殼不反光，只分受光面、側面、背光面，不畫白點（老師：圓珠加大亮面看起來像塑膠） */
-  for (const s of [-1, 1]) {
-    const w = v * s; if (w < 2.4 || w > 8.2) continue;
-    const half = w < 4.6 ? 1.5 : w > 7.3 ? 2.1 : 3, d = u - 16.4;
-    if (Math.abs(d) <= half) return { m: 'coral', h: .6, lvl: Math.min(3, (d > 1.2 ? 0 : d > -1 ? 1 : 2) + (s < 0 ? 1 : 0)) };
+  /* 護手：一片薄硬殼，斜的方向跟刀身往前折的方向一致；兩端切尖。殼不畫白點 */
+  if (Math.abs(v) <= 7 && Math.abs(v) > 2.2) {
+    const d = u - (16.6 - v * .42), half = 1.75 - Math.max(0, Math.abs(v) - 4.5) * .45;
+    if (Math.abs(d) <= half) return { m: 'coral', h: .6, lvl: (d > 0 ? 0 : 1) + (v < 0 ? 1 : 0) };
   }
   if (u >= 14.2 && u <= 18.6 && Math.abs(v) <= 3) return { m: 'gold', h: .9 - .2 * Math.abs(u - 16.2) - .12 * Math.abs(v) };
   if (Math.abs(u - 2.6) + Math.abs(v) * .8 <= 3.3) return { m: 'gold', h: .9 - .22 * Math.abs(u - 2.6) - .2 * Math.abs(v) };   // 柄尾切成菱形
