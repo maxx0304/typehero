@@ -116,3 +116,12 @@ test('說明窗內容：有機率／冷卻才有 facts、範圍與目前值同�
   assert.ok(emptyTip('pre').includes('前綴') && emptyTip('suf').includes('後綴') && emptyTip('closed').includes('還沒開放'));
   for (const k of Object.keys(AFFIX)) { const d = AFFIX[k], t = affixTip({ k, v: d.t[3][1] }, 10); assert.ok(t.desc && !t.desc.includes('{') && t.range, k); }
 });
+
+test('詞條傾向：掉牠的魔物決定哪幾個詞條權重 ×3；部位限制照舊；沒有魔物的裝備沒有傾向', async () => {
+  const { affixPool, leanOf } = await import('../../core/gear/affix-pool.js');
+  const w = (pool, k) => (pool.find(p => p[0] === k) || [])[2];
+  assert.deepEqual(leanOf('cloth_hat'), []); assert.ok(leanOf('wolf_bow').includes('burn'));
+  assert.equal(w(affixPool('weapon', 'purple', [], leanOf('wolf_bow')), 'burn'), 3 * w(affixPool('weapon', 'purple'), 'burn'));
+  assert.equal(w(affixPool('weapon', 'purple', [], leanOf('wolf_bow')), 'crit'), w(affixPool('weapon', 'purple'), 'crit'));
+  assert.deepEqual(affixPool('boots', 'orange', [], leanOf('wolf_bow')).map(p => p[0]), affixPool('boots', 'orange').map(p => p[0]));
+});

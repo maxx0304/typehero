@@ -131,11 +131,9 @@ test('財富／求知／幸運：加總上限、字元與星圖合計 ≤ +30%�
   const nw = (k, v) => ({ eq: { helm: 'h1' }, bpDry: {}, gear: [{ id: 'h1', k: 'cloth_hat', c: 'blue', lv: 5, af: [{ k, v }] }] });
   assert.deepEqual(ecoOf({}), { coin: 0, exp: 0, drop: 0 });
   assert.deepEqual(ecoOf(nw('coin', 5)), { coin: .05, exp: 0, drop: 0 }); assert.equal(ecoOf(nw('coin', 50)).coin, .1); assert.equal(ecoOf(nw('exp', 9)).exp, .03); assert.equal(ecoOf(nw('drop', 99)).drop, .06);
-  // 幸運：起點 .22×1.06＝.2332；rnd=.23 → 有幸運會掉（dry 歸 0）、沒幸運不掉（dry+1）
-  const run = { rk: 'grass', mk: 'coo', star: 1 }, dryOf = n => rollLoot(n, run, () => .23).dry;
-  assert.equal(dryOf(nw('drop', 6)), 0); assert.equal(dryOf(nw('coin', 5)), 1);
-  // 只乘起點：保底項不乘（dry=2 → .22×1.06＋.1×2；rnd=.4331 掉、.4333 不掉）
-  const n2 = nw('drop', 6); n2.bpDry['g:coo'] = 2; assert.equal(rollLoot(n2, run, () => .4331).dry, 0); assert.equal(rollLoot(n2, run, () => .4333).dry, 3);
+  // 2026-12-30 掉落改成先骰件數，幸運改放大「2 件以上」：一般 40% → 40%×1.06＝42.4%（原本測起點與保底的兩條因此換掉）
+  const run = { rk: 'grass', mk: 'coo', star: 1 }, count = n => rollLoot(n, run, () => .41).drops.length;
+  assert.equal(count(nw('drop', 6)), 2); assert.equal(count(nw('coin', 5)), 1);
 });
 test('旗標關：gearStats 沒有 af（戰鬥端不接線）、經濟全 0', () => {
   globalThis.window.__NW_AFFIX__ = false;

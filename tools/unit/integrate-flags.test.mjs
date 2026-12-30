@@ -74,17 +74,17 @@ test('只開 ENH：上限 10、保護石會掉（★3 以上 2%、菁英 20%）�
   setFlags({ __NW_ENH__: false }); try { assert.equal(upMax(), 5); } finally { clearFlags(); }
 });
 
-test('困難模式掉落：dropBase／dropPity 讓掉裝備機率高於一般；ENH 開著也一樣能掉', () => {
+test('困難模式掉落：平均件數高於一般；ENH 開著不改件數', () => {
   const rate = (diff, flags) => {
     setFlags(flags); try {
       const rnd = mulberry(11); let n = 0; const N = 4000, nw = nwNew();
-      for (let i = 0; i < N; i++) { nw.gear = []; if (lootAfterWin(nw, { mk: 'coo', star: 1, rk: 'grass' }, rnd, diff)) n++; }
+      for (let i = 0; i < N; i++) { nw.gear = []; n += lootAfterWin(nw, { mk: 'coo', star: 1, rk: 'grass' }, rnd, diff).length; }
       return n / N;
     } finally { clearFlags(); }
   };
   const normal = rate(DIFFICULTIES.normal, {}), hard = rate(DIFFICULTIES.hard, {}), hardEnh = rate(DIFFICULTIES.hard, { __NW_ENH__: true });
-  assert.ok(hard > normal * 1.2, `${normal} → ${hard}`);
-  assert.ok(Math.abs(hardEnh - hard) < 0.03, `ENH 開關不該改掉落率：${hard} vs ${hardEnh}`);
+  assert.ok(hard > normal * 1.08, `${normal} → ${hard}`);
+  assert.ok(Math.abs(hardEnh - hard) < 0.03, `ENH 開關不該改掉落件數：${hard} vs ${hardEnh}`);
 });
 
 test('運動會發獎：ENH 開著（含掉落走舊路徑）時，裝備箱照樣各階發一次、不重複領、不被強化旗標影響', () => {

@@ -9,13 +9,13 @@ function pickTier(/** @type {string} */ c, /** @type {number} */ lv, /** @type {
 /**
  * 骰一件裝備的詞條。keep＝已經有的詞條（補骰用）：算進槽數、前後綴數與不重複，只補不足的。
  * @param {string} slot @param {string} c 品質 @param {number} lv 裝備等級
- * @param {() => number} rnd @param {{ k: string, v: number }[]} [keep]
+ * @param {() => number} rnd @param {{ k: string, v: number }[]} [keep] @param {string[]} [lean] 偏好的詞條（leanOf）
  * @returns {{ k: string, v: number }[]} 新骰出來的（不含 keep）
  */
-export function rollAffixes(slot, c, lv, rnd, keep = []) {
+export function rollAffixes(slot, c, lv, rnd, keep = [], lean = []) {
   const n = (/** @type {any} */ (SLOTS_BY_COLOR))[c] || 0, out = /** @type {{ k: string, v: number }[]} */ ([]);
   for (let i = keep.length; i < n; i++) {
-    const pool = affixPool(slot, c, keep.concat(out));
+    const pool = affixPool(slot, c, keep.concat(out), lean);
     if (!pool.length) break;
     let x = rnd() * pool.reduce((s, p) => s + p[2], 0), pick = pool[pool.length - 1]; for (const p of pool) { x -= p[2]; if (x < 0) { pick = p; break; } }
     const [k, a] = pick, T = pickTier(c, lv, rnd), [lo, hi] = /** @type {number[]} */ (a.t[T - 1]);

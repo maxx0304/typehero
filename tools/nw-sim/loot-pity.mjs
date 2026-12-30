@@ -10,7 +10,7 @@ const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k);
 const sopt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args[i + 1]; };
 const REPS = opt('--reps', 20000), ELITE = opt('--elite', 0.04), REGION = sopt('--region', 'mix'), HARD = args.includes('--hard');
 if (args.includes('--ps')) { LOOT_PITY.purple.start = opt('--ps', 6); LOOT_PITY.purple.hard = opt('--ph', 12); LOOT_PITY.orange.start = opt('--os', 25); LOOT_PITY.orange.hard = opt('--oh', 45); }
-const DIFF = HARD ? { dropBase: 0.37, dropPity: 0.16 } : {};
+const DIFF = HARD ? { id: 'hard' } : {};
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const MKS_ = 0, MKS = { grass: ['coo', 'shroom', 'frog'], forest: ['coo', 'shroom', 'wolf'] }, SW = sopt('--stars', 'mid') === 'low' ? [45, 30, 15, 8, 2] : [15, 20, 25, 25, 15];   // low＝只打低星的慢熟玩家
 const pickStar = r => { let x = r() * 100; for (let i = 0; i < 5; i++) if ((x -= SW[i]) < 0) return i + 1; return 5; };
@@ -27,8 +27,7 @@ function runMode(pity, seed0) {
     for (let n = 1; n <= MAXN; n++) {
       nw.gear.length = 0;   // 背包不滿：只看掉什麼
       const mk = MKS[rk][Math.floor(r() * 3)], elite = r() < ELITE;
-      const d = lootAfterWin(nw, { rk, mk, star: pickStar(r), elite }, r, DIFF);
-      if (d) { drops++; colors[d.c]++; if (d.c === 'purple' || d.c === 'orange') { if (fp === null) fp = n; } if (d.c === 'orange' && fo === null) fo = n; }
+      for (const d of lootAfterWin(nw, { rk, mk, star: pickStar(r), elite }, r, DIFF)) { drops++; colors[d.c]++; if (d.c === 'purple' || d.c === 'orange') { if (fp === null) fp = n; } if (d.c === 'orange' && fo === null) fo = n; nw.gear.length = 0; }
       Ns.forEach((N, i) => { if (n === N) { cnt[i]++; if (fp !== null) hitP[i]++; if (fo !== null) hitO[i]++; } });
     }
     firstP.push(fp ?? MAXN + 1); firstO.push(fo ?? MAXN + 1);

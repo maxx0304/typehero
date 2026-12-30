@@ -60,17 +60,17 @@ const hunt = (p, id, over) => { const [rk, mk, star] = id.split(':'); return p.e
   ok(g.gear.length === before, '旗標關：打贏 8 場裝備沒有增加'); ok(!Object.keys(g.dry).some(k => k.startsWith('g:')), '旗標關：沒有動保底 g:coo'); await p.close();
 
   p = await open(b, { rot: true, nw: { zone: { grass: 2 }, bpDry: { 'g:coo': 7 } } });   // 沒設覆寫＝正式站的預設（開）
-  { const n = (await gear(p)).gear.length; await hunt(p, 'grass:coo:1'); ok((await gear(p)).gear.length === n + 1, '旗標預設開（沒設覆寫）：打贏掉 1 件'); }
-  p = await open(b, { rot: true, loot: true, nw: { zone: { grass: 2 }, bpDry: { 'g:coo': 7 } } });   // 保底 7 次＝機率 100%
+  { const n = (await gear(p)).gear.length; await hunt(p, 'grass:coo:1'); const got = (await gear(p)).gear.length - n; ok(got >= 1 && got <= 3, `旗標預設開（沒設覆寫）：打贏掉 ${got} 件（1～3）`); }
+  p = await open(b, { rot: true, loot: true, nw: { zone: { grass: 2 }, bpDry: { 'g:coo': 7 } } });   // 2026-12-30 起打贏一定掉（1～3 件），舊的 g:coo 計數不再讀寫
   const n0 = (await gear(p)).gear.length;
   const s = await hunt(p, 'grass:coo:1');
   g = await gear(p);
-  ok(g.gear.length === n0 + 1, '旗標開、保底滿：打贏掉 1 件'); const it = g.gear[g.gear.length - 1];
+  const n1 = g.gear.length; ok(n1 >= n0 + 1 && n1 <= n0 + 3, `旗標開：打贏掉 ${n1 - n0} 件（1～3）`); const it = g.gear[n0];
   ok(Number.isInteger(it.lv) && it.lv >= 1 && it.lv <= 5 && Number.isInteger(it.r) && it.r >= 0 && it.r <= 100 && it.p === 0, `掉的裝備有 lv／r（${JSON.stringify(it)}）`);
   ok(!(s.rare && s.rare.length), '旗標開：不再掉圖紙');
-  ok(g.dry['g:coo'] === 0, '掉了保底歸 0'); ok(s.loot && s.loot.k === it.k, '結算摘要 sum.loot 有這件');
+  ok(g.dry['g:coo'] === 7, '舊的沒掉計數留著不動'); ok(Array.isArray(s.loot) && s.loot.length === n1 - n0 && s.loot.some(x => x.k === it.k), '結算摘要 sum.loot 列出這場全部裝備');
   const lost = await hunt(p, 'grass:coo:1', { result: 'escape' });
-  g = await gear(p); ok(g.dry['g:coo'] === 0 && g.gear.length === n0 + 1, '逃走：不掉、不累進保底');
+  g = await gear(p); ok(g.gear.length === n1, '逃走：不掉');
   ok(await p.evaluate(() => { const d = window.__FS['mg_scores/五年級3班_5號']; return !d || !d.nw || !d.nw.gear || d.nw.gear.every(x => Number.isInteger(x.lv)); }), '存檔裡每件裝備都有 lv');
   /* 旗標開：武器走新公式、屬性克制沒了，背包與人物卡照常畫、沒有錯誤 */
   const atk = await p.evaluate(async () => { const m = await import('./core/gear/stats.js'); return m.gearStats(window.__NWG.nw).atk; });

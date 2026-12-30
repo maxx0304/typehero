@@ -7,7 +7,7 @@ import { COLOR_MUL } from '../../data/gear.js';
 import { UST_COLORS, UST_ID, UST_NAME } from '../../data/ust.js';
 import * as FLAGS from '../../config/flags.js';
 import { affixOn } from './affix-flag.js';
-import { affixPool } from './affix-pool.js';
+import { affixPool, leanOf } from './affix-pool.js';
 import { seededRng, SLOTS_BY_COLOR } from './affix-roll.js';
 import { maxTier, tierOf } from './affix-sum.js';
 import { gearDef, gearItem } from './items.js';
@@ -50,7 +50,7 @@ export const usedToday = (nw, now) => { const f = nw.forge || {}; return isNewer
 export function reforgeTable(it, i) {
   const cur = it && Array.isArray(it.af) ? it.af[i] : null, d = it && gearDef(it.k);
   if (!cur || !d || !/** @type {any} */ (AFFIX)[cur.k]) return [];
-  const pool = affixPool(d.slot, it.c, it.af.filter((/** @type {any} */ _, /** @type {number} */ j) => j !== i)).filter(([, a]) => a.on === 1);   // 還沒開放的效果不讓學生付錢抽
+  const pool = affixPool(d.slot, it.c, it.af.filter((/** @type {any} */ _, /** @type {number} */ j) => j !== i), leanOf(it.k)).filter(([, a]) => a.on === 1);   // 還沒開放的效果不讓學生付錢抽
   const tot = pool.reduce((s, p) => s + p[2], 0), m = maxTier(it.lv || 1);
   const [pa, pb] = /** @type {any} */ (TIER_P)[it.c === 'gold' ? 'orange' : it.c] || TIER_P.green;
   const rows = new Map();

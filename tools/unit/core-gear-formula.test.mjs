@@ -109,12 +109,12 @@ test('倍率上限：旗標開時每區各自的上限（草原 1.76、森林 2.
   } finally { OFF(); }
 });
 
-test('背包上限分兩步：整理存檔認得 100 件（不砍到 60），新增裝備仍停在 60（GEAR_MAX）', async () => {
+test('背包上限 100：整理存檔認得 100 件、新增裝備也到 100（第二步 2026-12-30）', async () => {
   const { cleanGear } = await import('../../core/gear/legacy.js'), { GEAR_MAX } = await import('../../data/gear.js'), { GEAR_KEEP_MAX } = await import('../../data/loot-balance.js');
-  assert.equal(GEAR_MAX, 60); assert.equal(GEAR_KEEP_MAX, 100);
+  assert.equal(GEAR_MAX, 100); assert.equal(GEAR_KEEP_MAX, 100);
   const mk = n => ({ gearV: 1, starter: 'dagger', gear: Array.from({ length: n }, (_, i) => ({ id: 'z' + i, k: 'cloth_hat', c: 'gray', p: 0, t: 1 })), eq: {} });
   const o = {}; cleanGear(o, mk(100)); assert.equal(o.gear.length, 100);
   const o2 = {}; cleanGear(o2, mk(130)); assert.equal(o2.gear.length, 100);
   const { addLoot } = await import('../../core/gear/loot.js');
-  assert.equal(addLoot({ gear: Array.from({ length: 60 }, (_, i) => ({ id: 'q' + i })) }, { k: 'coo_hat', c: 'gray', lv: 1, r: 50 }), 'full');
+  assert.equal(addLoot({ gear: Array.from({ length: GEAR_MAX }, (_, i) => ({ id: 'q' + i })) }, { k: 'coo_hat', c: 'gray', lv: 1, r: 50 }), 'full');
 });

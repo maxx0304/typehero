@@ -28,7 +28,7 @@ const fixedOf = d => d.fixed ? d.fixed.atk : null;
 const colorTag = c => `<b style="color:${rarHex(c)}">${rarName(c)}</b>`;
 /* 一種顏色：直接一列；多種顏色：小表（顏色｜數字）。只列 +0，強化是鐵匠鋪的事 */
 function statRows(d) {
-  const cs = d.loot ? GEAR_COLORS.slice(GEAR_COLORS.indexOf(d.loot.q[0]), GEAR_COLORS.indexOf(d.loot.q[1]) + 1) : defColors(d), val = c => valueText(d.slot, slotValue(d.slot, c, 0, fixedOf(d)));
+  const cs = d.loot ? GEAR_COLORS.slice(0, GEAR_COLORS.indexOf(d.loot.q[1]) + 1) : defColors(d), val = c => valueText(d.slot, slotValue(d.slot, c, 0, fixedOf(d)));
   const lab = val(cs[0]).split(' ')[0];
   if (cs.length === 1) return [statRow(d.slot, slotValue(d.slot, cs[0], 0, fixedOf(d))), rarRow(cs[0])];
   return [[lab, table(['顏色', lab], cs.map(c => [colorTag(c), esc(val(c).slice(lab.length + 1))]))]];

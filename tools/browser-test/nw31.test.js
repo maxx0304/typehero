@@ -1,4 +1,4 @@
-/* 背包格子（老師 2026-11-27：要像傳統 RPG 的固定方格）。60 格、空格也畫、格子等大、圖示置中、稀有度邊框、穿著標記、
+/* 背包格子（老師 2026-11-27：要像傳統 RPG 的固定方格）。背包上限那麼多格、空格也畫、格子等大、圖示置中、稀有度邊框、穿著標記、
    點格子選取並在下方顯示詳情、排序；手機 390 一列至少 5 格、不橫向捲動。 */
 const { chromium } = require('playwright'); const fs = require('fs');
 const path = require('path'); const M = path.join(__dirname, 'mock') + '/'; const OUT = process.argv[2] || require('os').tmpdir();
@@ -71,14 +71,14 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
     });
     ok(g.n === D.GEAR_MAX && g.cells === 4 && g.empties === D.GEAR_MAX - 4, `[${name}] 共 ${g.n} 格：4 件裝備＋${g.empties} 個空格`);
     ok(g.sq, `[${name}] 每格都是正方形、大小一樣（${g.w.toFixed(1)} px）`);
-    ok(g.row0 >= minCols && g.n % g.row0 === 0, `[${name}] 一列 ${g.row0} 格（至少 ${minCols}），${g.rows} 列剛好填滿`);
+    ok(g.row0 >= minCols && g.rows === Math.ceil(g.n / g.row0), `[${name}] 一列 ${g.row0} 格（至少 ${minCols}），共 ${g.rows} 列`);
     ok(g.off <= 1.5, `[${name}] 圖示在格子內置中（最大偏差 ${g.off.toFixed(1)} px）`);
     ok(g.bc.length === 4 && new Set(g.bc).size >= 3, `[${name}] 邊框有稀有度顏色：${g.bc.join(' ')}`);
     ok(g.wornTags === 2, `[${name}] 穿著的 2 件有「穿」標記`);
     ok(g.sel === 1, `[${name}] 有一格是選取中`);
     ok(g.scrollW, `[${name}] 沒有橫向捲動`);
     ok(await p.$('#nw-bag [data-sorts] [data-sort="slot"]') !== null, `[${name}] 排序按鈕還在`);
-    ok((await p.textContent('#nw-bag')).includes('4/60'), `[${name}] 顯示已用 4/60`);
+    ok((await p.textContent('#nw-bag')).includes(`4/${D.GEAR_MAX}`), `[${name}] 顯示已用 4/${D.GEAR_MAX}`);
     /* 點格子：選取、詳情換成那一件、穿上（沿用原本點一下就穿） */
     await p.click('#nw-bag [data-equip="g1"]'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => document.querySelector('#nw-bag [data-equip="g1"]').classList.contains('sel') && document.querySelectorAll('#nw-bag .fg-cell.sel').length === 1), `[${name}] 點格子後只有那一格選取`);
@@ -88,7 +88,7 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
     await p.focus('#nw-bag [data-equip="g3"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => document.activeElement && document.activeElement.dataset.equip === 'g3'), `[${name}] 鍵盤 Enter 選格子後焦點還在那一格`);
     await p.click('#nw-bag [data-sort="slot"]'); await p.waitForTimeout(250);
-    ok(await p.evaluate(() => document.querySelectorAll('#nw-bag .fg-grid > *').length === 60), `[${name}] 換排序後仍是 60 格`);
+    ok(await p.evaluate(n => document.querySelectorAll('#nw-bag .fg-grid > *').length === n, D.GEAR_MAX), `[${name}] 換排序後仍是 ${D.GEAR_MAX} 格`);
     await p.evaluate(() => document.querySelector('#nw-bag [data-gear-cells]').scrollIntoView({ block: 'start' })); await p.waitForTimeout(150);
     await p.screenshot({ path: `${OUT}/bag-grid-${name}.png` });
     ok(p.errs.length === 0, `[${name}] 沒有 JS 錯誤 ` + p.errs.join('|'));
