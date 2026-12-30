@@ -20,7 +20,7 @@ node tools/art/gear-lint.mjs gear:coo_g_hat                           # 孤點�
 - 只動 `art/`、`tools/art/`、`docs/`；接進 `data/`、`core/` 的事走工作流程（`docs/development/WORKFLOW.md`）。
 
 ## 新版裝備圖 48×48（調整中，2026-12-30）
-**畫之前先讀 [`WORKFLOW.md`](WORKFLOW.md)：找參考圖 → 選類型名稱 → 設定單 → 老師看 → 畫 → 檢查並排 → 老師決定。**
+**畫之前先讀 [`WORKFLOW.md`](WORKFLOW.md)：找參考圖 → 選類型名稱 → 設定單（自己決定）→ 畫 → 檢查並排 → 老師看成品。** HD-2D 畫法保留備用，也寫在那份。
 範本：老師指定的**預告「升級版美術」那把升級版炎牙刀**（`art/hd-blade.js`）。`art/hd/gear-sample.js` 那 10 件不是範本。
 - 造型寫在 `tools/art/gear/<鍵>.mjs`，只回答每格的材質與高度；光源、分階、外框一律用 `tools/art/gear/forge.mjs`。
 - 武器先用程式畫，不用 Canva（刀已試過；法杖、弓、連弩還沒試，畫不好再考慮生圖）。
