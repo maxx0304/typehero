@@ -50,7 +50,7 @@ export function ensureGearCardCss() {
   const st = document.createElement('style'); st.id = 'nw-gear-card-css'; st.textContent = GEAR_CARD_CSS; document.head.appendChild(st);
 }
 
-const ICON_OF = { weapon: 'atk', helm: 'hp', armor: 'def', gloves: 'def', boots: 'dodge' };
+const ICON_OF = { weapon: 'atk', helm: 'hp', armor: 'def', gloves: 'def', boots: 'def' };
 /* 戰力放在圖示右邊資訊欄：金色大字＋升降箭頭（紅變強、綠變弱，持平不畫）；穿在身上的那件寫「（穿著中）」不畫箭頭 */
 const powerHtml = m => {
   const pw = m.power, cls = pw.mode === 'worn' ? 'worn' : pw.arrow === 'down' ? 'dn' : pw.arrow || 'eq';

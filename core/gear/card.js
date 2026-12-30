@@ -39,8 +39,8 @@ export const slotLvText = it => 'Lv' + gearShowLv(it) + (it.p ? ` +${it.p}` : ''
 /* 卡片上「攻擊力 170／基底 150／強化 +20」那一列的名稱與數字（字跟 items.js 的 valueText 同一套說法） */
 export const STAT_LABEL = { weapon: '攻擊力', helm: '生命', armor: '受傷少', gloves: '舉盾多', boots: '紅線早' };
 /* 先照顯示的精度取整（盔甲百分比整數、護手護腳 2 位、其他整數），強化＝取整後相減，基底＋強化才會剛好等於合計 */
-const rnd = (slot, v) => slot === 'armor' && !affixOn() ? Math.round(v * 100) : slot === 'gloves' || slot === 'boots' ? Math.round(v * 100) / 100 : Math.round(v);
-const fmt = (slot, n) => slot === 'armor' && !affixOn() ? n + '%' : slot === 'gloves' || slot === 'boots' ? (Math.round(n * 100) / 100) + ' 秒' : String(n);
+const rnd = (slot, v) => slot === 'armor' && !affixOn() ? Math.round(v * 100) : slot === 'gloves' || (slot === 'boots' && !affixOn()) ? Math.round(v * 100) / 100 : Math.round(v);
+const fmt = (slot, n) => slot === 'armor' && !affixOn() ? n + '%' : slot === 'gloves' || (slot === 'boots' && !affixOn()) ? (Math.round(n * 100) / 100) + ' 秒' : String(n);
 /** @param {string} slot @param {number} v */
 export const statNum = (slot, v) => fmt(slot, rnd(slot, v));
 
@@ -60,7 +60,7 @@ export function gearCardModel(nw, it) {
   const pl = powerLine(nw, it), power = { mode: isWorn ? 'worn' : worn ? 'cmp' : 'new', to: pl.power, delta: pl.deltaTotal, arrow: pl.arrow, text: pl.text, worn };   // 升降＝換上去之後的總戰力 − 現在的總戰力（含全部詞條，power-view.js）
   return {
     name: d.name, p: it.p | 0, c: it.c, slot, slotName: SLOT_NAME[slot] || '', lv: gearShowLv(it), stars: cardStars(it.p), upMax: upMax(),
-    stat: { text: valueText(slot, total), label: affixOn() && slot === 'armor' ? '防禦' : STAT_LABEL[slot] || '', def: affixOn() && slot !== 'weapon' && slot !== 'armor' ? defOf(slot, it) : null, total: statNum(slot, total), base: statNum(slot, base), enh: fmt(slot, rnd(slot, total) - rnd(slot, base)) },
+    stat: { text: valueText(slot, total), label: affixOn() && (slot === 'armor' || slot === 'boots') ? '防禦' : STAT_LABEL[slot] || '', def: affixOn() && slot !== 'weapon' && slot !== 'armor' && slot !== 'boots' ? defOf(slot, it) : null, total: statNum(slot, total), base: statNum(slot, base), enh: fmt(slot, rnd(slot, total) - rnd(slot, base)) },
     power, isWorn, affix: affixOn() ? affixModel(it) : affixSlots(it.c, it.af)
   };
 }

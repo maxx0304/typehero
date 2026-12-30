@@ -20,7 +20,7 @@ export { defColors };
  */
 export const colorRank = c => GEAR_COLORS.indexOf(c);
 const r3 = x => Math.round(x * 1000) / 1000;   // 三位：+6 起盔甲每級 0.5%、護腳 0.015 秒，兩位會吃掉
-/* 一件的數字：武器＝攻擊力、頭盔＝生命、盔甲＝受傷少（比例）、護手＝舉盾多幾秒、護腳＝紅線早幾秒 */
+/* 一件的數字：武器＝攻擊力、頭盔＝生命、盔甲＝受傷少（比例）、護手＝舉盾多幾秒、護腳＝防禦（詞條旗標關時＝紅線早幾秒） */
 /**
  * @param {string} slot
  * @param {string} c
@@ -99,6 +99,6 @@ export function valueText(slot, v) {
   if (slot === 'helm') return `生命 +${v}`;
   if (slot === 'armor') return affixOn() ? `防禦 ${v}` : `受傷少 ${Math.round(v * 100)}%`;
   if (slot === 'gloves') return `舉盾多 ${v} 秒`;
-  return `紅線早 ${v} 秒出現`;
+  return affixOn() ? `防禦 ${v}` : `紅線早 ${v} 秒出現`;
 }
 export const itemText = it => { const d = gearDef(it.k); return d ? valueText(d.slot, itemValue(it)) : ''; };
