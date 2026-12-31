@@ -1,5 +1,4 @@
 /* 舊世界啟動點：綁定畫面事件，然後 boot()。 */ import { isSandbox } from '../config/sandbox.js'; import '../core/progress/stage-gate.js';   // 放第一個：測試版帳號要在別的模組碰 localStorage 前換成記憶體版
-import { doAdminLogin, closeAdminLogin, switchTab, startRound, stopRound, resetRound, previewResult, saveConfig, tgAdd, tgDel } from '../oldworld/admin.js';
 import { registerCache } from '../svc/cache.js'; import * as FLAGS from '../config/flags.js';   // 整包 import：舊快取的 flags.js 沒有 ACCOUNT_ON 只是 undefined，不會整頁掛掉
 import { doLogin, scheduleHistoryLookup, gotoLogin, onLoginEvent } from '../oldworld/auth.js';
 import { onInput, submitAttack, skipQuestion } from '../oldworld/battle.js';
@@ -124,61 +123,11 @@ export function wireEvents() {
   $('btn-back-lobby').addEventListener('click', () => { S.G = null; gotoLobby(); });
 
   /* 教師 */
-  const openAuth = () => { show('auth-modal', true); $('auth-pw').focus(); };
+  const openAuth = () => tryAuth();
   $('btn-teacher-game').addEventListener('click', openAuth);
   $('btn-teacher-lobby').addEventListener('click', openAuth);
-  const hashAuth = () => { if (location.hash === '#teacher') openAuth(); }; hashAuth(); window.addEventListener('hashchange', hashAuth);   // 登入頁沒教師按鈕：網址加 #teacher 開驗證視窗
+  const hashAuth = () => { if (location.hash === '#teacher') openAuth(); }; hashAuth(); window.addEventListener('hashchange', hashAuth);   // 登入頁沒教師按鈕：網址加 #teacher 開老師登入
   $('btn-relogin').addEventListener('click', () => (S.ACCT ? S.ACCT.relogin(gotoLogin) : gotoLogin()));
-  $('auth-cancel').addEventListener('click', () => show('auth-modal', false));
-  $('auth-pw').addEventListener('keydown', e => { if (e.key === 'Enter') tryAuth(); });
-  $('auth-ok').addEventListener('click', tryAuth);
-  $('al-ok').addEventListener('click', doAdminLogin);
-  $('al-cancel').addEventListener('click', () => closeAdminLogin(new Error('admin-cancel')));
-  ['al-email', 'al-pw'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) doAdminLogin(); }));
-  $('tc-close').addEventListener('click', () => show('teacher-modal', false));
-
-  [...document.querySelectorAll('.tc-tab')].forEach(b =>
-    b.addEventListener('click', () => switchTab(b.dataset.tab)));
-
-  $('tc-difficulty').addEventListener('input', e =>
-    $('tc-diff-val').textContent = (+e.target.value).toFixed(1) + '×');
-  $('tc-start').addEventListener('click', startRound);
-  $('tc-stop').addEventListener('click', stopRound);
-  $('tc-reset-round').addEventListener('click', resetRound);
-  $('tc-preview-result').addEventListener('click', previewResult);
-  $('tc-save-cfg').addEventListener('click', saveConfig);
-  $('tg-add').addEventListener('click', tgAdd);
-  $('tg-list').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) tgDel(d.dataset.del); });
-  /* 教師三個分頁（校對／成績／數據圖，共約 35KB）學生用不到，按下去才載該模組 */
-  const onProof = fn => () => import('../oldworld/adminproof.js').then(m => m[fn]()).catch(() => toast('這個分頁現在打不開，等一下再試一次！', 3200));
-  const onScores = fn => () => import('../oldworld/adminscores.js').then(m => m[fn]()).catch(() => toast('這個分頁現在打不開，等一下再試一次！', 3200));
-  const onViz = fn => () => import('../oldworld/adminviz.js').then(m => m[fn]()).catch(() => toast('這個分頁現在打不開，等一下再試一次！', 3200));
-  $('proof-only-poly').addEventListener('click', onProof('togglePolyFilter'));
-  $('proof-export').addEventListener('click', onProof('exportProofSheet'));
-  $('sc-refresh').addEventListener('click', onScores('loadScores'));
-  $('sc-export').addEventListener('click', onScores('exportScoresExcel'));
-  $('sc-clear').addEventListener('click', onScores('clearScores'));
-  /* 成績管理的篩選列：任何一個動了就重畫，不用按套用 */
-  ['sc-filter', 'sc-tier', 'sc-sort'].forEach(id =>
-    $(id).addEventListener('change', onScores('renderScores')));
-  $('sc-search').addEventListener('input', onScores('renderScores'));
-
-  /* 班級數據圖：篩選列上的每個控制項都重畫同一份資料 */
-  $('viz-class').addEventListener('change', onViz('renderViz'));
-  $('viz-refresh').addEventListener('click', () => { S.scoreCache = []; onViz('buildViz')(); });
-  const segPick = (wrapId, key) => [...$(wrapId).children].forEach(b =>
-    b.addEventListener('click', () => {
-      [...$(wrapId).children].forEach(x => x.setAttribute('aria-pressed', x === b));
-      import('../oldworld/adminviz.js').then(m => { m.VIZ[key] = b.dataset.m || b.dataset.s; m.renderViz(); }).catch(() => toast('這個分頁現在打不開，等一下再試一次！', 3200));
-    }));
-  segPick('viz-metric', 'metric');
-  segPick('viz-scope', 'scope');
-  $('viz-table-toggle').addEventListener('click', e => {
-    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-    e.currentTarget.setAttribute('aria-pressed', on);
-    e.currentTarget.style.background = on ? 'var(--panel3)' : 'transparent';
-    show('viz-tables', on);
-  });
 }
 
 registerCache(); const start = () => boot(isSandbox() ? cfg => import('./sandbox.js').then(m => m.startSandbox(cfg)) : undefined);   // 快取旗標 CACHE_ON 預設關（svc/cache.js）；測試版帳號見 docs/TEACHER-SANDBOX.md

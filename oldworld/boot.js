@@ -1,10 +1,10 @@
 /* 啟動：匿名登入、讀老師設定與比賽狀態、離線處理。 */
-import { updateTeacherBanner, ensureAdmin, tgLoad, switchTab } from './admin.js';
+import { updateTeacherBanner, ensureAdmin } from './admin.js';
 import { loadAssets, loadBanks } from './assets.js';
 import { paintLoginNw, scheduleHistoryLookup } from './auth.js';
 import { buildQualityRack, paintLoadout, startBattle } from './battleui.js';
 import { endBattle } from './endbattle.js';
-import { signInAnonymously, auth, db, onAuthStateChanged } from './fb.js'; import { adminPwOk } from './admin-pw.js';
+import { signInAnonymously, signOut, auth, adminAuth, db, onAuthStateChanged } from './fb.js';
 import { fb } from '../svc/fb.js';
 import * as P from '../svc/paths.js';
 import { hydrateIcons } from './icons.js';
@@ -13,7 +13,7 @@ import { gotoLobby } from './lobby.js';
 import { wireEvents } from '../app/main.js';
 import { CFG, ME, S } from './state.js';
 import { BALANCE } from './tuning.js';
-import { $, toast, show, setTxt } from './ui.js';
+import { $, toast } from './ui.js';
 import { paintVerlogButton } from './verlog.js';
 
 /* ══════════════ 啟動 ══════════════ */
@@ -123,26 +123,14 @@ function fillClassSelects() {
   scheduleHistoryLookup();
 }
 
+/* 跟新世界管理頁一樣：email 登入、確認在 mg_admins 裡，才載入控制台（oldworld/admin-panel.js）。記住的登入也重查一次 */
 export async function tryAuth() {
-  if (!(await adminPwOk($('auth-pw').value))) { toast('密碼錯誤'); return; }
-  $('auth-pw').value = '';
-  show('auth-modal', false);
-  /* 先登入再開控制台；取消的話控制台照開，只是按下會寫入的按鈕時會再問一次 */
-  try { await ensureAdmin(); } catch (e) { /* 取消或失敗：下面每個寫入動作會再問 */ }
-  show('teacher-modal', true);
-  $('tc-duration').value   = CFG.duration;
-  $('tc-difficulty').value = CFG.difficulty;
-  $('tc-diff-val').textContent = CFG.difficulty.toFixed(1) + '×';
-  $('tc-mode').value       = CFG.mode;
-  $('tc-ranklimit').value  = CFG.rankLimit;
-  $('tc-grades').value     = CFG.grades.join(',');
-  $('tc-classes').value    = CFG.classes.join(',');
-  $('tc-nwmode').value     = (CFG.nwMode === 'closed' || CFG.nwMode === 'epic') ? CFG.nwMode : 'all';
-  $('tc-nwcode').value     = '';
-  tgLoad();
-  updateTeacherBanner();
-  const showLegacy = !!CFG.legacyConfig && CFG.legacyDifficulty != null;
-  show('tc-legacy-notice', showLegacy);
-  if (showLegacy) setTxt('tc-legacy-old', CFG.legacyDifficulty.toFixed(1));
-  switchTab('battle');
+  try {
+    const adb = await ensureAdmin(), u = adminAuth.currentUser;
+    if (!u || !(await fb.get(adb, P.adminDoc(u.uid))).exists()) { await signOut(adminAuth); toast('這個帳號不是老師帳號'); return; }
+    (await import('./admin-panel.js')).openAdminPanel(await import('./admin.js'), { proof: () => import('./adminproof.js'), scores: () => import('./adminscores.js'), viz: () => import('./adminviz.js') });
+  } catch (e) {
+    if (e && e.message === 'admin-cancel') return;
+    console.error(e); toast('教師控制台打不開，請檢查網路再試一次', 3200);
+  }
 }
