@@ -17,7 +17,7 @@ import { loadScores, loadBoard, loadFlags, invalidate } from './data.js';
 import { clsShort, toMs, bugCmp, bugCoins, bugRewardItems, bugRewardText, MAT_INFO, BUG_REWARD_MAX } from './nw.js';
 import { boardCalc, approvedCount, bugText, putReport, dropReport, publicBoard, SEV_NAME, clampSev, planBulk } from './bug-calc.js';
 import { mountBugExport, loadSugg, saveSugg, dropSugg, clearSugg, VERDICT_NAME } from './export-bugs.js';
-import { MAIL_BUG_TITLE, MAIL_AWARD_TITLE } from './migrate.js';
+import { MAIL_BUG_TITLE, MAIL_AWARD_TITLE } from './migrate.js'; import { fixedButton, sendFixed } from './bug-fixed.js';
 import { idParts } from './ids.js';
 import { $, esc, fmtT, log, ask, modal, toast, errText, previewMail, matchStudent, helpBox } from './util.js';
 
@@ -65,7 +65,7 @@ export default async function mount(el, ctx) {
       ${suggHtml(f, canAct)}
       <div class="row" style="margin-top:8px">${z === 'pending'
         ? `<button class="px-btn gold sm" data-confirm="${esc(f.id)}" ${canAct ? '' : 'disabled'}>確認</button><button class="px-btn sm" data-dup="${esc(f.id)}" ${canAct ? '' : 'disabled'}>重複</button><button class="px-btn sm danger" data-reject="${esc(f.id)}" ${canAct ? '' : 'disabled'}>不採用</button>`
-        : `<button class="px-btn sm" data-undo="${esc(f.id)}" ${canAct ? '' : 'disabled'}>${z === 'approved' ? '撤銷確認' : '退回待審核'}</button>`}
+        : `<button class="px-btn sm" data-undo="${esc(f.id)}" ${canAct ? '' : 'disabled'}>${z === 'approved' ? '撤銷確認' : '退回待審核'}</button>${fixedButton(f)}`}
         ${canAct ? '' : '<span class="warn">這則沒有學生代號，不能處理</span>'}</div></div>`;
   }
   function paintReports() {
@@ -236,7 +236,7 @@ export default async function mount(el, ctx) {
     await refresh(); paintAll(); toast('已退回待審核');
   });
 
-  /* ── 抓蟲榜 ── */
+  const doFixed = guard(async id => { const f = flags.find(x => x.id === id); if (f && await sendFixed(f, quoteLine(f), flagWho(f))) { await refresh(); paintAll(); } });   /* ── 抓蟲榜 ── */
   const rowsOf = () => Object.entries(board).map(([id, d]) => ({ id, score: +d.score || 0, n: +d.n || 0, firstAt: toMs(d.firstAt), d }))
     .filter(r => r.score !== 0 || (r.d.reports || []).length || (r.d.notes || []).length).sort(bugCmp);
   function paintBoard() {
@@ -347,7 +347,7 @@ export default async function mount(el, ctx) {
     if ((b = q('[data-confirm]'))) return doConfirm(b.dataset.confirm);
     if ((b = q('[data-dup]'))) return doDup(b.dataset.dup);
     if ((b = q('[data-reject]'))) return doReject(b.dataset.reject);
-    if ((b = q('[data-undo]'))) return doUndo(b.dataset.undo);
+    if ((b = q('[data-undo]'))) return doUndo(b.dataset.undo); if ((b = q('[data-fixed]'))) return doFixed(b.dataset.fixed);
     if ((b = q('[data-usesugg]'))) return useSugg(b.dataset.usesugg);
     if ((b = q('[data-dropsugg]'))) { dropSugg(b.dataset.dropsugg); sugg = loadSugg(); paintAll(); return; }
     if ((b = q('[data-detail]'))) { openId = openId === b.dataset.detail ? '' : b.dataset.detail; paintBoard(); return; }
