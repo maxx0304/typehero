@@ -112,6 +112,9 @@
       "px-btn gold": 2,
       "自己寫的標題列": 2
     },
+    "screens/mail-stash.js": {
+      "px-btn gold": 1
+    },
     "screens/mail.js": {
       "nw-big": 1,
       "px-btn gold": 3,
