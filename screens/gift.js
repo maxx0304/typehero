@@ -34,7 +34,7 @@ export function installGift(X) {
     X.saveNw();
     await showGift(Object.assign({}, g, { note: '謝謝你提前來測試新世界！' + g.note }));
     X.viewHub();
-    X.weaponTour();
+    if (X.nw.gw.includes('testblade')) X.weaponTour();   // 收在信箱的話背包裡沒有可以教的
   }
 
   const giftHash = async raw => sha256Hex('gift:' + cleanCode(raw));
@@ -70,7 +70,7 @@ export function installGift(X) {
       const g = X.applyReward(entry.reward);
       X.nw.gifts.push(key); X.saveNwNow();
       sheet.remove(); await showGift(g); if (!still()) return; X.viewHub();
-      if (entry.reward.type === 'weapon') X.weaponTour();
+      if (entry.reward.type === 'weapon' && X.nw.gw.includes(entry.reward.key)) X.weaponTour();
     };
     sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-close]')) sheet.remove(); else if (e.target.closest('[data-ok]')) submit(); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) submit(); });

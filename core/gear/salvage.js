@@ -4,7 +4,7 @@
    正在穿的不能拆（呼叫端也要擋，這裡再擋一次）。還沒有畫面（鐵匠鋪的拆解分頁等老師決定與旗標 __NW_LOOT__ 開了才做）。 */
 import { GEAR_COLORS } from '../../data/gear.js';
 import { MONSTERS } from '../../data/monsters.js';
-import { pendingOf, reforgeOn } from './reforge.js'; import { LOOT_TABLE } from './loot.js'; import { ustSalvage } from './ust.js'; import { salvageRefund } from './salvage-refund.js';
+import { pendingOf, reforgeOn } from './reforge.js'; import { LOOT_TABLE } from './loot-table.js'; import { ustSalvage } from './ust.js'; import { salvageRefund } from './salvage-refund.js';
 /** @typedef {import('../save/types.js').NwSave} NwSave */
 
 export const SALVAGE_MATS_BASE = 1, SALVAGE_COINS_BASE = 15, SALVAGE_COINS_PER = 15;

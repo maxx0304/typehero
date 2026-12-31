@@ -114,7 +114,7 @@ flowchart LR
 - 加倍活動（boost）：字元／經驗 ×1～5，只取最大、不疊加（引自 RESOURCE-MAP；出處 `core/ranking/events.js`，數值**本次未重驗**）。
 
 ### 2.6 老師寄信（GIFT_KINDS）
-可寄：武器、字元（`bigNorm 1000`）、回復藥、經驗、道具、材料（含通用材料）、圖紙、裝備、隨機裝備箱、稱號詞條、直接升 HR、區域進度。出處：`data/rewards.js`（`GIFT_KINDS`）；學生領取 `app/reward.js`；教師端 `teacher/gifts.js`（三處同步）。背包滿 100 件，裝備類先留著。
+可寄：武器、字元（`bigNorm 1000`）、回復藥、經驗、道具、材料（含通用材料）、圖紙、裝備、隨機裝備箱、稱號詞條、直接升 HR、區域進度。出處：`data/rewards.js`（`GIFT_KINDS`）；學生領取 `app/reward.js`；教師端 `teacher/gifts.js`（三處同步）。背包滿 100 件，裝備類先留著（老師送的武器例外：收進信箱 `nw.stash`）。
 
 ### 2.7 沙盒帳號（不是來源，是測試環境）
 `?sandbox=1`＋老師登入才進；存檔預設 HR 50、字元 999999、每種材料與通用材料 ×99、全部圖紙與主線、一整包裝備，**寫入全被擋、不進排行**。出處：`config/sandbox.js`、`app/sandbox.js`、`app/sandbox-seed.js`、`app/sandbox-helpers.js`（`give()` 指令）、`svc/sandbox-gate.js`、`docs/TEACHER-SANDBOX.md`。做平衡驗證請不要把沙盒存檔當真實進度。
@@ -131,7 +131,7 @@ flowchart LR
 | 保護石 | `nw.items.protectStone` | +8 以上強化失敗要掉級時碎掉擋住；背包上限 99 | `data/shop.js`（`ITEM_DEFS`）、`core/gear/enhance.js` |
 | 回復藥 | `nw.items.potion` | **目前沒有消耗點**（說明寫「現在還不能用」） | `data/shop.js:5` |
 | 改名卡、武器兌換券 | `nw.items.*` | 改名／換 4 種初心武器之一 | `data/shop.js` |
-| 裝備／武器 | `nw.gear[]` | 上限 100 件，滿了新掉落先不發 | `data/gear.js:4`（`GEAR_MAX`）、`data/loot-balance.js`（`GEAR_KEEP_MAX`） |
+| 裝備／武器 | `nw.gear[]` | 上限 100 件，滿了新掉落／任務裝備／老師送的武器收進 `nw.stash`（信箱領回，上限 50 件，`core/gear/stash.js`） | `data/gear.js:4`（`GEAR_MAX`）、`data/loot-balance.js`（`GEAR_KEEP_MAX`） |
 | 圖紙 | `nw.bp` | 掉裝備旗標開啟後魔物不掉、也沒有消耗出口（純收藏） | RESOURCE-MAP §1.7（**引自 3.18.32**） |
 | 稱號詞條（稱號） | （稱號清單，欄位未查到） | 收藏型，只進不出 | `data/words.js`、`core/progress/title-fx.js` |
 | 裝備詞條（財富／求知／幸運等） | 裝備上的 `affix` | 見 §6 | `data/affixes.js` |
@@ -163,7 +163,7 @@ flowchart LR
 一天商店最大花費＝3×40＋200＋300＋250＋60＋250＝**1,180**。規格 `docs/SPEC-SHOP-BOARD2.md`。
 
 ### 4.3 分解【現行】
-- 裝備 → 掉牠的魔物的**第 1 種（灰）材料** `1+品質` 個（沒有魔物的裝備不給）；字元 `15+15·品質`（灰0…橙4、金5）；綠色以上另給 1 顆**低一階**通用材料（綠→灰、藍→綠、紫橙→藍）；已投入的強化字元**退 8 成**（`SALVAGE_REFUND 0.8`，只算成功那一級）。初心武器不可分解。出處：`core/gear/salvage.js`、`core/gear/salvage-refund.js`、`core/gear/ust.js:ustSalvage`。
+- 裝備 → 掉牠的魔物的**第 1 種（灰）材料** `1+品質` 個（沒有魔物的裝備不給）；字元 `15+15·品質`（灰0…橙4、金5）；綠色以上另給 1 顆**低一階**通用材料（綠→灰、藍→綠、紫橙→藍）；已投入的強化字元**退 8 成**（`SALVAGE_REFUND 0.8`，只算成功那一級）。初心武器不可分解。**信箱收著的超過 50 件**（`STASH_MAX`）時，最差的一件自動分解、拿同樣的東西（老師送的武器不拆；結算畫面寫出哪幾件）。出處：`core/gear/salvage.js`、`core/gear/salvage-refund.js`、`core/gear/ust.js:ustSalvage`。
 
 ### 4.4 其他水槽
 - 星圖台：24 格各 1 顆星，**段 5 未開，沒有出口**（`config/flags.js`、`core/progress/starchart.js`）。

@@ -20,9 +20,9 @@ export function giveQuestGear(nw, list) {
   }
   const given = [];
   for (const [k, c] of want) {
-    if ((nw.gear || []).some(g => g.k === k && g.c === c)) { nw.coins += BP_DUP_COINS; continue; }
-    const it = addLoot(nw, { k, c, lv: LV_BY_COLOR[c] || 1, r: 50 });
-    if (it !== 'full') given.push(k); else if (k !== 'w_' + nw.starter) nw.coins += BP_DUP_COINS;   // 自己的初心武器不換字元，先欠著（starter-green.js）
+    if ([...(nw.gear || []), ...(nw.stash || [])].some(g => g.k === k && g.c === c)) { nw.coins += BP_DUP_COINS; continue; }
+    const it = addLoot(nw, { k, c, lv: LV_BY_COLOR[c] || 1, r: 50 }, undefined, undefined, !(k === 'w_' + nw.starter && c === 'green'));   // 背包滿了收信箱；自己的綠色初心武器照舊欠著（starter-green.js）
+    if (it !== 'full') given.push(k); else if (k !== 'w_' + nw.starter) nw.coins += BP_DUP_COINS;   // 自己的初心武器不換字元
   }
   return given;
 }
