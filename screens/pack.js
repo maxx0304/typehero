@@ -44,7 +44,7 @@ export function installPack(X) {
           <div class="px-title" style="font-size:1.4em">🎁 新手禮包</div>
           <p class="text-sm mb-3" style="color:#aab0d8">歡迎來到新世界！新手禮包已經放進你的背包了，每個獵人只有一份：</p>
           <div class="grid gap-2">${labels.map(l => `<div class="px-panel in" style="padding:8px 12px">${escHtml(l)}</div>`).join('')}</div>
-          <p class="text-xs mt-3" style="color:#aab0d8">材料可以到鐵匠鋪做一件布帽。「武器兌換券」到背包的「道具」頁，點「兌換」選一把新武器。</p>
+          <p class="text-xs mt-3" style="color:#aab0d8">材料可以留著，到鐵匠鋪強化裝備。「武器兌換券」到背包的「道具」頁，點「兌換」選一把新武器。</p>
           <div class="flex justify-end mt-3"><button class="px-btn gold" data-ok>知道了</button></div></div>`;
         ed.addEventListener('click', e => { if (e.target.closest('[data-ok]')) { ed.remove(); res(); } });
         document.body.appendChild(ed);

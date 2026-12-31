@@ -93,7 +93,7 @@ export function installHub(X) {
   }
 
   /* 解鎖慶祝（SPEC-UNLOCK-ROUTE D）：回到村莊時跳一次，看完把 unl 記成 2。不跟教學、領信、導覽同時出現 */
-  const UNL_LINE = { forge: '用打到的材料做裝備，穿上就變強！', storage: '你打到的材料和圖紙都放在這裡。', shop: '用字元買材料。一天能買的數量有限喔。' };
+  const UNL_LINE = { forge: '用打到的材料強化裝備，穿上就更強！', storage: '你打到的材料都放在這裡。', shop: '用字元買材料。一天能買的數量有限喔。' };
   const UNL_FIRST = ['forge', 'shop', 'storage'];
   const pendingUnl = () => lvBuildings().filter(b => X.nw.unl && X.nw.unl[b.id] === 1 && buildingOpen(X.nw, b)).sort((a, b) => a.lv - b.lv);
   const overlayUp = () => !!document.querySelector('#nw-intro, #nw-gift, #nw-tour, #nw-unlock, #nw-locked, #nw-mail, #nw-bag, #nw-acad, #nw-fb, #nw-title, .nw-sheet');
@@ -130,7 +130,7 @@ export function installHub(X) {
   function openWip(b) {
     const matN = Object.values(X.nw.mats).reduce((a, c) => a + c, 0);
     const extra = (b.id === 'forge' || b.id === 'storage')
-      ? `<p class="text-sm mt-2" style="color:#ffd98a">你已經存了 ${matN} 個材料、${X.nw.bp.length} 張圖紙，開張那天就能用！</p>` : '';
+      ? `<p class="text-sm mt-2" style="color:#ffd98a">你已經存了 ${matN} 個材料，開張那天就能用！</p>` : '';
     const sheet = document.createElement('div');
     sheet.className = 'nw-sheet fixed inset-0 z-[80] grid place-items-center p-4';
     sheet.style.background = 'rgba(9,8,18,.88)';

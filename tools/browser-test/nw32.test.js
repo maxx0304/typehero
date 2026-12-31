@@ -159,7 +159,7 @@ const chip = p => p.textContent('[data-act="bagq"]');
     await toHub(p);
     await p.waitForSelector('#nw-unlock', { timeout: 6000 });
     const ut = await p.textContent('#nw-unlock');
-    ok(ut.includes('鐵匠鋪開張了！') && ut.includes('用打到的材料做裝備，穿上就變強！') && !!(await p.$('#nw-unlock canvas')) && !!(await p.$('#nw-unlock .px-title.px-cursor')), '回村跳慶祝窗：標題、一句話、像素畫、閃爍標題');
+    ok(ut.includes('鐵匠鋪開張了！') && ut.includes('用打到的材料強化裝備，穿上就更強！') && !!(await p.$('#nw-unlock canvas')) && !!(await p.$('#nw-unlock .px-title.px-cursor')), '回村跳慶祝窗：標題、一句話、像素畫、閃爍標題');
     await p.screenshot({ path: '/tmp/unlock-celebrate.png' });
     ok((await nwOf(p, 'unl')).forge === 1, '看完之前 unl.forge＝1（還沒慶祝）');
     await p.click('#nw-unlock [data-later]'); await p.waitForTimeout(500);
