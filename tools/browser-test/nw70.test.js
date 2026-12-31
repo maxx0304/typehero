@@ -48,7 +48,7 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     await G(p, () => window.__NWG.checkQuests()); await p.waitForTimeout(300);
     ok((await G(p, () => window.__NWG.nw.coins)) === q.coins && !(await p.$('#nw-qcatch')), `${tag} 再判定一次不重發`);
     const strip = await p.textContent('.nwh-quest');
-    ok(strip.includes('🔁') && strip.includes('困難挑戰 6／7') && !strip.includes('主線都做完了'), `${tag} 任務條：主行是循環、有困難挑戰小鈕`);
+    ok(strip.includes('🔁') && strip.includes('困難挑戰 6/7') && !strip.includes('主線都做完了'), `${tag} 任務條：主行是循環、有困難挑戰小鈕`);
     ok(await noScrollX(p) && await fits(p, '.nwh-quest button'), `${tag} 任務條不橫向超出`);
     if (viewport.width < 700) await short(p, tag);
     await shot(p, `strip-${tag}`);
@@ -56,17 +56,17 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     /* 2. 任務面板：第 4 章剩 h-7、循環卡、換一條 */
     await p.keyboard.press('j'); await p.waitForSelector('#nw-quests [data-loop]');
     const body = await p.textContent('#nw-quests [data-fbody]');
-    ok(body.includes('第 4 章　困難的挑戰　6／7') && body.includes('循環任務（第 1 條）') && !body.includes('第 3 章完成了'), `${tag} 面板：第 4 章與循環卡`);
+    ok(body.includes('第 4 章　困難的挑戰　6/7') && body.includes('循環任務（第 1 條）') && !body.includes('第 3 章完成了'), `${tag} 面板：第 4 章與循環卡`);
     ok(await noScrollX(p) && await fits(p, '#nw-quests .nwq-card'), `${tag} 面板卡片不超出`);
     await shot(p, `panel-${tag}`);
     const cur0 = await G(p, () => window.__NWG.nw.loop.cur);
-    await p.click('#nw-quests [data-loopswap]'); await p.waitForTimeout(300);
+    await p.click('#nw-quests [data-loop]'); await p.click('#nw-quests [data-fsec="0"]'); await p.waitForTimeout(300);
     const L = await G(p, () => window.__NWG.nw.loop);
     ok(L.cur !== cur0 && L.sk === 1 && L.n === 0, `${tag} 換一條（${cur0} → ${L.cur}）`);
 
     /* 3. 去打困難 → 委託板：難度困難、第一次跳說明 */
     await G(p, () => { window.__NWG.nw.intro.hardDiff = 0; });
-    await p.click('#nw-quests [data-hardgo]'); await p.waitForTimeout(700);
+    await p.click('#nw-quests [data-hard-list] [data-qpick]'); await p.click('#nw-quests [data-fmain]'); await p.waitForTimeout(700);
     ok(!!(await p.$('#hd-help')) && !(await p.$('#nw-quests')), `${tag} 去打困難：面板關掉、第一次跳困難說明`);
     await close(p);
     ok(!!(await p.$('[data-diff="hard"].gold')), `${tag} 難度是困難`);
@@ -78,8 +78,8 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     await close(p);
     /* 同一份存檔的任務條主行，等一下要跟委託板上方一字不差 */
     const stripMain = (await p.textContent('.nwq-title')).replace('🔁', '').trim();
-    await p.click('[data-hardgo], [data-qopen="main"]'); await p.waitForSelector('#nw-quests [data-hardgo]');
-    await p.click('#nw-quests [data-hardgo]'); await p.waitForSelector('#nwbd-board'); await close(p); await p.waitForTimeout(500);
+    await p.click('[data-qopen="main"]'); await p.waitForSelector('#nw-quests [data-hard-list]');
+    await p.click('#nw-quests [data-hard-list] [data-qpick]'); await p.click('#nw-quests [data-fmain]'); await p.waitForSelector('#nwbd-board'); await close(p); await p.waitForTimeout(500);
     const tags = await p.$$eval('.qs-goal', e => e.map(x => x.textContent));
     ok(tags.includes('📌 任務目標（困難）'), `${tag} 委託板掛「任務目標（困難）」（${tags.join('、')}）`);
     ok(!!(await p.$('[data-diff="hard"].gold')) && await noScrollX(p), `${tag} 委託板難度困難、不橫向超出`);
@@ -110,7 +110,7 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     const m = await open(browser, { zone: { grass: 5, forest: 0 }, quest: { done: ['1-0', '1-0a', '1-1', '1-1u', '1-2', '1-2u', '1-3', '1-4', '1-6', '1-7', '2-0u', '2-1u'] }, questV: 1 }, { viewport });
     await close(m);
     const s2 = await m.textContent('.nwh-quest');
-    ok(s2.includes('走進迷霧森林') && s2.includes('困難挑戰 0／7') && !s2.includes('🔁'), `${tag} 主線第 2 章：任務條仍是 2-1、有困難挑戰小鈕、沒有循環`);
+    ok(s2.includes('走進迷霧森林') && s2.includes('困難挑戰 0/7') && !s2.includes('🔁'), `${tag} 主線第 2 章：任務條仍是 2-1、有困難挑戰小鈕、沒有循環`);
     ok(await noScrollX(m) && await fits(m, '.nwh-quest button'), `${tag} 第 2 章任務條不超出`);
     await m.keyboard.press('j'); await m.waitForSelector('#nw-quests [data-hard-list]');
     const n = await m.$$eval('#nw-quests [data-hard-list] .nwq-card', e => e.length);
@@ -174,7 +174,7 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
   const miss = [];
   for (const cur of ['L1:grass:coo:4', 'L1:grass:frog:4', 'L1:grass:shroom:4', 'L1:forest:wolf:4', 'L2:grass::4', 'L2:forest::4', 'L3:::', 'L1:grass:coo:4', 'L1:grass:frog:4', 'L4:::']) {
     await w.evaluate(c => { window.__NWG.nw.loop.cur = c; }, cur);
-    await w.keyboard.press('j'); await w.waitForSelector('#nw-quests [data-loopgo]'); await w.click('#nw-quests [data-loopgo]'); await w.waitForTimeout(500); await close(w);
+    await w.keyboard.press('j'); await w.waitForSelector('#nw-quests [data-loop]'); await w.click('#nw-quests [data-loop]'); await w.click('#nw-quests [data-fmain]'); await w.waitForTimeout(500); await close(w);
     const [, rk, mk] = cur.split(':');
     const cards = await w.$$eval('.qs[data-q]', es => es.map(x => ({ q: x.dataset.q, tag: (x.parentElement.querySelector('.qs-goal') || {}).textContent || '' })));
     if (!cards.some(c => (!rk || c.q.split(':')[0] === rk) && (!mk || c.q.split(':')[1] === mk) && c.tag.includes('任務目標'))) miss.push(cur + ' ' + cards.map(c => c.q + c.tag).join(' '));

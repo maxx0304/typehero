@@ -4,7 +4,7 @@ import { HARD_ROWS, LOOP } from '../data/loop.js';
 import { HARD_FN, hardLoopOn, hardLeft, hardDone, loopTask, swapLoop, taskText, loopRewardText } from '../core/progress/hard-loop.js';
 import { esc as escHtml } from '../core/util/esc.js';
 
-const chapter = nw => `困難挑戰 ${hardDone(nw)}／${HARD_ROWS.length}`;
+const chapter = nw => `困難挑戰 ${hardDone(nw)}/${HARD_ROWS.length}`;
 
 /** 村莊任務條：main＝主線做完時取代標題（空字串＝照舊），more＝加在後面的小鈕 */
 export function stripLoop(nw, now, noMain) {
@@ -12,17 +12,20 @@ export function stripLoop(nw, now, noMain) {
   const k = loopTask(nw), main = noMain && k ? `🔁 ${escHtml(taskText(k))}` : '';
   const loop = main ? `<span class="nwq-rew">🎁 ${loopRewardText(nw, now)}</span><button class="px-btn gold nwq-sm" data-loopgo>📍 帶我去</button>`
     : k ? '<button class="px-btn nwq-sm" data-qopen="main" aria-label="循環任務"><span>🔁<span class="nwq-long"> 循環</span></span></button>' : '';
-  return { main, more: loop + (hardLeft(nw).length ? `<button class="px-btn nwq-sm" data-qopen="main" aria-label="${chapter(nw)}"><span>🔥 <span class="nwq-long">困難挑戰 </span>${hardDone(nw)}／${HARD_ROWS.length}</span></button>` : '') };
+  return { main, more: loop + (hardLeft(nw).length ? `<button class="px-btn nwq-sm" data-qopen="main" aria-label="${chapter(nw)}"><span>🔥 <span class="nwq-long">困難挑戰 </span>${hardDone(nw)}/${HARD_ROWS.length}</span></button>` : '') };
 }
 
-/** 任務面板主線分頁：第 4 章未完成的列＋循環任務卡 */
-export function panelExtra(nw, now, esc) {
+/**
+ * 任務面板主線分頁：第 4 章未完成的列＋循環任務卡。卡片上不放按鈕：選起來後按外殼右下的「帶我去」
+ * @param {any} card quest-cards.js 的卡片（由它傳進來，避免兩個檔互相 import）
+ */
+export function panelExtra(nw, now, card) {
   if (!hardLoopOn()) return '';
   const left = hardLeft(nw), k = loopTask(nw);
-  /* 提示與按鈕只放在第一張：同一句話印七次沒人看 */
-  const card = (q, i) => `<div class="px-panel in nwq-card" data-qid="${q.id}"><div class="nwq-ct">⬜ ${esc(q.t)}</div><div class="nwq-cr">🎁 ${esc(q.rewardText)}</div>${q.prog ? `<div class="nwq-n">${q.prog(nw)}</div>` : ''}${i ? '' : `<div class="nwq-ch">${esc(q.hint)}</div><button class="px-btn gold nwq-sm" data-hardgo="${q.hardT ? q.hardT.rk : 'grass'}" style="margin-top:6px">🔥 去打困難</button>`}</div>`;
-  const hard = left.length ? `<div class="nwq-h3">第 4 章　困難的挑戰　${hardDone(nw)}／${HARD_ROWS.length}</div><div class="nwq-grid" data-hard-list>${left.map((r, i) => card(Object.assign({ prog: HARD_FN[r.id].prog }, r), i)).join('')}</div>` : '';
-  const loop = k ? `<div class="nwq-h3">🔁 循環任務（第 ${nw.loop.n + 1} 條）</div><div class="px-panel in nwq-card" data-loop><div class="nwq-ct">${esc(taskText(k))}</div><div class="nwq-cr">🎁 ${loopRewardText(nw, now)}</div><div class="flex gap-2 flex-wrap" style="margin-top:6px"><button class="px-btn gold nwq-sm" data-loopgo>📍 帶我去</button><button class="px-btn nwq-sm" data-loopswap>換一條</button></div></div>` : '';
+  /* 提示只放在第一張：同一句話印七次沒人看 */
+  const row = (r, i) => { const prog = HARD_FN[r.id].prog; return card({ pick: r.id, attr: `data-qid="${r.id}"`, title: r.t, reward: r.rewardText, hint: i ? '' : r.hint, right: prog ? prog(nw) : '' }); };
+  const hard = left.length ? `<div class="nwq-h3">第 4 章　困難的挑戰　${hardDone(nw)}/${HARD_ROWS.length}</div><div class="nwq-grid" data-hard-list>${left.map(row).join('')}</div>` : '';
+  const loop = k ? `<div class="nwq-h3">🔁 循環任務（第 ${nw.loop.n + 1} 條）</div><div class="nwq-grid">${card({ pick: 'loop', attr: 'data-loop', title: taskText(k), reward: loopRewardText(nw, now) })}</div>` : '';
   return hard + loop;
 }
 
@@ -39,20 +42,25 @@ export function resultLoopHtml(nw, done, esc, res, quests) {
 }
 
 /**
- * 任務條與面板的按鈕。回 true＝這一下是它的
+ * 打開任務要打的委託板
+ * @param {import('../app/ctx.js').NwContext} X
+ * @param {{ rk?: string, hard?: boolean }|null} k 沒指定區域就開一般的委託板
+ */
+export function goBoard(X, k) {
+  if (X.view === 'room') X.closeRoom();
+  if (k && k.rk) X.boardHard(k.rk, k.hard); else X.viewBoard();
+}
+
+/** 循環任務「換一條」 */
+export function swapTask(X) { if (swapLoop(X.nw, X.ME.docId)) X.saveNw(); }
+
+/**
+ * 任務條的循環任務「帶我去」。回 true＝這一下是它的
  * @param {import('../app/ctx.js').NwContext} X
  * @param {Element} t
- * @param {{ close: () => void, redraw: () => void }} [frame]
  */
-export function hardLoopClick(X, t, frame) {
-  const go = /** @type {any} */ (t.closest('[data-hardgo],[data-loopgo]'));
-  if (go) {
-    const k = go.hasAttribute('data-hardgo') ? { rk: go.dataset.hardgo, hard: true } : loopTask(X.nw);
-    if (frame) frame.close();
-    if (X.view === 'room') X.closeRoom();
-    if (k && k.rk) X.boardHard(k.rk, k.hard); else X.viewBoard();
-    return true;
-  }
-  if (t.closest('[data-loopswap]')) { if (swapLoop(X.nw, X.ME.docId)) { X.saveNw(); if (frame) frame.redraw(); } return true; }
-  return false;
+export function hardLoopClick(X, t) {
+  if (!t.closest('[data-loopgo]')) return false;
+  goBoard(X, loopTask(X.nw));
+  return true;
 }

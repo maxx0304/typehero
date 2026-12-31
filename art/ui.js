@@ -1,6 +1,8 @@
 const STEP = n => `polygon(0 ${n}px,${n}px ${n}px,${n}px 0,calc(100% - ${n}px) 0,calc(100% - ${n}px) ${n}px,100% ${n}px,100% calc(100% - ${n}px),calc(100% - ${n}px) calc(100% - ${n}px),calc(100% - ${n}px) 100%,${n}px 100%,${n}px calc(100% - ${n}px),0 calc(100% - ${n}px))`;
 
 export const UI_CSS = `
+/* 大中小介面範本（screens/frame*.js）的共用顏色與字級：收成一份，之後的畫面改色只改這裡；舊樣式不用它們 */
+:root{--ui-bg:#241d4d;--ui-in:#141030;--ui-ink:#f0eee8;--ui-mute:#aab0d8;--ui-gold:#e8b64c;--ui-gold-tx:#ffd98a;--ui-red:#d83a3a;--ui-red-tx:#ff6b5e;--ui-edge:#0a0714;--ui-line:#3a3070;--ui-frame:#6a5ab0;--ui-btn:#3a3280;--ui-btn-lo:#231d55;--ui-f1:26px;--ui-f2:22px;--ui-f3:20px;--ui-f4:17px;--ui-f5:15px}
 .px-panel{position:relative;background:linear-gradient(180deg,#2a2358,#1b1738);color:var(--ink);padding:14px;
   border:4px solid #0a0714;box-shadow:inset 0 0 0 2px #f0eee8,inset 0 0 0 4px #6a5ab0;clip-path:${STEP(4)}}
 .px-panel.in{background:#141030;border-width:3px;padding:10px;box-shadow:inset 0 0 0 2px #3a3070;clip-path:${STEP(3)}}

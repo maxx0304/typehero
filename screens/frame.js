@@ -1,37 +1,36 @@
-/* 全螢幕面板的共用骨架：外框、標題列、左邊分類、只捲內容區、關閉鈕與 Esc。任務面板是第一個用的；
-   之後的全螢幕面板（佈告欄、測試員手冊…）也用它，不要各自再寫一套。
-   署名由 index.html 的 #made-by 統一顯示（z-index 100 在所有畫面之上），外框下緣留 18px 讓它不壓到內容。 */
-import { ensureLayoutCss } from './layout-css.js';
+/* 介面範本（大、中、小）的共用外殼：標題列、分頁、只捲內容區、動作列、Esc。任務面板是第一個用的；之後的畫面也用它，不要各自再寫一套。
+   版面在 frame-css.js、內容在 frame-parts.js、鍵盤在 frame-keys.js。署名由 index.html 的 #made-by 統一顯示，外框下緣留 18px 不壓到它。 */
+import { ensureFrameCss } from './frame-css.js';
+import { shellHtml, paint, route } from './frame-parts.js';
+import { pushFrame, opener, keepPlace } from './frame-keys.js';
 
 /**
- * @param {{ id: string, icon: string, title: string, hint?: string, foot?: string,
- *   cats?: () => { k: string, icon: string, name: string, badge?: string }[], cat?: string,
- *   body: (k: string) => string, onClick?: (e: MouseEvent) => void, onClose?: () => void, blockEsc?: string }} o
- *   cats 不給＝沒有左欄（單欄面板）。blockEsc：這些視窗開著時 Esc 不關面板（讓上層視窗先處理）
+ * @typedef {{ text: string, on?: boolean, do?: () => void, why?: string }} FrameBtn
+ * @param {{ id: string, icon?: string, title: string, short?: string, size?: 'L'|'M'|'S',
+ *   tabs?: () => { k: string, name: string, short?: string, badge?: string, dot?: boolean }[], tab?: string, say?: string,
+ *   switches?: (k: string) => { k: string, name: string, value: string, prev: () => void, next: () => void }[], coin?: () => number,
+ *   body: (k: string) => string, main?: (k: string) => FrameBtn|null, secondary?: (k: string) => FrameBtn[], danger?: (k: string) => FrameBtn|null,
+ *   hint?: (k: string) => string, lockClose?: () => string, onClick?: (e: MouseEvent) => void, onClose?: () => void, blockEsc?: string }} o
+ *   size 預設 L。lockClose 回空字串＝可以關，有字＝關閉變灰、那句話寫在說明欄。blockEsc：這些視窗開著時 Esc、Tab 讓給它們
  */
 export function openFrame(o) {
-  ensureLayoutCss();
+  ensureFrameCss();
   const old = /** @type {any} */ (document.getElementById(o.id)); if (old && old._close) old._close();
-  let cat = o.cat || '';
+  const back = opener();
+  let cat = o.tab || '', spec = null, gone = false, timer = 0, drop = () => {};
   const el = /** @type {any} */ (document.createElement('div'));
-  el.id = o.id; el.className = 'nw-sheet nwf'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.title);
-  el.innerHTML = `<div class="px-panel nwf-box"><div class="nwf-head"><div class="px-title">${o.icon} ${o.title}</div>
-    ${o.hint ? `<span class="nwf-hint">${o.hint}</span>` : ''}<button class="px-btn" data-frame-close>關閉（Esc）</button></div>
-    <div class="nwf-main${o.cats ? '' : ' solo'}">${o.cats ? '<nav class="nwf-rail" data-frail></nav>' : ''}<section class="px-panel in nwf-body" data-fbody></section></div></div>`;
-  const rail = () => (o.cats ? o.cats() : []).map(c => `<button class="px-btn ${c.k === cat ? 'gold' : ''}" data-fcat="${c.k}" aria-pressed="${c.k === cat}">${c.icon} ${c.name}${c.badge ? `<b>${c.badge}</b>` : ''}</button>`).join('') + (o.foot ? `<div class="nwf-foot">${o.foot}</div>` : '');
-  const draw = () => { const r = el.querySelector('[data-frail]'); if (r) r.innerHTML = rail(); el.querySelector('[data-fbody]').innerHTML = o.body(cat); };
+  el.id = o.id; el.className = 'nw-sheet nwf'; el.tabIndex = -1;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.title);
+  el.innerHTML = shellHtml(o);
+  /* 變灰的按鈕按了只在說明欄講原因、2 秒後換回。只改字不重畫，焦點和捲動位置才不會動 */
+  const tell = why => { if (!why) return; clearTimeout(timer); const box = el.querySelector('[data-fhint]'); box.textContent = why; timer = setTimeout(() => { box.textContent = spec.say; }, 2000); };
+  const draw = () => { clearTimeout(timer); keepPlace(el, () => { spec = paint(el, o, cat); }); };
   const show = k => { cat = k; draw(); el.querySelector('[data-fbody]').scrollTop = 0; };
-  const block = o.blockEsc || '#nw-intro, #nw-gift';
-  /* capture＋stopPropagation：bag.js 在 window 上也聽 Esc（會去關背包、改名視窗），面板開著時由面板先吃掉 */
-  const onKey = e => { if (e.key !== 'Escape' || document.getElementById(o.id) !== el || document.querySelector(block)) return; e.stopPropagation(); close(); };
-  function close() { removeEventListener('keydown', onKey, true); el.remove(); if (o.onClose) o.onClose(); }
-  el.addEventListener('click', e => {
-    if (e.target === el || e.target.closest('[data-frame-close]')) { close(); return; }
-    const c = e.target.closest('[data-fcat]'); if (c) { show(c.dataset.fcat); return; }
-    if (o.onClick) o.onClick(e);
-  });
-  addEventListener('keydown', onKey, true);
+  function close() { if (gone) return; gone = true; clearTimeout(timer); drop(); el.remove(); back(); if (o.onClose) o.onClose(); }
+  const dismiss = () => { const why = o.lockClose && o.lockClose(); if (why) tell(why); else close(); };
+  el.addEventListener('click', e => route(e, { el, o, spec: () => spec, show, redraw: draw, dismiss, tell }));
   el._close = close;   // 給別的畫面關它用（背包打開時、J 再按一次），跟佈告欄的 _esc 同一種做法
-  document.body.appendChild(el); draw();
+  document.body.appendChild(el); drop = pushFrame({ el, block: o.blockEsc || '#nw-intro, #nw-gift', dismiss }); draw();
+  el.focus({ preventScroll: true });
   return { el, show, redraw: draw, close };
 }
