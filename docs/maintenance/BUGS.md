@@ -28,6 +28,7 @@
 - **最可能的誤會**：最後一種（一天最多開 2 顆新星）。這只解釋「看起來沒開」，沒有解釋「菁英」，所以不能算查到原因；提示另列 M3。
 - **理論上但沒重現**：隊友開打瞬間名單還沒到（`partyCfg()` 回空），那場會被當自己的菁英、不寫 `zone`。出發前有倒數，判斷機率極低。
 - **還缺**：遊戲版本、大約時間、單人還是隊友、老師在教師頁看到的 `zone.grass`、`day`、`elite.b`、背包裡有沒有「迷霧森林」分頁的畫面。
+- **沒驗到**：組隊是手動把假結果餵給 `finishHunt`，沒有真的開兩個瀏覽器打；「打贏了但存檔沒存上去或被舊存檔蓋掉」沒查。
 - **現成補救**：教師頁送禮「區域進度」把草原補到 ★5（`app/reward.js` 的 `zone`，`teacher/gifts.js` 有這個選項）。
 
 ## M2 菁英加碼材料的說明寫錯（修好待驗）
@@ -47,15 +48,15 @@
 - 測試 `tools/unit/wiki-no-craft.test.mjs`：修前 2 項失敗，修後 3 項通過。
 - 沒做：「圖紙」分頁本身還列著（要不要拿掉由企畫決定）。
 
-## 其他的證據
-- M5：`core/gear/loot.js` 約第 93 行註解「郵筒那段還沒做：滿了這件先不發」；結算寫「背包滿了（100 件），有 N 件沒拿到」（`screens/result-loot.js`）。
-- M6：`data/words.js` 的 `smith1`、`smith5`、`collector`；打造分頁在 `lootOn()` 時不顯示；`core/progress/side.js` 的 `sideVisible` 把 `sc3` 藏起來。已經拿到的同學不受影響。
-- M7：`data/village.js` 第 38、39 行。
-- M8：`data/balance.js` 的 `starsPerDay: 2`。
+## M5～M8 重現步驟與證據（讀程式判斷，沒實際操作）
+- M5：背包放滿 100 件 → 打贏一場有掉裝備 → 結算寫「背包滿了（100 件），有 N 件沒拿到」（`screens/result-loot.js`）。`core/gear/loot.js` 約第 93 行註解：郵筒那段還沒做。
+- M6：新存檔 → 背包點稱號，看「見習鐵匠」「鐵匠」「收藏家」的取得方法（圖鑑的稱號卡也會顯示）→ 打造分頁在 `lootOn()` 時不顯示，支線 `sc3` 被 `sideVisible` 藏起來，所以拿不到。`data/words.js`。已經拿到的不受影響。
+- M7：回獵人村 → 點鐵匠鋪、倉庫的建築說明 → 還寫「打造」「圖紙」（`data/village.js` 第 38、39 行）。
+- M8：同一天開滿 2 顆新星 → 點下一顆沒打過的星 → 提示寫「今天已經開了新的一星」（`data/balance.js` 的 `starsPerDay: 2`）。
 
 ## 寫舊了的文件
 - `BACKLOG-HD2D.md`：E9、E10、E12、E16 還沒打勾，`HANDOFF.md` 寫 v3.18.44 已上線。
-- `HANDOFF.md` 2026-12-16 那節「typecheck `svc/level-board.js` 本來就失敗」：現在的 `npm run check` 結果見交件回報。
+- `HANDOFF.md` 2026-12-16 那節寫 typecheck `svc/level-board.js` 本來就失敗：現在 typecheck 通過。
 - `BACKLOG-HD2D.md` D1b「健檢第一輪低風險項」：報告不在 repo，沒辦法對照。
 
 made by 資訊老師黃博胤
