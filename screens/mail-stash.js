@@ -31,7 +31,8 @@ export async function takeStash(X) {
   const got = stashTake(X.nw);
   if (!got.length) { if ((X.nw.stash || []).length) X.toast('背包沒有空位，先去鐵匠鋪「分解」', 3000); return true; }
   syncLegacy(X.nw);
-  await X.saveNwNow();
+  const r = await X.saveNwNow();   // 別的分頁接手了就沒寫進去，不能說領到了（離線、逾時會留在本機、之後補寫）
+  if (r && (r.code === 'other-tab' || r.code === 'unread')) return true;
   if (still()) X.toast(`領回 ${got.length} 件裝備，在背包裡了`, 3000);
   return true;
 }

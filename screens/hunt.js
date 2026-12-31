@@ -108,7 +108,7 @@ export function installHunt(X) {
         if (g) { X.nw.mats[g.id] = (X.nw.mats[g.id] || 0) + g.n; (sum.bonus = sum.bonus || []).push({ kind: 'elite', id: g.id, name: g.name, color: g.color, n: g.n }); }
         sum.rare = [];
         if (er.bp && !lootOn()) { X.nw.bp.push(er.bp.id); sum.rare.push({ id: er.bp.id, name: er.bp.name, color: er.bp.color }); }
-      } else if (sum.win && !EL && !lootOn()) sum.rare = rollBlueprints(X.nw, res.mk, Math.random, DIFF.bpMul); if (lootOn() && sum.win) { sum.loot = lootAfterWin(X.nw, res, Math.random, DIFF); if (sum.loot.some(l => l.full)) X.refreshMail(); }   // 掉裝備：旗標預設關
+      } else if (sum.win && !EL && !lootOn()) sum.rare = rollBlueprints(X.nw, res.mk, Math.random, DIFF.bpMul); if (lootOn() && sum.win) sum.loot = lootAfterWin(X.nw, res, Math.random, DIFF);   // 掉裝備：旗標預設關
       const ud = rollUstDrop(X.nw, { win: sum.win, rk: res.rk, star: res.star, elite: EL }, Math.random, DIFF); if (ud) sum.drops.push({ id: ud.id, name: UST_NAME[ud.color], color: ud.color, n: ud.n }); if (rollStone(X.nw, { win: sum.win, star: res.star, elite: EL }, Math.random, DIFF.stoneMul || 1)) sum.drops.push({ id: 'protectStone', name: '🛡 保護石', color: 'blue', n: 1 });   // ENH.on 才擲（SPEC-ENHANCE-10 §B.4）
       /* 每場紀錄（2b-9）：算「可疑」、記進步用的速度。只有破紀錄那一場才寫 mg_nw_runs（見 hunt-rec.js）；
          測試用的假結果沒有每題摘要（q），就略過 */
@@ -132,7 +132,7 @@ export function installHunt(X) {
       if (sideOn()) sum.side = sideEvent(X.nw, 'run', { rk: res.rk, mk: res.mk, star: res.star, win: sum.win, flow: res.flow || 'normal', accuracy: +res.accuracy || 0, hits: Number.isFinite(+res.hits) && res.hits != null ? +res.hits : -1, secs: +res.secs || 0, prevBest: sum.prevBest, weapon: weaponBase(curWeapon(X.nw)), elite: !!res.elite }, X.now());
     }
     if (res.valid && !EL && (sum.dayN === 1 || sum.win) && eliteRoll(X.nw, X.now(), Math.random, sum.dayN === 1 ? 'run' : 'again') && X.nw.elite.on === 1) X.boardToast = X.boardToast || '👑 委託板上來了一隻菁英魔物！';   // 第 1 場一定刷，之後打贏才有機會
-    sum.loop = afterHardLoop(X.nw, res, sum.win, EL, X.now(), X.ME.docId); sum.quests = X.checkQuests();   // 困難計數與循環要在主線判定之前
+    sum.loop = afterHardLoop(X.nw, res, sum.win, EL, X.now(), X.ME.docId); sum.quests = X.checkQuests(); if ((X.nw.stash || []).length) X.refreshMail();   // 困難計數與循環要在主線判定之前
     sum.unlocked = X.pendingUnl().map(b => b.name);
     sum.words = checkWords(X.nw);
     /* 看板不給任何獎勵：只決定下次貼哪一張。打贏才撕單子；輸、逃走、撤退、不算數都留著 */
