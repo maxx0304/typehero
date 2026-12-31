@@ -8,10 +8,11 @@
 
 ## 工作流程（每個任務都照做，完整版 [`docs/development/WORKFLOW.md`](docs/development/WORKFLOW.md)）
 
-- **分工**（老師 2026-12-27）：老師是製作人；**主對話是總負責人**（Opus、effort medium；部門一律 Sonnet、effort medium），負責定做法、派工、整合、把關；下面六個部門在 `.claude/agents/`：研究 `research`、企畫 `design`、程式 `engineering`、美術介面 `art-ui`、測試 `qa`、發版 `release`。
+- **分工**（老師 2026-12-31，取代六個部門的舊編制）：老師 → **總負責人**（主對話）→ **部門主管**（側邊欄的獨立 session）→ **員工**（主管開的子代理）。五個部門：美術（主管 Opus low、施工 Sonnet）、企畫、程式、維修、品管（都用 Sonnet）。誰能改什麼、先讀什麼：[`docs/development/DEPARTMENTS.md`](docs/development/DEPARTMENTS.md)。這一輪唯一有效的規格：[`docs/SPEC-UI-UNIFY.md`](docs/SPEC-UI-UNIFY.md)。
+- **要老師開口才能做**：push、發布上線、動到真的資料庫或學生資料、寄信給學生、刪除不是自己建立的檔案。
 - **看大小派工**：小事總負責人自己做；中型派 1～2 個部門；大型走完整八步（提案 → 樣品 → 規格 → 製作 → 整合 → 驗收 → 發版 → 回顧）。
 - **老師點頭三次**：做不做、樣品對不對、上 main。**做的人不能驗自己做的**，中大型工作由 `qa` 驗收。
-- **commit 與推送只由總負責人做**；規格要先推上 GitHub 才能開工。
+- **commit**：主管在自己的分支只 commit 自己改的檔；合併到 `studio/main` 與推送只由總負責人做，推送要老師開口。規格要先 commit 才能開工。
 - 有 advisor（`.claude/settings.json`）時，在定做法前、同一個錯誤第 2 次、說完成或推 main 前請教，小事不問。
 - **一個任務一個對話**；收工時覆寫 `docs/HANDOFF.md` 最上面的「現況」。
 - **測試只測改到的節點**（見下面「測試範圍」）：前置條件直接寫進存檔，不照流程打過去。

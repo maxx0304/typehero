@@ -19,10 +19,8 @@
 - **開放中**：`OPEN_STAGES = ['1','2a','2b','3a','3s','3t','3q']`；離線快取 `CACHE_ON` 關著，等老師確認。
 - **分支**：`muse/batch-4`（PR #9）的內容已全在 main，PR 還開著，可以關。
 - **下一步候選**：字元的用途與商店改版 → 詞條重新打磨 → 星圖台（理由與未定的價格見 `ECONOMY.md` §4.5）。點子池在 `IDEAS-FUTURE.md`。
-- **待修（學生看得到，跟下一版一起發）**：
-  - 困難說明寫經驗、字元 ×1.5（`data/preview-soon.js`、`screens/guild-diff-help.js`），但單人草原、森林的一般魔物已改成 Lv+10、倍率 ×1.0（`data/hard-tempo.js`）。材料 ×1.5 沒錯。
-  - 預告寫「詞條重鑄」，用詞表規定寫「重新打磨」（`GDD-NEWWORLD.md` §2.3）。
-- **分工改制**：`WORKFLOW.md` 改成總負責人＋五個部門（`.claude/agents/`）。**還沒用真的任務跑過**，建議拿上面兩條待修當第一個試跑，跑完再調整。
+- **困難說明 ×1.5、預告「詞條重鑄」兩條待修都已修好**（2026-12-31 核對程式：`screens/guild-diff-help.js`、`data/preview-soon.js`）。
+- **分工改制（老師 2026-12-31）**：三層、五個部門，見 `development/DEPARTMENTS.md`；這一輪做介面統一，規格 `SPEC-UI-UNIFY.md`，整合分支 `studio/main`（只在本機，沒推）。
 - **缺檔**：`SPEC-SINKS-SHOP`、`SPEC-DROP-POOL`、`RESOURCE-MAP` 被 `ECONOMY.md` 引用，但 GitHub 上沒有檔案也沒有對應分支，要請老師從自己的電腦找。
 - **沒確認**：pcclass 入口頁的 `TYPEHERO_UPDATES` 有沒有跟上（這次沒有權限看）。
 - 文件：`CLAUDE.md`、`AI-CONTEXT.md`、`WORKFLOW.md` 在 `3fc806d` 變成新舊兩份接在一起，已各合成一份；數值規則以「用公式算、沒叫就不模擬」為準。

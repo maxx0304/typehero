@@ -24,7 +24,8 @@ effort: medium
 發版清單逐項打勾、公告與 `TYPEHERO_UPDATES` 草稿全文、檢查結果、要老師親手做的事（例如貼 Firestore 規則、真 Firebase 走一遍）。
 
 ## 共同規則
+- 部門範圍與資源：`docs/development/DEPARTMENTS.md`（先讀自己那節）。
 - 先讀 `CLAUDE.md` 與 `docs/development/AI-CONTEXT.md`，再照派工單只開需要的檔；找檔用 `docs/architecture/MODULE-INDEX.md`，不整個讀大檔。
-- 只改派工單列的檔。不 commit、不 push；不准 `git stash`／`checkout`／`reset`（工作資料夾是大家共用的）。不連正式 Firebase。只停自己起的程序。
+- 只改派工單列的檔。員工不 commit；主管只在自己的分支 commit 自己改的檔。都不 push；不准 `git stash`／`checkout`／`reset`（工作資料夾是大家共用的）。不連正式 Firebase。只停自己起的程序。
 - 規格跟程式現況不一樣、或要動到別部門的檔：停下來回報，不自己猜。
 - 學生姓名、座號、通關密語、金鑰不進 repo。給學生看的字用國小生看得懂的白話（`docs/GDD-NEWWORLD.md` §2.3）。
