@@ -53,6 +53,9 @@ const seed = Object.fromEntries([['mg_admins/T1', { ok: true }], flag('q1'), fla
   ok(await T.$eval('[data-fixed="q1"]', e => e.disabled && /已寄/.test(e.textContent)), '按鈕變「已寄」，不能重按');
   await tab(T, 'mail'); await tab(T, 'bugs'); await T.click('[data-zone="approved"]');
   ok(await T.$eval('[data-fixed="q1"]', e => e.disabled), '換分頁再回來還是已寄');
+  await T.evaluate(() => { window.__FS['mg_mail/bugfix_q3'] = { aud: ['id:x'], body: '舊的', t: 1 }; });
+  await T.click('[data-zone="dup"]'); await T.click('[data-fixed="q3"]'); await T.waitForTimeout(1500);
+  ok((await FS(T, 'mg_mail/bugfix_q3')).body === '舊的' && (await mails()).length === 2 && await T.$eval('[data-fixed="q3"]', e => e.disabled && /已寄/.test(e.textContent)), '信已經在（卡片還沒記號）：不覆蓋、不重寄、按鈕變已寄');
   ok(!T.errs.length, '沒有 JS 錯誤 ' + T.errs.join('|'));
   await b.close(); console.log(fails ? fails + ' 項失敗' : '全部通過'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
