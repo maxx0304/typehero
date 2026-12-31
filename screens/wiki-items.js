@@ -52,7 +52,7 @@ function weaponCard(it) {
       ['類型', box(STARTERS[base] ? STARTERS[base].kind : (w.kind || ''))],
       ...(d ? statRows(d).filter(r => r[0] !== '稀有度') : []),
       ['特殊攻擊', sp.join('／')],
-      ['屬性', w.elem ? `${ELEM_NAME[w.elem] || w.elem}（打怕${ELEM_NAME[w.elem]}的魔物比較痛，×${ELEM_UP}）` : null],
+      ['屬性', w.elem ? `${ELEM_NAME[w.elem] || w.elem}${lootOn() ? '' : `（打怕${ELEM_NAME[w.elem]}的魔物比較痛，×${ELEM_UP}）`}` : null],
       rarRow(it.rarity), ['怎麼拿', how]
     ]
   });
@@ -99,7 +99,7 @@ export function gearSection() {
 const NEED_IN = id => Object.values(GEAR_DEFS).filter(d => !hidden(d.wip) && Object.values(d.ver || {}).some(v => (v.mats || []).some(m => m[0] === id))).map(d => d.name);
 
 export function matsSection() {
-  const root = section('材料與圖紙', lootOn() ? '魔物會掉材料。' : '魔物會掉材料。有圖紙才能在鐵匠鋪打造那件裝備。');
+  const root = section(lootOn() ? '材料' : '材料與圖紙', lootOn() ? '魔物會掉材料。' : '魔物會掉材料。有圖紙才能在鐵匠鋪打造那件裝備。');
   const mk = it => {
     if (hiddenItem(it)) return mysteryCard(() => it.kind === 'bp' ? scrollArt(rarHex(it.rarity)) : gemArt(rarHex(it.rarity)));
     if (!stageOpen(it.stage)) return lockedCard(it.name);
@@ -112,8 +112,10 @@ export function matsSection() {
   };
   const h1 = document.createElement('h3'); h1.textContent = '材料'; root.appendChild(h1);
   root.appendChild(grid(kindOf('mat').map(mk)));
-  const h2 = document.createElement('h3'); h2.textContent = '圖紙'; root.appendChild(h2);
-  root.appendChild(grid(kindOf('bp').map(mk)));
+  if (!lootOn()) {
+    const h2 = document.createElement('h3'); h2.textContent = '圖紙'; root.appendChild(h2);
+    root.appendChild(grid(kindOf('bp').map(mk)));
+  }
   return root;
 }
 

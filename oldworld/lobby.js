@@ -47,7 +47,7 @@ export async function paintNwButton() {
   show('nw-door-sec', !!g.ok);
   if (!g.ok) return;
   const pending = g.early && S.NWG.giftPending();
-  paintNwDoor('open', pending ? '🎁 有禮物等你領！穿過去看看。' : '獵人村開張了！來打魔物、打造裝備。');
+  paintNwDoor('open', pending ? '🎁 有禮物等你領！穿過去看看。' : '獵人村開張了！來打魔物、收集裝備。');
   if (pending && NW_GIFT_TOASTED !== ME.docId) { NW_GIFT_TOASTED = ME.docId; toast('🎁 新世界有一份禮物等你領取！到「新世界之門」穿過去看看', 5000); }
   $('nw-door').dataset.gift = pending ? '1' : '0';
 }

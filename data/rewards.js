@@ -23,7 +23,6 @@ export const GIFT_KINDS = [
   { type: 'exp', label: '⭐ 獵人經驗（加上去）', qty: true, def: 50, bigNorm: 500 },
   { type: 'item', label: '🎴 道具（改名卡等）', qty: true, def: 1, bigNorm: 5 },
   { type: 'mat', label: '📦 材料', qty: true, def: 1, search: true, bigNorm: 50 },
-  { type: 'bp', label: '📜 圖紙', qty: false, search: true, note: '學生學會這張圖紙；已經會了就什麼都不加。' },
   /* 裝備（2b）：一件做好的裝備，顏色只能選那件做得出來的、強化 +0～+5。學生背包滿 100 件就先留著不領 */
   { type: 'gear', label: '🛡 裝備', gear: true, qty: false, search: true, note: '寄一件做好的裝備（選顏色、強化幾）。裝備遺失或被弄壞時，補寄同樣的就好。學生的裝備滿 100 件時這封信會先留著。' },
   /* 隨機裝備箱（運動會）：key＝箱子顏色 green／blue／purple／orange；學生領的時候才從該顏色的裝備池抽一件（core/gear/gearbox.js）。背包滿 100 件時這封信先留著 */

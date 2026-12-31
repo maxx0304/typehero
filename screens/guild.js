@@ -148,7 +148,7 @@ export function installGuild(X) {
               <div class="px-panel in text-center"><div class="px-img" data-me style="display:inline-block"></div><div class="font-bold">${escHtml(ME.name)}</div><div class="px-chip" style="color:#ffd98a">房主</div></div>
               ${[2, 3, 4].map(() => '<div class="px-panel in text-center" style="opacity:.5;display:grid;place-items:center;min-height:110px"><div>等待隊友</div></div>').join('')}
             </div>
-            ${q.elite ? `<p class="px-panel in px-text mt-3" data-elite-note style="color:#ffd98a">打贏有很多獎勵；打輸沒關係，今天還能再試 ${Math.max(0, ELITE.tries - X.nw.elite.n)} 次。</p>` : ''}
+            ${q.elite ? `<p class="px-panel in px-text mt-3" data-elite-note style="color:#ffd98a">打贏有很多獎勵；打輸沒關係，今天還能再試 ${Math.max(0, ELITE.tries - X.nw.elite.n)} 次。打贏菁英不會打開新的星；要開下一星，請打委託單。</p>` : ''}
             <p class="text-sm mt-3 px-text">你的房間已經貼在公會的「房間」分頁，同學看得到。<span style="color:#ffd98a">組隊一起打還在施工中，現在先單人出發！</span></p>
             <div class="mt-4 flex gap-3 flex-wrap"><button class="px-btn gold" style="padding:12px 28px;font-size:1.15em" data-act="startroom">⚔ 出發</button>
               <button class="px-btn" data-act="leaveroom">離開房間</button></div>
@@ -166,7 +166,7 @@ export function installGuild(X) {
     return Number.isFinite(+t) && +t > 0 ? (+t - X.now()) / 1000 : null;
   }
   function launch(q) {
-    if (q.wait || newStarLocked(X.nw, q.rk, q.star, twDay(X.now()))) { toast('今天已經開了新的一星，明天再來挑戰吧！', 3000); return; }   // 已經在房間裡才發現（跨過午夜、雙分頁）也擋住
+    if (q.wait || newStarLocked(X.nw, q.rk, q.star, twDay(X.now()))) { toast(`今天的 ${NW_V2.starsPerDay} 顆新星都開完了，明天再來挑戰吧！`, 3000); return; }   // 已經在房間裡才發現（跨過午夜、雙分頁）也擋住
     let elite = q.eliteCfg || null; if (q.elite && !q.guest) {
       const c = eliteCard(X.nw);
       if (!c || c.id !== q.id) { toast('這隻菁英已經走了，下次再挑戰！', 3000); closeRoom(); viewBoard(); return; }

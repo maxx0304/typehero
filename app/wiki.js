@@ -1,6 +1,6 @@
 /* 冒險者圖鑑的入口（wiki.html）：把各區塊組成分頁，加上跨分頁搜尋。
    為什麼是獨立頁：圖鑑只讀 data/ 與 core/，不登入、不讀存檔，放在遊戲外面學生隨時能開，也不用載入 Firebase。 */
-import { injectUi } from '../art/ui.js';
+import { injectUi } from '../art/ui.js'; import { lootOn } from '../core/gear/formula.js';
 import { buildingsSection, monstersSection, regionsSection } from '../screens/wiki-mons.js';
 import { guideSection } from '../screens/wiki-guide.js';
 import { gearSection, itemsSection, matsSection, titlesSection, weaponsSection } from '../screens/wiki-items.js';
@@ -8,7 +8,7 @@ import { WIKI_CSS } from '../screens/wiki-ui.js';
 
 const TABS = [
   ['guide', '📖 新手指南', guideSection], ['weapon', '⚔ 武器', weaponsSection], ['gear', '🛡 裝備', gearSection],
-  ['mon', '👾 魔物', monstersSection], ['region', '🗺 區域', regionsSection], ['mat', '💎 材料與圖紙', matsSection],
+  ['mon', '👾 魔物', monstersSection], ['region', '🗺 區域', regionsSection], ['mat', lootOn() ? '💎 材料' : '💎 材料與圖紙', matsSection],
   ['item', '🧪 道具', itemsSection], ['title', '🏅 稱號', titlesSection], ['bld', '🏠 村莊建築', buildingsSection]
 ];
 

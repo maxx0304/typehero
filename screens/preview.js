@@ -68,7 +68,7 @@ export function initNwPreview(C) {
           <div class="nwp-text">
             <h3>後山的石門亮了！</h3>
             <p>村子後山有一扇很老很老的石門。有一天，石門突然發出紫色的光！門後面就是<b style="color:#6a3ab0">「新世界」</b>，那裡有好多沒看過的大魔物。</p>
-            <p>你是新世界的<b>獵人</b>。選一隻魔物，想一想牠怕什麼，什麼時候要躲、什麼時候要擋。打贏牠，就能拿到材料，做出自己的武器。</p>
+            <p>你是新世界的<b>獵人</b>。選一隻魔物，看牠怎麼出招，什麼時候要躲、什麼時候要擋。打贏牠，就能拿到裝備和材料。</p>
             <p class="dim">舊世界練「打得快」，新世界練「怎麼打」。</p>
           </div>
         </div>
@@ -109,10 +109,10 @@ export function initNwPreview(C) {
           </div>
           <div class="nwp-text">
             <h3>背包</h3>
-            <p>按 <b>B</b> 或右上角的按鈕打開。左邊是你的角色和 5 個裝備格，右邊有裝備、道具、材料、圖紙、圖鑑；任務在上面的「📜 任務」（按 J）。</p>
-            <p>第一把武器可以<b>四選一</b>（選了就不能換，想用別的到鐵匠鋪打造）：</p>
+            <p>按 <b>B</b> 或右上角的按鈕打開。左邊是你的角色和 5 個裝備格，右邊有裝備、道具、材料、圖鑑；任務在上面的「📜 任務」（按 J）。</p>
+            <p>第一把武器可以<b>四選一</b>（選了就不能換，想用別的，打贏草原 ★3 會送你另外三把）：</p>
             <div class="nwp-four">${WEAPONS.slice(0, 4).map(w => `<div>${pic('weapon', w.k, .1)}<b>${w.n}</b></div>`).join('')}</div>
-            <p class="nwp-sm">髮型、髮色、膚色可以自己改。其他裝備格穿鐵匠鋪打造的裝備。</p>
+            <p class="nwp-sm">髮型、髮色、膚色可以自己改。其他裝備格穿打魔物掉的裝備。</p>
           </div>
         </div>`;
       case 'title': return `
@@ -139,7 +139,7 @@ export function initNwPreview(C) {
           </div>
         </div>`;
       case 'monster': return `<div class="nwp-grid">${p.items.map(m => card(`${m.n} ${m.e}`, 'monster', m.k, m.t, openTag(m.open), hfFor(p.items.length))).join('')}</div><p class="nwp-sm">點一下魔物，看牠生氣的樣子。</p>`;
-      case 'weapon': return `<div class="nwp-grid">${p.items.map(w => card(w.n, 'weapon', w.k, w.t, tag(w.first ? '第一把可選' : '施工中', w.first), hfFor(p.items.length))).join('')}</div><p class="nwp-sm">第一把武器從法杖、長弓、雙刀、連弩裡選，其他的要自己打造。</p>`;
+      case 'weapon': return `<div class="nwp-grid">${p.items.map(w => card(w.n, 'weapon', w.k, w.t, tag(w.first ? '第一把可選' : '施工中', w.first), hfFor(p.items.length))).join('')}</div><p class="nwp-sm">第一把武器從法杖、長弓、雙刀、連弩裡選，打贏草原 ★3 會送你另外三把。</p>`;
       case 'region': return `<div class="nwp-grid">${p.items.map(r => card(r.n, 'region', r.k, r.t, openTag(r.open, '計畫中'), hfFor(p.items.length))).join('')}</div>`;
       case 'play': return `<h3>新玩法</h3><div class="nwp-grid">${PLAY.map(([h, t, o]) => `<div class="nwp-card"><div class="flex items-center justify-between gap-2"><b>${h}</b>${openTag(o)}</div><div class="nwp-sm mt-1">${t}</div></div>`).join('')}</div>`;
       case 'vote': return voteHTML();

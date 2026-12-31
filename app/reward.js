@@ -8,14 +8,14 @@ import { addHrExp, hrNeed } from '../core/progress/hr.js';
 import { ITEM_DEFS } from '../data/shop.js';
 import { isMatId, isBpId } from '../core/gear/materials.js';
 import { wordById, checkWords } from '../core/progress/words.js';
-import { BP_DUP_COINS } from '../data/rewards.js';
+import { BP_DUP_COINS } from '../data/rewards.js'; import { lootOn } from '../core/gear/formula.js';
 import { stageOpen } from '../core/util/flags.js';
 import { gearDef, itemName, itemText } from '../core/gear/items.js'; import { gearShowLv } from '../core/gear/show-lv.js';
 import { GEAR_MAX } from '../data/gear.js';
 import { HR_MAX } from '../data/balance.js';
 import { REGIONS, ZONE_STAR_MAX } from '../data/regions.js';
 import { MONSTERS } from '../data/monsters.js';
-import { lvBuildings, grantUnlock } from '../core/progress/unlocks.js';
+import { buildingOpen, lvBuildings, grantUnlock } from '../core/progress/unlocks.js';
 import { VILLAGE } from '../data/village.js';
 import { eliteBase, eliteWinReward, eliteName } from '../core/combat/elite.js';
 import { twDay } from '../core/util/time.js';
@@ -50,7 +50,7 @@ export function installReward(X) {
     },
     coins: {
       known: posN,
-      apply: r => { X.nw.coins += +r.n; return { icon: '🪙', title: `字元 ×${r.n}`, note: '字元是新世界的貨幣，之後可以買東西、打造裝備。' }; },
+      apply: r => { X.nw.coins += +r.n; return { icon: '🪙', title: `字元 ×${r.n}`, note: '字元是新世界的貨幣，之後可以在商店買東西。' }; },
       label: r => `🪙 字元 ×${r.n}`
     },
     potion: {
@@ -77,7 +77,7 @@ export function installReward(X) {
     /* 材料一定要是資料表裡有的：打錯的 key 會變成叫不出名字的東西（SPEC-STAGE2 F6） */
     mat: {
       known: r => isMatId(r.key) && posN(r),
-      apply: r => { const [nm] = X.matName(r.key); X.nw.mats[r.key] = (X.nw.mats[r.key] || 0) + +r.n; return { icon: '📦', title: `${nm} ×${r.n}`, note: '材料先幫你存著，鐵匠鋪開張就能用。' }; },
+      apply: r => { const [nm] = X.matName(r.key); X.nw.mats[r.key] = (X.nw.mats[r.key] || 0) + +r.n; return { icon: '📦', title: `${nm} ×${r.n}`, note: buildingOpen(X.nw, VILLAGE.buildings.find(b => b.id === 'forge')) ? '材料先幫你存著，到鐵匠鋪強化裝備時會用到。' : '材料先幫你存著，鐵匠鋪開張就能用。' }; },
       label: r => `📦 ${X.matName(r.key)[0]} ×${r.n}`
     },
     /* 任何 WORDS 的詞條都能頒。跟自己達成條件一樣：寫進 words；awards 也記一筆（職業除錯師這類「老師頒發」的詞條看它）。
@@ -99,7 +99,7 @@ export function installReward(X) {
       apply: r => {
         const nm = X.matName(r.key)[0], had = X.nw.bp.includes(r.key);
         if (!had) X.nw.bp.push(r.key); else X.nw.coins += BP_DUP_COINS;
-        return { icon: '📜', title: `圖紙「${nm}」`, note: had ? `這張圖紙你已經會了，換成 ${BP_DUP_COINS} 字元。` : (stageOpen('2b') ? '圖紙學會了就不會用掉。到鐵匠鋪就能用它打造。' : '圖紙學會了就不會用掉。鐵匠鋪開張就能用它打造。') };
+        return { icon: '📜', title: `圖紙「${nm}」`, note: had ? `這張圖紙你已經會了，換成 ${BP_DUP_COINS} 字元。` : lootOn() ? '這是以前的圖紙，現在用不到了。' : (stageOpen('2b') ? '圖紙學會了就不會用掉。到鐵匠鋪就能用它打造。' : '圖紙學會了就不會用掉。鐵匠鋪開張就能用它打造。') };
       },
       label: r => `📜 圖紙「${X.matName(r.key)[0]}」`
     },
@@ -173,7 +173,7 @@ export function installReward(X) {
           addHrExp(X.nw, er.exp); X.nw.coins += er.coins;
           er.mats.forEach(x => { X.nw.mats[x.id] = (X.nw.mats[x.id] || 0) + x.n; });
           if (er.bonus) X.nw.mats[er.bonus.id] = (X.nw.mats[er.bonus.id] || 0) + er.bonus.n;
-          if (er.bp) { X.nw.bp.push(er.bp.id); got.push(er.bp.name); }
+          if (er.bp && !lootOn()) { X.nw.bp.push(er.bp.id); got.push(er.bp.name); }
         }
         X.nw.elite.won += n; X.stateGifted = true;
         return { icon: '👑', title: `菁英獎勵 ×${n}`, note: `老師補發了打倒${eliteName(b.mk)}的獎勵：經驗、字元、材料${got.length ? '、圖紙「' + got.join('、') + '」' : ''}。${X.nw.hr > ups0 ? `獵人等級升到 ${X.nw.hr}！` : ''}` };

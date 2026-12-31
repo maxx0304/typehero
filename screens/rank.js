@@ -35,7 +35,7 @@ function levelSpec(board, me, key, mine, o) {
 export const SCOPE_TABS = [['class', '班級'], ['grade', '年級'], ['school', '全校']];
 const LEVEL_INFO = {
   hr: { unit: 'HR ', name: '獵人等級', sub: '打魔物、做任務就會升級。' },
-  pw: { unit: '戰力 ', name: '戰力', sub: '到鐵匠鋪打造、強化裝備，戰力就會變高。' },
+  pw: { unit: '戰力 ', name: '戰力', sub: '打魔物拿更好的裝備，再去鐵匠鋪強化。' },
   main: { unit: '主線 ', name: '主線完成', sub: '一步一步完成主線任務。' },
   exp: { unit: '探索 ', name: '地圖探索', sub: '每個區域打贏越高的星，探索就越多（草原到深淵，最多 35）。' }
 };
@@ -80,7 +80,7 @@ export function openNwRank(C, me, opt) {
     let tab = 'hr', scope = 'grade', data = null;
     const gradeName = { '4': '四', '5': '五', '6': '六' }[k.grade];
     sheet.innerHTML = shell(`<div class="px-title" style="font-size:1.4em" data-rk-head>🏆 榮譽碑・${gradeName}年級</div>
-      <p class="px-text" style="color:#aab0d8;font-size:.88em;margin-top:4px;line-height:1.5">打魔物、做任務、打造裝備，榜單會跟著變！</p>
+      <p class="px-text" style="color:#aab0d8;font-size:.88em;margin-top:4px;line-height:1.5">打魔物、做任務、強化裝備，榜單會跟著變！</p>
       <div data-rk-scopes style="display:flex;gap:6px;margin-top:8px"></div>
       <div role="tablist" data-rk-tabs style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
       <div data-rk-board style="min-width:0"></div>`);

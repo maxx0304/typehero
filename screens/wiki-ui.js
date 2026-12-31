@@ -192,7 +192,7 @@ export function howText(sources, first = []) {
   for (const s of sources) {
     if (s.type === 'drop') { const m = MONSTERS[s.mk]; (s.rare ? rare : names).push(esc(m ? m.name : s.mk)); }
     else if (s.type === 'craft') { if (!lootOn()) parts.push(s.bp ? `打造（${esc(matName(s.bp))}）` : '打造'); }
-    else if (s.type === 'npc') parts.push(s.how ? '鐵匠鋪分解' : '鐵匠送的');
+    else if (s.type === 'quest' && s.id === 'sc3' && lootOn()) continue; else if (s.type === 'npc') parts.push(s.how ? '鐵匠鋪分解' : '鐵匠送的');
     else parts.push(sourceText(s));
   }
   if (names.length) parts.push(`${[...new Set(names)].join('、')}掉落`);

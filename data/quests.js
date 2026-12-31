@@ -28,7 +28,7 @@ export const MAIN_QUEST_ROWS = [
     reward: { bp: ['bp_staff', 'bp_bow', 'bp_dagger', 'bp_crossbow'], gear: [{ starter: 'others', c: 'gray' }] }
   },
   { id: '1-6', ch: 1, soft: true, building: 'forge', t: '把一件裝備強化到 +1', hint: '鐵匠鋪的「強化」分頁：選一件裝備，按強化。一定會成功', rewardText: '字元 ×100', reward: { coins: 100 } },
-  { id: '1-7', ch: 1, target: { rk: 'grass', star: 5 }, t: '討伐草原任何 ★5 的魔物', hint: '打倒 ★5 就會開放迷霧森林', rewardText: '開放迷霧森林、一把綠色的初心武器', reward: { gear: [{ starter: 'self', c: 'green' }] } },
+  { id: '1-7', ch: 1, target: { rk: 'grass', star: 5 }, t: '討伐草原任何 ★5 的魔物', hint: '打倒 ★5 委託單就會開放迷霧森林（菁英不算）', rewardText: '開放迷霧森林、一把綠色的初心武器', reward: { gear: [{ starter: 'self', c: 'green' }] } },
   /* 第 2、3 章（docs/SPEC-QUESTS-ELITE.md §1.2）。解鎖任務對應的段沒開就 hold；新增的任務用「森林、藍裝、強化、菁英」等已開放的內容。
    ELITE_ON 關著時，需要菁英的 2-6、3-4 也 hold（不然 3-4 是章末、會永遠擋住）。 */
   { id: '2-0u', unlock: 'rank', lv: 7, stage: '2a', ch: 2 },
