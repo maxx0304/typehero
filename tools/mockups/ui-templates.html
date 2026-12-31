@@ -28,7 +28,7 @@ canvas,img{display:block;image-rendering:pixelated}
 .btn:focus-visible,.tab:focus-visible{outline:3px solid #f0eee8;outline-offset:-6px}
 .btn.gold{background:#e8b64c;color:#2a1a00;box-shadow:inset 0 -4px 0 #b4731a,inset 0 3px 0 #ffe9a8}
 .btn.bad{background:#241d4d;color:#ff6b5e;box-shadow:inset 0 0 0 2px #d83a3a}
-.btn.sm{height:36px}
+.btn.sm{height:36px}.btn.xs{height:32px;font-size:15px;padding:0 8px;margin-left:4px;vertical-align:middle}
 .btn:disabled{background:#2a2450;color:#aab0d8;box-shadow:none;cursor:not-allowed;filter:none}
 [data-close]{position:absolute;right:12px;top:8px;width:104px}
 .tb{position:relative;z-index:1;display:flex;align-items:flex-end;gap:6px;padding:0 22px;margin-bottom:-3px}
@@ -81,6 +81,8 @@ canvas,img{display:block;image-rendering:pixelated}
 .p .det{border-left:0;border-top:3px solid #3a3070;padding:8px 0 0}
 .list{display:flex;flex-direction:column;gap:8px}
 .rw{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 12px;background:#241d4d;border:3px solid #0a0714;box-shadow:inset 0 0 0 2px #3a3070}
+.goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gd{display:flex;flex-direction:column;align-items:center;padding:8px;background:#241d4d;border:3px solid #0a0714;box-shadow:inset 0 0 0 2px #3a3070}.gd.on{box-shadow:inset 0 0 0 3px #f0eee8}.gd b{font-size:15px;margin-top:4px}.gd span{color:#ffd98a;font-size:15px;font-weight:900}
 .rw.on{box-shadow:inset 0 0 0 3px #f0eee8}.rw>div{flex:1;min-width:0}.rw b{font-size:17px}.rw small{display:block;font-size:15px;color:#aab0d8}
 .rw .btn{width:88px;flex:none}.rw .r{font-weight:900;color:#ffd98a;white-space:nowrap}
 .txt{max-width:720px;margin:0 auto}
@@ -101,9 +103,16 @@ canvas,img{display:block;image-rendering:pixelated}
 .paper{position:relative;width:140px;background-size:96px 96px;color:#3a2814;border:3px solid #0a0714;text-align:center;font-size:15px;line-height:1.35;font-weight:900;padding:10px 0 6px}
 .paper canvas{margin:2px auto}.paper .pin{position:absolute;left:54px;top:-14px;width:27px}
 .paper.on{border-color:#f0eee8}
+.tg{display:block;margin:4px 8px 0;border:2px solid #3a2814}.tg.go{background:#d83a3a;color:#fff8ec}
+.stp{position:absolute;right:4px;top:62px;border:3px solid #a82a1a;color:#a82a1a;background:#e8d8b0;padding:0 6px;transform:rotate(-12deg)}
 .goal{background:#e8d8b0;color:#3a2814;border:3px solid #d83a3a;font-size:15px;font-weight:700;padding:1px 10px;margin-bottom:22px}
 .p .paper{width:132px}.p .nophone{display:none}.p .wood{padding:14px 4px 8px}.p .det .cells{grid-template-columns:repeat(5,60px)!important;gap:4px!important}
 .inp{display:block;width:100%;height:48px;background:#0a0714;border:3px solid #6a5ab0;color:#f0eee8;font:700 20px "Noto Sans TC","Microsoft JhengHei",sans-serif;padding:0 12px;margin-top:8px}
+
+/* 矮螢幕：五張紙單排成一排、地圖裁矮，不用捲就看得到會掉什麼 */
+.low .papers{gap:6px;flex-wrap:nowrap}.low .paper{width:112px;flex:none}.low .paper canvas{zoom:.6667}.low .paper .pin{left:40px}.low .stp{top:44px}.low .tg{margin:4px 4px 0}.low .wood{padding:18px 4px 6px}
+.low .map{height:124px;overflow:hidden}
+.low .L .det .cells{gap:8px}
 
 /* 給老師看的頁面 */
 .wrap{max-width:1390px;margin:0 auto;padding:12px 12px 40px}
@@ -154,17 +163,18 @@ const rows = a => { const d = el('<div class="scr"><div class="list"></div></div
 const text = h => el(`<div class="scr"><div class="txt">${h}</div></div>`);
 const sm = t => `<button class="btn sm">${t}</button>`;
 const withPic = (k, n, h) => { const d = el(`<div><div class="pic nophone"></div>${h}</div>`); d.firstChild.append(pix(k, n)); return d; };
+const goods = () => { const d = el('<div class="scr"><div class="goods list"></div></div>'); MATS.forEach(([k, c, n, p], i) => { const w = el(`<div class="gd ${i ? '' : 'on'}"><b>${n}</b><span>${p} 字元</span></div>`); w.prepend(cell(['m:' + k, c])); d.firstChild.append(w); }); return d; };
 const matCells = () => cells(MATS.map(m => ['m:' + m[0], m[1], 0, 0, 0, 99]), 0);
 
 function board(room) {
   if (room) return rows([['party', '討伐 跳跳菇 ★★★', '房主：小華・2/4 人', sm('加入')], ['lock', '討伐 炎牙狼 ★★★★', '房主：小美・1/4 人・要 4 個數字', sm('加入')]]);
   const w = el('<div class="wood"><div class="goal">現在的任務：打贏 1 場，字打對 95% 以上</div><div class="papers"></div></div>');
   w.style.backgroundImage = `url(${PX.wood().toDataURL()})`;
-  [['shroom', '討伐 跳跳菇', 4, 'Lv 19', 1], ['wolf', '討伐 炎牙狼', 5, 'Lv 22'], ['shroom', '討伐 跳跳菇', 5, 'Lv 22'], ['wolf', '討伐 炎牙狼', 3, 'Lv 16'], ['coo', '首領 咕咕鳥', 5, '今天還能打 2 次']].forEach(([m, n, s, lv, on]) => {
-    const p = el(`<div class="paper ${on ? 'on' : ''}"><img class="pin" alt="" src="${PX.pin('#d83a3a').toDataURL()}"><div>${'★'.repeat(s)}${'☆'.repeat(5 - s)}</div><div>${n}<br>${lv}</div></div>`);
-    p.style.backgroundImage = `url(${PX.paper('#e8d8b0').toDataURL()})`; p.lastElementChild.before(PX.ink('monster', m, 3)); w.lastElementChild.append(p);
+  [['shroom', '討伐 跳跳菇', 4, 'Lv 19', '任務目標', 1], ['wolf', '討伐 炎牙狼', 5, 'Lv 22', '挑戰', 0, 1], ['shroom', '討伐 跳跳菇', 5, 'Lv 22', '剛好'], ['wolf', '討伐 炎牙狼', 3, 'Lv 16', '輕鬆', 0, 1], ['coo', '首領 咕咕鳥', 5, '還能打 2 次', '首領']].forEach(([m, n, s, lv, tag, on, done]) => {
+    const p = el(`<div class="paper ${on ? 'on' : ''}"><img class="pin" alt="" src="${PX.pin('#d83a3a').toDataURL()}"><div>${'★'.repeat(s)}${'☆'.repeat(5 - s)}</div><div>${n}<br>${lv}</div><span class="tg ${tag === '任務目標' ? 'go' : ''}">${tag}</span>${done ? '<span class="stp">已討伐</span>' : ''}</div>`);
+    p.style.backgroundImage = `url(${PX.paper('#e8d8b0').toDataURL()})`; p.children[2].before(PX.ink('monster', m, 3)); w.lastElementChild.append(p);
   });
-  const r = el('<div><div class="name">跳跳菇　Lv 19　★★★★</div><div class="pic nophone"></div><div>迷霧森林・蘑菇林，要打：詞語</div><div style="color:#ffd98a">會灑孢子，題目的字會變得很小。</div><div style="margin-top:4px">會掉：</div><div style="display:flex;gap:10px;margin-top:4px;padding:4px"></div></div>');
+  const r = el('<div><div class="name">跳跳菇　Lv 19　★★★★</div><div class="pic nophone map"></div><div>迷霧森林・蘑菇林，要打：詞語</div><div style="color:#ffd98a">會灑孢子，題目的字會變得很小。</div><div style="margin-top:4px">會掉：</div><div style="display:flex;gap:10px;margin-top:4px;padding:4px"></div></div>');
   r.children[1].append(PX.bigMap(BIGMAP));
   [['m:shroom_cap', 'gray'], ['m:shroom_spore', 'green'], ['w:shroom_staff', 'orange'], ['g:shroom_cap', 'orange']].forEach(g => r.lastElementChild.append(cell(g)));
   return two(w, r);
@@ -172,7 +182,7 @@ function board(room) {
 /* 每個畫面只交資料：標題、分頁、切換、按鈕的字、內容。分頁裡寫的會蓋過外層 */
 const SCREENS = {
   bag: { size: 'L', icon: 'bag', t: '背包', coin: 1, sec: ['改造型', '裝備手冊'], tabs: [
-    { n: '裝備', main: '一鍵穿最強', hint: '點格子就能換上。裝備 80／100 件', body: () => two(cells(GEAR.concat([[], [], []]), 1), heroCard()) },
+    { n: '裝備', main: '一鍵穿最強', hint: '點格子就能換上。裝備 80／100 件', body: () => { const c = cells(GEAR.concat([[], [], []]), 1); c.prepend(el('<div style="display:flex;margin:0 4px 6px"><div class="sw"><button aria-label="上一個排序">◀</button><em>排序</em><b>顏色</b><button aria-label="下一個排序">▶</button></div></div>')); return two(c, heroCard()); } },
     { n: '道具', main: '使用', hint: '回復藥：戰鬥中可以補血', body: () => rows([['potion', '回復藥', '戰鬥中用，補一些血', '<span class="r">×30</span>', 1], ['protectStone', '保護石', '之後開放', '<span class="r">×30</span>'], ['renameCard', '改名卡', '可以改一次名字', '<span class="r">×30</span>']]) },
     { n: '材料', hint: '材料要拿到鐵匠鋪用', body: () => two(matCells(), '<div class="name">咕咕羽毛</div><p>強化裝備會用到。打贏咕咕鳥會掉。</p>') },
     { n: '圖鑑', hint: '打贏新魔物就會多一格', body: () => rows([['monster', '跳跳菇', '迷霧森林・打贏 12 次'], ['monster', '炎牙狼', '迷霧森林・打贏 8 次']]) },
@@ -180,15 +190,15 @@ const SCREENS = {
   forge: { size: 'L', icon: 'forge', t: '鐵匠鋪', coin: 1, sec: ['裝備手冊'], tabs: [
     { n: '強化', main: '強化', hint: '一定會成功。要 120 字元', body: () => two(cells(GEAR, 9), withPic('g:frog_boots', 5, '<div class="name">泡泡靴　+9 → +10</div><div class="kv"><span>防禦</span><b>50 → 54 <i class="up">▲</i></b></div><div class="kv"><span>戰力</span><b>69 → 74 <i class="up">▲5</i></b></div><div class="kv"><span>濕潤蛙皮</span><b>要 3／有 99</b></div>')) },
     { n: '重新打磨', s: '打磨', soon: 1, main: '重新打磨', off: 1, hint: '之後開放', body: () => two(cells(GEAR, 9), '<div class="name">泡泡靴</div><p>選一條要換掉的詞條。</p>') },
-    { n: '分解', danger: '分解 3 件', hint: '分解後拿不回來。會拿到灰色材料 6 個', body: () => two(cells(GEAR, 14), '<div class="name">選了 3 件</div><p>穿著的裝備不能分解。</p>') }] },
-  shop: { size: 'L', icon: 'shop', t: '商店', coin: 1, tabs: ['材料', '道具', '稱號'].map((n, i) => ({ n, main: '買 1 個', off: i === 2, hint: ['買完剩 500,100 字元', '買完剩 499,900 字元', '這個稱號你已經有了'][i], body: () => two(matCells(), withPic('m:coo_feather', 4, `<div class="name">咕咕羽毛</div><div class="kv"><span>現在有</span><b>99 個</b></div><div class="kv"><span>價錢</span><b>40 字元</b></div><div class="kv"><span>今天還能買</span><b>3 個</b></div>`)) })) },
+    { n: '分解', sec: [], danger: '分解 3 件', hint: '分解後拿不回來。會拿到灰色材料 6 個', body: () => two(cells(GEAR, 14), '<div class="name">選了 3 件</div><p>穿著的裝備不能分解。</p>') }] },
+  shop: { size: 'L', icon: 'shop', t: '商店', coin: 1, tabs: ['材料', '道具', '稱號'].map((n, i) => ({ n, main: '買 1 個', off: i === 2, hint: ['買完剩 500,100 字元', '買完剩 499,900 字元', '這個稱號你已經有了'][i], body: () => two(goods(), withPic('m:coo_feather', 4, `<div class="name">咕咕羽毛</div><div class="kv"><span>現在有</span><b>99 個</b></div><div class="kv"><span>價錢</span><b>40 字元</b></div><div class="kv"><span>今天還能買</span><b>3 個</b></div>`)) })) },
   board: { size: 'L', icon: 'quest', t: '冒險者公會・委託板', st: '委託板', sw: [['地區', '迷霧森林'], ['難度', '一般']], sec: ['刷新'], tabs: [
     { n: '委託單', s: '委託', main: '狩獵', hint: '你的戰力 357。今天免費刷新還有 2 次', body: () => board(0) },
     { n: '房間', badge: 2, main: '快速加入', hint: '選一間房間，跟同學一起打', body: () => board(1) }] },
-  quest: { size: 'L', icon: 'quest', t: '任務', sec: ['換一條'], tabs: [
-    ['主線', 0, [['quest', '困難模式打贏 1 場', '獎勵：字元 ×20', '<span class="r">0/1</span>', 1], ['quest', '困難打贏 3 種魔物', '獎勵：字元 ×30', '<span class="r">0/3</span>'], ['quest', '困難打贏森林 ★3', '獎勵：獵人經驗 +80', '<span class="r">0/1</span>']]],
+  quest: { size: 'L', icon: 'quest', t: '任務', tabs: [
+    ['主線', 0, [['quest', '困難模式打贏 1 場', '獎勵：字元 ×20', '<span class="r">0/1</span>', 1], ['quest', '困難打贏 3 種魔物', '獎勵：字元 ×30', '<span class="r">0/3</span>'], ['quest', '困難打贏森林 ★3', '獎勵：獵人經驗 +80', '<span class="r">0/1</span>'], ['refresh', '循環任務：打贏 1 場，字打對 95% 以上', '獎勵：灰色材料 ×1、字元 ×10', '<span class="r">0/1</span>']]],
     ['每週', '0/3', [['weekly', '打贏 5 場', '獎勵：灰色材料 ×2', '<span class="r">1/5</span>', 1]]], ['支線', 12, [['side', '強化一件裝備', '獎勵：字元 ×10', '<span class="r">0/1</span>', 1]]], ['完成了', 32, [['done', '打贏咕咕鳥', '已經領過獎勵了']]]
-  ].map(([n, badge, r], i) => ({ n, s: n.slice(0, 2), badge, main: i < 3 ? '帶我去' : '', off2: i !== 0, hint: ['選一個任務，按「帶我去」就走過去', '還有 4 天換新', '還有 12 個可以做', '做完的任務都在這裡'][i], body: () => rows(r) })) },
+  ].map(([n, badge, r], i) => ({ n, s: n.slice(0, 2), badge, main: i < 3 ? '帶我去' : '', sec: i ? [] : ['換一條'], secOff: 1, hint: ['選一個任務，按「帶我去」。循環任務才能換一條', '還有 4 天換新', '還有 12 個可以做', '做完的任務都在這裡'][i], body: () => rows(r) })) },
   mail: { size: 'L', icon: 'mail', t: '信箱', say: '老師和村子寄給你的信', main: '全部領取', hint: '領過的信會留 30 天', body: () => mails() },
   notice: { size: 'L', icon: 'notice', t: '佈告欄', main: '看圖學新功能', hint: '看完有禮物', tabs: [
     { n: '公告', body: () => rows([['notice', '打字比賽報名', '到老師那裡報名', '<span class="r">12/29</span>', 1], ['notice', '電腦課要換位子', '下週一起，請照新座位表坐', '<span class="r">12/31</span>'], ['sparkle', '補發綠色初心武器', '打贏過草原 ★5、卻沒拿到嗎？進村就會補給你', '<span class="r">12/31</span>']]) },
@@ -203,7 +213,7 @@ const NAMES = { bag: '背包', forge: '鐵匠鋪', shop: '商店', board: '委�
 function mails() { return rows([['mail', '字元補給', '老師・12/31　字元 ×100', sm('領取')], ['mail', '藥水', '老師・12/31　回復藥 ×3', sm('領取')]]); }
 const HERO = chibiOf(normalizeNw({ v: 1, savedAt: 5, look: { style: 1, hair: 2, skin: 1 }, starter: 'dagger' }));
 function heroCard() {
-  const d = el('<div><div style="display:flex;gap:14px;align-items:center"><div class="pic" style="margin:0"></div><div><div class="name">小明</div><div>還沒有稱號</div><div style="font-size:26px;font-weight:900;color:#ffd98a">戰力 357</div></div></div><div class="cells" style="grid-template-columns:repeat(5,64px);gap:8px;margin-top:10px"></div><p style="margin-top:8px;color:#aab0d8;font-size:15px">身上穿的五件。滑過格子可以看裝備卡。</p></div>');
+  const d = el('<div><div style="display:flex;gap:14px;align-items:center"><div class="pic" style="margin:0"></div><div><div class="name">小明 <button class="btn xs">改名</button></div><div>還沒有稱號 <button class="btn xs">拚稱號</button></div><div style="font-size:26px;font-weight:900;color:#ffd98a">戰力 357</div></div></div><div class="cells" style="grid-template-columns:repeat(5,64px);gap:8px;margin-top:10px"></div><p style="margin-top:8px;color:#aab0d8;font-size:15px">身上穿的五件。滑過格子可以看裝備卡。</p></div>');
   d.querySelector('.pic').append(PX.chibi(HERO, 'down', 0, 4)); [GEAR[11], GEAR[1], GEAR[7], GEAR[9], GEAR[3]].forEach(g => d.querySelector('.cells').append(cell(g))); return d;
 }
 
@@ -222,11 +232,11 @@ function shell(id, tab = 0, o = {}) {
   if (o.fill === 'many') { const x = n.querySelector('.cells,.list,.papers,.txt') || n; const k = [...x.children]; for (let i = 0; i < 8; i++) k.forEach(y => x.append(y.cloneNode(true))); }
   e.append(bd);
   const sh = phone ? sec.slice(0, 1) : sec, more = phone && (sec.length > 1);
-  const ft = el(`<div class="ft ${sh.length > 1 ? 's2' : sh.length ? 's1' : ''} ${c.danger ? 'dg' : ''} ${o.toast ? 'toast' : ''}">${c.danger ? `<button class="btn bad" data-danger>${c.danger}</button>` : ''}<div class="say2">${o.toast ? '拿到新裝備了！' : c.hint || ''}</div>${more ? '<button class="btn" data-more aria-label="更多">⋯</button>' : ''}${sh.map((x, i) => `<button class="btn" data-sec="${i}">${x}</button>`).join('')}${c.main ? `<button class="btn gold" data-main ${off ? 'disabled' : ''}>${c.main}</button>` : ''}</div>`);
+  const ft = el(`<div class="ft ${sh.length > 1 ? 's2' : sh.length ? 's1' : ''} ${c.danger ? 'dg' : ''} ${o.toast ? 'toast' : ''}">${c.danger ? `<button class="btn bad" data-danger>${c.danger}</button>` : ''}<div class="say2">${o.toast ? '拿到新裝備了！' : c.hint || ''}</div>${more ? '<button class="btn" data-more aria-label="更多">⋯</button>' : ''}${sh.map((x, i) => `<button class="btn" data-sec="${i}" ${c.secOff ? 'disabled' : ''}>${x}</button>`).join('')}${c.main ? `<button class="btn gold" data-main ${off ? 'disabled' : ''}>${c.main}</button>` : ''}</div>`);
   e.append(ft);
   return e;
 }
-const sizeOf = w => w < 700 ? 'p' : 'd';
+const sizeOf = w => w < 700 ? 'p' : innerHeight < 700 ? 'd low' : 'd';
 
 if (q.get('frame')) {   /* 單一畫面，填滿視窗：量座標、存完整圖都用這個 */
   const st = el(`<div class="stage ${sizeOf(innerWidth)}" style="position:fixed;inset:0"></div>`); let tab = +q.get('tab') || 0;

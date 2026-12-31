@@ -127,6 +127,8 @@ td,th{border:2px solid #2a2358;padding:2px 8px;text-align:left;vertical-align:mi
 #papers{display:flex;gap:8px;justify-content:center;margin-top:18px}
 .paper{position:relative;width:138px;background-size:96px 96px;image-rendering:pixelated;color:#3a2814;border:3px solid #0a0714;text-align:center;font-size:15px;font-weight:900;padding:8px 0 6px}
 .paper canvas{margin:2px auto}
+.tg{display:block;margin:4px 8px 0;border:2px solid #3a2814}.tg.go{background:#d83a3a;color:#fff8ec}
+.stp{position:absolute;right:4px;top:62px;border:3px solid #a82a1a;color:#a82a1a;background:#e8d8b0;padding:0 6px;transform:rotate(-12deg)}
 .paper .pin{position:absolute;left:55px;top:-14px;width:27px;image-rendering:pixelated}
 .vbar{display:flex;align-items:center;justify-content:center;gap:8px;width:628px;height:54px;margin:0 auto;background:#241d4d}
 .vw{position:relative}
@@ -407,10 +409,10 @@ OLD.forEach(([, , line], row) => line.split(' ').forEach(t => {
 
 /* 對照 2：木紋、紙、圖釘、魔物墨線都是遊戲委託板現在的畫法 */
 $('wood').style.backgroundImage = `url(${PX.wood().toDataURL()})`;
-[['shroom', '跳跳菇', 4], ['wolf', '炎牙狼', 5], ['shroom', '跳跳菇', 5], ['coo', '首領', 5]].forEach(([mk, name, star]) => {
-  const p = el(`<div class="paper"><img class="pin" alt="" src="${PX.pin('#d83a3a').toDataURL()}"><div>${'★'.repeat(star)}${'☆'.repeat(5 - star)}</div><div>${name === '首領' ? '首領 咕咕鳥' : '討伐 ' + name}</div></div>`);
+[['shroom', '跳跳菇', 4], ['wolf', '炎牙狼', 5], ['shroom', '跳跳菇', 5], ['coo', '首領', 5]].forEach(([mk, name, star], i) => {
+  const p = el(`<div class="paper"><img class="pin" alt="" src="${PX.pin('#d83a3a').toDataURL()}"><div>${'★'.repeat(star)}${'☆'.repeat(5 - star)}</div><div>${name === '首領' ? '首領 咕咕鳥' : '討伐 ' + name}</div><span class="tg ${i ? '' : 'go'}">${['任務目標', '挑戰', '剛好', '首領'][i]}</span>${i === 1 ? '<span class="stp">已討伐</span>' : ''}</div>`);
   p.style.backgroundImage = `url(${PX.paper('#e8d8b0').toDataURL()})`;
-  p.lastElementChild.before(PX.ink('monster', mk, 3));
+  p.children[2].before(PX.ink('monster', mk, 3));
   $('papers').append(p);
 });
 
