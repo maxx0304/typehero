@@ -9,7 +9,7 @@ import { stageOpen, difficultyOn } from '../util/flags.js';
 import { hash32 } from '../util/hash.js';
 import { twWeek } from '../util/time.js';
 import { attacksOn } from '../combat/monsters.js';
-import { zoneOpen } from './zones.js';
+import { zoneOpen } from './zones.js'; import { reachable } from './reach.js';
 
 export const hardLoopOn = () => stageOpen(HARD_LOOP_STAGE);
 const nn = x => { const v = Math.floor(+x); return Number.isFinite(v) && v >= 0 ? v : 0; };
@@ -167,7 +167,7 @@ export function afterHardLoop(nw, res, win, elite, now, seed) {
     h.d = Math.min(999, h.d + (+res.dodgeOk || 0) + (+res.defOk || 0));
     if (win) {
       const i = HARD_MONS.indexOf(res.mk); if (i >= 0) h.k |= 1 << i;
-      const key = STAR_KEY[res.rk]; if (key) h[key] = Math.max(h[key], Math.min(5, nn(res.star)));
+      const key = STAR_KEY[res.rk]; if (key && reachable(nw, res.rk, res.star)) h[key] = Math.max(h[key], Math.min(5, nn(res.star)));
     }
   }
   const task = loopTask(nw);

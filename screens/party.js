@@ -5,7 +5,7 @@
    這一版只到等待室；多人同步的戰鬥（每 3 秒寫傷害）是下一塊，開打時先各自單人出發。 */
 import { stageOpen } from '../core/util/flags.js'; import { hold } from '../svc/hold.js';
 import { lvOk } from '../core/progress/unlocks.js';
-import { newStarLocked } from '../core/progress/zones.js';
+import { dailyLocked, noReachNote } from '../core/progress/reach.js';
 import { twDay } from '../core/util/time.js';
 import { VILLAGE } from '../data/village.js';
 import { REGIONS } from '../data/regions.js';
@@ -67,7 +67,7 @@ export function installParty(X) {
       const d = snap.exists() ? cleanRoom(snap.data()) : null;
       if (!d || d.state !== 'open') return no('這間房間已經開打或關掉了。', 2600, true);
       if (gradeOf(d.cls) !== gradeOf(ME.className)) return no('只能加入同年級的房間。', 2600);
-      if (newStarLocked(X.nw, d.rk, d.star, twDay(X.now()))) return no('今天已經開了新的一星，明天再來挑戰吧！', 3000); if (roomTooHard(X.nw, d)) return no(LOCKED_MSG, 3200);
+      if (dailyLocked(X.nw, d.rk, d.star, twDay(X.now()))) return no('今天已經開了新的一星，明天再來挑戰吧！', 3000); if (roomTooHard(X.nw, d)) return no(LOCKED_MSG, 3200);
       if (!powerOk(gearPower(X.nw), d.lv || 1)) return no(`戰力還不夠（要 ${Math.ceil(recPower(d.lv || 1) / 2)} 以上），先去鐵匠鋪強化吧！`, 3000);
       if ((d.n || 1) >= MAX) return no('房間滿了，換一間吧！', 2400, true);
       const lk = lockOf(X, d); if (lk && pin !== lk) { const p = quiet ? '' : await askPin(X, d.host, !!pin); return p && still() ? joinRoom(r, false, p) : false; }
@@ -104,7 +104,7 @@ export function installParty(X) {
         <div class="flex-1" style="min-width:260px">
           <div data-room-diff></div><div class="label mb-2">隊伍（<span data-cnt>1</span>/${MAX} 人）</div>
           <div class="grid gap-2" data-slots style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
-          <p class="text-sm mt-3 px-text" data-hint></p>
+          <p class="text-sm mt-3 px-text" data-hint></p>${q.elite || !noReachNote(X.nw, q.rk, q.star) ? '' : `<p class="px-text" data-noreach style="color:#ffd98a">${noReachNote(X.nw, q.rk, q.star)}</p>`}
           <div class="flex gap-2 flex-wrap mt-2" data-emotes>${EMOTES.map((t, i) => `<button class="px-btn" data-emo="${i}">${t}</button>`).join('')}</div>
           ${host ? '<div class="flex gap-2 flex-wrap items-center mt-3" data-room-lock></div><div class="flex gap-2 flex-wrap items-center mt-3" data-recruit-box></div>' : ''}
           <div class="mt-4 flex gap-3 flex-wrap">${host ? '<button class="px-btn gold" style="padding:12px 28px;font-size:1.15em" data-pstart>⚔ 開始討伐</button>' : ''}
@@ -223,10 +223,10 @@ export function installParty(X) {
     return s.ok && now - s.at < STALE_MS;
   };
   const partyRooms = list => list.filter(r => r.me || (gradeOf(r.cls) === gradeOf(ME.className) && !(r.state === 'fighting' && (r.n || 1) <= 1) && roomLive(r)))
-    .map(r => Object.assign(r, { rec: recPower(r.lv || 1), my: gearPower(X.nw), low: !r.me && !powerOk(gearPower(X.nw), r.lv || 1) }));
+    .map(r => Object.assign(r, { rec: recPower(r.lv || 1), my: gearPower(X.nw), low: !r.me && !powerOk(gearPower(X.nw), r.lv || 1), note: r.me || r.elite ? '' : noReachNote(X.nw, r.rk, r.star) }));
   /* 快速加入：不用開口拜託誰，幫他找一間還有位子、戰力夠、今天進得去的（人多的先，房間比較快湊滿） */
   function quickJoin(list) {
-    const ok = (list || []).filter(r => !r.me && r.state === 'open' && r.n < MAX && !r.low && !r.lock && !newStarLocked(X.nw, r.rk, r.star, twDay(X.now())));
+    const ok = (list || []).filter(r => !r.me && r.state === 'open' && r.n < MAX && !r.low && !r.lock && !dailyLocked(X.nw, r.rk, r.star, twDay(X.now())));
     ok.sort((a, b) => b.n - a.n || b.t - a.t);
     if (!ok.length) { toast('現在沒有適合你的房間，自己開一間吧！', 2800); return; }
     (async () => { const still = hold(X); for (const r of ok) if (!still() || await joinRoom(r, true)) return; if (still()) toast('現在沒有適合你的房間，自己開一間吧！', 2800); X.viewBoard(); })();

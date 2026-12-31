@@ -14,7 +14,7 @@ import { susCheck } from '../core/ranking/sus.js';
 import { SUS } from '../data/rank.js';
 import { sideEvent } from '../core/progress/side.js';
 import { checkWords } from '../core/progress/words.js';
-import { recordReward } from './hunt-rec.js'; import { hold } from '../svc/hold.js';
+import { recordReward } from './hunt-rec.js'; import { hold } from '../svc/hold.js'; import { reachable, noReachNote } from '../core/progress/reach.js';
 import { starFx } from '../core/progress/starchart.js'; import { afterHardLoop } from '../core/progress/hard-loop.js'; import { ecoOf, coinMulOf } from '../core/gear/affix-eco.js';
 
 /* 第一次打贏這三隻（新手最先遇到的）會問一次測試回饋；之前靠名字的「測試」標籤認，標籤拿掉後改成直接列出 */
@@ -50,7 +50,7 @@ export function installHunt(X) {
     const ratio = !V2 ? (sum.win ? 1 : 0.5) : rewardRatio(sum.win, res.live, res.secs, res.fEff);
     sum.ratio = ratio; sum.v2 = V2;
     if (res.valid) {
-      const zoneBefore = X.nw.zone[res.rk] || 0;   // 這場有沒有「開新星級」要看打贏前的最高紀錄
+      const zoneBefore = X.nw.zone[res.rk] || 0, reach = reachable(X.nw, res.rk, res.star); sum.noReach = EL ? '' : noReachNote(X.nw, res.rk, res.star);   // 兩個都要看打贏前的最高紀錄
       /* 活動要在更新「自己最快」之前算：進步獎拿活動前的紀錄當 base */
       const fk = res.mk + ':' + res.star, prevBest = X.nw.fastMk[fk];
       sum.prevBest = EL ? undefined : prevBest;
@@ -64,7 +64,7 @@ export function installHunt(X) {
         if (res.accuracy >= 1 && lv >= 10) X.nw.perfect = (X.nw.perfect || 0) + 1;
         X.nw.dex[res.mk] = (X.nw.dex[res.mk] || 0) + 1;
         const key = res.rk + ':' + res.star;
-        if (!EL && res.star > (X.nw.zone[res.rk] || 0)) X.nw.zone[res.rk] = res.star;
+        if (!EL && reach && res.star > (X.nw.zone[res.rk] || 0)) X.nw.zone[res.rk] = res.star;
         if (!EL && !res.party && (!X.nw.fastest[key] || res.secs < X.nw.fastest[key])) X.nw.fastest[key] = res.secs;
       } else if (!(V2 && res.result === 'escape')) s.fails++;   // 逃走不記輸（§1.2）
       /* 逃走次數照舊記（存檔欄位保留）；「試試藤蔓流」提示 2026-12-03 拿掉，打法改由裝備決定，不能叫學生去選 */
@@ -79,8 +79,8 @@ export function installHunt(X) {
       let dayR = null;
       if (V2) {
         const std = stdSecs(res.rk, res.mk, res.star) * (res.ht && res.hx || 1);
-        dayR = dayStep(X.nw.day, twDay(X.now()), { live: res.live, fastWin: !EL && sum.win && std > 0 && res.secs < std, newStar: !EL && sum.win && res.star > zoneBefore });
-        X.nw.day = dayR.day; sum.full = dayR.full; sum.dayN = dayR.day.n; sum.newStar = !EL && sum.win && res.star > zoneBefore;
+        dayR = dayStep(X.nw.day, twDay(X.now()), { live: res.live, fastWin: !EL && sum.win && std > 0 && res.secs < std, newStar: !EL && reach && sum.win && res.star > zoneBefore });
+        X.nw.day = dayR.day; sum.full = dayR.full; sum.dayN = dayR.day.n; sum.newStar = !EL && reach && sum.win && res.star > zoneBefore;
       }
       const eWin = EL && sum.win, DIFF = hardRewards(difficultyOf(res.diff), res.ht), diffMul = DIFF.rewardMul, expMul = DIFF.expMul; sum.diff = DIFF.id;
       if (sum.win && DIFF.id === 'hard') s.hardWins = (s.hardWins || 0) + 1;   /* 困難勝場（稱號用，同 flowWin） */ sum.exp = Math.round(huntExp(lvE, true) * ratio * evr.boost.exp * (eWin ? ELITE.expMul : 1) * expMul * (1 + ecoOf(X.nw).exp));   // 求知
