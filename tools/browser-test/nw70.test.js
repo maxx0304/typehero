@@ -48,7 +48,7 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     await G(p, () => window.__NWG.checkQuests()); await p.waitForTimeout(300);
     ok((await G(p, () => window.__NWG.nw.coins)) === q.coins && !(await p.$('#nw-qcatch')), `${tag} 再判定一次不重發`);
     const strip = await p.textContent('.nwh-quest');
-    ok(strip.includes('🔁') && strip.includes('困難挑戰 6／7') && !strip.includes('主線都做完了'), `${tag} 任務條：主行是循環、有困難挑戰小鈕`);
+    ok(strip.includes('🔁') && strip.includes('困難挑戰 6/7') && !strip.includes('主線都做完了'), `${tag} 任務條：主行是循環、有困難挑戰小鈕`);
     ok(await noScrollX(p) && await fits(p, '.nwh-quest button'), `${tag} 任務條不橫向超出`);
     if (viewport.width < 700) await short(p, tag);
     await shot(p, `strip-${tag}`);
@@ -56,7 +56,7 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     /* 2. 任務面板：第 4 章剩 h-7、循環卡、換一條 */
     await p.keyboard.press('j'); await p.waitForSelector('#nw-quests [data-loop]');
     const body = await p.textContent('#nw-quests [data-fbody]');
-    ok(body.includes('第 4 章　困難的挑戰　6／7') && body.includes('循環任務（第 1 條）') && !body.includes('第 3 章完成了'), `${tag} 面板：第 4 章與循環卡`);
+    ok(body.includes('第 4 章　困難的挑戰　6/7') && body.includes('循環任務（第 1 條）') && !body.includes('第 3 章完成了'), `${tag} 面板：第 4 章與循環卡`);
     ok(await noScrollX(p) && await fits(p, '#nw-quests .nwq-card'), `${tag} 面板卡片不超出`);
     await shot(p, `panel-${tag}`);
     const cur0 = await G(p, () => window.__NWG.nw.loop.cur);
@@ -110,7 +110,7 @@ const res = (o = {}) => ({ rk: 'grass', mk: 'coo', star: 3, lv: 5, qb: '6:0', re
     const m = await open(browser, { zone: { grass: 5, forest: 0 }, quest: { done: ['1-0', '1-0a', '1-1', '1-1u', '1-2', '1-2u', '1-3', '1-4', '1-6', '1-7', '2-0u', '2-1u'] }, questV: 1 }, { viewport });
     await close(m);
     const s2 = await m.textContent('.nwh-quest');
-    ok(s2.includes('走進迷霧森林') && s2.includes('困難挑戰 0／7') && !s2.includes('🔁'), `${tag} 主線第 2 章：任務條仍是 2-1、有困難挑戰小鈕、沒有循環`);
+    ok(s2.includes('走進迷霧森林') && s2.includes('困難挑戰 0/7') && !s2.includes('🔁'), `${tag} 主線第 2 章：任務條仍是 2-1、有困難挑戰小鈕、沒有循環`);
     ok(await noScrollX(m) && await fits(m, '.nwh-quest button'), `${tag} 第 2 章任務條不超出`);
     await m.keyboard.press('j'); await m.waitForSelector('#nw-quests [data-hard-list]');
     const n = await m.$$eval('#nw-quests [data-hard-list] .nwq-card', e => e.length);

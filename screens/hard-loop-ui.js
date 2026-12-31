@@ -4,7 +4,7 @@ import { HARD_ROWS, LOOP } from '../data/loop.js';
 import { HARD_FN, hardLoopOn, hardLeft, hardDone, loopTask, swapLoop, taskText, loopRewardText } from '../core/progress/hard-loop.js';
 import { esc as escHtml } from '../core/util/esc.js';
 
-const chapter = nw => `困難挑戰 ${hardDone(nw)}／${HARD_ROWS.length}`;
+const chapter = nw => `困難挑戰 ${hardDone(nw)}/${HARD_ROWS.length}`;
 
 /** 村莊任務條：main＝主線做完時取代標題（空字串＝照舊），more＝加在後面的小鈕 */
 export function stripLoop(nw, now, noMain) {
@@ -12,7 +12,7 @@ export function stripLoop(nw, now, noMain) {
   const k = loopTask(nw), main = noMain && k ? `🔁 ${escHtml(taskText(k))}` : '';
   const loop = main ? `<span class="nwq-rew">🎁 ${loopRewardText(nw, now)}</span><button class="px-btn gold nwq-sm" data-loopgo>📍 帶我去</button>`
     : k ? '<button class="px-btn nwq-sm" data-qopen="main" aria-label="循環任務"><span>🔁<span class="nwq-long"> 循環</span></span></button>' : '';
-  return { main, more: loop + (hardLeft(nw).length ? `<button class="px-btn nwq-sm" data-qopen="main" aria-label="${chapter(nw)}"><span>🔥 <span class="nwq-long">困難挑戰 </span>${hardDone(nw)}／${HARD_ROWS.length}</span></button>` : '') };
+  return { main, more: loop + (hardLeft(nw).length ? `<button class="px-btn nwq-sm" data-qopen="main" aria-label="${chapter(nw)}"><span>🔥 <span class="nwq-long">困難挑戰 </span>${hardDone(nw)}/${HARD_ROWS.length}</span></button>` : '') };
 }
 
 /**
@@ -23,9 +23,9 @@ export function panelExtra(nw, now, card) {
   if (!hardLoopOn()) return '';
   const left = hardLeft(nw), k = loopTask(nw);
   /* 提示只放在第一張：同一句話印七次沒人看 */
-  const row = (r, i) => { const prog = HARD_FN[r.id].prog; return card({ pick: r.id, attr: `data-qid="${r.id}"`, mark: '⬜', title: r.t, reward: r.rewardText, hint: i ? '' : r.hint, right: prog ? prog(nw) : '' }); };
-  const hard = left.length ? `<div class="nwq-h3">第 4 章　困難的挑戰　${hardDone(nw)}／${HARD_ROWS.length}</div><div class="nwq-grid" data-hard-list>${left.map(row).join('')}</div>` : '';
-  const loop = k ? `<div class="nwq-h3">🔁 循環任務（第 ${nw.loop.n + 1} 條）</div><div class="nwq-grid">${card({ pick: 'loop', attr: 'data-loop', mark: '🔁', title: taskText(k), reward: loopRewardText(nw, now) })}</div>` : '';
+  const row = (r, i) => { const prog = HARD_FN[r.id].prog; return card({ pick: r.id, attr: `data-qid="${r.id}"`, title: r.t, reward: r.rewardText, hint: i ? '' : r.hint, right: prog ? prog(nw) : '' }); };
+  const hard = left.length ? `<div class="nwq-h3">第 4 章　困難的挑戰　${hardDone(nw)}/${HARD_ROWS.length}</div><div class="nwq-grid" data-hard-list>${left.map(row).join('')}</div>` : '';
+  const loop = k ? `<div class="nwq-h3">🔁 循環任務（第 ${nw.loop.n + 1} 條）</div><div class="nwq-grid">${card({ pick: 'loop', attr: 'data-loop', title: taskText(k), reward: loopRewardText(nw, now) })}</div>` : '';
   return hard + loop;
 }
 

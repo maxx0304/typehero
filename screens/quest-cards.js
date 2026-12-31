@@ -54,8 +54,10 @@ export function destOf(X, it, goTo) {
   return { say: b === 'board' ? '會打開委託板' : `會站到${bName(b)}門口`, go: () => goTo(b) };
 }
 
+/* core 交出來的進度是全形「0／3」，畫面一律半形；只轉夾在數字中間的 */
+export const half = s => String(s).replace(/(\d)／(?=\+?\d)/g, '$1/');
 const pct = (n, need) => Math.max(0, Math.min(100, need ? n / need * 100 : 0));
-const bar = (n, need) => (need > 1 ? `<span class="px-bar ok nwq-bar"><i style="width:${pct(n, need)}%"></i></span><span class="nwq-n">${n}／${need}</span>` : '');
+const bar = (n, need) => (need > 1 ? `<span class="px-bar ok nwq-bar"><i style="width:${pct(n, need)}%"></i></span><span class="nwq-n">${n}/${need}</span>` : '');
 const doneRow = (esc, t, reward) => `<div class="nwq-drow"><span>✅ ${esc(t)}</span><small>${esc(reward)}</small></div>`;
 const doneGroup = (title, rows) => (rows.length ? `<div class="nwq-h3">${title}</div><div class="nwq-done">${rows.join('')}</div>` : '');
 
@@ -63,7 +65,7 @@ const doneGroup = (title, rows) => (rows.length ? `<div class="nwq-h3">${title}<
 const cardOf = (esc, sel) => c => {
   const tag = c.pick ? 'button' : 'div';
   return `<${tag} class="nwq-card${c.cls || ''}" ${c.pick ? `type="button" data-qpick="${c.pick}" aria-pressed="${c.pick === sel}"` : ''} ${c.attr || ''}>
-    <span class="nwq-ic">${c.mark}</span><span class="nwq-tx">${c.chip || ''}<b class="nwq-ct">${esc(c.title)}</b>${c.hint ? `<span class="nwq-ch">${esc(c.hint)}</span>` : ''}${c.reward ? `<span class="nwq-cr">🎁 ${esc(c.reward)}</span>` : ''}</span>${c.right ? `<span class="nwq-r">${c.right}</span>` : ''}</${tag}>`;
+    <span class="nwq-tx">${c.chip || ''}<b class="nwq-ct">${esc(c.title)}</b>${c.hint ? `<span class="nwq-ch">${esc(c.hint)}</span>` : ''}${c.reward ? `<span class="nwq-cr">🎁 ${esc(c.reward)}</span>` : ''}</span>${c.right ? `<span class="nwq-r">${half(c.right)}</span>` : ''}</${tag}>`;
 };
 const list = cards => `<div class="nwq-grid">${cards.join('')}</div>`;
 
@@ -71,21 +73,21 @@ export function mainHtml(X, sel) {
   const nw = X.nw, esc = s => X.escHtml(s), card = cardOf(esc, sel), done = nw.quest.done, now = nowMain(nw), q = now[0], ch = q ? q.ch : 3;
   const inCh = MAIN_QUESTS.filter(x => x.ch === ch && (done.includes(x.id) || !(x.hold && x.hold(nw))));
   const dn = inCh.filter(x => done.includes(x.id)).length;
-  const head = `<div class="nwq-chap">主線 第 ${ch} 章　${CHAPTERS[ch]}<div class="px-bar xp"><i style="width:${pct(dn, inCh.length)}%"></i></div><span>${dn}／${inCh.length}</span></div>`;
+  const head = `<div class="nwq-chap">主線 第 ${ch} 章　${CHAPTERS[ch]}<div class="px-bar xp"><i style="width:${pct(dn, inCh.length)}%"></i></div><span>${dn}/${inCh.length}</span></div>`;
   const extra = panelExtra(nw, X.now(), card);
-  if (!q) return extra || `${head}<div class="nwq-grid">${card({ mark: '🎉', title: '第 3 章完成了！新的地方開放時，會有新的任務。' })}</div>`;
-  const first = card({ pick: q.id, cls: ' nwq-now', attr: `data-qnow="${q.id}"`, mark: '📌', chip: '<span class="px-chip nwq-chip">現在的任務</span>', title: qText(nw, q), hint: q.hint, reward: '獎勵：' + q.rewardText, right: q.prog ? q.prog(nw) : '' });
-  const also = now.length > 1 ? `<div class="nwq-h3">也可以先做</div>${list(now.slice(1).map(x => card({ pick: x.id, attr: `data-qid="${x.id}"`, mark: '⬜', title: qText(nw, x), hint: x.hint, reward: x.rewardText, right: x.prog ? x.prog(nw) : '' })))}` : '';
+  if (!q) return extra || `${head}<div class="nwq-grid">${card({ title: '🎉 第 3 章完成了！新的地方開放時，會有新的任務。' })}</div>`;
+  const first = card({ pick: q.id, cls: ' nwq-now', attr: `data-qnow="${q.id}"`, chip: '<span class="px-chip nwq-chip">📌 現在的任務</span>', title: qText(nw, q), hint: q.hint, reward: '獎勵：' + q.rewardText, right: q.prog ? q.prog(nw) : '' });
+  const also = now.length > 1 ? `<div class="nwq-h3">也可以先做</div>${list(now.slice(1).map(x => card({ pick: x.id, attr: `data-qid="${x.id}"`, title: qText(nw, x), hint: x.hint, reward: x.rewardText, right: x.prog ? x.prog(nw) : '' })))}` : '';
   return head + list([first]) + also + extra;
 }
 
 export function weeklyHtml(X) {
   if (sideRoll(X.nw, X.now())) X.saveNw();
   const esc = s => X.escHtml(s), card = cardOf(esc, ''), wl = weeklyList(X.nw), dn = wl.filter(w => w.done).length;
-  const cards = wl.length ? list(wl.map(w => card({ attr: `data-wk="${w.id}"`, mark: w.done ? '✅' : '⬜', title: w.t, reward: w.done ? '' : weeklyRewardText(X.nw), hint: w.done ? '已經拿到獎勵了' : '', right: w.done ? '' : bar(w.n, w.need) + (w.need === 1 ? `<span class="nwq-n">${w.n}／1</span>` : '') }))) : '<div class="px-text">這週還沒有任務。</div>';
+  const cards = wl.length ? list(wl.map(w => card({ attr: `data-wk="${w.id}"`, title: w.t, reward: w.done ? '' : weeklyRewardText(X.nw), hint: w.done ? '已經拿到獎勵了' : '', right: w.done ? '✅' : bar(w.n, w.need) + (w.need === 1 ? `<span class="nwq-n">${w.n}/1</span>` : '') }))) : '<div class="px-text">這週還沒有任務。</div>';
   return `<p class="px-text">每週一換新的 3 張，沒做完下週就換，不用天天來。<b style="color:#ffd98a">${daysText(X.now())}。</b></p>
     <div data-weekly>${cards}</div>
-    <div class="px-panel in nwq-bonus"><span style="font-size:28px">🎁</span><div><b style="color:#ffd98a">3 張都做完：再送 1 個綠色材料（自己選）</b><div class="nwq-n">${X.nw.side.wb ? '已經拿到了' : `現在 ${dn}／3`}</div></div></div>`;
+    <div class="px-panel in nwq-bonus"><span style="font-size:28px">🎁</span><div><b style="color:#ffd98a">3 張都做完：再送 1 個綠色材料（自己選）</b><div class="nwq-n">${X.nw.side.wb ? '已經拿到了' : `現在 ${dn}/3`}</div></div></div>`;
 }
 
 /** 支線的種類切換：[鍵, 名字, 幾條]，第一個是全部 */
@@ -99,7 +101,7 @@ export function sideHtml(X, kind) {
   if (!todo.length) return '<p class="px-text">支線都做完了！到「完成了」看看你做過的。</p>';
   const item = q => {
     const far = sideNeedsZone(nw, q);
-    return card({ attr: `data-side="${q.id}"`, cls: far ? ' far' : '', mark: '⬜', title: q.t, reward: q.rewardText, hint: far ? `去過${REGIONS[q.zone].name}才能做` : q.hint, right: far ? '' : bar(Math.min(q.need, +sideProg(nw, q) || 0), q.need) });
+    return card({ attr: `data-side="${q.id}"`, cls: far ? ' far' : '', title: q.t, reward: q.rewardText, hint: far ? `去過${REGIONS[q.zone].name}才能做` : q.hint, right: far ? '' : bar(Math.min(q.need, +sideProg(nw, q) || 0), q.need) });
   };
   return sideKinds(nw).map(x => x[0]).filter(k => k !== 'all' && (kind === 'all' || k === kind)).map(k => {
     const l = todo.filter(q => q.kind === k);

@@ -72,7 +72,7 @@ const sameRow = (p, sel) => p.$$eval(sel, els => els.length > 0 && els.every(e =
     ok(await sameRow(p, '.nwh-quest > button'), tag('任務條一行'));
     ok((await p.textContent('[data-act="bagq"]')).includes('做出一件藍色裝備'), tag('任務條寫著現在的任務'));
     const strip = await p.textContent('.nwh-quest');
-    ok(strip.includes('炎牙 ×2') && strip.includes('帶我去') && /本週 \d／3/.test(strip), tag('任務條有獎勵、帶我去、本週 x／3'));
+    ok(strip.includes('炎牙 ×2') && strip.includes('帶我去') && /本週 \d\/3/.test(strip), tag('任務條有獎勵、帶我去、本週 x／3'));
     ok(await inView(p, '[data-act="leave"]') && await inView(p, '[data-goto="forge"]'), tag('舊世界、帶我去都在畫面內'));
     if (w === 1920) {
       const wrap = await rect(p, '#nw-root > .nwv-wide'), host = await p.$eval('#vmap', e => ({ s: e.scrollWidth, c: e.clientWidth }));
@@ -111,8 +111,8 @@ const sameRow = (p, sel) => p.$$eval(sel, els => els.length > 0 && els.every(e =
     await p.click('[data-fcat="side"]'); await p.waitForTimeout(150);
     all += await p.textContent('#nw-quests');
     ok((await p.$$('#nw-quests [data-fsw]')).length === 2 && (await p.textContent('#nw-quests [data-fswitch="kind"]')).includes('全部') && await kindTo(p, '收集') && await kindTo(p, '全部'), tag('支線有種類切換條'));
-    ok(await p.$$eval('#nw-quests [data-side]', els => els.every(e => !e.querySelector('.nwq-bar') || !e.querySelector('.nwq-n').textContent.endsWith('／1'))), tag('只要 1 次的支線沒有進度條'));
-    ok((await body(p)).includes('1／4') && (await p.$$('#nw-quests [data-side="sv2"]')).length === 0, tag('支線頁有進度、做完的不在這裡'));
+    ok(await p.$$eval('#nw-quests [data-side]', els => els.every(e => !e.querySelector('.nwq-bar') || !e.querySelector('.nwq-n').textContent.endsWith('/1'))), tag('只要 1 次的支線沒有進度條'));
+    ok((await body(p)).includes('1/4') && (await p.$$('#nw-quests [data-side="sv2"]')).length === 0, tag('支線頁有進度、做完的不在這裡'));
     await shot(p, 'quest-side');
     await kindTo(p, '收集'); await p.waitForTimeout(150);
     ok(await p.$$eval('#nw-quests [data-side]', els => els.length > 0 && els.every(e => e.dataset.side.startsWith('sc'))), tag('篩選「收集」後只剩收集組'));

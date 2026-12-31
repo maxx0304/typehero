@@ -17,16 +17,18 @@ export function openFrame(o) {
   ensureFrameCss();
   const old = /** @type {any} */ (document.getElementById(o.id)); if (old && old._close) old._close();
   const back = opener();
-  let cat = o.tab || '', spec = null, gone = false, drop = () => {};
+  let cat = o.tab || '', spec = null, gone = false, timer = 0, drop = () => {};
   const el = /** @type {any} */ (document.createElement('div'));
   el.id = o.id; el.className = 'nw-sheet nwf'; el.tabIndex = -1;
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.title);
   el.innerHTML = shellHtml(o);
-  const draw = () => keepPlace(el, () => { spec = paint(el, o, cat); });
+  /* 變灰的按鈕按了只在說明欄講原因、2 秒後換回。只改字不重畫，焦點和捲動位置才不會動 */
+  const tell = why => { if (!why) return; clearTimeout(timer); const box = el.querySelector('[data-fhint]'); box.textContent = why; timer = setTimeout(() => { box.textContent = spec.say; }, 2000); };
+  const draw = () => { clearTimeout(timer); keepPlace(el, () => { spec = paint(el, o, cat); }); };
   const show = k => { cat = k; draw(); el.querySelector('[data-fbody]').scrollTop = 0; };
-  function close() { if (gone) return; gone = true; drop(); el.remove(); back(); if (o.onClose) o.onClose(); }
-  const dismiss = () => { if (!(o.lockClose && o.lockClose())) close(); };
-  el.addEventListener('click', e => route(e, { el, o, spec: () => spec, show, redraw: draw, dismiss }));
+  function close() { if (gone) return; gone = true; clearTimeout(timer); drop(); el.remove(); back(); if (o.onClose) o.onClose(); }
+  const dismiss = () => { const why = o.lockClose && o.lockClose(); if (why) tell(why); else close(); };
+  el.addEventListener('click', e => route(e, { el, o, spec: () => spec, show, redraw: draw, dismiss, tell }));
   el._close = close;   // 給別的畫面關它用（背包打開時、J 再按一次），跟佈告欄的 _esc 同一種做法
   document.body.appendChild(el); drop = pushFrame({ el, block: o.blockEsc || '#nw-intro, #nw-gift', dismiss }); draw();
   el.focus({ preventScroll: true });

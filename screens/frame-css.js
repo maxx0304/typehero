@@ -24,10 +24,11 @@ export const FRAME_CSS = `
 .nwf-btn:hover,.nwf-tab:hover,.nwf-sw button:hover{filter:brightness(1.2)}
 .nwf-btn.gold{background:var(--ui-gold);color:#2a1a00;box-shadow:inset 0 -4px 0 #b4731a,inset 0 3px 0 #ffe9a8}
 .nwf-btn.bad{background:var(--ui-bg);color:var(--ui-red-tx);box-shadow:inset 0 0 0 2px var(--ui-red)}
-.nwf-btn:disabled{background:#2a2450;color:var(--ui-mute);box-shadow:none;cursor:not-allowed;filter:none}
+.nwf-btn[aria-disabled="true"]{background:#2a2450;color:var(--ui-mute);box-shadow:none;cursor:not-allowed;filter:none}
 /* 焦點框畫在按鈕裡面：clip-path 會把外框切掉 */
 .nwf-btn:focus-visible,.nwf-tab:focus-visible,.nwf-sw button:focus-visible{outline:3px solid var(--ui-ink);outline-offset:-6px}
 .nwf-btn.gold:focus-visible{outline-color:var(--ui-edge)}
+.nwf-btn[aria-disabled="true"]:focus-visible{outline-color:var(--ui-ink)}
 .nwf-btn[data-frame-close]{position:absolute;right:12px;top:8px;width:104px;height:36px}
 .nwf-tabs{grid-area:2/1;position:relative;z-index:1;display:flex;align-items:flex-end;gap:6px;padding:0 22px;margin-bottom:-3px;min-width:0}
 .nwf-tab{position:relative;min-width:104px;height:40px;padding:0 12px;border-bottom:0;color:var(--ui-mute)}
@@ -37,9 +38,9 @@ export const FRAME_CSS = `
 .nwf-say2{align-self:center;color:var(--ui-mute);font-size:var(--ui-f5)}
 .nwf-sws{grid-area:2/1;justify-self:end;align-self:center;z-index:2;display:flex;gap:10px;padding-right:22px}
 .nwf-sws:empty{display:none}
-.nwf-sw{display:flex;align-items:center;height:36px;background:var(--ui-in);border:3px solid var(--ui-edge);font-weight:900;font-size:var(--ui-f5);white-space:nowrap}
+.nwf-sw{display:flex;align-items:center;height:42px;box-sizing:border-box;background:var(--ui-in);border:3px solid var(--ui-edge);font-weight:900;font-size:var(--ui-f5);white-space:nowrap}
 .nwf-sw em{font-style:normal;color:var(--ui-mute);padding:0 8px;font-weight:700}.nwf-sw b{min-width:84px;text-align:center}
-.nwf-sw button{width:34px;height:30px;border:0;box-shadow:inset 0 -3px 0 var(--ui-btn-lo),inset 0 2px 0 var(--ui-frame)}
+.nwf-sw button{flex:none;width:36px;height:36px;padding:0;border:0;box-shadow:inset 0 -3px 0 var(--ui-btn-lo),inset 0 2px 0 var(--ui-frame)}
 .nwf-body{grid-area:3/1;position:relative;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;margin:0 12px;padding:12px;box-sizing:border-box;background:var(--ui-in);border:3px solid var(--ui-edge);box-shadow:inset 0 0 0 2px var(--ui-line)}
 .nwf-ft{grid-area:4/1;position:relative;min-width:0}
 .nwf-M .nwf-body,.nwf-S .nwf-body{grid-area:2/1}.nwf-M .nwf-ft,.nwf-S .nwf-ft{grid-area:3/1}.nwf-M .nwf-sws,.nwf-S .nwf-sws{grid-area:2/1;align-self:start;justify-self:stretch;justify-content:flex-end;padding:8px 24px 0}
@@ -54,7 +55,7 @@ export const FRAME_CSS = `
 @media (min-width:1600px){.nwf-body{font-size:19px}}
 /* 分頁列放不下分頁加切換條的寬度：切換條改到內容區第一排（跟手機一樣） */
 /* 那一排要有底色：內容往上捲時才不會從切換條旁邊露出來 */
-@media (max-width:1019px){.nwf-L .nwf-sws{grid-area:3/1;align-self:start;justify-self:stretch;justify-content:flex-end;margin:5px 17px 0;padding:6px 7px 6px;background:var(--ui-in)}.nwf-L .has-sw{padding-top:52px}}
+@media (max-width:1019px){.nwf-L .nwf-sws{grid-area:3/1;align-self:start;justify-self:stretch;justify-content:flex-end;margin:5px 17px 0;padding:6px 7px 6px;background:var(--ui-in)}.nwf-L .has-sw{padding-top:58px}}
 /* 手機：關閉、主要一樣靠右；第二顆次要收進「⋯」，說明另外一排。按鈕寬用 vw 縮，390 寬時剛好是 160／124／44 */
 @media (max-width:699px){
 .nwf-L,.nwf-M{inset:6px 6px 18px;width:auto;height:auto;max-width:none;margin:0}
@@ -68,7 +69,7 @@ export const FRAME_CSS = `
 .nwf-say2{line-height:1.3}
 .nwf-body{margin:0 6px;padding:8px}
 .nwf-L .nwf-sws{margin:5px 11px 0;padding:4px 3px 6px}
-.nwf-sws{gap:6px}.nwf-sw{flex:1;min-width:0}.nwf-sw em{padding:0 4px}.nwf-sw b{flex:1;min-width:0}.nwf-sw button{width:30px}
+.nwf-sws{gap:6px}.nwf-sw{flex:1;min-width:0}.nwf-sw em{padding:0 4px}.nwf-sw b{flex:1;min-width:0}.nwf-sw button{width:40px}
 .nwf-ft [data-fmain]{right:6px;width:min(160px,41vw)}
 .nwf-ft [data-fsec="0"]{right:calc(14px + min(160px,41vw));width:min(124px,31.8vw)}
 .nwf-ft [data-fsec="1"]{display:none}
@@ -80,6 +81,8 @@ export const FRAME_CSS = `
 }
 /* 兩個切換條擠在很窄的手機上：拿掉名稱只留內容，不然地區名字被切掉 */
 @media (max-width:420px){.nwf-sw:not(:only-child) em{display:none}}
+/* ◀ ▶ 要留 40px 寬，360 以下兩個並排字會被切：改成上下兩列，名稱放得回來 */
+@media (max-width:374px){.nwf-sws{flex-direction:column}.nwf-sws .nwf-sw{flex:none}.nwf-sws .nwf-sw:not(:only-child) em{display:inline}.nwf-box .has-sw2{padding-top:106px}}
 /* 提示條原本貼在畫面最下面，會蓋住右下的按鈕、擋住點擊：外殼開著時抬到動作列上面 */
 body:has(>.nwf) #toast{bottom:86px;pointer-events:none}
 @media (max-width:699px){body:has(>.nwf) #toast{bottom:118px}}

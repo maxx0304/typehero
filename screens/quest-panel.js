@@ -9,7 +9,7 @@ import { sideOn, lvGateOn } from '../core/util/flags.js';
 import { QUEST_CATS } from '../data/quest-cats.js';
 import { openFrame } from './frame.js';
 import { ensureLayoutCss } from './layout-css.js'; import { stripLoop, hardLoopClick, swapTask } from './hard-loop-ui.js';
-import { placeOf, nowMain, sideTodo, daysText, pickOf, destOf, mainHtml, weeklyHtml, sideHtml, sideKinds, doneHtml } from './quest-cards.js';
+import { placeOf, nowMain, sideTodo, daysText, pickOf, destOf, mainHtml, weeklyHtml, sideHtml, sideKinds, doneHtml, half } from './quest-cards.js';
 
 /* 手機分頁只放得下兩個字 */
 const SHORT = { done: '完成' };
@@ -21,11 +21,11 @@ export function questStripHtml(X) {
   /* data-act="bagq" 這顆一定要在（就算主線做完）：瀏覽器測試用它的文字讀「現在的任務」 */
   return `<div class="px-panel in nwh-quest">
     <button class="nwq-title px-title" data-act="bagq" title="看全部任務">${hl.main || `📌 ${q ? esc(qText(nw, q)) : '主線都做完了！看看每週和支線任務'}`}</button>
-    ${q && q.prog ? `<span class="nwq-prog">${q.prog(nw)}</span>` : ''}
+    ${q && q.prog ? `<span class="nwq-prog">${half(q.prog(nw))}</span>` : ''}
     ${q ? `<span class="nwq-rew">🎁 ${esc(q.rewardText)}</span>` : ''}
     ${b ? `<button class="px-btn gold nwq-sm" data-goto="${b}">📍 帶我去</button>` : ''}
     ${hl.more}<span class="nwh-sp"></span>
-    ${wl.length ? `<button class="px-btn nwq-sm" data-qopen="weekly" aria-label="本週任務 ${wl.filter(w => w.done).length}／${wl.length}，${daysText(X.now())}"><span>📅 <span class="nwq-long">本週 </span>${wl.filter(w => w.done).length}／${wl.length}<span class="nwq-long">・${daysText(X.now())}</span></span></button>` : ''}
+    ${wl.length ? `<button class="px-btn nwq-sm" data-qopen="weekly" aria-label="本週任務 ${wl.filter(w => w.done).length}/${wl.length}，${daysText(X.now())}"><span>📅 <span class="nwq-long">本週 </span>${wl.filter(w => w.done).length}/${wl.length}<span class="nwq-long">・${daysText(X.now())}</span></span></button>` : ''}
     ${nl ? `<span class="nwq-lock" data-nextlock>🔒 下一個：${nl.b.name} Lv ${nl.b.lv}（再 ${nl.need} 經驗）</span>` : ''}
     <button class="px-btn nwq-sm" data-qopen="" aria-label="全部任務"><span>📜<span class="nwq-long"> 全部任務 J</span></span></button></div>`;
 }
@@ -42,10 +42,12 @@ export function installQuestPanel(X) {
     if (X.village) X.village.teleport(b);   // 只站到門口、不自動進去，跟小地圖一樣
   }
 
+  /* 分頁角標和說明欄要是同一個數字 */
+  const sideCount = () => sideTodo(X.nw).filter(q => !sideNeedsZone(X.nw, q)).length;
   const BADGE = {
     main: () => String(nowMain(X.nw).length || ''),
     weekly: () => { const wl = weeklyList(X.nw); return wl.length ? `${wl.filter(w => w.done).length}/${wl.length}` : ''; },
-    side: () => String(sideTodo(X.nw).filter(q => !sideNeedsZone(X.nw, q)).length || ''),
+    side: () => String(sideCount() || ''),
     done: () => String(MAIN_QUESTS.filter(q => X.nw.quest.done.includes(q.id)).length + SIDE_QUESTS.filter(q => X.nw.side.done[q.id]).length)
   };
   const picked = () => pickOf(X.nw, pick);
@@ -55,7 +57,7 @@ export function installQuestPanel(X) {
     side: () => { if (!sideKinds(X.nw).some(x => x[0] === kind)) kind = 'all'; return sideHtml(X, kind); },
     done: () => doneHtml(X)
   };
-  const HINT = { weekly: () => daysText(X.now()), side: () => '灰色的任務要先去過那個地方', done: () => '做完的任務都在這裡' };
+  const HINT = { weekly: () => daysText(X.now()), side: () => { const n = sideCount(), far = sideTodo(X.nw).length - n; return [n ? `有 ${n} 個可以做` : '', far ? '灰色的要先去過那個地方' : ''].filter(Boolean).join('。'); }, done: () => '做完的任務都在這裡' };
 
   function switches(k) {
     const l = k === 'side' ? sideKinds(X.nw) : [];
@@ -80,7 +82,7 @@ export function installQuestPanel(X) {
       body: k => { X.questTab = k; return BODY[k](); },
       switches,
       main: k => { const d = k === 'main' ? dest() : null; return d ? { text: '帶我去', on: !!d.go, why: d.why, do: () => { f.close(); d.go(); } } : null; },
-      secondary: k => (k === 'main' && loopTask(X.nw) ? [{ text: '換一條', on: pick === 'loop', why: '選循環任務才能換一條', do: () => swapTask(X) }] : []),
+      secondary: k => (k === 'main' && loopTask(X.nw) ? [{ text: '換一條', on: pick === 'loop', why: '先點最下面的 🔁 任務，才能換一條', do: () => swapTask(X) }] : []),
       hint: k => (HINT[k] ? HINT[k]() : (dest() || {}).say || ''),
       blockEsc: '#nw-intro, #nw-gift, #nw-qcatch, #nw-pickgreen',
       onClick: e => {

@@ -18,7 +18,7 @@ const SPEC = {
     M: { c: [290, 18, 84, 36], m: [214, 772, 160, 44], s: [82, 772, 124, 44], d: [16, 772, 124, 44] },
     S: { c: [284, 264, 84, 36], m: [208, 538, 160, 44], d: [22, 538, 124, 44] } }
 };
-const SIZES = [[1366, 768], [1093, 614], [390, 844]], EXTRA = [[768, 1024], [720, 480], [360, 740], [320, 640]];
+const SIZES = [[1366, 768], [1093, 614], [390, 844]], EXTRA = [[1024, 768], [768, 1024], [720, 480], [360, 740], [320, 640]];
 const STAGES = ['1', '2a', '2b', '3a', '3s', '3q'];
 const HOOK = { c: '[data-frame-close]', m: '[data-fmain]', s: '[data-fsec="0"]', s1: '[data-fsec="1"]', d: '[data-fdanger]' };
 
@@ -51,6 +51,14 @@ const audit = async (p, root, tag) => {
     el.querySelectorAll('.nwf-tab').forEach(t => { const box = t.getBoundingClientRect(); [...t.childNodes].filter(n => n.nodeName !== 'I' && !(n.classList && n.classList.contains('nwf-dot'))).forEach(n => { const g = document.createRange(); g.selectNodeContents(n); [...g.getClientRects()].forEach(r => { if (r.left < box.left - 0.5 || r.right > box.right + 0.5) out.push('分頁字超出 ' + t.textContent); }); }); });
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) { const e = n.parentElement; if (n.textContent.trim() && seen(e) && parseFloat(getComputedStyle(e).fontSize) < 14.9) out.push('字太小 ' + n.textContent.trim().slice(0, 12)); }
+    /* ◀ ▶ 的點擊範圍，以及切換條不能蓋到內容第一排 */
+    const min = innerWidth < 700 ? [40, 36] : [36, 36];
+    el.querySelectorAll('.nwf-sw button').forEach(e => { const r = e.getBoundingClientRect(); if (r.width < min[0] - 0.5 || r.height < min[1] - 0.5) out.push(`切換鈕太小 ${r.width}x${r.height}`); });
+    const sws = el.querySelector('.nwf-sws'), body = el.querySelector('.nwf-body'), first = body.firstElementChild;
+    if (seen(sws) && first && body.scrollTop === 0 && first.getBoundingClientRect().top < sws.getBoundingClientRect().bottom - 0.5) out.push('切換條蓋到內容');
+    /* 同一頁任務卡的字要對齊；進度一律半形 */
+    if (new Set([...el.querySelectorAll('.nwq-ct')].filter(seen).map(e => Math.round(e.getBoundingClientRect().left))).size > 1) out.push('任務卡字沒對齊');
+    if (/\d／\+?\d/.test(el.textContent)) out.push('全形進度');
     return out;
   }, root);
   ok(bad.length === 0, `${tag} 版面健檢 ${bad.slice(0, 4).join('｜')}`);
@@ -64,7 +72,7 @@ const fake = (p, o) => p.evaluate(async o => {
   window.__fz = openFrame({
     id: o.id || 'fz', icon: '🔧', title: '冒險者公會・委託板', short: '委託板', size: o.size, tab: 't0',
     tabs: o.size === 'L' ? () => tabs : undefined,
-    switches: o.size === 'L' ? () => [{ k: 'a', name: '地區', value: '迷霧森林', prev() {}, next() {} }, { k: 'b', name: '難度', value: '一般', prev() {}, next() {} }] : undefined,
+    switches: o.size !== 'S' ? () => [{ k: 'a', name: '地區', value: '迷霧森林', prev() {}, next() {} }, { k: 'b', name: '難度', value: '一般', prev() {}, next() {} }] : undefined,
     coin: () => 123456,
     body: k => `<p data-k="${k}">內容 ${k}</p>` + (o.much ? Array.from({ length: 60 }, (_, i) => `<button type="button" data-qpick="x${i}" style="display:block;width:100%;height:60px">第 ${i} 列：很長很長的一段說明文字很長很長的一段說明文字很長很長</button>`).join('') : ''),
     main: o.noMain ? undefined : () => ({ text: '換成新的裝備吧', on: !o.off, why: '要先選一個，才能按這一顆', do: () => window.__did.push('main'), class: 'nw-big', style: 'left:0' }),
@@ -75,6 +83,8 @@ const fake = (p, o) => p.evaluate(async o => {
   });
 }, o);
 const closeFake = p => p.evaluate(() => document.querySelectorAll('#fz, #fz2').forEach(e => e._close()));
+/* Playwright 的 click 會把 aria-disabled 當成不能按而一直等，灰色的用滑鼠按中心點（順便證明沒被蓋住） */
+const press = async (p, sel) => { const r = await p.$eval(sel, e => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }); await p.mouse.click(r[0], r[1]); };
 const count = (p, sel) => p.$$eval(sel, e => e.length);
 const active = p => p.evaluate(() => { const a = document.activeElement; return { id: (a.closest('.nwf') || {}).id || '', n: a.textContent.trim().slice(0, 14), tag: a.tagName }; });
 
@@ -150,7 +160,7 @@ const active = p => p.evaluate(() => { const a = document.activeElement; return 
       for (const id of ['1-3', '3-5']) {
         await p.evaluate(id => { const q = window.__NWG.nw.quest; if (!q.all) q.all = q.done.slice(); q.done = q.all.filter(x => x !== id); }, id);
         await openQ(p);
-        const d = await p.evaluate(() => ({ off: document.querySelector('#nw-quests [data-fmain]').disabled, say: document.querySelector('#nw-quests [data-fhint]').textContent }));
+        const d = await p.evaluate(() => ({ off: document.querySelector('#nw-quests [data-fmain]').getAttribute('aria-disabled') === 'true', say: document.querySelector('#nw-quests [data-fhint]').textContent }));
         ok(d.off && d.say.length > 10, `[${w}] ${id} 沒固定地點：帶我去變灰，說明「${d.say}」`);
         await audit(p, '#nw-quests', `[${w} ${id}]`);
         await p.screenshot({ path: `${OUT}/frame-noplace-${id}-${w}.png` });
@@ -186,8 +196,18 @@ const active = p => p.evaluate(() => { const a = document.activeElement; return 
       await closeFake(p);
       await fake(p, { size: 'S', lock: true });
       await p.keyboard.press('Escape'); await p.mouse.click(5, 5);
-      ok(await count(p, '#fz') === 1 && await p.$eval('#fz [data-frame-close]', e => e.disabled) && (await p.textContent('#fz [data-fhint]')) === '選好才能繼續', 'lockClose：Esc、點外面都關不掉，關閉變灰、說明寫原因');
+      ok(await count(p, '#fz') === 1 && await p.$eval('#fz [data-frame-close]', e => e.getAttribute('aria-disabled') === 'true') && (await p.textContent('#fz [data-fhint]')) === '選好才能繼續', 'lockClose：Esc、點外面都關不掉，關閉變灰、說明寫原因');
       await closeFake(p);
+      /* 有一個任務的進度是「+3／+5」，全開存檔裡它做完了、畫面上遇不到，所以直接問轉換的函式 */
+      ok(await p.evaluate(async () => (await import('/screens/quest-cards.js')).half('最高 +3／+5、擋閃 0／20、甲／乙')) === '最高 +3/+5、擋閃 0/20、甲／乙', '進度轉半形：含 +x／+5，一般文句不動');
+      /* 鎖住的關閉鈕按得到、但關不掉；灰色主要、紅框一樣只講原因（「⋯」裡的次要在下面手機那段） */
+      await p.evaluate(async () => { const { openFrame } = await import('/screens/frame.js'); window.__did = []; const no = k => ({ text: k, on: false, why: k + '的原因', do: () => window.__did.push(k) }); openFrame({ id: 'fz', title: '灰色', body: () => '', hint: () => '平常的話', main: () => no('主要'), danger: () => no('紅框') }); });
+      ok((await p.textContent('#fz [data-fhint]')) === '主要的原因', '灰色主要：原因一直寫著');
+      await press(p, '#fz [data-fdanger]'); ok((await p.textContent('#fz [data-fhint]')) === '紅框的原因' && (await p.evaluate(() => window.__did.length)) === 0, '灰色紅框：按了只講原因、不執行');
+      await p.focus('#fz [data-fmain]'); await p.keyboard.press(' '); ok((await p.evaluate(() => window.__did.length)) === 0, '灰色主要：空白鍵也不執行');
+      await closeFake(p);
+      await fake(p, { size: 'S', lock: true }); await press(p, '#fz [data-frame-close]');
+      ok(await count(p, '#fz') === 1, '鎖住的關閉鈕：按了關不掉'); await closeFake(p);
       await fake(p, { size: 'S' }); await p.mouse.click(5, 5); ok(await count(p, '#fz') === 0, '沒鎖：點外面關掉');
       await fake(p, { size: 'S' }); await p.evaluate(() => { const g = document.createElement('div'); g.id = 'nw-gift'; document.body.appendChild(g); });
       await p.keyboard.press('Escape'); ok(await count(p, '#fz') === 1, '上面蓋著禮物視窗：Esc 讓給它');
@@ -217,14 +237,74 @@ const active = p => p.evaluate(() => { const a = document.activeElement; return 
       await p.close();
     }
 
+    /* 手機「⋯」裡灰色的第二顆：說明欄被選單藏著，要先收起來才看得到原因 */
+    {
+      const p = await open(b, { width: 390, height: 844 });
+      await p.evaluate(async () => { const { openFrame } = await import('/screens/frame.js'); window.__did = []; openFrame({ id: 'fz', title: '灰色', body: () => '', hint: () => '平常的話', secondary: () => [{ text: '甲', do: () => window.__did.push('a') }, { text: '乙', on: false, why: '乙的原因', do: () => window.__did.push('b') }] }); });
+      await p.click('#fz [data-fmore]'); await press(p, '#fz [data-fsec="1"]');
+      const r = await p.evaluate(() => { const q = s => document.querySelector('#fz ' + s); return { did: window.__did.length, open: q('[data-fft]').classList.contains('open'), ex: q('[data-fmore]').getAttribute('aria-expanded'), say: q('[data-fhint]').textContent, vis: getComputedStyle(q('[data-fhint]')).visibility }; });
+      ok(r.did === 0 && !r.open && r.ex === 'false' && r.say === '乙的原因' && r.vis === 'visible', '[390] 「⋯」裡灰色的：不執行、選單收起、看得到原因 ' + JSON.stringify(r));
+      await p.close();
+    }
+
+    /* 支線有灰色任務（森林還沒去過）時的說明，也是最長的一句 */
+    for (const [w, h] of [[390, 844], [320, 640]]) {
+      const p = await open(b, { width: w, height: h }, { quest: { done: ['1-0', '1-0a', '1-1', '1-2', '1-3'] }, zone: { grass: 3 }, questV: 1 });
+      await openQ(p); await p.click('#nw-quests [data-fcat="side"]');
+      const badge = await p.$eval('#nw-quests [data-fcat="side"] i', e => e.textContent), far = await count(p, '#nw-quests .nwq-card.far'), say = await p.textContent('#nw-quests [data-fhint]');
+      ok(far > 0 && say === `有 ${badge} 個可以做。灰色的要先去過那個地方`, `[${w}] 支線有灰色 ${far} 張：「${say}」`);
+      await audit(p, '#nw-quests', `[${w} 支線有灰色]`);
+      await p.screenshot({ path: `${OUT}/side-grey-${w}.png` });
+      await p.close();
+    }
+
+    /* 提示條出現時不能蓋住右下的按鈕 */
+    for (const [w, h] of SIZES) {
+      const p = await open(b, { width: w, height: h });
+      await openQ(p);
+      await p.evaluate(async () => (await import('/oldworld/ui.js')).toast('這是一則提示，內容比較長一點，看看會不會蓋到按鈕', 5000)); await p.waitForTimeout(300);
+      const r = await p.evaluate(() => {
+        const t = document.getElementById('toast'), a = t && t.getBoundingClientRect();
+        if (!a || !a.width || !a.height) return { seen: false };
+        const l = [...document.querySelectorAll('#nw-quests .nwf-ft button')].filter(e => e.getClientRects().length);
+        return { seen: true, hit: l.filter(e => { const c = e.getBoundingClientRect(); return Math.min(a.right, c.right) > Math.max(a.left, c.left) && Math.min(a.bottom, c.bottom) > Math.max(a.top, c.top); }).length,
+          top: l.every(e => { const c = e.getBoundingClientRect(); return document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2) === e; }) };
+      });
+      ok(r.seen && r.hit === 0 && r.top, `[${w}] 提示條出現時不蓋住右下按鈕 ${JSON.stringify(r)}`);
+      await p.screenshot({ path: `${OUT}/frame-toast-${w}.png` });
+      await p.close();
+    }
+
     /* 5. 右下按鈕每一種去處、換一條 */
     {
       const p = await open(b, { width: 1366, height: 768 });
       const say = () => p.textContent('#nw-quests [data-fhint]');
-      const state = () => p.evaluate(() => ({ off: (document.querySelector('#nw-quests [data-fmain]') || {}).disabled, sec: (document.querySelector('#nw-quests [data-fsec="0"]') || {}).disabled }));
+      const state = () => p.evaluate(() => { const g = s => { const e = document.querySelector('#nw-quests ' + s); return e ? e.getAttribute('aria-disabled') === 'true' : undefined; }; return { off: g('[data-fmain]'), sec: g('[data-fsec="0"]') }; });
       await openQ(p);
       ok(await count(p, '#nw-quests [data-fbody] [data-goto], #nw-quests [data-fbody] [data-hardgo], #nw-quests [data-fbody] [data-loopgo]') === 0, '卡片上沒有會跳走的掛鉤');
-      ok((await state()).sec === true && (await say()).includes('會打開困難的委託板') && (await say()).includes('選循環任務才能換一條'), '困難任務：換一條不能按，說明「' + await say() + '」');
+      ok((await state()).sec === true && (await say()).includes('會打開困難的委託板') && !(await say()).includes('換一條'), '困難任務：換一條不能按、平常不寫原因，說明「' + await say() + '」');
+      /* 灰色的「換一條」：滑鼠、Enter、空白鍵都只講原因，約 2 秒換回 */
+      {
+        const why = '先點最下面的 🔁 任務，才能換一條', was = await say(), loop = () => p.evaluate(() => JSON.stringify(window.__NWG.nw.loop)), before = await loop();
+        for (const [how, go] of [['滑鼠', () => press(p, '#nw-quests [data-fsec="0"]')], ['Enter', async () => { await p.focus('#nw-quests [data-fsec="0"]'); await p.keyboard.press('Enter'); }], ['空白鍵', async () => { await p.focus('#nw-quests [data-fsec="0"]'); await p.keyboard.press(' '); }]]) {
+          await go();
+          ok((await say()) === why && (await loop()) === before, `灰色換一條（${how}）：任務沒換、出現原因`);
+          await p.waitForTimeout(1500); ok((await say()) === why, `${how}：1.5 秒時原因還在`);
+          await p.waitForTimeout(900); ok((await say()) === was, `${how}：約 2 秒後換回原本的話`);
+        }
+        await press(p, '#nw-quests [data-fsec="0"]'); await p.click('#nw-quests [data-loop]'); const now = await say(); await p.waitForTimeout(2300);
+        ok((await say()) === now && now !== why, '原因還沒換回就選別張：舊的計時不會蓋掉新的話');
+        await p.click('#nw-quests [data-qpick="h-5"], #nw-quests [data-qpick="h-4"], #nw-quests [data-qpick="h-1"]');
+      }
+      /* 支線說明欄的數字跟分頁角標一樣；不能選的卡是平的 */
+      {
+        await p.click('#nw-quests [data-fcat="side"]');
+        const badge = await p.$eval('#nw-quests [data-fcat="side"] i', e => e.textContent), far = await count(p, '#nw-quests .nwq-card.far');
+        ok((await say()) === `有 ${badge} 個可以做` + (far ? '。灰色的要先去過那個地方' : ''), `支線說明「${await say()}」、角標 ${badge}、灰色 ${far}`);
+        const flat = await p.$eval('#nw-quests [data-side]', e => { const s = getComputedStyle(e); return [s.borderTopColor, s.boxShadow, s.cursor].join('|'); });
+        ok(flat === 'rgba(0, 0, 0, 0)|none|default', '支線卡是平的、一般箭頭 ' + flat);
+        await p.click('#nw-quests [data-fcat="main"]');
+      }
       await p.click('#nw-quests [data-loop]');
       ok((await state()).sec === false, '選到循環任務：換一條可以按');
       const cur = await p.evaluate(() => window.__NWG.nw.loop.cur);

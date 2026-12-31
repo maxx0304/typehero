@@ -12,7 +12,7 @@ export function shellHtml(o) {
 }
 
 const norm = b => (b ? { text: String(b.text), on: b.on !== false, why: b.why || '', do: b.do } : null);
-const btn = (b, attr, cls) => (b ? `<button type="button" class="nwf-btn${cls}" ${attr} ${b.on ? '' : 'disabled'}>${esc(b.text)}</button>` : '');
+const btn = (b, attr, cls) => (b ? `<button type="button" class="nwf-btn${cls}" ${attr} ${b.on ? '' : 'aria-disabled="true"'}>${esc(b.text)}</button>` : '');
 
 const tabHtml = (t, cat) => `<button type="button" class="nwf-tab" role="tab" data-fcat="${esc(t.k)}" aria-selected="${t.k === cat}">${two(t.name, t.short)}${t.badge ? `<i>${esc(t.badge)}</i>` : ''}${t.dot ? '<span class="nwf-dot"></span>' : ''}</button>`;
 const swHtml = (s, i) => `<div class="nwf-sw" data-fswitch="${esc(s.k)}"><button type="button" data-fsw="${i}:prev" aria-label="上一個${esc(s.name)}">◀</button><em>${esc(s.name)}</em><b>${esc(s.value)}</b><button type="button" data-fsw="${i}:next" aria-label="下一個${esc(s.name)}">▶</button></div>`;
@@ -24,24 +24,24 @@ export function paint(el, o, cat) {
   const tabs = q('[data-ftabs]');
   if (tabs) { const list = o.tabs ? o.tabs() : null; tabs.setAttribute('role', list ? 'tablist' : 'presentation'); tabs.innerHTML = list ? list.map(t => tabHtml(t, cat)).join('') : `<span class="nwf-say2">${esc(o.say || '')}</span>`; }
   const sws = (o.switches && o.switches(cat)) || [];
-  q('[data-fsws]').innerHTML = sws.map(swHtml).join(''); body.classList.toggle('has-sw', !!sws.length);
+  q('[data-fsws]').innerHTML = sws.map(swHtml).join(''); body.classList.toggle('has-sw', !!sws.length); body.classList.toggle('has-sw2', sws.length > 1);
   if (o.coin) q('[data-fcoin]').innerHTML = `<span class="nwf-long">字元 </span>${esc(o.coin())}`;
   const lock = o.lockClose ? o.lockClose() : '';
-  q('[data-frame-close]').disabled = !!lock;
+  q('[data-frame-close]').setAttribute('aria-disabled', String(!!lock));   // 不用 disabled：按了要能說明為什麼關不掉
   const main = norm(o.main && o.main(cat)), danger = norm(o.danger && o.danger(cat));
   const sec = danger ? [] : ((o.secondary && o.secondary(cat)) || []).filter(Boolean).slice(0, 2).map(norm);   // 有「拿不回來」就不放次要：手機放不下兩顆
-  const off = [...sec, danger].filter(b => b && !b.on && b.why).map(b => b.why);
-  const say = lock || (main && !main.on && main.why) || [(o.hint && o.hint(cat)) || '', ...off].filter(Boolean).map(s => s.replace(/。$/, '')).join('。');
+  /* 次要、紅框不能按的原因按到才講；主要是孩子最想按的那顆，一直寫著 */
+  const say = lock || (main && !main.on && main.why) || ((o.hint && o.hint(cat)) || '').replace(/。$/, '');
   const ft = q('[data-fft]');
   ft.className = `nwf-ft${sec.length ? ' s' + sec.length : ''}${danger ? ' dg' : ''}`;
   ft.innerHTML = `<div class="nwf-say" data-fhint aria-live="polite">${esc(say)}</div>${btn(danger, 'data-fdanger', ' bad')}${sec.length > 1 ? '<button type="button" class="nwf-btn" data-fmore aria-label="更多" aria-expanded="false">⋯</button>' : ''}${sec.length > 1 ? btn(sec[1], 'data-fsec="1"', '') : ''}${btn(sec[0], 'data-fsec="0"', '')}${btn(main, 'data-fmain', ' gold')}`;
-  return { main, sec, danger, sws };
+  return { main, sec, danger, sws, say };
 }
 
 /**
  * 外殼裡的一下點擊
  * @param {any} e
- * @param {{ el: Element, o: any, spec: () => any, show: (k: string) => void, redraw: () => void, dismiss: () => void }} f
+ * @param {{ el: Element, o: any, spec: () => any, show: (k: string) => void, redraw: () => void, dismiss: () => void, tell: (why: string) => void }} f
  */
 export function route(e, f) {
   const t = e.target, hit = s => t.closest(s);
@@ -52,7 +52,11 @@ export function route(e, f) {
   const a = hit('[data-fmain],[data-fsec],[data-fdanger]');
   if (a) {
     const s = f.spec(), b = a.hasAttribute('data-fmain') ? s.main : a.hasAttribute('data-fdanger') ? s.danger : s.sec[+a.dataset.fsec];
-    if (b && b.on && b.do) { b.do(); if (f.el.isConnected) f.redraw(); }
+    if (b && !b.on) {
+      const ft = a.parentElement;   // 手機「⋯」開著時說明欄是藏起來的，先收起來原因才看得到
+      if (ft.classList.contains('open')) { ft.classList.remove('open'); const m = ft.querySelector('[data-fmore]'); m.setAttribute('aria-expanded', 'false'); m.focus(); }
+      f.tell(b.why);
+    } else if (b && b.do) { b.do(); if (f.el.isConnected) f.redraw(); }
     return;
   }
   if (f.o.onClick) f.o.onClick(e);

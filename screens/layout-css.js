@@ -68,10 +68,9 @@ export const LAYOUT_CSS = `
 .nwq-grid,.nwq-done{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
 .nwq-card,.nwq-drow{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:60px;padding:6px 12px;background:var(--ui-bg);border:3px solid var(--ui-edge);box-shadow:inset 0 0 0 2px var(--ui-line);color:var(--ui-ink)}
 .nwq-card{margin:0;font:inherit;line-height:1.4;text-align:left}
-button.nwq-card{cursor:pointer}.nwq-card[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--ui-ink)}
+button.nwq-card{cursor:pointer}div.nwq-card{border-color:transparent;box-shadow:none;cursor:default}.nwq-card[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--ui-ink)}
 .nwq-card:focus-visible{outline:3px solid var(--ui-gold);outline-offset:-9px}
 .nwq-card.far{opacity:.55}
-.nwq-ic{width:32px;flex:none;text-align:center;font-size:22px}
 .nwq-tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;overflow-wrap:anywhere}
 .nwq-chip{font-size:var(--ui-f5);color:#ffd98a}
 .nwq-ct{font-weight:800}.nwq-cr,.nwq-ch,.nwq-n,.nwq-drow small{font-size:var(--ui-f5)}.nwq-cr{color:#ffd98a}.nwq-ch,.nwq-n{color:var(--ui-mute)}
