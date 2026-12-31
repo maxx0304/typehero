@@ -4,7 +4,7 @@
 import { STARTERS } from '../data/weapons.js';
 import { MAX_CHARS } from '../core/combat/monsters.js';
 import { ZONE_STAR_MAX } from '../data/regions.js';
-import { esc, pxArt, section } from './wiki-ui.js';
+import { esc, pxArt, section } from './wiki-ui.js'; import { lootOn } from '../core/gear/formula.js';
 
 export function guideSection() {
   const root = section('新手指南');
@@ -18,7 +18,7 @@ export function guideSection() {
     <ol>
       <li>畫面出現一個詞，用注音打出來，按 <b>Enter</b> 送出。</li>
       <li>打對了魔物就受傷；太難可以按 <b>Esc</b> 換一題。</li>
-      <li>魔物生命歸零就贏了，會掉材料和圖紙。</li>
+      <li>魔物生命歸零就贏了，會掉${lootOn() ? '材料和裝備' : '材料和圖紙'}。</li>
     </ol>
     <h3>閃避和舉盾</h3>
     <p>魔物攻擊時，一邊打字一邊看地上的線：</p>
@@ -32,7 +32,7 @@ export function guideSection() {
     <h3>題目會越來越難</h3>
     <p>星級越高，詞越長：${lens.map(n => `${lenOf(n)} 最多 ${n} 個字`).join('；')}。魔物等級越高（Lv 10、Lv 20 以上）或魔物生氣時，詞也會變難。</p>
     <h3>打不贏怎麼辦</h3>
-    <p>倒下不會扣東西，再挑戰一次。到鐵匠鋪打造更強的裝備也有幫助。</p>`;
+    <p>倒下不會扣東西，再挑戰一次。${lootOn() ? '到鐵匠鋪強化裝備' : '到鐵匠鋪打造更強的裝備'}也有幫助。</p>`;
   const list = box.querySelector('#wk-weapons');
   for (const [k, w] of Object.entries(STARTERS)) {
     const row = document.createElement('div');
