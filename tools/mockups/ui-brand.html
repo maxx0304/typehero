@@ -55,6 +55,8 @@ canvas{display:block;image-rendering:pixelated}
 .tw{position:relative;display:block}
 .tab{display:flex;align-items:center;justify-content:center;min-width:92px;height:40px;padding:0 16px;font-size:17px;font-weight:900;background:#3a3280;color:#aab0d8;
  border:3px solid #0a0714;border-bottom:0;margin-bottom:5px;clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% 100%,0 100%)}
+
+.sub{color:#aab0d8}.sub.on{background:#141030;color:#ffd98a;box-shadow:inset 0 4px 0 #e8b64c}
 .tab.on{background:#141030;color:#ffd98a;height:49px;margin-bottom:0;padding-bottom:4px;box-shadow:inset 0 4px 0 #e8b64c,inset 2px 0 0 #3a3070,inset -2px 0 0 #3a3070}
 .dot{position:absolute;right:-5px;top:-5px;min-width:12px;height:12px;background:#d83a3a;border:2px solid #0a0714;color:#f0eee8;font-size:15px;font-weight:900;text-align:center;z-index:2}
 .dot.n{height:22px;min-width:22px;line-height:18px;top:-10px;right:-10px;padding:0 3px}
@@ -138,7 +140,7 @@ td,th{border:2px solid #2a2358;padding:2px 8px;text-align:left;vertical-align:mi
  <p>一種東西只有一種長相。上面是規定，中間看跟新主角、新魔物搭不搭，最下面是要決定的事。這是樣稿，還沒改遊戲。</p>
 </header>
 
-<section class="sky"><h2>顏色：只有這些</h2><div id="colors"></div><p class="note">現在畫面程式裡有 270 種顏色，整理成這 <span id="ncolor"></span> 種（亮邊和主字是同一個白，所以不同的色碼是 <span id="nuniq"></span> 個）。</p></section>
+<section class="sky"><h2>顏色：只有這些</h2><div id="colors"></div><p class="note">現在畫面程式裡有 270 種顏色，整理成這 <span id="ncolor"></span> 種（亮邊和主字是同一個白，所以不同的色碼是 <span id="nuniq"></span> 個）。滑鼠移上去只是把同一顆按鈕調亮，不另外加顏色；木紋的深淺照舊。</p></section>
 <section class="lav"><h2>字級：只有 5 種大小</h2><div class="game" id="types" style="display:flex;justify-content:space-between;align-items:flex-end"></div><p class="note">現在有 60 多種字級，最小 10.5。</p></section>
 
 <section class="mint"><h2>框：大框、內框、小提示框、標題列</h2>
@@ -245,7 +247,7 @@ td,th{border:2px solid #2a2358;padding:2px 8px;text-align:left;vertical-align:mi
    <div class="side new"><span class="tag">建議</span><div id="after1"></div></div>
   </div></div>
 
- <div class="ask"><h3>2. 委託板保留木頭和紙，但分頁、按鈕換成同一套</h3><p><b>推薦：這樣做。</b></p>
+ <div class="ask"><h3>2. 委託板保留木頭和紙，但分頁、按鈕換成同一套</h3><p><b>推薦：這樣做。</b>最上面跟第 1 項用同一種標題列，木板上不再重複寫標題。</p>
   <div class="pair">
    <div class="side"><span class="tag">現在</span>
     <div class="cut shot"><img src="../../docs/research/art/ui-brand/before-board-bar.png" alt="難度和地區按鈕"></div>
@@ -253,13 +255,13 @@ td,th{border:2px solid #2a2358;padding:2px 8px;text-align:left;vertical-align:mi
    </div>
    <div class="side new"><span class="tag">建議</span>
     <div class="mini" style="margin-bottom:8px;padding:0">
-     <div class="tabs" style="margin-top:0"><span class="tab on">一般</span><span class="tab">困難</span><span style="width:16px"></span><span class="tab">新芽草原</span><span class="tab on">迷霧森林</span></div>
+     <div class="bar" style="padding:8px 8px 0"><span data-ic="quest"></span><span class="t">冒險者公會・委託板</span><span class="btn sm" style="margin-left:auto">關閉 Esc</span></div>
+     <div class="tabs"><span class="tab on">一般</span><span class="tab">困難</span><span style="width:16px"></span><span class="tab">新芽草原</span><span class="tab on">迷霧森林</span></div>
      <div class="inner" style="padding:6px 12px;font-size:15px;color:#aab0d8">左邊兩格選難度，右邊兩格選地區</div>
     </div>
     <div class="wood" id="wood">
-     <div class="bar"><span class="sign">冒險者公會・委託板</span><span class="chip">活動中</span></div>
-     <div class="task">現在的任務：打贏 1 場，字打對 95% 以上　困難挑戰 0 / 7</div>
-     <div class="bar" style="margin-top:8px"><span class="btn sm">刷新（今天免費 2 次）</span><span class="chip">還剩 3 張</span></div>
+          <div class="task">現在的任務：打贏 1 場，字打對 95% 以上　困難挑戰 0 / 7</div>
+     <div class="bar" style="margin-top:8px"><span class="btn sm">刷新（今天免費 2 次）</span><span class="chip">還剩 3 張</span><span class="chip">活動中</span></div>
      <div class="tabs"><span class="tab on">委託單</span><span class="tab">房間 0</span></div>
      <div class="inner bar" style="padding:8px 12px"><b style="font-size:17px">暴風咕咕鳥　迷霧森林 ★5</b><span class="btn gold" style="margin-left:auto">挑戰</span></div>
      <div id="papers"></div>
@@ -306,13 +308,14 @@ const COLORS = [
   ['字', [['#f0eee8', '主字'], ['#aab0d8', '次要字'], ['#ffd98a', '標題金']]],
   ['動作', [['#e8b64c', '金：只給主要動作'], ['#3a3280', '紫：一般按鈕'], ['#d83a3a', '紅：提醒、紅點']]],
   ['升降', [['#ff6b5e', '變強 ▲'], ['#6fcf6f', '變弱 ▼']]],
-  ['任務板', [['#e8d8b0', '紙'], ['#3a2814', '紙上的字'], ['#4a2f16', '木頭']]],
+  ['委託板', [['#e8d8b0', '紙'], ['#3a2814', '紙上的字'], ['#4a2f16', '木頭']]],
+  ['按鈕明暗', [['#ffe9a8', '金鈕亮邊'], ['#b4731a', '金鈕暗邊'], ['#2a1a00', '金鈕上的字'], ['#231d55', '紫鈕暗邊'], ['#2a2450', '不能按的底']]],
   ['品質', [[Q.gray, '灰'], [Q.green, '綠'], [Q.blue, '藍'], [Q.purple, '紫'], [Q.orange, '橙'], [Q.gold, '金']]]
 ];
 const sw = ([c, u]) => `<div class="sw"><i style="background:${c}"></i><code>${c}</code>${u}</div>`;
 const groups = Object.fromEntries(COLORS);
 const grp = n => `<div class="sw-g"><b>${n}</b>${groups[n].map(sw).join('')}</div>`;
-$('colors').innerHTML = [['底', '邊'], ['字', '動作', '升降'], ['任務板', '品質']].map(l => `<div style="display:flex;gap:24px">${l.map(grp).join('')}</div>`).join('');
+$('colors').innerHTML = [['底', '邊'], ['字', '動作', '升降'], ['委託板', '品質'], ['按鈕明暗']].map(l => `<div style="display:flex;gap:24px">${l.map(grp).join('')}</div>`).join('');
 const all = COLORS.flatMap(g => g[1].map(c => c[0]));
 $('ncolor').textContent = all.length; $('nuniq').textContent = new Set(all).size;
 
@@ -385,7 +388,7 @@ $('floor1').append(toCanvas(pxHero(LOOK_M), 2), toCanvas(pxHero(LOOK_F), 2), toC
 for (let i = 0; i < 8; i++) $('grid').append(cell());
 
 /* 對照 1：同一套標題列 */
-[['forge', '鐵匠鋪', ['強化', '分解', '裝備手冊'], '左邊選裝備，右邊看強化結果'], ['done', '榮譽碑・五年級', ['班級', '年級', '全校'], ['獵人等級', '戰力', '主線', '探索'].map((x, j) => `<span class="btn sm ${j ? '' : 'kb'}">${x}</span>`).join('')], ['shop', '商店', ['材料', '道具', '稱號'], '左邊選東西，右邊看價錢']]
+[['forge', '鐵匠鋪', ['強化', '分解', '裝備手冊'], '左邊選裝備，右邊看強化結果'], ['done', '榮譽碑・五年級', ['班級', '年級', '全校'], ['獵人等級', '戰力', '主線', '探索'].map((x, j) => `<span class="btn sm sub ${j ? '' : 'on'}">${x}</span>`).join('')], ['shop', '商店', ['材料', '道具', '稱號'], '左邊選東西，右邊看價錢']]
   .forEach(([ic, t, tabs, body], i) => {
     const p = el(`<div class="panel mini"><div class="bar"><span></span><span class="t">${t}</span><span class="coin"><span></span>字元 500,140</span><span class="btn sm">關閉 Esc</span></div><div class="tabs">${tabs.map((x, j) => `<span class="tab ${j === (i === 1 ? 1 : 0) ? 'on' : ''}">${x}</span>`).join('')}</div><div class="inner">${body}</div></div>`);
     p.querySelector('.bar span').append(icon(ic === 'done' ? 'trophy' : ic)); p.querySelector('.coin span').append(icon('coin'));
