@@ -197,7 +197,7 @@ async function answer(p, n = 1) { for (let i = 0; i < n; i++) { await p.fill('#n
     const dis4 = await p.$eval('[data-go]', e => e.disabled), info4 = await p.textContent('#nwbd-info');
     await p.click('.qs[data-q="grass:coo:3"]');
     const dis3 = await p.$eval('[data-go]', e => e.disabled);
-    ok(t4.includes('明天再來') && !t3.includes('明天再來') && dis4 === true && dis3 === false && info4.includes('今天已經開了新的一星'), `委託板：★4 寫「明天再來」、狩獵鈕灰掉（${dis4}）；重打 ★3 照常（${dis3}）`);
+    ok(t4.includes('明天再來') && !t3.includes('明天再來') && dis4 === true && dis3 === false && info4.includes('今天的 2 顆新星都開完了'), `委託板：★4 寫「明天再來」、狩獵鈕灰掉（${dis4}）；重打 ★3 照常（${dis3}）`);
     await p.evaluate(() => { window.__NWG.nw.day.d -= 1; });
     const s5 = await hunt(p, fakeRes({ over: { star: 4, mk: 'coo', secs: 200, live: 100 } }));
     ok(s5.newStar === true && (await p.evaluate(() => window.__NWG.nw.day.st)) === 1, '隔天：又可以開新的一星');

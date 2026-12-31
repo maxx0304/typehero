@@ -208,7 +208,7 @@ const heroSig = (p, sel) => p.evaluate(s => { const c = document.querySelector(s
 
   /* ───── 主線不擋 1-7；1-5、1-6 沒做也能過 1-7 ───── */
   {
-    const q = await open(b, { nw: { coins: 0 } });
+    const q = await open(b, { nw: { coins: 0, zone: { grass: 4 } } });   // 打 ★5 要先到 ★4（組隊不跳關之後，打不到的星不寫 zone）
     const r = await q.evaluate(() => {
       const res = { rk: 'grass', mk: 'coo', star: 5, result: 'win', secs: 90, accuracy: .95, answered: 20, dodgeOk: 0, dodgeAll: 0, defOk: 0, defAll: 0, maxCombo: 5, flags: {}, tier: 'B', weapon: 'dagger', valid: true, lvAcc: true, t0: Date.now() };
       window.__NWG.finishHunt(res);
