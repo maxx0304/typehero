@@ -58,48 +58,34 @@ export const LAYOUT_CSS = `
 /* 房間分頁跟委託單共用同一個格子容器：房間列、快速加入、沒人開房的說明都要佔滿整列，不然會被擠成一字一行的直排 */
 .nwbd-sheets>.nwbd-room,.nwbd-sheets>[data-quick],.nwbd-sheets>.px-text{grid-column:1/-1;justify-self:stretch;width:100%;flex:1 1 100%}
 /* 兩種框（老師 2026-12-16「分為小提示框、大的面板」）：各畫面只放內容，不要自己再定外框大小。
-   大面板＝建築與功能畫面（鐵匠鋪、商店、背包、信箱、佈告欄、榮譽碑、任務），跟 frame.js 的 .nwf-box 一樣大；
+   大面板＝建築與功能畫面（鐵匠鋪、商店、背包、信箱、佈告欄、榮譽碑），跟介面範本「大」（frame-css.js）一樣大；
    小提示框＝確認、說明、領獎這類跳出來問一下的，寬度一律一樣 */
 .nw-big{position:fixed;inset:12px 12px 18px;margin:0 auto;max-width:1440px;overflow-y:auto;box-sizing:border-box;padding:14px 18px!important;font-size:17px}
 @media (max-width:699px){.nw-big{inset:6px;padding:10px!important}}
 .nw-small{width:min(520px,100%);max-height:calc(100vh - 32px);overflow-y:auto;box-sizing:border-box;margin:0 auto;padding:18px!important}
-/* 全螢幕面板（screens/frame.js） */
-.nwf{position:fixed;inset:0;z-index:80;background:rgba(9,8,18,.92);font-size:17px;font-weight:600}
-.nwf-box{position:absolute;inset:12px 12px 18px;margin:0 auto;max-width:1440px;display:flex;flex-direction:column;padding:0!important}
-.nwf-head{display:flex;align-items:center;gap:12px;padding:12px 16px 8px}
-.nwf-head .px-title{font-size:1.6em}
-.nwf-hint{margin-left:auto;font-size:13px;color:#aab0d8}
-.nwf-main{flex:1;min-height:0;display:grid;grid-template-columns:210px minmax(0,1fr);gap:12px;padding:0 16px 16px}
-.nwf-main.solo{grid-template-columns:minmax(0,1fr)}
-.nwf-rail{display:flex;flex-direction:column;gap:8px;min-height:0}
-.nwf-rail .px-btn{justify-content:flex-start;width:100%;padding:10px 12px}
-.nwf-rail .px-btn b{margin-left:auto;font-size:13px;padding:0 6px;background:#0a0714;color:#ffd98a;text-shadow:none}
-.nwf-foot{margin-top:auto;font-size:13px;line-height:1.5;color:#aab0d8}
-.nwf-body{overflow-y:auto;min-height:0;padding:12px 16px!important}
-@media (min-width:1600px){.nwf-box{font-size:19px}}
-@media (max-width:699px){.nwf-box{inset:6px}.nwf-main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-  .nwf-rail{flex-direction:row;flex-wrap:wrap}.nwf-rail .px-btn{width:auto}.nwf-foot{display:none}}
-/* 任務面板內容 */
+/* 任務面板內容（外殼在 frame-css.js）。整頁清單：一列一張、最矮 60 */
 .nwq-chap{display:flex;align-items:center;gap:10px;color:#ffd98a;font-weight:900}.nwq-chap .px-bar{width:220px}
-.nwq-now{margin-top:10px;border-color:#e8b64c!important;box-shadow:inset 0 0 0 2px #ffd98a!important;padding:14px 16px!important}
-.nwq-big{font-size:1.5em;margin:4px 0}
-.nwq-row{display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap}
-.nwq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px;margin-top:8px}
-.nwq-grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px}
+.nwq-grid,.nwq-done{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
+.nwq-card,.nwq-drow{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:60px;padding:6px 12px;background:var(--ui-bg);border:3px solid var(--ui-edge);box-shadow:inset 0 0 0 2px var(--ui-line);color:var(--ui-ink)}
+.nwq-card{margin:0;font:inherit;line-height:1.4;text-align:left}
+button.nwq-card{cursor:pointer}.nwq-card[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--ui-ink)}
+.nwq-card:focus-visible{outline:3px solid var(--ui-gold);outline-offset:-9px}
 .nwq-card.far{opacity:.55}
-.nwq-ct{font-weight:800}.nwq-cr{margin-top:3px;font-size:.85em;color:#ffd98a}.nwq-ch{margin-top:2px;font-size:.85em;color:#aab0d8}
-.nwq-bar{margin-top:6px;max-width:260px}.nwq-n{font-size:.8em;color:#aab0d8}
+.nwq-ic{width:32px;flex:none;text-align:center;font-size:22px}
+.nwq-tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;overflow-wrap:anywhere}
+.nwq-chip{font-size:var(--ui-f5);color:#ffd98a}
+.nwq-ct{font-weight:800}.nwq-cr,.nwq-ch,.nwq-n,.nwq-drow small{font-size:var(--ui-f5)}.nwq-cr{color:#ffd98a}.nwq-ch,.nwq-n{color:var(--ui-mute)}
+.nwq-r{flex:none;max-width:40%;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-weight:900;color:#ffd98a;text-align:right}
+.nwq-bar{display:block;width:140px;max-width:100%}
+.nwq-h3:first-child{margin-top:0}
 .nwq-h3{margin:18px 0 4px;font-size:1.05em;color:#ffd98a;font-weight:900;text-shadow:2px 2px 0 #000}
-.nwq-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
 .nwq-bonus{margin-top:12px;display:flex;align-items:center;gap:12px}
-.nwq-done{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 14px}
-.nwq-drow{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #2a2450}
-.nwq-drow small{color:#8a86b0}
+.nwq-drow{justify-content:space-between}
+.nwq-drow span{min-width:0;overflow-wrap:anywhere}.nwq-drow small{color:var(--ui-mute);text-align:right;max-width:45%}
 /* 小螢幕（手機）：村莊資訊列與任務條縮小字與間距、圖例不蓋小地圖，整頁不橫向捲（地圖本身照舊在框裡捲） */
 @media (max-width:699px){#nw-root>.nwv-wide{padding:6px 6px 4px}.nwh-hud{gap:6px;padding:6px 8px!important}.nwh-name{font-size:15px;max-width:42vw}.nwh-lv{font-size:13px}.nwh-lv .px-bar{width:64px}.nwh-res{gap:6px;font-size:13px}.nwh-quest{gap:6px;padding:6px 8px!important}.nwh-legend{max-width:46vw;font-size:11px}.nwh-quest{row-gap:3px;padding:4px 8px!important}.nwh-quest .nwq-title{flex:0 0 100%;text-align:left;font-size:15px;white-space:nowrap}.nwh-quest .nwq-prog,.nwh-quest .nwq-rew{order:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.nwh-quest .nwq-rew{flex:1 1 0}.nwh-quest [data-goto],.nwh-quest [data-loopgo]{order:1}.nwh-quest .nwh-sp{order:2;flex:0 0 100%;height:0}.nwh-quest [data-qopen]{order:3}.nwh-quest .nwq-sm{padding:1px 8px!important;font-size:13px}.nwq-long{display:none}}
 @media (max-width:420px){.nwh-sec .px-btn{padding:4px 6px;font-size:12px}}
-/* 窄視窗：卡片欄寬的下限不能比內容區寬，不然 390 寬會橫向捲 */
-@media (max-width:699px){.nwq-grid,.nwq-grid3,.nwq-done{grid-template-columns:minmax(0,1fr)}.nwq-chap{flex-wrap:wrap}}
+@media (max-width:699px){.nwq-chap{flex-wrap:wrap}.nwq-card,.nwq-drow{gap:8px;padding:6px 8px}.nwq-bar{width:80px}}
 `;
 
 export function ensureLayoutCss() {

@@ -1,0 +1,201 @@
+{
+  "note": "畫面自己排版的現況清單；只准變少。由 frame-check.mjs --update 產生。",
+  "files": {
+    "screens/academy.js": {
+      "px-btn gold": 1,
+      "data-close": 2,
+      "自己寫的標題列": 2
+    },
+    "screens/access.js": {
+      "nw-small": 1,
+      "px-btn gold": 2,
+      "data-close": 2,
+      "自己寫的標題列": 1
+    },
+    "screens/account.js": {
+      "px-btn gold": 3,
+      "自己寫的標題列": 1
+    },
+    "screens/bag-best.js": {
+      "px-btn gold": 1
+    },
+    "screens/bag-cards.js": {
+      "自己寫的標題列": 2
+    },
+    "screens/bag.js": {
+      "nw-big": 1,
+      "nw-small": 1,
+      "px-btn gold": 2,
+      "自己寫的標題列": 3
+    },
+    "screens/battle.js": {
+      "confirm(": 1
+    },
+    "screens/board-tabs.js": {
+      "px-btn gold": 1
+    },
+    "screens/board.js": {
+      "nw-small": 1,
+      "px-btn gold": 5,
+      "自己寫的標題列": 3
+    },
+    "screens/creator.js": {
+      "px-btn gold": 2
+    },
+    "screens/events-ui.js": {
+      "自己寫的標題列": 2
+    },
+    "screens/feedback.js": {
+      "nw-small": 2,
+      "px-btn gold": 3,
+      "data-close": 4,
+      "自己寫的標題列": 3
+    },
+    "screens/forge.js": {
+      "nw-big": 1,
+      "px-btn gold": 3,
+      "自己寫的標題列": 7
+    },
+    "screens/gear-card.js": {
+      "px-btn gold": 1
+    },
+    "screens/gear-manual.js": {
+      "px-btn gold": 1,
+      "自己寫的標題列": 2
+    },
+    "screens/gift.js": {
+      "nw-small": 2,
+      "px-btn gold": 2,
+      "data-close": 2,
+      "自己寫的標題列": 3
+    },
+    "screens/guild-diff-art.js": {
+      "px-btn gold": 4
+    },
+    "screens/guild-diff.js": {
+      "px-btn gold": 1
+    },
+    "screens/guild.js": {
+      "nw-small": 1,
+      "px-btn gold": 2,
+      "自己寫的標題列": 1
+    },
+    "screens/hard-loop-ui.js": {
+      "px-btn gold": 1
+    },
+    "screens/hub.js": {
+      "px-btn gold": 3,
+      "data-close": 4,
+      "自己寫的標題列": 3
+    },
+    "screens/hud.js": {
+      "px-btn gold": 2
+    },
+    "screens/intro.js": {
+      "nw-small": 1,
+      "px-btn gold": 1,
+      "自己寫的標題列": 1
+    },
+    "screens/layout-css.js": {
+      "nw-big": 2,
+      "nw-small": 1
+    },
+    "screens/loading.js": {
+      "自己寫的標題列": 1
+    },
+    "screens/login.js": {
+      "px-btn gold": 2,
+      "自己寫的標題列": 1
+    },
+    "screens/loot-roll.js": {
+      "nw-small": 1,
+      "px-btn gold": 2,
+      "自己寫的標題列": 2
+    },
+    "screens/mail.js": {
+      "nw-big": 1,
+      "px-btn gold": 3,
+      "data-close": 2,
+      "自己寫的標題列": 1
+    },
+    "screens/name.js": {
+      "nw-small": 2,
+      "px-btn gold": 2,
+      "自己寫的標題列": 2
+    },
+    "screens/notice-ui.js": {
+      "nw-big": 1,
+      "nw-small": 1,
+      "px-btn gold": 2,
+      "data-close": 4,
+      "自己寫的標題列": 2
+    },
+    "screens/pack.js": {
+      "nw-small": 2,
+      "px-btn gold": 2,
+      "自己寫的標題列": 3
+    },
+    "screens/party-diff.js": {
+      "px-btn gold": 1
+    },
+    "screens/party.js": {
+      "px-btn gold": 1
+    },
+    "screens/preview.js": {
+      "confirm(": 3
+    },
+    "screens/quest-panel.js": {
+      "px-btn gold": 1,
+      "自己寫的標題列": 1
+    },
+    "screens/quests.js": {
+      "nw-small": 2,
+      "px-btn gold": 2,
+      "自己寫的標題列": 2
+    },
+    "screens/rank.js": {
+      "nw-big": 1,
+      "px-btn gold": 3,
+      "自己寫的標題列": 2
+    },
+    "screens/recruit.js": {
+      "px-btn gold": 1
+    },
+    "screens/reforge.js": {
+      "px-btn gold": 1,
+      "自己寫的標題列": 1
+    },
+    "screens/result.js": {
+      "px-btn gold": 1,
+      "data-close": 2,
+      "自己寫的標題列": 5
+    },
+    "screens/room-lock.js": {
+      "px-btn gold": 2
+    },
+    "screens/salvage.js": {
+      "px-btn gold": 1,
+      "自己寫的標題列": 1
+    },
+    "screens/shop-v2.js": {
+      "px-btn gold": 1,
+      "自己寫的標題列": 4
+    },
+    "screens/shop.js": {
+      "nw-big": 1,
+      "px-btn gold": 1,
+      "自己寫的標題列": 1
+    },
+    "screens/starchart.js": {
+      "px-btn gold": 2,
+      "data-close": 2,
+      "自己寫的標題列": 1
+    },
+    "screens/tour-ui.js": {
+      "px-btn gold": 1
+    },
+    "screens/tour.js": {
+      "px-btn gold": 1
+    }
+  }
+}

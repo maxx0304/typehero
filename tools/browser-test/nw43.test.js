@@ -11,7 +11,7 @@ const DONE = ['1-0', '1-0a', '1-1', '1-1u', '1-5', '1-2', '1-2u', '1-3', '1-4', 
 const NW = { v: 1, savedAt: 5, look: { style: 1, hair: 2, skin: 1 }, starter: 'dagger', hunts: 20, hr: 9, hrExp: 60, coins: 420, quest: { done: DONE }, questV: 1,
   zone: { grass: 5, forest: 2 }, dex: { coo: 3, frog: 3, shroom: 3, wolf: 1 }, mats: { coo_down: 4, wolf_fang: 1, coo_feather: 3 }, wwin: { dagger: 3 }, fastMk: { 'wolf:2': 200 },
   tut: { dodge: 1, defend: 1, attack: 1 }, tm: { m_dodge: 1, m_defend: 1, m_attack: 1, m_school: 1 }, fb: { coo: 1, frog: 1, shroom: 1 }, unl: { forge: 2, shop: 2, storage: 2, rank: 2, rooms: 2 },
-  intro: { hub: 1, notice: 1, academy: 1, board: 1, board2: 1, forge: 1, storage: 1, bag: 1, title: 1, mail: 1 }, seenNotice: NOTICE_ID, nameSet: 1, nameNote: 1, starterPack: 1,
+  intro: { hub: 1, notice: 1, academy: 1, board: 1, board2: 1, forge: 1, storage: 1, bag: 1, title: 1, mail: 1, rank: 1, rooms: 1 }, seenNotice: NOTICE_ID, nameSet: 1, nameNote: 1, starterPack: 1,
   side: { done: { sv2: 1 }, p: {}, wk: 0, wq: '', wp: {}, wd: 0, wb: 0 } };
 /* 菁英卡固定「今天有出現」：它平常是擲機率的，不固定的話委託板有時高有時矮；量最高的那種 */
 const TODAY = Math.floor((Date.now() + 8 * 3600e3) / 86400e3);
@@ -30,7 +30,7 @@ async function open(browser, vp, o = {}) {
     window.__FS = a.s; window.__RULES = true; localStorage.clear(); localStorage.setItem('mg_nw_fast', '1');
     window.__NW_CODE_HASH__ = a.hash; localStorage.setItem('mg_nw_code', a.hash); window.__NW_NOGIFT__ = true; window.__NW_NOINTRO__ = a.noIntro;
     window.confetti = () => {}; window.html2canvas = async () => document.createElement('canvas');
-    window.__NW_ATTACKS__ = [];
+    window.__NW_ATTACKS__ = []; window.__NW_LOOT__ = false; window.__NW_TOUR__ = false;   /* 不測圖片導覽（自動跳出會擋住點擊）。 這份的主線進度停在「做出藍色裝備」（打造）；掉落制預設開之後那一條會跳過，所以固定在舊制 */
   }, { s: seed, hash, noIntro: o.noIntro !== false });
   await p.route('**/*', r => {
     const u = r.request().url();
@@ -53,6 +53,10 @@ const dismiss = async p => { for (let i = 0; i < 12; i++) { if (!(await p.$('#nw
 const rect = (p, sel) => p.$eval(sel, e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; });
 const inView = async (p, sel) => { const r = await rect(p, sel), v = p.viewportSize(); return r.w > 0 && r.l >= 0 && r.t >= 0 && r.r <= v.width + 1 && r.b <= v.height + 1; };
 const body = p => p.textContent('#nw-quests [data-fbody]');
+/* 任務面板改成「點卡片選起來、按右下帶我去」：找出說明欄寫著 want 的那一張並選它 */
+const pickCard = async (p, want) => { for (const id of await p.$$eval('#nw-quests [data-qpick]', e => e.map(x => x.dataset.qpick))) { await p.click(`#nw-quests [data-qpick="${id}"]`); if ((await p.textContent('#nw-quests [data-fhint]')).includes(want)) return true; } return false; };
+/* 支線種類是切換條：按右邊箭頭直到寫著 name */
+const kindTo = async (p, name) => { for (let i = 0; i < 8; i++) { if ((await p.textContent('#nw-quests [data-fswitch="kind"] b')).includes(name)) return true; await p.click('#nw-quests [data-fsw="0:next"]'); } return false; };
 const press = async (p, k) => { await p.keyboard.press(k); await p.waitForTimeout(200); };
 const sameRow = (p, sel) => p.$$eval(sel, els => els.length > 0 && els.every(e => Math.abs(e.getBoundingClientRect().top - els[0].getBoundingClientRect().top) < 6));
 
@@ -106,13 +110,13 @@ const sameRow = (p, sel) => p.$$eval(sel, els => els.length > 0 && els.every(e =
     await shot(p, 'quest-weekly');
     await p.click('[data-fcat="side"]'); await p.waitForTimeout(150);
     all += await p.textContent('#nw-quests');
-    ok((await p.$$('#nw-quests [data-skind]')).length > 1, tag('支線有種類篩選鈕'));
+    ok((await p.$$('#nw-quests [data-fsw]')).length === 2 && (await p.textContent('#nw-quests [data-fswitch="kind"]')).includes('全部') && await kindTo(p, '收集') && await kindTo(p, '全部'), tag('支線有種類切換條'));
     ok(await p.$$eval('#nw-quests [data-side]', els => els.every(e => !e.querySelector('.nwq-bar') || !e.querySelector('.nwq-n').textContent.endsWith('／1'))), tag('只要 1 次的支線沒有進度條'));
     ok((await body(p)).includes('1／4') && (await p.$$('#nw-quests [data-side="sv2"]')).length === 0, tag('支線頁有進度、做完的不在這裡'));
     await shot(p, 'quest-side');
-    await p.click('[data-skind="collect"]'); await p.waitForTimeout(150);
+    await kindTo(p, '收集'); await p.waitForTimeout(150);
     ok(await p.$$eval('#nw-quests [data-side]', els => els.length > 0 && els.every(e => e.dataset.side.startsWith('sc'))), tag('篩選「收集」後只剩收集組'));
-    await p.click('[data-skind="all"]'); await p.waitForTimeout(100);
+    await kindTo(p, '全部'); await p.waitForTimeout(100);
     await p.click('[data-fcat="done"]'); await p.waitForTimeout(150);
     ok((await body(p)).includes('主線 第 1 章') && (await body(p)).includes('用小地圖傳送一次'), tag('完成了：依章與支線分組'));
     await shot(p, 'quest-done');
@@ -125,8 +129,9 @@ const sameRow = (p, sel) => p.$$eval(sel, els => els.length > 0 && els.every(e =
     ok(far.n > 0 && far.sorted && far.op < 1, tag('沒去過的區域排在後面、半透明 ' + JSON.stringify(far)));
     await p.evaluate(o => { const n = window.__NWG.nw; n.side.wd = o.wd; n.zone.forest = o.f; }, old);
     await p.click('[data-fcat="main"]'); await p.waitForTimeout(150);
-    await p.click('#nw-quests [data-goto="board"]'); await p.waitForSelector('#nwbd-board'); await p.waitForTimeout(200);
-    ok(!(await p.$('#nw-quests')), tag('「去委託板」直接開委託板'));
+    ok(await pickCard(p, '會打開委託板'), tag('有要打魔物的任務卡'));
+    await p.click('#nw-quests [data-fmain]'); await p.waitForSelector('#nwbd-board'); await p.waitForTimeout(200);
+    ok(!(await p.$('#nw-quests')), tag('選它按「帶我去」直接開委託板'));
     await p.evaluate(() => document.querySelector('#nw-root [data-act="hub"]').click()); await p.waitForTimeout(500);
     await press(p, 'j');
 
@@ -135,8 +140,9 @@ const sameRow = (p, sel) => p.$$eval(sel, els => els.length > 0 && els.every(e =
 
     /* 5. 帶我去 */
     await p.click('[data-fcat="main"]'); await p.waitForTimeout(100);
-    ok((await p.textContent('#nw-quests [data-goto="forge"]')).includes('帶我去鐵匠鋪'), tag('主線大卡的按鈕寫「帶我去鐵匠鋪」'));
-    await p.click('#nw-quests .nwq-now [data-goto="forge"]'); await p.waitForTimeout(300);
+    await p.click('#nw-quests .nwq-now');
+    ok((await p.textContent('#nw-quests [data-fmain]')) === '帶我去' && (await p.textContent('#nw-quests [data-fhint]')).includes('會站到鐵匠鋪門口'), tag('選主線大卡：右下「帶我去」、說明寫會站到鐵匠鋪門口'));
+    await p.click('#nw-quests [data-fmain]'); await p.waitForTimeout(300);
     const at = await p.evaluate(async () => { const { VILLAGE } = await import('/data/village.js'), { doorTile } = await import('/core/progress/unlocks.js'); return [window.__NWV.pos(), doorTile(VILLAGE.buildings.find(x => x.id === 'forge'))]; });
     ok(!(await p.$('#nw-quests')) && !(await p.$('#nw-forge')) && String(at[0]) === String(at[1]), tag('面板關掉、站到鐵匠鋪門口、沒有自動進去 ' + JSON.stringify(at)));
 
@@ -172,8 +178,8 @@ const sameRow = (p, sel) => p.$$eval(sel, els => els.length > 0 && els.every(e =
     await press(p, 'Escape');
 
     /* 8. 戰鬥中按 J 沒反應（焦點不在輸入框也一樣） */
-    await p.click('[data-go]'); await p.waitForSelector('[data-act="startroom"]');
-    await p.click('[data-act="startroom"]'); await p.waitForFunction(() => window.__NWB, null, { timeout: 8000 }); await p.waitForTimeout(500);
+    await p.click('[data-go]'); await p.waitForSelector('[data-pstart], [data-act="startroom"]');   /* 酒館開了之後是組隊房間的「開始討伐」 */
+    await p.click('[data-pstart], [data-act="startroom"]'); await p.waitForFunction(() => window.__NWB, null, { timeout: 8000 }); await p.waitForTimeout(500);
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
     await press(p, 'j');
     ok(!(await p.$('#nw-quests')), tag('戰鬥中按 J 沒反應'));

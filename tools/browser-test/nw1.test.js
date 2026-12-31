@@ -74,7 +74,7 @@ const seed = {
   await p.click('[data-bag-tab="dex"]'); await p.waitForTimeout(200);
   ok(((await p.textContent('#nw-bag')).match(/🔒/g) || []).length === 5, '圖鑑裡 5 把武器鎖著');
   await p.click('[data-bag-tab="mats"]'); await p.click('[data-bag-tab="items"]');
-  ok((await p.textContent('#nw-bag')).includes('回復藥'), '道具裡有任務給的回復藥');
+  ok(!!(await p.$('#nw-bag [data-item="potion"][aria-label^="回復藥"]')), '道具裡有任務給的回復藥');   /* 3.18.43 起道具是圖示格，名字在 aria-label */
   await p.click('[data-bag-close]'); await p.waitForTimeout(100);
   ok(await p.isHidden('#nw-bag'), '關得掉背包');
   await p.keyboard.press('b'); await p.waitForTimeout(150);
