@@ -7,7 +7,7 @@ import { MONSTERS } from '../data/monsters.js';
 import { MAIN_QUEST_ROWS } from '../data/quests.js';
 import { SIDE_QUEST_ROWS } from '../data/side.js';
 import { VILLAGE } from '../data/village.js';
-import { stageOpen } from '../core/util/flags.js';
+import { stageOpen } from '../core/util/flags.js'; import { lootOn } from '../core/gear/formula.js';
 
 export const WIKI_CSS = `
 body{margin:0;background:#0e0a1e;color:#f0eee8;font-family:system-ui,'Noto Sans TC',sans-serif;line-height:1.5}
@@ -177,7 +177,7 @@ export function sourceText(s) {
       return s.rare ? `${n}有機會掉落（很少見）` : `${n}掉落 ${s.range[0]}～${s.range[1]} 個`;
     }
     case 'shop': return `商店 ${s.price} 字元${s.perDay ? `，每天限 ${s.perDay} 個` : ''}`;
-    case 'craft': return s.bp ? `打造：需要「${esc(matName(s.bp))}」` : '打造：不用圖紙';
+    case 'craft': return lootOn() ? '' : s.bp ? `打造：需要「${esc(matName(s.bp))}」` : '打造：不用圖紙';
     case 'quest': return questLabel(s.id);
     case 'mail': return '老師送的';
     case 'npc': return s.how ? esc(s.how) : '第一次進鐵匠鋪，鐵匠會送你';
@@ -191,13 +191,13 @@ export function howText(sources, first = []) {
   const parts = [...first], names = [], rare = [];
   for (const s of sources) {
     if (s.type === 'drop') { const m = MONSTERS[s.mk]; (s.rare ? rare : names).push(esc(m ? m.name : s.mk)); }
-    else if (s.type === 'craft') parts.push(s.bp ? `打造（${esc(matName(s.bp))}）` : '打造');
+    else if (s.type === 'craft') { if (!lootOn()) parts.push(s.bp ? `打造（${esc(matName(s.bp))}）` : '打造'); }
     else if (s.type === 'npc') parts.push(s.how ? '鐵匠鋪分解' : '鐵匠送的');
     else parts.push(sourceText(s));
   }
   if (names.length) parts.push(`${[...new Set(names)].join('、')}掉落`);
   if (rare.length) parts.push(`${[...new Set(rare)].join('、')}有機會掉（很少見）`);
-  return [...new Set(parts.filter(Boolean))].join('／') || null;
+  return [...new Set(parts.filter(Boolean))].join('／') || (sources.some(s => s.type === 'craft') ? '以前打造的（現在不能打造了）' : null);
 }
 
 export function section(title, note) {

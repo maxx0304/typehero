@@ -9,7 +9,7 @@ import { ITEM_DEFS } from '../data/shop.js';
 import { WORD_GROUPS, WORD_ROWS } from '../data/words.js';
 import { gearDef } from '../core/gear/items.js'; import { spanColors, spanText } from '../core/gear/value-span.js';
 import { badgeArt, box, card, ELEM_NAME, esc, gemArt, grid, hidden, howText, lockedCard, mysteryCard, pxArt, rarHex, rarName, rarRow, scrollArt, section, table } from './wiki-ui.js';
-import { stageOpen } from '../core/util/flags.js';
+import { stageOpen } from '../core/util/flags.js'; import { lootOn } from '../core/gear/formula.js';
 import { MONSTERS } from '../data/monsters.js';
 import { LOOT_GEAR, LOOT_WEAPONS } from '../data/gear-loot.js';
 
@@ -80,7 +80,7 @@ export function weaponsSection() {
 }
 
 export function gearSection() {
-  const root = section('裝備', '打造的到鐵匠鋪用材料和圖紙做；只掉落的打魔物就有機會拿到。裝備只對「會攻擊你的魔物」有用。');
+  const root = section('裝備', `${lootOn() ? '打魔物就有機會拿到裝備。' : '打造的到鐵匠鋪用材料和圖紙做；只掉落的打魔物就有機會拿到。'}裝備只對「會攻擊你的魔物」有用。`);
   for (const [slot, label] of GEAR_SLOTS) {
     if (slot === 'weapon') continue;
     const h = document.createElement('h3'); h.textContent = label; root.appendChild(h);
@@ -99,7 +99,7 @@ export function gearSection() {
 const NEED_IN = id => Object.values(GEAR_DEFS).filter(d => !hidden(d.wip) && Object.values(d.ver || {}).some(v => (v.mats || []).some(m => m[0] === id))).map(d => d.name);
 
 export function matsSection() {
-  const root = section('材料與圖紙', '魔物會掉材料。有圖紙才能在鐵匠鋪打造那件裝備。');
+  const root = section('材料與圖紙', lootOn() ? '魔物會掉材料。' : '魔物會掉材料。有圖紙才能在鐵匠鋪打造那件裝備。');
   const mk = it => {
     if (hiddenItem(it)) return mysteryCard(() => it.kind === 'bp' ? scrollArt(rarHex(it.rarity)) : gemArt(rarHex(it.rarity)));
     if (!stageOpen(it.stage)) return lockedCard(it.name);
@@ -107,7 +107,7 @@ export function matsSection() {
     const makes = (it.makes || []).map(k => esc(GEAR_DEFS[k].name)).join('、');
     return card({
       uid: it.uid, name: it.name, rarity: it.rarity, art: () => isBp ? scrollArt(rarHex(it.rarity)) : gemArt(rarHex(it.rarity)),
-      rows: [rarRow(it.rarity), isBp ? ['可以打造', makes || '—'] : ['用在', use.length ? use.map(esc).join('、') : '任何同顏色的配方'], ['怎麼拿', howText(it.sources)]]
+      rows: [rarRow(it.rarity), lootOn() ? null : isBp ? ['可以打造', makes || '—'] : ['用在', use.length ? use.map(esc).join('、') : '任何同顏色的配方'], ['怎麼拿', howText(it.sources)]]
     });
   };
   const h1 = document.createElement('h3'); h1.textContent = '材料'; root.appendChild(h1);
