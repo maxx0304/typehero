@@ -59,7 +59,8 @@
 ## 6. 檔案佔用表（要改 `screens/` 的檔先在這裡登記，由總負責人更新）
 | 檔案 | 誰在改 | 從 |
 |---|---|---|
-| （沒有人佔用；第一批與信箱 v3.18.55 已合併） | — | 2027-01-01 |
+| `gift.js`、`name.js`、`pack.js`、`quests.js`、`access.js`、`intro.js`、`hub.js`、`room-lock.js`、`battle.js`、`quest-panel.js`、`quest-cards.js`、`frame*.js` | 美術部（第二批） | 2027-01-01 |
+| `party.js`、`hunt.js`、`board.js`、`guild.js`、`village.js`、`wiki-*.js`、教師頁寄圖紙 | 程式部（程式 2） | 2027-01-01 |
 
 ## 7. 待辦與未決
 - 不明原因的回報：打完 ★5 菁英但森林沒開（維修部重現不了；缺版本、時間、單人或組隊、委託板截圖）。
