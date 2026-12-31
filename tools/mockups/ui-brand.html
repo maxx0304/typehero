@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="資訊老師黃博胤">
+<title>打字勇者 介面品牌風格總覽</title>
+<style>
+/* 整頁是給老師看的說明文件，遊戲元件只放在深色區塊裡，兩種底色分開才看得出哪些是「遊戲裡的樣子」 */
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#FBF1DE}
+body{width:1366px;background:#FBF1DE;color:#1e293b;font:16px/1.5 "Noto Sans TC","Microsoft JhengHei",sans-serif;padding:12px 12px 44px}
+header{padding:4px 4px 10px}
+h1{font-size:30px;font-weight:900;line-height:1.35}
+header p{font-size:17px}
+section{border:3px solid #2a2358;padding:12px 16px 16px;margin-bottom:12px}
+h2{font-size:24px;font-weight:900;margin-bottom:8px;line-height:1.35}
+.sky{background:#E3F3FD}.lav{background:#EEEAFE}.mint{background:#E0F7F3}.peach{background:#FFEBD3}
+.row{display:flex;gap:12px;margin-bottom:12px}.row>section{margin-bottom:0}
+.note{font-size:16px;margin-top:8px}
+.game{background:#0e0a1e;color:#f0eee8;border:3px solid #2a2358;padding:14px}
+.cap{font-size:15px;color:#aab0d8;text-align:center;line-height:1.4;margin-top:6px}
+.flex{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+canvas{display:block;image-rendering:pixelated}
+
+/* A 色票 */
+.sw-g{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}
+.sw-g>b{width:auto;min-width:36px;flex:none;font-size:16px;padding-top:12px;line-height:1.3}
+.sw{width:92px;font-size:15px;line-height:1.3}
+.sw i{display:block;width:72px;height:48px;border:2px solid #2a2358;margin-bottom:2px}
+.sw code{display:block;font:15px Consolas,monospace}
+/* 大框、內框：缺角照遊戲現在的階梯切法 */
+.panel{background:#241d4d;color:#f0eee8;border:4px solid #0a0714;box-shadow:inset 0 0 0 2px #f0eee8,inset 0 0 0 4px #6a5ab0;padding:14px;
+ clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
+.inner,.btn{clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+.inner{background:#141030;color:#f0eee8;border:3px solid #0a0714;box-shadow:inset 0 0 0 2px #3a3070;padding:12px}
+.bar{display:flex;align-items:center;gap:10px}
+.bar .t{font-size:26px;font-weight:900;color:#ffd98a;text-shadow:3px 3px 0 #0a0714;line-height:1.3;white-space:nowrap}
+.bar .coin{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:17px;font-weight:900;white-space:nowrap}
+
+/* D 按鈕 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 18px;font-size:17px;font-weight:900;color:#f0eee8;white-space:nowrap;
+ background:#3a3280;border:3px solid #0a0714;box-shadow:inset 0 -4px 0 #231d55,inset 0 3px 0 #6a5ab0}
+.btn.gold{background:#e8b64c;color:#2a1a00;box-shadow:inset 0 -4px 0 #b4731a,inset 0 3px 0 #ffe9a8}
+.btn.sm{height:36px;padding:0 12px}
+.btn.hov{transform:translateY(-2px);filter:brightness(1.25)}
+.btn.dn{transform:translateY(2px);box-shadow:inset 0 -2px 0 #231d55,inset 0 2px 0 #6a5ab0}
+.btn.gold.dn{box-shadow:inset 0 -2px 0 #b4731a,inset 0 2px 0 #ffe9a8}
+.btn.kb{box-shadow:inset 0 0 0 3px #f0eee8,inset 0 -6px 0 #231d55}
+.btn.gold.kb{box-shadow:inset 0 0 0 3px #f0eee8,inset 0 -6px 0 #b4731a}
+.btn.off{background:#2a2450;color:#aab0d8;box-shadow:none}
+.st{display:flex;flex-direction:column;align-items:center}
+
+/* E 分頁：選中的那格往下蓋住內框的邊，看起來是同一塊 */
+.tabs{display:flex;gap:6px;align-items:flex-end;position:relative;z-index:1;margin:10px 0 -5px;padding-left:10px}
+.tw{position:relative;display:block}
+.tab{display:flex;align-items:center;justify-content:center;min-width:92px;height:40px;padding:0 16px;font-size:17px;font-weight:900;background:#3a3280;color:#aab0d8;
+ border:3px solid #0a0714;border-bottom:0;margin-bottom:5px;clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% 100%,0 100%)}
+.tab.on{background:#141030;color:#ffd98a;height:49px;margin-bottom:0;padding-bottom:4px;box-shadow:inset 0 4px 0 #e8b64c,inset 2px 0 0 #3a3070,inset -2px 0 0 #3a3070}
+.dot{position:absolute;right:-5px;top:-5px;min-width:12px;height:12px;background:#d83a3a;border:2px solid #0a0714;color:#f0eee8;font-size:15px;font-weight:900;text-align:center;z-index:2}
+.dot.n{height:22px;min-width:22px;line-height:18px;top:-10px;right:-10px;padding:0 3px}
+
+/* F 格子：角光掛在外層，才不會被缺角切掉 */
+.cw{position:relative;width:64px;height:64px;flex:none}
+.cell{position:relative;width:64px;height:64px;background:#0e0b16;border:3px solid var(--q,#3a3070)}
+.cell canvas{position:absolute;left:5px;top:5px}
+.cell b{position:absolute;font-size:13px;line-height:15px;font-weight:900;color:#f0eee8;white-space:nowrap;text-shadow:1px 1px 0 #0a0714,-1px 1px 0 #0a0714,1px -1px 0 #0a0714,-1px -1px 0 #0a0714}
+.cell .w{left:2px;top:1px;color:#ffd98a}.cell .p{right:0;top:0;padding:0 2px;background:#0a0714}.cell .lv{left:2px;bottom:0}.cell .ct{right:2px;bottom:0}
+.cell.sel{box-shadow:inset 0 0 0 3px #f0eee8}
+.cell .lk{left:auto;top:auto;right:0;bottom:0}
+.spk{position:absolute;width:2px;height:2px;background:var(--q)}
+.p5,.p6{color:#ffd98a!important}.p7,.p8,.p9{color:#3f9be0!important}.p10{color:#e8701a!important}
+
+/* 裝備卡 */
+.gc{width:320px;background:#141030;border:4px solid #0a0714;box-shadow:inset 0 0 0 3px #a06ad8;padding:12px 14px;font-size:15px}
+.gc .nm{text-align:center;font-size:20px;font-weight:900;color:#a06ad8}
+.gc .sub{text-align:center;color:#aab0d8;margin-bottom:6px}
+.stars{display:flex;justify-content:center;gap:2px}
+.gc .top{display:flex;gap:10px;border-top:3px solid #3a3070;padding-top:8px}
+.gc .slot{width:80px;height:80px;flex:none;background:#0e0b16;border:3px solid #a06ad8;display:flex;align-items:center;justify-content:center}
+.pw{display:flex;align-items:baseline;gap:8px;font-weight:900;font-size:17px;white-space:nowrap}
+.pw big{font-size:26px;color:#ffd98a;line-height:1.2}
+.up{color:#ff6b5e}.down{color:#6fcf6f}
+.gc .blk{border-top:3px dashed #3a3070;margin-top:8px;padding-top:6px;display:flex;justify-content:space-between;font-weight:700}
+.gc .empty{border:2px dashed #3a3070;text-align:center;color:#aab0d8;margin-top:6px}
+
+/* H 提示 */
+.toast{display:inline-flex;align-items:center;height:40px;padding:0 16px 0 0;gap:12px;background:#241d4d;border:3px solid #0a0714;font-size:17px;font-weight:900;white-space:nowrap;
+ clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+.toast i{width:8px;align-self:stretch;background:var(--c)}
+
+/* I 動效：一律 steps()，不滑順漸變 */
+table{border-collapse:collapse;width:100%;font-size:16px}
+td,th{border:2px solid #2a2358;padding:2px 8px;text-align:left;vertical-align:middle}
+.demo{width:120px;height:44px;background:#0e0a1e;display:flex;align-items:center;justify-content:center;color:#f0eee8;font-weight:900;font-size:17px}
+.a1{animation:a1 1.6s infinite steps(1)}@keyframes a1{0%{transform:none}60%{transform:translateY(2px)}65%{transform:none}}
+.a2{animation:a2 2s infinite}@keyframes a2{0%{transform:scale(.25);animation-timing-function:steps(4)}10%,100%{transform:scale(1)}}
+.a3{animation:a3 2s infinite steps(1)}@keyframes a3{0%,15%{background:#ffd98a;color:#2a1a00}7.5%,22.5%,100%{background:#241d4d;color:#f0eee8}}
+.a4{animation:a4 2s infinite}@keyframes a4{0%{transform:scale(1);animation-timing-function:steps(2)}8.75%{transform:scale(1.5);animation-timing-function:steps(2)}17.5%,100%{transform:scale(1)}}
+.a5{animation:a5 .8s infinite steps(1)}@keyframes a5{0%{transform:none}50%{transform:translateY(1px)}}
+@media (prefers-reduced-motion:reduce){[class^="a"],[class*=" a"]{animation:none!important}}
+
+/* J 假背包 */
+.stage{display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+.floor{display:flex;align-items:flex-end;justify-content:space-around;border-bottom:4px solid #3a3070;padding-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(6,64px);gap:12px}
+
+/* K 前後對照 */
+.ask{margin-top:14px;border-top:3px solid #2a2358;padding-top:10px}
+.ask h3{font-size:20px;font-weight:900}
+.ask p{font-size:16px}.ask p b{font-weight:900}
+.pair{display:grid;grid-template-columns:640px 640px;gap:18px;margin-top:6px}
+.side{background:#0e0a1e;border:3px solid #2a2358;padding:0 0 8px;min-width:0}
+.tag{display:block;margin:0 0 8px;padding:2px 10px;font-size:20px;font-weight:900;background:#FFE6EA;border-bottom:3px solid #2a2358}
+.side.new .tag{background:#FFF8EC}
+.cut{display:flex;align-items:flex-start;justify-content:center;gap:0}
+.cut img{display:block}
+.brk{align-self:stretch;width:28px;flex:none;border-left:2px dashed #aab0d8;border-right:2px dashed #aab0d8;color:#aab0d8;font-size:15px;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;writing-mode:vertical-rl;margin:0 3px}
+.shot{margin-bottom:10px}
+.mini{width:620px;margin:0 auto 10px;padding:10px}
+.mini .tabs{margin-top:8px}.mini .inner{min-height:44px;display:flex;gap:8px;align-items:center;font-size:15px;color:#aab0d8;padding:10px 12px}
+.wood{width:620px;margin:0 auto;background-size:144px 144px;image-rendering:pixelated;border:4px solid #0a0714;padding:10px 8px 12px}
+.sign{background:#4a2f16;color:#ffd98a;border:3px solid #0a0714;font-size:20px;font-weight:900;padding:0 12px}
+.chip{background:#e8d8b0;color:#3a2814;border:2px solid #0a0714;font-size:15px;font-weight:900;padding:0 8px}
+.task{background:#e8d8b0;color:#3a2814;border:3px solid #d83a3a;font-size:15px;font-weight:700;padding:2px 10px;margin-top:6px}
+#papers{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.paper{position:relative;width:138px;background-size:96px 96px;image-rendering:pixelated;color:#3a2814;border:3px solid #0a0714;text-align:center;font-size:15px;font-weight:900;padding:8px 0 6px}
+.paper canvas{margin:2px auto}
+.paper .pin{position:absolute;left:55px;top:-14px;width:27px;image-rendering:pixelated}
+.vbar{display:flex;align-items:center;justify-content:center;gap:8px;width:628px;height:54px;margin:0 auto;background:#241d4d}
+.vw{position:relative}
+.vbar .btn{padding:0 6px;gap:3px}
+.sig{position:fixed;right:10px;bottom:6px;font-size:15px;color:#1e293b;background:#FFF8EC;padding:0 8px;z-index:9}
+</style>
+</head>
+<body>
+<header>
+ <h1>打字勇者　介面品牌風格總覽</h1>
+ <p>一種東西只有一種長相。上面是規定，中間看跟新主角、新魔物搭不搭，最下面是要決定的事。這是樣稿，還沒改遊戲。</p>
+</header>
+
+<section class="sky"><h2>顏色：只有這些</h2><div id="colors"></div><p class="note">現在畫面程式裡有 270 種顏色，整理成這 <span id="ncolor"></span> 種（亮邊和主字是同一個白，所以不同的色碼是 <span id="nuniq"></span> 個）。</p></section>
+<section class="lav"><h2>字級：只有 5 種大小</h2><div class="game" id="types" style="display:flex;justify-content:space-between;align-items:flex-end"></div><p class="note">現在有 60 多種字級，最小 10.5。</p></section>
+
+<section class="mint"><h2>框：大框、內框、小提示框、標題列</h2>
+ <div class="game">
+  <div class="flex" style="gap:28px;margin-bottom:14px">
+   <div><div class="panel" style="width:330px;height:80px">大框：主要視窗</div><div class="cap">大框</div></div>
+   <div><div class="inner" style="width:330px;height:80px">內框：框裡的小框</div><div class="cap">內框</div></div>
+   <div><div class="panel" style="width:520px;height:80px">要把這件裝備分解嗎？分解後拿不回來。</div><div class="cap">小提示框（寬固定 520）</div></div>
+  </div>
+  <div class="panel" style="width:900px;margin:0 auto">
+   <div class="bar"><span data-ic="forge"></span><span class="t">鐵匠鋪</span><span class="coin"><span data-ic="coin"></span>字元 500,140</span><span class="btn sm">關閉 Esc</span></div>
+   <div class="tabs"><span class="tab on">強化</span><span class="tab">分解</span><span class="tab">裝備手冊</span></div>
+   <div class="inner" style="height:70px">分頁下面接內框，內容都放在這裡。</div>
+  </div>
+  <div class="cap">任何畫面的關閉鍵都在右上角、都叫「關閉」、都寫 Esc、都是紫色。</div>
+ </div>
+</section>
+
+<section class="peach"><h2>按鈕：五種狀態</h2>
+ <div class="game" id="buttons"></div>
+ <p class="note">一個畫面只有一顆金色按鈕，同學一眼知道要按哪裡。</p>
+</section>
+
+<div class="row">
+ <section class="sky" style="width:620px"><h2>分頁</h2>
+  <div class="game">
+   <div class="tabs"><span class="tab on">裝備</span><span class="tab">道具</span><span class="tab">材料</span><span class="tw"><span class="tab">信箱</span><span class="dot"></span></span></div>
+   <div class="inner" style="height:92px">選到的分頁和下面的框連在一起。</div>
+  </div>
+  <p class="note">選到的分頁上面一條金線、金色字。不用整塊金色，才不會跟主要按鈕搞混。</p>
+ </section>
+ <section class="lav" style="flex:1"><h2>提示</h2>
+  <div class="game">
+   <div class="bar" style="border-bottom:3px solid #3a3070;padding-bottom:6px"><span class="t">背包</span><span class="coin">字元 500,140</span><span class="btn sm">關閉 Esc</span></div>
+   <div style="display:flex;justify-content:center;gap:10px;margin:8px 0">
+    <span class="toast" style="--c:#e8b64c"><i></i>拿到新裝備了！</span><span class="toast" style="--c:#d83a3a"><i></i>背包快滿了</span><span class="toast" style="--c:#6a5ab0"><i></i>已經存好了</span></div>
+   <div class="flex" style="align-items:center;justify-content:center;gap:28px">
+    <span class="btn sm">按鈕不會被蓋住</span>
+    <span class="tw"><span class="btn sm">任務</span><span class="dot"></span></span>
+    <span class="tw"><span class="btn sm">信箱</span><span class="dot n">2</span></span>
+    <b style="font-size:17px;color:#aab0d8">施工中</b><b style="font-size:17px;color:#ffd98a">Lv 8 開放</b>
+   </div>
+  </div>
+  <p class="note">提示放在標題列下面正中間；紅點固定在右上角，不蓋住名字。</p>
+ </section>
+</div>
+
+<section class="mint"><h2>裝備格與裝備卡</h2>
+ <div class="game flex" style="gap:24px;flex-wrap:nowrap">
+  <div style="flex:1">
+   <div class="flex" id="states" style="gap:40px;margin-bottom:22px"></div>
+   <div class="flex" id="quals" style="gap:40px;margin-top:8px"></div>
+   <p class="cap" style="text-align:left;margin-top:14px">只有紫、橙、金有「像素角光」：四個角外面的小方點，紫色每角 1 點、橙色 3 點、金色 5 點。</p>
+   <p class="cap" style="text-align:left">強化數字用顏色分高低，不發光：+1～4 白、+5～6 金、+7～9 藍、+10 橙。</p>
+  </div>
+  <div id="card"></div>
+  <div style="width:190px">
+   <div class="inner"><div class="pw">戰力 <big>98</big><span class="up">▲7</span></div><div class="cap">比身上的強：紅色往上</div></div>
+   <div class="inner" style="margin-top:10px"><div class="pw">戰力 <big>84</big><span class="down">▼7</span></div><div class="cap">比身上的弱：綠色往下</div></div>
+  </div>
+ </div>
+</section>
+
+<div class="row">
+ <section class="peach" style="width:620px"><h2>小圖示：表情符號換成像素圖</h2><div class="game" id="icons" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px"></div></section>
+ <section class="sky" style="flex:1"><h2>動效</h2>
+  <table><tr><th>什麼時候</th><th>多久、幾格</th><th>看一下</th></tr>
+  <tr><td>按下按鈕</td><td>0.08 秒</td><td><div class="demo"><span class="btn sm a1">按我</span></div></td></tr>
+  <tr><td>視窗跳出</td><td>0.2 秒分 4 格</td><td><div class="demo"><div class="panel a2" style="width:90px;height:44px;padding:0"></div></div></td></tr>
+  <tr><td>得到東西</td><td>閃 2 次共 0.6 秒</td><td><div class="demo a3">拿到了</div></td></tr>
+  <tr><td>數字變大</td><td>0.35 秒分 4 格</td><td><div class="demo"><span class="a4" style="color:#ffd98a">+7</span></div></td></tr>
+  <tr><td>主角呼吸</td><td>0.8 秒 2 格</td><td><div class="demo"><span class="a5" id="breath"></span></div></td></tr>
+  </table>
+  <p class="note">一格一格跳，不滑順漸變；不用模糊發光。電腦設定「減少動態效果」時會停下來。</p>
+ </section>
+</div>
+
+<section class="lav" id="fit"><h2>搭不搭：用上面的元件拼一個假背包</h2>
+ <div class="panel" style="width:1280px;margin:0 auto">
+  <div class="bar"><span data-ic="bag"></span><span class="t">背包</span><span class="coin"><span data-ic="coin"></span>字元 500,140</span><span class="btn sm">關閉 Esc</span></div>
+  <div class="tabs"><span class="tab on">裝備</span><span class="tab">道具</span><span class="tab">材料</span><span class="tw"><span class="tab">信箱</span><span class="dot"></span></span></div>
+  <div class="inner" style="display:flex;gap:24px;padding:18px 16px 14px">
+   <div style="width:190px;display:flex;flex-direction:column;justify-content:center;align-items:center"><div id="big"></div><div style="font-size:20px;font-weight:900;margin-top:8px">小明</div><div class="pw">戰力 <big>98</big></div></div>
+   <div><div class="grid" id="grid"></div><div class="cap" style="margin-top:12px">新裝備是參考，老師還沒定案</div></div>
+   <div class="stage" style="flex:1"><div class="floor" id="floor1"></div><div class="floor" id="floor2"></div><div class="cap" style="margin:0">主角和魔物都放大 2 倍；左邊那個主角放大 3 倍</div></div>
+  </div>
+ </div>
+ <div id="fit-note" class="note">
+  <p><b>搭得起來：</b>主角、魔物和裝備都是深色描邊加亮面，放在深紫底上輪廓清楚。</p>
+  <p><b>要注意：</b>主角放大 2 倍時比魔物小很多，進遊戲前要先定好比例。</p>
+  <p>裝備圖顏色多，所以框只留一條品質色，數字要有深色底。</p>
+ </div>
+</section>
+
+<section class="peach"><h2>要老師決定的 4 件事</h2>
+
+ <div class="ask" style="border:0;margin:0;padding:0"><h3>1. 標題、分頁、關閉鍵放同一個位置</h3><p><b>推薦：統一。</b>現在三個畫面三種放法，榮譽碑的關閉鍵還掉到下面。</p>
+  <div class="pair">
+   <div class="side"><span class="tag">現在</span>
+    <div class="cut shot"><img src="../../docs/research/art/ui-brand/before-forge-l.png" alt="鐵匠鋪左邊"><span class="brk">中間省略</span><img src="../../docs/research/art/ui-brand/before-forge-r.png" alt="鐵匠鋪右邊"></div>
+    <div class="cut shot"><img src="../../docs/research/art/ui-brand/before-rank-l.png" alt="榮譽碑左邊"><span class="brk">中間省略</span><img src="../../docs/research/art/ui-brand/before-rank-r.png" alt="榮譽碑右邊" style="align-self:flex-end"></div>
+    <div class="cut"><img src="../../docs/research/art/ui-brand/before-shop-l.png" alt="商店左邊"><span class="brk">中間省略</span><img src="../../docs/research/art/ui-brand/before-shop-r.png" alt="商店右邊"></div>
+   </div>
+   <div class="side new"><span class="tag">建議</span><div id="after1"></div></div>
+  </div></div>
+
+ <div class="ask"><h3>2. 委託板保留木頭和紙，但分頁、按鈕換成同一套</h3><p><b>推薦：這樣做。</b></p>
+  <div class="pair">
+   <div class="side"><span class="tag">現在</span>
+    <div class="cut shot"><img src="../../docs/research/art/ui-brand/before-board-bar.png" alt="難度和地區按鈕"></div>
+    <div class="cut"><img src="../../docs/research/art/ui-brand/before-board-l.png" alt="委託板左邊"><span class="brk">中間省略</span><img src="../../docs/research/art/ui-brand/before-board-r.png" alt="委託板右邊"></div>
+   </div>
+   <div class="side new"><span class="tag">建議</span>
+    <div class="mini" style="margin-bottom:8px;padding:0">
+     <div class="tabs" style="margin-top:0"><span class="tab on">一般</span><span class="tab">困難</span><span style="width:16px"></span><span class="tab">新芽草原</span><span class="tab on">迷霧森林</span></div>
+     <div class="inner" style="padding:6px 12px;font-size:15px;color:#aab0d8">左邊兩格選難度，右邊兩格選地區</div>
+    </div>
+    <div class="wood" id="wood">
+     <div class="bar"><span class="sign">冒險者公會・委託板</span><span class="chip">活動中</span></div>
+     <div class="task">現在的任務：打贏 1 場，字打對 95% 以上　困難挑戰 0 / 7</div>
+     <div class="bar" style="margin-top:8px"><span class="btn sm">刷新（今天免費 2 次）</span><span class="chip">還剩 3 張</span></div>
+     <div class="tabs"><span class="tab on">委託單</span><span class="tab">房間 0</span></div>
+     <div class="inner bar" style="padding:8px 12px"><b style="font-size:17px">暴風咕咕鳥　迷霧森林 ★5</b><span class="btn gold" style="margin-left:auto">挑戰</span></div>
+     <div id="papers"></div>
+    </div>
+   </div>
+  </div></div>
+
+ <div class="ask"><h3>3. 發光改成像素點（裝備格和 +N 數字）</h3><p><b>推薦：改。</b>+N 發光是老師 12/21 選的，所以要問。</p>
+  <div class="pair">
+   <div class="side"><span class="tag">現在</span><div class="cut"><img src="../../docs/research/art/ui-brand/before-bag.png" alt="背包格子"></div></div>
+   <div class="side new"><span class="tag">建議</span><div id="after3" style="display:grid;grid-template-columns:repeat(8,64px);gap:12px;justify-content:center;padding-top:6px"></div><div class="cap" style="margin-top:14px">同一批裝備圖、同樣的品質和強化數字，只換框和數字的畫法</div></div>
+  </div></div>
+
+ <div class="ask"><h3>4. 小圖示從表情符號換成像素圖</h3><p><b>推薦：小圖示例外先換，主角和魔物不換。</b>這輪原本說新美術不接進遊戲，圖示要不要例外？</p>
+  <div class="pair">
+   <div class="side"><span class="tag">現在</span><div class="cut"><img src="../../docs/research/art/ui-brand/before-village.png" alt="村莊上方按鈕"></div></div>
+   <div class="side new"><span class="tag">建議</span><div class="vbar" id="after4"></div></div>
+  </div></div>
+</section>
+
+<div class="sig">made by 資訊老師黃博胤</div>
+
+<script type="module">
+import { toCanvas, light } from '../../art/hd/core.js';
+import { iconImage } from '../../art/hd/icons-a.js';
+import { pxHero } from '../../art/hd/hero-px.js';
+import { setsOf } from '../../art/hd/hero-px-kit.js';
+import { pxImageB } from '../../art/hd/mon-px-b.js';
+import { HG_SAMPLE } from '../../art/hd/gear-sample.js';
+import { gearStars } from '../../art/gear-icons.js';
+import { PX } from '../../art/px.js';
+
+const $ = id => document.getElementById(id);
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const icon = n => toCanvas(iconImage(n));
+const gearImg = {};
+const gear = k => toCanvas(gearImg[k] ??= light(HG_SAMPLE[k]()));
+const Q = { gray: '#9aa3ad', green: '#6aa84f', blue: '#3f9be0', purple: '#a06ad8', orange: '#e8701a', gold: '#ffe14d' };
+
+/* 色票 */
+const COLORS = [
+  ['底', [['#0e0a1e', '夜空：視窗外'], ['#241d4d', '框底：大框'], ['#141030', '內框：小框'], ['#0e0b16', '格底：裝備格']]],
+  ['邊', [['#0a0714', '黑邊：所有外圈'], ['#f0eee8', '亮邊：大框'], ['#6a5ab0', '紫邊：按鈕、輸入框'], ['#3a3070', '暗紫邊：內框']]],
+  ['字', [['#f0eee8', '主字'], ['#aab0d8', '次要字'], ['#ffd98a', '標題金']]],
+  ['動作', [['#e8b64c', '金：只給主要動作'], ['#3a3280', '紫：一般按鈕'], ['#d83a3a', '紅：提醒、紅點']]],
+  ['升降', [['#ff6b5e', '變強 ▲'], ['#6fcf6f', '變弱 ▼']]],
+  ['任務板', [['#e8d8b0', '紙'], ['#3a2814', '紙上的字'], ['#4a2f16', '木頭']]],
+  ['品質', [[Q.gray, '灰'], [Q.green, '綠'], [Q.blue, '藍'], [Q.purple, '紫'], [Q.orange, '橙'], [Q.gold, '金']]]
+];
+const sw = ([c, u]) => `<div class="sw"><i style="background:${c}"></i><code>${c}</code>${u}</div>`;
+const groups = Object.fromEntries(COLORS);
+const grp = n => `<div class="sw-g"><b>${n}</b>${groups[n].map(sw).join('')}</div>`;
+$('colors').innerHTML = [['底', '邊'], ['字', '動作', '升降'], ['任務板', '品質']].map(l => `<div style="display:flex;gap:24px">${l.map(grp).join('')}</div>`).join('');
+const all = COLORS.flatMap(g => g[1].map(c => c[0]));
+$('ncolor').textContent = all.length; $('nuniq').textContent = new Set(all).size;
+
+/* 字級 */
+$('types').innerHTML = [[26, '畫面標題'], [20, '小標題、裝備名字'], [17, '內文、按鈕'], [15, '說明、次要字'], [13, '只給格子角落的數字']]
+  .map(([s, u]) => `<div><div style="font-size:${s}px;font-weight:700;white-space:nowrap">打贏炎牙狼</div><div class="cap">${s}　${u}</div></div>`).join('');
+
+/* 按鈕 */
+const STATES = [['', '平常'], ['hov', '滑鼠移上去'], ['dn', '按下去'], ['kb', '鍵盤選到'], ['off', '不能按']];
+const brow = (kind, label, name) => `<div style="display:flex;align-items:flex-start;margin-bottom:4px"><b style="width:150px;font-size:17px;padding-top:8px">${name}</b>${STATES.map(([c, s]) =>
+  `<div class="st" style="width:220px"><span class="btn ${c === 'off' ? kind.replace('gold', '') : kind} ${c}">${c === 'off' ? '還差 120 字元' : label}</span><div class="cap">${s}</div></div>`).join('')}</div>`;
+$('buttons').innerHTML = brow('gold', '強化', '主要（高 44）') + brow('', '分解', '一般（高 44）') + brow('sm', '裝備手冊', '小型（高 36）');
+
+/* 裝備格 */
+function corners(q) {
+  const n = { purple: 1, orange: 3, gold: 5 }[q]; if (!n) return '';
+  const pts = [[-4, -4], [2, -4], [-4, 2], [8, -4], [-4, 8]].slice(0, n);
+  return pts.flatMap(([x, y]) => [['left', 'top'], ['right', 'top'], ['left', 'bottom'], ['right', 'bottom']].map(([h, v]) => `<i class="spk" style="${h}:${x}px;${v}:${y}px"></i>`)).join('');
+}
+function cell({ k, img, q, worn, plus, lv, sel, lock, count } = {}) {
+  const w = el(`<div class="cw" style="--q:${q ? Q[q] : '#3a3070'}"><div class="cell ${sel ? 'sel' : ''}">${worn ? '<b class="w">穿</b>' : ''}${plus ? `<b class="p p${plus}">+${plus}</b>` : ''}${lv ? `<b class="lv">Lv${lv}</b>` : ''}${count ? `<b class="ct">×${count}</b>` : ''}</div>${corners(q)}</div>`);
+  const c = w.firstChild;
+  if (k) {
+    const cv = gear(k);
+    if (lock) {   // 鎖住：直接把像素改灰，不靠濾鏡
+      const g = cv.getContext('2d'), d = g.getImageData(0, 0, cv.width, cv.height), a = d.data;
+      for (let i = 0; i < a.length; i += 4) { const v = (a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) * .7; a[i] = a[i + 1] = a[i + 2] = v; }
+      g.putImageData(d, 0, 0);
+    }
+    c.prepend(cv);
+  }
+  if (img) { img.style.left = img.style.top = `${(58 - img.width) / 2}px`; c.prepend(img); }
+  if (lock) { const l = icon('lock'); l.className = 'lk'; c.append(l); }
+  return w;
+}
+const labelled = (node, text) => { const d = el(`<div class="st" style="width:84px"><div class="cap">${text}</div></div>`); d.prepend(node); return d; };
+[['平常', { k: 'frog_bow', q: 'blue', lv: 16, plus: 7 }], ['選到', { k: 'frog_bow', q: 'blue', lv: 16, plus: 7, sel: true }], ['穿著', { k: 'frog_bow', q: 'blue', lv: 16, plus: 7, worn: true }],
+  ['空格', {}], ['Lv 8 開放', { k: 'w_staff', q: 'gray', lock: true }], ['數量', { k: 'cat_gloves', q: 'green', count: '99' }]]
+  .forEach(([t, o]) => $('states').append(labelled(cell(o), t)));
+[['灰', 'gray', 'coo_hat'], ['綠', 'green', 'frog_boots'], ['藍', 'blue', 'frog_bow'], ['紫', 'purple', 'wolf_staff'], ['橙', 'orange', 'shroom_g_vest'], ['金', 'gold', 'w_crossbow']]
+  .forEach(([t, q, k]) => $('quals').append(labelled(cell({ k, q, lv: 16 }), t)));
+
+/* 裝備卡：排版照遊戲現在那張 */
+$('card').innerHTML = `<div class="gc"><div class="stars">${gearStars(7)}</div><div class="nm">狼牙法杖（<span class="p7">+7</span>）</div><div class="sub">（紫色裝備・武器）詞條 0/2</div>
+ <div class="top"><div class="slot"></div><div><div>裝備等級　<b>Lv 16</b></div><div>部位　<b>武器</b></div><div>強化　<b>7/10</b></div><div class="pw">戰力 <big>98</big><span class="up">▲7</span></div></div></div>
+ <div class="blk"><span>基底　攻擊力</span><span style="font-size:20px">216</span></div>
+ <div class="empty">前綴：尚未開放</div><div class="empty">後綴：尚未開放</div>
+ <div style="display:flex;gap:8px;margin-top:10px"><span class="btn gold" style="flex:1">穿上</span><span class="btn" style="flex:1">強化</span></div></div>`;
+$('card').querySelector('.slot').append(gear('wolf_staff'));
+
+/* 圖示 */
+const ICONS = [['🪙', 'coin', '字元'], ['⭐', 'exp', '經驗'], ['✉', 'mail', '信件'], ['🎁', 'gift', '禮物'], ['🎒', 'bag', '背包'], ['📜', 'quest', '任務'],
+  ['⚒', 'forge', '鐵匠'], ['🛒', 'shop', '商店'], ['📢', 'notice', '公告'], ['🔒', 'lock', '鎖住'], ['✅', 'done', '完成'], ['♻', 'salvage', '分解']];
+ICONS.forEach(([e, n, t]) => { const d = el(`<div style="display:flex;align-items:center;gap:10px;font-size:17px"><span style="width:26px;text-align:center">${e}</span><span style="color:#aab0d8">→</span><b>${t}</b></div>`); d.lastElementChild.before(icon(n)); $('icons').append(d); });
+document.querySelectorAll('[data-ic]').forEach(s => s.append(icon(s.dataset.ic)));
+
+/* 主角與魔物：同一倍率，只有左邊大圖 3 倍 */
+const LOOK_M = { body: 'm', gear: { helm: 'wolf_f_hat', armor: 'wolf_mail', gloves: 'wolf_f_gloves', boots: 'wolf_f_boots', weapon: 'wolf_bow' } };
+const LOOK_F = { body: 'f', gear: { helm: 'frog_g_hat', armor: 'frog_vest', gloves: 'frog_g_gloves', boots: 'frog_boots', weapon: 'frog_dagger' } };
+for (const l of [LOOK_M, LOOK_F]) if (!setsOf(l.gear)) console.error('新主角認不得這套裝備', JSON.stringify(l.gear));
+$('big').append(toCanvas(pxHero(LOOK_M), 3));
+$('breath').append(toCanvas(pxHero(LOOK_F), 1));
+$('floor1').append(toCanvas(pxHero(LOOK_M), 2), toCanvas(pxHero(LOOK_F), 2), toCanvas(pxImageB('frog'), 2));
+['shroom', 'coo', 'wolf'].forEach(n => $('floor2').append(toCanvas(pxImageB(n), 2)));
+
+/* 假背包 6×3 */
+[['wolf_staff', 'purple', 16, 7, true], ['frog_g_hat', 'gold', 28, 9, true], ['shroom_g_vest', 'orange', 22, 6, true], ['cat_gloves', 'orange', 22, 10], ['frog_boots', 'blue', 10, 4, true], ['w_crossbow', 'gold', 28, 2],
+  ['w_staff', 'purple', 16, 5], ['frog_bow', 'blue', 10, 8], ['coo_dagger', 'green', 7, 3], ['coo_hat', 'gray', 1, 0]]
+  .forEach(([k, q, lv, plus, worn]) => $('grid').append(cell({ k, q, lv, plus, worn })));
+for (let i = 0; i < 8; i++) $('grid').append(cell());
+
+/* 對照 1：同一套標題列 */
+[['forge', '鐵匠鋪', ['強化', '分解', '裝備手冊'], '左邊選裝備，右邊看強化結果'], ['done', '榮譽碑・五年級', ['班級', '年級', '全校'], ['獵人等級', '戰力', '主線', '探索'].map((x, j) => `<span class="btn sm ${j ? '' : 'kb'}">${x}</span>`).join('')], ['shop', '商店', ['材料', '道具', '稱號'], '左邊選東西，右邊看價錢']]
+  .forEach(([ic, t, tabs, body], i) => {
+    const p = el(`<div class="panel mini"><div class="bar"><span></span><span class="t">${t}</span><span class="coin"><span></span>字元 500,140</span><span class="btn sm">關閉 Esc</span></div><div class="tabs">${tabs.map((x, j) => `<span class="tab ${j === (i === 1 ? 1 : 0) ? 'on' : ''}">${x}</span>`).join('')}</div><div class="inner">${body}</div></div>`);
+    p.querySelector('.bar span').append(icon(ic === 'done' ? 'trophy' : ic)); p.querySelector('.coin span').append(icon('coin'));
+    $('after1').append(p);
+  });
+
+/* 對照 3：跟「現在」那張同一批裝備、同樣順序（全開測試存檔背包依顏色排序的前三排各 8 件），用遊戲現在的舊圖，才比得出只差在框和數字 */
+const OLD = [
+  ['gold', 28, 'g:coo_gloves:9 w:flame_dagger:8 g:frog_vest:8 g:wolf_f_gloves:7 g:coo_f_boots:6 g:coo_f_hat:4 w:crossbow:2 w:wolf_bow:2'],
+  ['', 0, 'g:frog_boots:0:gold w:flame_dagger:10:w w:frog_crossbow:10 g:shroom_cap:10 g:wolf_f_hat:8 g:wolf_mail:6:w g:wolf_f_gloves:5 g:cloth_gloves:4'],
+  ['', 0, 'g:cloth_shoes:1:orange g:coo_f_boots:10 g:coo_f_vest:9 g:frog_boots:9:w g:coo_gloves:8 w:bow:7 w:shroom_staff:7 g:coo_hat:7:w']
+];
+const LV = { gold: 28, orange: 22, purple: 16 };
+OLD.forEach(([, , line], row) => line.split(' ').forEach(t => {
+  const [kind, key, plus, flag] = t.split(':');
+  const q = flag && flag !== 'w' ? flag : ['gold', 'orange', 'purple'][row];
+  const img = kind === 'w' ? PX.canvas('weapon', key, 2) : PX.canvas('gear', key, 3);
+  $('after3').append(cell({ img, q, lv: LV[q], plus: +plus, worn: flag === 'w' }));
+}));
+
+/* 對照 2：木紋、紙、圖釘、魔物墨線都是遊戲委託板現在的畫法 */
+$('wood').style.backgroundImage = `url(${PX.wood().toDataURL()})`;
+[['shroom', '跳跳菇', 4], ['wolf', '炎牙狼', 5], ['shroom', '跳跳菇', 5], ['wolf', '炎牙狼', 3]].forEach(([mk, name, star]) => {
+  const p = el(`<div class="paper"><img class="pin" alt="" src="${PX.pin('#d83a3a').toDataURL()}"><div>${'★'.repeat(star)}${'☆'.repeat(5 - star)}</div><div>討伐 ${name}</div></div>`);
+  p.style.backgroundImage = `url(${PX.paper('#e8d8b0').toDataURL()})`;
+  p.lastElementChild.before(PX.ink('monster', mk, 3));
+  $('papers').append(p);
+});
+
+/* 對照 4：同一排按鈕換像素圖示 */
+[['bag', '背包 B', 'gold', true], ['notice', '佈告欄', '', true], ['gift', '序號'], ['book', '手冊'], ['bug', '回報'], ['door', '舊世界']].forEach(([ic, t, kind = '', dot = false]) => {
+  const w = el(`<span class="vw"><span class="btn ${kind}">${t}</span>${dot ? '<span class="dot"></span>' : ''}</span>`); w.firstChild.prepend(icon(ic)); $('after4').append(w);
+});
+await Promise.all([...document.images].map(i => i.decode()));
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
