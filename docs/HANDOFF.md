@@ -2,10 +2,11 @@
 
 > **在別的雲端（只讀得到 GitHub）接手的 Claude，先讀 [HANDOFF-CLOUD.md](HANDOFF-CLOUD.md)，提示詞在 [PROMPT-CLOUD.md](PROMPT-CLOUD.md)。**
 
-## 現況（每次收工覆寫這一節；2026-12-30，v3.18.52）
+## 現況（每次收工覆寫這一節；2026-12-31，v3.18.53）
 
-> 細節看 `CHANGELOG.md`。下面各節是當時的紀錄，狀態以這節為準。
+> **接手先讀 [HANDOFF-NEXT.md](HANDOFF-NEXT.md)**（目前進度、等老師決定、待查、開場提示詞）。細節看 `CHANGELOG.md`。下面各節是當時的紀錄，狀態以這節為準。
 
+- **v3.18.53 上線**（老師 2026-12-31）：補發綠色初心武器（`core/progress/starter-green.js`）、循環任務 L4 有按就算、舊世界教師控制台登入後才載入（不再用 8 位數密碼）、原始碼給 AI 助理的話。待查：有人回報打完 ★5 菁英但森林沒開，還沒找到原因（自己板上的菁英星數不會超過打贏過的星；隊友打菁英算一般場），等座號與細節。
 - **海岸美術**（段 `3b` 仍關、未上 main，老師 2026-12-30）：戰鬥背景（`art/bg-coast.js`）、素材 10 種（`art/mats-coast.js`）、裝備圖示 11 件（`art/hd/gear-coast.js`，由 `tools/art/gear/build.mjs` 產生）都接了；沙灘靴、羽帽、護手等老師看。還缺：穿在身上的造型（目前只換色）。海岸血量與標準秒數固定不重算。
 - **v3.18.52 上線**（老師 2026-12-30）：強化每 +1 ＝裝備等級 +1、拿掉傷害上限、武器新舊兩張表併成一張；護腳防禦比重 1→2。**下一版要刪的舊名稱**（現在留著是給舊快取，R6）：`data/gear.js` 的 `GEAR_TB`／`GEAR_CAP`、`data/enhance.js` 的 `PER_HI`／`ENH_PER_HI`、`data/loot-balance.js` 的 `GEAR_CAP_LOOT*`、`core/gear/formula.js` 的 `enhMul`／`ENH_PER`。
 - **v3.18.50 上線**（老師 2026-12-30）：打贏至少掉 1 件（最多 3）、綠藍提高、詞條照魔物有傾向、紫橙隱性保底放寬、背包 60→100。數字在 `data/loot-drop.js`、`data/loot-pity.js`。`qa` 驗收過。要看：多的裝備全拆時字元約多 700～1,900／學期（估算），商店價格可能要調；鐵匠鋪強化預覽與圖鑑的舊表數字 v3.18.51 修好（`core/gear/value-span.js`、`nw76`），護腳同版拿掉「紅線早」、改顯示防禦。

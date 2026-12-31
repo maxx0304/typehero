@@ -4,12 +4,12 @@ import { syncUnlocks } from '../core/progress/unlocks.js';
 import { applyQuestReward, sideEvent, greenChoices, moveGreen } from '../core/progress/side.js';
 import { sideOn } from '../core/util/flags.js';
 import { MAT_INFO } from '../data/mats.js';
-import { installQuestPanel } from './quest-panel.js'; import { settleHardLoop } from '../core/progress/hard-loop.js'; import { healFuture } from '../core/save/heal-future.js';
+import { installQuestPanel } from './quest-panel.js'; import { settleHardLoop } from '../core/progress/hard-loop.js'; import { healFuture } from '../core/save/heal-future.js'; import { settleStarterGreen } from '../core/progress/starter-green.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installQuests(X) {
   const { toast, escHtml } = X;
-  let pendingCatch = [], queueOf = ''; const mine = () => { if (queueOf !== X.ME.docId) { queueOf = X.ME.docId; pendingCatch = []; if (X.pendingGreen) X.pendingGreen.length = 0; } };   // 排隊中的彈窗是上一位的就丟掉（自選綠材料先前已自動給他，不會少拿）
+  let sgTold = '', pendingCatch = [], queueOf = ''; const mine = () => { if (queueOf !== X.ME.docId) { queueOf = X.ME.docId; pendingCatch = []; if (X.pendingGreen) X.pendingGreen.length = 0; } };   // 排隊中的彈窗是上一位的就丟掉（自選綠材料先前已自動給他，不會少拿）
 
   /* 等級夠、段有開的建築記成「解開了還沒慶祝」。任務獎勵的經驗也可能讓等級跳上去，所以每個任務前都算一次 */
   /* 第 2、3 章的新任務：舊存檔第一次進來（questV 0→1）已經達成的，不要連跳一串通知，收進 pendingCatch 用一個視窗列出（獎勵照發）。
@@ -35,7 +35,7 @@ export function installQuests(X) {
     }
     unl += syncUnlocks(X.nw).length;
     if (first) X.nw.questV = 1; got.sort((a, b) => !!a.side4 - !!b.side4); const t = X.trustedNow ? X.trustedNow() : 0;   // 結算的提示先講原本的主線
-    if ([healFuture(X.nw, t), settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId, t)].some(Boolean) || got.length || unl || first || pendingCatch.length) X.saveNw();
+    const sg = settleStarterGreen(X.nw); if (sg === 'full' && sgTold !== X.ME.docId) { sgTold = X.ME.docId; setTimeout(() => toast('背包滿了！到鐵匠鋪分解幾件裝備，就能拿到你的綠色初心武器', 4200), 1200); } else if (sg === 'given') setTimeout(() => toast('🎁 主線獎勵：綠色的初心武器放進背包了！', 3800), 1200); if ([sg === 'given' || sg === 'has', healFuture(X.nw, t), settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId, t)].some(Boolean) || got.length || unl || first || pendingCatch.length) X.saveNw();
     if (pendingCatch.length || X.pendingGreen.length) setTimeout(flushPending, 600);
     return got;
   }

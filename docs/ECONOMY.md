@@ -93,6 +93,7 @@ flowchart LR
 | 通用材料掉落 | 只有困難才掉（`ustDrop`） | `data/difficulty.js`、`data/ust-drop.js` |
 | **經驗、字元** | **×1.0**（困難節奏生效時；節奏旗標關掉才退回 ×1.5） | `data/hard-tempo.js`（`expMul`、`rewardMul`）、`core/combat/tempo.js` `hardRewards` |
 | 魔物強度（Lv+10、血、傷、節奏） | 見 `docs/SPEC-HARD-TEMPO.md` §0.00、`data/hard-tempo.js` | — |
+主線 1-7 送綠色初心武器一把；漏發的進村補一次，背包滿先欠著、不換字元（`core/progress/starter-green.js`）。
 解鎖：主線 1-7（草原★5）：`data/difficulty.js` `HARD_UNLOCK_QUEST`。
 
 ### 2.4 任務、排行、其他

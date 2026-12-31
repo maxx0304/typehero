@@ -56,3 +56,23 @@ test('旗標開：主線不會卡住——做到 1-4 或 2-2 的人，下一個�
     } finally { flag(false); }
   }
 });
+
+test('1-7 的綠色初心武器：漏發補一把、只補一次；背包滿先欠著、不換字元，有空位再給', async () => {
+  const { settleStarterGreen: settle } = await import('../../core/progress/starter-green.js');
+  const { normalizeNw } = await import('../../core/save/normalize.js');
+  const old = done => Object.assign(nw(), { quest: { done } }), greens = n => n.gear.filter(g => g.k === 'w_dagger' && g.c === 'green');
+  assert.equal(settle(old(['1-7'])), '', '旗標關不補');
+  flag(true);
+  try {
+    let n = old(['1-6']); assert.equal(settle(n), ''); assert.equal(greens(n).length, 0);
+    n = old(['1-7']); assert.equal(settle(n), 'given'); assert.equal(greens(n).length, 1); assert.equal(greens(n)[0].lv, 3);
+    n.gear = n.gear.filter(g => g.c !== 'green'); assert.equal(settle(n), '', '分解掉不會再補');
+    assert.equal(normalizeNw(JSON.parse(JSON.stringify(n))).quest.sg, 1, '記號存檔讀檔還在');
+    n = old([]); applyQuestReward(n, MAIN_QUESTS.find(x => x.id === '1-7').reward); n.quest.done.push('1-7');
+    assert.equal(settle(n), 'has'); assert.equal(greens(n).length, 1, '正常過關不會拿兩把');
+    n = old([]); while (n.gear.length < 100) n.gear.push({ id: 'x' + n.gear.length, k: 'wolf_mail', c: 'gray', p: 0, t: 0 });
+    applyQuestReward(n, MAIN_QUESTS.find(x => x.id === '1-7').reward); n.quest.done.push('1-7');
+    assert.deepEqual([settle(n), n.coins, n.gear.length], ['full', 0, 100]);
+    n.gear.pop(); assert.equal(settle(n), 'given'); assert.equal(greens(n).length, 1);
+  } finally { flag(false); }
+});

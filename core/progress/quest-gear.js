@@ -22,7 +22,7 @@ export function giveQuestGear(nw, list) {
   for (const [k, c, lv] of want) {
     if ((nw.gear || []).some(g => g.k === k && g.c === c)) { nw.coins += BP_DUP_COINS; continue; }
     const it = addLoot(nw, { k, c, lv: lv || LV_BY_COLOR[c] || 1, r: 50 });   // lv 有寫就照寫（海岸要 Lv11）
-    if (it === 'full') nw.coins += BP_DUP_COINS; else given.push(k);
+    if (it !== 'full') given.push(k); else if (k !== 'w_' + nw.starter) nw.coins += BP_DUP_COINS;   // 自己的初心武器不換字元，先欠著（starter-green.js）
   }
   return given;
 }
