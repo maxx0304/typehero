@@ -293,7 +293,7 @@ const nAcct = p => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem(
   await p.context().close();
 
   p = await open(b, t, { admin: true });
-  await p.evaluate(() => { location.hash = '#teacher'; }); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForSelector('#tc-save-cfg', { state: 'visible' });
+  await p.evaluate(() => { location.hash = '#teacher'; }); await p.waitForSelector('#tc-save-cfg', { state: 'visible' });
   await p.click('.tc-tab[data-tab="set"]').catch(() => {}); await p.click('#tc-save-cfg'); await p.waitForTimeout(800);
   const cfg = await FS(p, 'mg_config/settings');
   ok(cfg.duration > 0 && cfg.acctEnforce === true, '舊控制台儲存設定後 acctEnforce 不變');

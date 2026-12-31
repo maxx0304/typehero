@@ -139,9 +139,11 @@ export function settleHardLoop(nw, mains, seed, now) {
 }
 
 /* ── 打完一場 ── */
+/* 老師 2026-12-31：有用閃避或防禦就算，不管有沒有成功。react＝每一招多久才按換線／舉盾，-1＝沒按 */
+const usedBlocks = res => Math.max((+res.dodgeOk || 0) + (+res.defOk || 0), (Array.isArray(res.react) ? res.react : []).filter(x => x >= 0).length);
 const matches = (task, res) => {
   if (task.t === 'L3') return (+res.accuracy || 0) >= LOOP.acc;
-  if (task.t === 'L4') return (+res.dodgeOk || 0) + (+res.defOk || 0) >= LOOP.blocks;
+  if (task.t === 'L4') return usedBlocks(res) >= LOOP.blocks;
   if (res.rk !== task.rk || (task.mk && res.mk !== task.mk)) return false;
   return task.hard ? res.diff === 'hard' : res.star >= task.star;
 };
@@ -185,7 +187,7 @@ export function afterHardLoop(nw, res, win, elite, now, seed) {
 export function taskText(task) {
   if (!task) return '';
   const r = task.rk ? REGIONS[task.rk].name : '', m = task.mk ? short(task.mk) : '';
-  return { L1: `打贏${m}（★${task.star} 以上）`, L2: `打贏${r} ★${task.star} 以上的魔物`, L3: '打贏 1 場，字打對 95% 以上', L4: '打贏 1 場，擋下或閃過 5 次', H1: `困難打贏${r}的魔物`, H2: `困難打贏${m}` }[task.t];
+  return { L1: `打贏${m}（★${task.star} 以上）`, L2: `打贏${r} ★${task.star} 以上的魔物`, L3: '打贏 1 場，字打對 95% 以上', L4: '打贏 1 場，用閃避或防禦共 5 次（沒成功也算）', H1: `困難打贏${r}的魔物`, H2: `困難打贏${m}` }[task.t];
 }
 export const loopRewardText = (nw, now) => (weekUsed(nw, now) < LOOP.perWeek ? `灰色材料 ×1、字元 ×${LOOP.coins}` : '這週的獎勵拿滿了');
 

@@ -21,10 +21,10 @@ test('cssOf：只抓本機 stylesheet，版本戳不算進檔名', () => {
   assert.deepEqual(cssOf(html), ['assets/app.css']);
 });
 
-test('首屏延後載入：題庫、版本紀錄、預告、教師三個分頁都不在首屏', () => {
+test('首屏延後載入：題庫、版本紀錄、預告、教師控制台都不在首屏', () => {
   const m = measure();
   for (const f of ['oldworld/banks.js', 'data/versions.js', 'screens/preview.js',
-    'oldworld/adminproof.js', 'oldworld/adminscores.js', 'oldworld/adminviz.js']) {
+    'oldworld/admin-panel.js', 'oldworld/admin-login.js', 'oldworld/adminproof.js', 'oldworld/adminscores.js', 'oldworld/adminviz.js']) {
     assert.ok(m.deferredRoots.includes(f), f + ' 應該是延後載入');
     assert.ok(!m.files.includes(f), f + ' 不應該在首屏檔案裡');
   }

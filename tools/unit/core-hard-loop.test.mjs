@@ -175,6 +175,8 @@ test('循環完成的條件：指定區域／魔物／星級、正確率、擋�
   assert.equal(tryOne('L3:::', { accuracy: 0.95 }), true);
   assert.equal(tryOne('L4:::', { dodgeOk: 2, defOk: 2 }), false);
   assert.equal(tryOne('L4:::', { dodgeOk: 2, defOk: 3 }), true);
+  assert.equal(tryOne('L4:::', { react: [900, -1, 400, 700, 1200] }), false, '沒按的不算');
+  assert.equal(tryOne('L4:::', { react: [900, 300, -1, 400, 700, 1200] }), true, '有按就算，沒成功也算');
 });
 
 test('稱號：硬派、熱心獵人 10、可靠獵人 30、百戰委託 100 各拿一次', () => {

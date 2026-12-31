@@ -19,7 +19,7 @@ async function open(browser, o = {}) {
   }, o.seed || {});
   delete seed.__gift;
   await p.addInitScript(a => {
-    if (!a.keep) { window.__FS = a.s; localStorage.clear(); }
+    if (!a.keep) { window.__FS = a.s; localStorage.clear(); } else if (!window.__FS) window.__FS = { 'mg_admins/T1': { ok: true } };
     window.__RULES = true; window.confetti = () => {}; window.html2canvas = async () => document.createElement('canvas');
     if (a.pre) window.__ADMIN_PRESIGNED = { uid: 'T1', email: 'teacher@example.test' };
     if (a.other) window.__MOCK_ADMIN = { email: 'other@example.test', password: 'pw-x', uid: 'X1' };
@@ -37,7 +37,7 @@ async function open(browser, o = {}) {
   return p;
 }
 const viaHash = p => p.evaluate(() => { location.hash = ''; location.hash = '#teacher'; });
-const gate = async p => { await viaHash(p); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(500); };
+const gate = async p => { await viaHash(p); await p.waitForTimeout(500); };
 const login = async (p, email, pw, remember) => {
   await p.fill('#al-email', email); await p.fill('#al-pw', pw);
   if (remember) await p.check('#al-remember');
@@ -49,10 +49,10 @@ const lastW = (p, path) => p.evaluate(path => window.__WRITES.filter(w => w.path
   const b = await chromium.launch();
   {
     const p = await open(b);
-    await viaHash(p); await p.fill('#auth-pw', 'wrong'); await p.click('#auth-ok'); await p.waitForTimeout(300);
-    ok(await p.isHidden('#admin-login-modal') && await p.isHidden('#teacher-modal'), '「teacher」那道門還在：密碼錯誤不會跳登入，也進不去');
-    await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(500);
-    ok(await p.isVisible('#admin-login-modal') && await p.isHidden('#teacher-modal'), '過了門：沒登入老師帳號，先跳 email／密碼登入小視窗');
+    const bare = () => p.evaluate(() => !document.querySelector('#teacher-modal, #admin-login-modal, #auth-modal, [id^="tc-"], [id^="sc-"]') && !/教師控制台|老師帳號/.test(document.documentElement.outerHTML) && !performance.getEntriesByType('resource').some(r => /admin-(panel|login)\.js/.test(r.name)));
+    ok(await bare(), '沒登入老師：頁面裡找不到教師控制台與登入視窗（F12 也看不到），連檔案都沒載入');
+    await viaHash(p); await p.waitForTimeout(500);
+    ok(await p.isVisible('#admin-login-modal') && await p.isHidden('#teacher-modal'), '開教師入口：先跳 email／密碼登入小視窗');
     await p.click('#al-ok');
     ok((await p.textContent('#al-err')).includes('請輸入'), '沒填就按登入：提醒要填');
     await login(p, 'teacher@example.test', 'bad');
@@ -84,10 +84,10 @@ const lastW = (p, path) => p.evaluate(path => window.__WRITES.filter(w => w.path
     ok(e && e.max === 3 && !('used' in e) && (await lastW(p, 'mg_config/gift_codes')).by === 'admin', '新增序號：admin 身分，不再寫 used 欄位');
     ok((await p.textContent('#tg-list')).includes('已領 0 / 3'), '序號列表：用掉 0 次');
     await p.evaluate(h => { window.__FS['mg_gift_used/' + h + '_五年級3班_1號'] = { h, id: '五年級3班_1號', t: 1 }; window.__FS['mg_gift_used/' + h + '_五年級3班_2號'] = { h, id: '五年級3班_2號', t: 2 }; }, h);
-    await p.click('#tc-close'); await viaHash(p); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(600);
+    await p.click('#tc-close'); await viaHash(p); await p.waitForTimeout(600);
     ok((await p.textContent('#tg-list')).includes('已領 2 / 3'), '序號列表的「用掉幾次」改用 count 數 mg_gift_used（兩份 → 已領 2）');
     await p.evaluate(h => { const c = window.__FS['mg_config/gift_codes']; c.codes[h].used = 1; }, h);
-    await p.click('#tc-close'); await viaHash(p); await p.fill('#auth-pw', 'teacher'); await p.click('#auth-ok'); await p.waitForTimeout(600);
+    await p.click('#tc-close'); await viaHash(p); await p.waitForTimeout(600);
     ok((await p.textContent('#tg-list')).includes('已領 3 / 3'), '舊版留下的 used 也加進去（1 + 2 → 已領 3）');
     await p.click(`[data-del="${h}"]`); await p.waitForTimeout(400);
     ok(!(await p.evaluate(h => (window.__FS['mg_config/gift_codes'].codes || {})[h], h)) && (await lastW(p, 'mg_config/gift_codes')).by === 'admin', '刪除序號：admin 身分');
@@ -113,6 +113,10 @@ const lastW = (p, path) => p.evaluate(path => window.__WRITES.filter(w => w.path
   }
   {
     const p = await open(b, { pre: true });
+    const adm = await p.evaluate(() => { const v = window.__FS['mg_admins/T1']; delete window.__FS['mg_admins/T1']; return v; });
+    await gate(p); ok(await p.isHidden('#teacher-modal') && !(await p.evaluate(() => window.__AUTHS_ADMIN())), '記住的登入已經不是老師：不開控制台並登出');
+    await p.evaluate(v => { window.__FS['mg_admins/T1'] = v; window.__MOCK_ADMIN = { email: 'teacher@example.test', password: 'pw-ok', uid: 'T1' }; }, adm);
+    await gate(p); await login(p, 'teacher@example.test', 'pw-ok'); await p.click('#tc-close'); ok(await p.evaluate(() => !document.getElementById('teacher-modal')), '關閉後控制台從頁面拿掉');
     await gate(p);
     ok(await p.isHidden('#admin-login-modal') && await p.isVisible('#teacher-modal'), '已經登入過：直接開控制台，不跳登入');
     await p.ctx.close();
@@ -121,11 +125,7 @@ const lastW = (p, path) => p.evaluate(path => window.__WRITES.filter(w => w.path
     const p = await open(b);
     await gate(p);
     await p.click('#al-cancel'); await p.waitForTimeout(400);
-    ok(await p.isHidden('#admin-login-modal') && await p.isVisible('#teacher-modal'), '取消登入：控制台照樣打開（只看不寫）');
-    await p.click('#tc-start'); await p.waitForTimeout(400);
-    ok(await p.isVisible('#admin-login-modal') && !(await p.evaluate(() => window.__FS['mg_round/current'])), '沒登入就按開始：再跳登入視窗，沒有寫入');
-    await p.click('#al-cancel'); await p.waitForTimeout(300);
-    ok(!(await p.evaluate(() => window.__FS['mg_round/current'])), '再取消：還是沒寫入');
+    ok(await p.evaluate(() => !document.getElementById('admin-login-modal') && !document.getElementById('teacher-modal')), '取消登入：控制台不會打開，頁面裡也沒有');
     ok(p.errs.length === 0, '沒有 JS 錯誤 ' + p.errs.join(' | '));
     await p.ctx.close();
   }

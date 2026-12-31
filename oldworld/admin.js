@@ -51,7 +51,7 @@ export function ensureAdmin() {
   const w = {};
   w.p = (async () => {
     if (await adminSignedIn()) return adminDb;
-    $('al-err').textContent = ''; $('al-pw').value = '';
+    (await import('./admin-login.js')).mountAdminLogin(doAdminLogin, () => closeAdminLogin(new Error('admin-cancel')));
     show('admin-login-modal', true);
     $('al-email').focus();
     return new Promise((resolve, reject) => { w.resolve = resolve; w.reject = reject; });
@@ -62,7 +62,7 @@ export function ensureAdmin() {
 }
 
 export function closeAdminLogin(err) {
-  show('admin-login-modal', false);
+  const box = $('admin-login-modal'); if (box) box.remove();
   const w = adminLoginWait;
   if (w && w.reject && err) w.reject(err);
   else if (w && w.resolve) w.resolve(adminDb);
