@@ -50,7 +50,7 @@ export function craftCheck(nw, key, c, prefer) {
  * @returns {string}
  */
 export function newGearId(nw, now = Date.now()) {
-  const used = new Set((nw.gear || []).map(g => g.id));
+  const used = new Set([...(nw.gear || []), ...(/** @type {any} */ (nw).stash || [])].map(g => g.id));   // 信箱裡的也算：領回來不能撞號
   for (let i = 0; i < 50; i++) {
     const id = 'g' + Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0');
     if (!used.has(id)) return id;

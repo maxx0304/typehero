@@ -1,4 +1,4 @@
-import { GEAR_COLORS, GEAR_MAX_P, GEAR_SLOTS } from '../../data/gear.js'; import { GEAR_KEEP_MAX } from '../../data/loot-balance.js';
+import { GEAR_COLORS, GEAR_MAX_P, GEAR_SLOTS } from '../../data/gear.js'; import { GEAR_KEEP_MAX } from '../../data/loot-balance.js'; import { cleanStash } from './stash.js';
 import { GIFT_WEAPONS, STARTERS } from '../../data/weapons.js';
 import { equippedItem, gearDef, gearItem } from './items.js';
 import { gearFields } from './fields.js';
@@ -38,7 +38,7 @@ export function cleanGear(o, d) {
     for (const [slot] of GEAR_SLOTS) { const it = gearItem(o, o.eq[slot]), df = it && gearDef(it.k); if (!df || df.slot !== slot) o.eq[slot] = null; }
     if (!o.eq.weapon) { const s = o.gear.find(g => gearDef(g.k).slot === 'weapon' && g.s) || o.gear.find(g => gearDef(g.k).slot === 'weapon'); if (s) o.eq.weapon = s.id; }
   }
-  o.gear = o.gear.map(gearFields);   // 兩條路（搬舊檔、整理新檔）都走這裡，新建的初心武器與老師送的武器也補上 lv／r
+  if (d.stash !== undefined) /** @type {any} */ (o).stash = cleanStash(d.stash, o.gear); o.gear = o.gear.map(gearFields);   // 兩條路（搬舊檔、整理新檔）都走這裡，新建的初心武器與老師送的武器也補上 lv／r
   syncLegacy(o);
 }
 /* 舊欄位照寫：還開著舊分頁的學生、教師頁舊程式不會壞。equip＝穿著的老師送的武器（沒有就 ''）；gw＝擁有的老師送的武器 */

@@ -1,7 +1,7 @@
 /* 信箱：讀 mg_mail、領取（含多分頁防重領）、信箱視窗、背包與村莊的小紅點。 */
 import { boxIconHtml } from './box-icon.js'; import { GEAR_MAX } from '../data/gear.js'; import { hold } from '../svc/hold.js';
 import { checkWords } from '../core/progress/words.js';
-import * as P from '../svc/paths.js'; import { MANUAL_MAIL_ID } from '../data/gear-manual.js'; import { lootOn } from '../core/gear/formula.js'; import './gear-manual.js';
+import * as P from '../svc/paths.js'; import { MANUAL_MAIL_ID } from '../data/gear-manual.js'; import { lootOn } from '../core/gear/formula.js'; import './gear-manual.js'; import { stashCard, takeStash } from './mail-stash.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installMail(X) {
@@ -11,20 +11,19 @@ export function installMail(X) {
   /* ── 信箱（SPEC §3）：老師寄的信放 mg_mail，學生只讀；已領紀錄在自己存檔的 NW.mail ── */
   const MAIL_KEEP_MS = 30 * 24 * 3600 * 1000;
   const toMs = v => !v ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : (v.seconds ? v.seconds * 1000 : 0);
-  const mailItems = m => Array.isArray(m.items) ? m.items : [];
-  const mailBlock = () => !C.online() ? 'offline' : '';
+  const mailItems = m => Array.isArray(m.items) ? m.items : [];   const mailBlock = () => !C.online() ? 'offline' : '';
   /* 已領超過 30 天的收起來；沒領的不管多久都留著（過期由 expireAt 決定） */
   const mailVisible = () => X.mailList.filter(m => !X.nw.mail[m.id] || X.now() - toMs(X.nw.mail[m.id]) <= MAIL_KEEP_MS)
     .sort((a, b) => (X.nw.mail[a.id] ? 1 : 0) - (X.nw.mail[b.id] ? 1 : 0) || (b.t || b._sendAt) - (a.t || a._sendAt));
-  const countUnread = () => mailVisible().filter(m => !X.nw.mail[m.id]).length;
+  const countUnread = () => mailVisible().filter(m => !X.nw.mail[m.id]).length + (waiting().length ? 1 : 0), waiting = () => (X.nw && X.nw.stash) || [];   // 背包滿了收著的裝備算一封
 
   function paintMailBadge() {
     document.querySelectorAll('[data-bagdot]').forEach(el => { el.style.display = X.mailCount > 0 ? 'block' : 'none'; });
   }
   /* 查詢只用 array-contains-any 一個條件（全部／我的班／我），時間在這裡用「伺服器時間」過濾，不用建索引 */
   async function fetchMail(force) {
-    if (mailBlock()) { X.mailList = []; X.mailCount = 0; paintMailBadge(); return mailBlock(); }
-    if (!force && X.mailAt && Date.now() - X.mailAt < 60000) return '';
+    if (mailBlock()) { X.mailList = []; X.mailCount = countUnread(); paintMailBadge(); return mailBlock(); }
+    X.mailCount = countUnread(); paintMailBadge(); if (!force && X.mailAt && Date.now() - X.mailAt < 60000) return '';
     const who = ME.docId; let snap;
     try {
       snap = await C.withTimeout(C.fb.list(C.db, P.mailCol(), C.fb.where('aud', 'array-contains-any', ['all', 'cls:' + ME.className, 'id:' + ME.docId])), 6000, 'nw-mail');
@@ -87,9 +86,9 @@ export function installMail(X) {
     if (blk === 'lock') { msg('名字跟上次不一樣，信箱先鎖起來了；請找老師。'); return; }
     if (blk === 'offline') { msg('現在連不上網路，信箱打不開。'); return; }
     const list = mailVisible(), un = list.filter(m => !X.nw.mail[m.id] && mailItems(m).every(X.itemKnown));
-    const allBtn = sheet.querySelector('[data-all]'); allBtn.disabled = !un.length; allBtn.textContent = un.length ? `全部領取（${un.length}）` : '全部領取';
-    if (!list.length) { box.innerHTML = '<div class="px-panel in px-text text-center" data-msg style="padding:18px">信箱是空的。老師寄信來，郵筒就會冒出 ✉。</div>'; return; }
-    box.innerHTML = list.map(m => {
+    const allBtn = sheet.querySelector('[data-all]'); const n = un.length + (waiting().length && X.nw.gear.length < GEAR_MAX ? 1 : 0); allBtn.disabled = !n; allBtn.textContent = n ? `全部領取（${n}）` : '全部領取';
+    const held = stashCard(X); if (!list.length && !held) { box.innerHTML = '<div class="px-panel in px-text text-center" data-msg style="padding:18px">信箱是空的。老師寄信來，郵筒就會冒出 ✉。</div>'; return; }
+    box.innerHTML = held + list.map(m => {
       const got = X.nw.mail[m.id], known = mailItems(m).every(X.itemKnown), items = mailItems(m);
       return `<div class="px-panel in" data-mail="${escHtml(m.id)}" style="padding:10px 12px;${got ? 'opacity:.7' : ''}">
         <div class="flex items-start gap-2"><span style="font-size:26px">${got ? '📭' : '✉'}</span>
@@ -103,6 +102,7 @@ export function installMail(X) {
     }).join('');
   }
 
+  const claimStash = async () => { if (mailBusy || !waiting().length) return; mailBusy = true; try { if (await takeStash(X)) { X.mailCount = countUnread(); paintMailBadge(); paintMail(); } } finally { mailBusy = false; } };
   async function openMail() {
     await X.introOnce('mail');
     const old = document.getElementById('nw-mail'); if (old) old.remove();
@@ -117,7 +117,7 @@ export function installMail(X) {
       if (e.target === sheet || e.target.closest('[data-close]')) { sheet.remove(); return; }
       const one = e.target.closest('[data-claim]');
       if (one) { claimMail([one.dataset.claim]); return; }
-      if (e.target.closest('[data-all]')) claimMail(mailVisible().filter(m => !X.nw.mail[m.id]).map(m => m.id));
+      if (e.target.closest('[data-stash]')) claimStash(); else if (e.target.closest('[data-all]')) claimMail(mailVisible().filter(m => !X.nw.mail[m.id]).map(m => m.id)).then(claimStash);
     });
     document.body.appendChild(sheet);
     if (mailBlock()) { paintMail(); return; }

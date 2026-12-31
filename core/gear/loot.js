@@ -6,7 +6,7 @@ import { lootOn } from './formula.js'; import { lootAf } from './affix-migrate.j
 import { newGearId } from './forge.js';
 import { gearFields } from './fields.js';
 import { LOOT_TABLE } from './loot-table.js';
-import { applyPity, nextPity, pityOf } from './pity.js';
+import { applyPity, nextPity, pityOf } from './pity.js'; import { stashPut, stashTrim } from './stash.js';
 import { COLOR_ODDS } from '../../data/loot-drop.js'; import { rollCount, preferNew, PREFER_NEW } from './loot-count.js';
 export { COLOR_ODDS, rollCount, PREFER_NEW };
 
@@ -90,15 +90,18 @@ export function rollLoot(nw, run, rnd, diff = /** @type {{ id?: string }} */ ({}
 export { lootOn };   // 旗標在 formula.js（items.js 也要讀，放這裡會循環引用）
 
 /**
- * 把掉到的裝備放進背包。背包滿了回 'full'（規格說要放郵筒，郵筒那段還沒做：滿了這件先不發，結算畫面提醒去拆解／整理）。
+ * 把掉到的裝備放進背包。背包滿了回 'full'；toStash＝true 時改收到信箱（stash.js），整件照樣做好、回傳它。
  * @param {any} nw
  * @param {{ k: string, c: string, lv: number, r: number }} drop
  * @param {number} [now]
+ * @param {boolean} [toStash]
  * @returns {any | 'full'}
  */
-export function addLoot(nw, drop, now = Date.now(), rnd = Math.random) {
-  if ((nw.gear || []).length >= GEAR_MAX) return 'full';
+export function addLoot(nw, drop, now = Date.now(), rnd = Math.random, toStash = false) {
+  const full = (nw.gear || []).length >= GEAR_MAX;
+  if (full && !toStash) return 'full';
   const it = gearFields(Object.assign({ id: newGearId(nw, now), k: drop.k, c: drop.c, p: 0, t: now, lv: drop.lv, r: drop.r }, lootAf(drop, rnd)));
+  if (full) return stashPut(nw, it);
   nw.gear.push(it);
   return it;
 }
@@ -109,12 +112,12 @@ export function addLoot(nw, drop, now = Date.now(), rnd = Math.random) {
  * @param {any} res  結算的結果（rk／mk／star／elite）
  * @param {() => number} [rnd]
  * @param {{ id?: string }} [diff]
- * @returns {{ k: string, c: string, lv: number, r: number, full: boolean, n: number }[]}  n：放完這件背包幾件，結算畫面用它提醒快滿了
+ * @returns {{ k: string, c: string, lv: number, r: number, full: boolean, n: number, sent?: boolean, id?: string, broke?: any[] }[]}  n：放完這件背包幾件；sent＝收到信箱了；broke＝信箱太滿、自動分解掉的
  */
 export function lootAfterWin(nw, res, rnd = Math.random, diff = /** @type {{ id?: string }} */ ({})) {
   const lo = rollLoot(nw, res, rnd, diff); nw.lootPity = lo.pity;
-  return lo.drops.map(drop => {
-    const full = addLoot(nw, drop, undefined, rnd) === 'full';
-    return { ...drop, full, n: (nw.gear || []).length };
-  });
+  const out = lo.drops.map(drop => {
+    const full = (nw.gear || []).length >= GEAR_MAX, it = addLoot(nw, drop, undefined, rnd, true), broke = full ? stashTrim(nw) : [];
+    return { ...drop, full, n: (nw.gear || []).length, ...(full ? { id: it.id, sent: true, broke } : {}) };
+  }); const gone = new Set(out.flatMap(d => d.broke || []).map(b => b.id)); out.forEach(d => { if (d.sent && gone.has(d.id)) d.sent = false; }); return out;   // 同一場後面的整理可能拆掉前面收的
 }

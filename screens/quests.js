@@ -1,5 +1,5 @@
 /* 任務：主線檢查（checkQuests）、支線事件入口（sideEv）、補算與自選綠材料的排隊視窗、任務面板在 quest-panel.js。 */
-import { MAIN_QUESTS } from '../core/progress/quests.js';
+import { stashTrim, brokeNote } from '../core/gear/stash.js'; import { MAIN_QUESTS } from '../core/progress/quests.js';
 import { syncUnlocks } from '../core/progress/unlocks.js';
 import { applyQuestReward, sideEvent, greenChoices, moveGreen } from '../core/progress/side.js';
 import { sideOn } from '../core/util/flags.js';
@@ -35,7 +35,7 @@ export function installQuests(X) {
     }
     unl += syncUnlocks(X.nw).length;
     if (first) X.nw.questV = 1; got.sort((a, b) => !!a.side4 - !!b.side4); const t = X.trustedNow ? X.trustedNow() : 0;   // 結算的提示先講原本的主線
-    const sg = settleStarterGreen(X.nw); if (sg === 'full' && sgTold !== X.ME.docId) { sgTold = X.ME.docId; setTimeout(() => toast('背包滿了！到鐵匠鋪分解幾件裝備，就能拿到你的綠色初心武器', 4200), 1200); } else if (sg === 'given') setTimeout(() => toast('🎁 主線獎勵：綠色的初心武器放進背包了！', 3800), 1200); if ([sg === 'given' || sg === 'has', healFuture(X.nw, t), settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId, t)].some(Boolean) || got.length || unl || first || pendingCatch.length) X.saveNw();
+    const sg = settleStarterGreen(X.nw), broke = stashTrim(X.nw); if (broke.length) setTimeout(() => X.showGift({ icon: '🎒', title: '信箱滿了', note: brokeNote(broke) }), 600); if (sg === 'full' && sgTold !== X.ME.docId) { sgTold = X.ME.docId; setTimeout(() => toast('背包滿了！到鐵匠鋪分解幾件裝備，就能拿到你的綠色初心武器', 4200), 1200); } else if (sg === 'given') setTimeout(() => toast('🎁 主線獎勵：綠色的初心武器放進背包了！', 3800), 1200); if ([sg === 'given' || sg === 'has', healFuture(X.nw, t), settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId, t)].some(Boolean) || got.length || unl || first || pendingCatch.length || broke.length) X.saveNw();
     if (pendingCatch.length || X.pendingGreen.length) setTimeout(flushPending, 600);
     return got;
   }

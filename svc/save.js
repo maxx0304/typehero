@@ -6,7 +6,7 @@
      3. 沒寫成功的，連回來先讀雲端再補寫；同一台電腦另開分頁後，舊分頁停止寫入。 */
 import { scoreDoc, LS } from './paths.js';
 import { keyTree, withDeletes } from './save-keys.js';
-import { createSync } from './save-sync.js';
+import { createSync } from './save-sync.js'; import { keepStash } from './save-stash.js';
 export { keyTree, withDeletes, deletedPaths } from './save-keys.js';
 
 const RETRY_MS = 20000;
@@ -97,18 +97,18 @@ export function createSave(deps) {
     await ready;
     if (!fresh(t)) throw switched();
     const mineFirst = !read || sync.useLocal(id, local, cloud, deps.skew ? deps.skew() : 0, now());
-    const got = normalize(mineFirst ? local : cloud);
+    const blind = sync.blind(id), kept = mineFirst ? keepStash(local, cloud, blind) : null, got = normalize(kept ? Object.assign({}, local, { stash: kept }) : mineFirst ? local : cloud);   // 本機贏了也不能蓋掉它沒看過的信箱
     const can = read || (seen.has(id) && !!local);
     /* 有 extra、沒有 onState 的是已上線的舊版 app/store.js：它不看 verified()，回傳的話沒讀到的人會像新學生、之後又不存 */
     if (!can && extra && !deps.onState) throw new Error('nw-unread');
     NW = got; open = can;
-    if (!read) { if (open) failed = true; return NW; }   // 這次沒讀到：之後第一次寫之前要先看雲端
+    if (!read) { if (open) { failed = true; sync.blind(id, got.stash === undefined || blind); } return NW; }   // 這次沒讀到：之後第一次寫之前要先看雲端
     seen.add(id); failed = false;
     if (!cloud) return NW;
     setKnown(id, keyTree(cloud), 0);   // 雲端讀到了才有「雲端現在有哪些鍵」可比
     if (!sync.owns(id)) return NW;     // 讀的時候被另一個分頁接手了：本機、紀錄、雲端都不能碰
     /* pend：讀到的內容含還沒送到伺服器的寫入，不能記成已確認 */
-    if (!mineFirst) { writeLocal(); if (pend) sync.local(id, NW.savedAt || 0); else sync.same(id, cloud.savedAt || 0); }
+    sync.blind(id, got.stash === undefined); if (kept) writeLocal(); if (!mineFirst) { writeLocal(); if (pend) sync.local(id, NW.savedAt || 0); else sync.same(id, cloud.savedAt || 0); }
     else if (sync.dirty(id, local)) { failed = true; push(); }   // 上次沒送到的，這次補寫
     else { if (!pend) sync.acked(id, cloud.savedAt || 0); sync.local(id, local.savedAt || 0); }
     return NW;
@@ -118,7 +118,7 @@ export function createSave(deps) {
   function adopt(cloud) {
     NW = normalize(cloud); owner = me().docId; open = true;
     setKnown(owner, keyTree(cloud), ++seqSent);   // 序號往前：還在路上的舊請求回來時不能把鍵集合蓋回舊的
-    if (sync.owns(owner)) { writeLocal(); sync.same(owner, cloud.savedAt || 0); }
+    if (sync.owns(owner)) { writeLocal(); sync.same(owner, cloud.savedAt || 0); sync.blind(owner, NW.stash === undefined); }
     return NW;
   }
 
@@ -131,7 +131,7 @@ export function createSave(deps) {
     sync.sent(id, at); flying++; flyingAt = at;
     let req;
     try { req = Promise.resolve(fb.set(db, path(), Object.assign({ className: m.className, seat: m.seat, name: m.name, nwTitle: NW.title || '', nwTitleN: (NW.titleParts || []).length, nwCls: m.className, nwEvDone: NW.evDone || [], nwNick: m.name || '', nw }, extra ? extra(NW, m) : {}), { merge: true })); } catch (e) { req = Promise.reject(e); }
-    req.then(() => { setKnown(id, sent, seq); sync.acked(id, at); if (ep === epoch) { flying--; if (NW && at === NW.savedAt) state(true); } }, () => { if (ep === epoch) flying--; });   // 換人後才回來的：那位的紀錄照記，目前這位的狀態不能動
+    req.then(() => { setKnown(id, sent, seq); sync.acked(id, at); if (sent.stash) sync.blind(id, false); if (ep === epoch) { flying--; if (NW && at === NW.savedAt) state(true); } }, () => { if (ep === epoch) flying--; });   // 換人後才回來的：那位的紀錄照記，目前這位的狀態不能動
     return withTimeout(req, 6000, 'nw-save')
       .then(() => ({ ok: true }))
       .catch(e => { warn('新世界存檔失敗', e); const code = (e && e.code) || 'timeout'; if (ep !== epoch) return { ok: false, code }; if (code === 'permission-denied') { if (deps.onDenied) deps.onDenied(); } else { state(false); later(); } return { ok: false, code }; });
@@ -147,7 +147,7 @@ export function createSave(deps) {
     const c = nwOf(s), at = c ? (c.savedAt || 0) : 0;
     if (c && at === NW.savedAt) { sync.acked(owner, at); state(true); return { ok: true }; }
     if (c && !sync.mine(owner, at) && at > (NW.savedAt || 0)) { adopt(c); state(true); if (deps.onStale) deps.onStale(); return { ok: false, code: 'stale' }; }
-    return write();
+    const kept = c && keepStash(NW, c, sync.blind(owner)); if (kept) { NW.stash = kept; writeLocal(); } if (c) sync.blind(owner, NW.stash === undefined); return write();
   }
 
   /** 寫雲端（merge）。回傳的 Promise 一定成功解決（失敗只 warn）；結果放在回傳值 { ok, code }：登出要確定存到了才能清本機。 */

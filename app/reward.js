@@ -1,7 +1,7 @@
 /* 禮物／信箱／序號共用的「獎勵種類表」REWARD：每一種一列（known 認得嗎、apply 加進存檔、label 信裡的標籤）。
    要加新種類：這裡加一列，再到 teacher/gifts.js 加一列。 */
 import { GIFT_WEAPONS } from '../data/weapons.js';
-import { giveGear, giftGearOk } from '../core/gear/forge.js';
+import { giveGear, giftGearOk, newGearId } from '../core/gear/forge.js'; import { stashPut, stashTrim, brokeNote } from '../core/gear/stash.js'; import { gearFields } from '../core/gear/fields.js';
 import { gearboxReward } from './reward-gearbox.js';
 import { syncLegacy } from '../core/gear/legacy.js';
 import { addHrExp, hrNeed } from '../core/progress/hr.js';
@@ -42,9 +42,9 @@ export function installReward(X) {
       known: r => own(GIFT_WEAPONS, r.key),
       apply: r => {
         const w = GIFT_WEAPONS[r.key];
-        if (!X.nw.gear.some(g => g.k === r.key)) giveGear(X.nw, r.key, 'green', 0, X.now());
-        syncLegacy(X.nw);
-        return { weapon: r.key, dark: !!w.dark, title: w.name, note: `${w.desc}　到背包的裝備格點一下就能換上。` };
+        const sent = ![...X.nw.gear, ...(X.nw.stash || [])].some(g => g.k === r.key) && giveGear(X.nw, r.key, 'green', 0, X.now()) === 'full';   // 背包滿了收到信箱，不能不見
+        if (sent) stashPut(X.nw, gearFields({ id: newGearId(X.nw), k: r.key, c: 'green', p: 0, t: X.now() })); syncLegacy(X.nw); const gone = sent ? brokeNote(stashTrim(X.nw)) : '';
+        return { weapon: r.key, dark: !!w.dark, title: w.name, note: `${w.desc}　${sent ? '背包滿了，先幫你收到信箱，清出空位再去領。' : '到背包的裝備格點一下就能換上。'}${gone}` };
       },
       label: r => `🗡 ${(GIFT_WEAPONS[r.key] || { name: '新武器' }).name}`
     },
