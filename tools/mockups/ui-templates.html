@@ -81,8 +81,24 @@ canvas,img{display:block;image-rendering:pixelated}
 .p .det{border-left:0;border-top:3px solid #3a3070;padding:8px 0 0}
 .list{display:flex;flex-direction:column;gap:8px}
 .rw{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 12px;background:#241d4d;border:3px solid #0a0714;box-shadow:inset 0 0 0 2px #3a3070}
-.goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .gd{display:flex;flex-direction:column;align-items:center;padding:8px;background:#241d4d;border:3px solid #0a0714;box-shadow:inset 0 0 0 2px #3a3070}.gd.on{box-shadow:inset 0 0 0 3px #f0eee8}.gd b{font-size:15px;margin-top:4px}.gd span{color:#ffd98a;font-size:15px;font-weight:900}
+.gd{color:#f0eee8;min-width:0}.gd .art{height:104px;display:grid;place-items:center}
+.gh{font-size:17px;font-weight:900;color:#ffd98a;margin:0 0 6px}
+.pg{display:flex;align-items:center;gap:8px;white-space:nowrap}.pg i{width:120px;height:14px;background:#0a0714;border:2px solid #0a0714;box-shadow:0 0 0 2px #3a3070}.pg u{display:block;height:100%;background:#6aa84f}.pg b{font-size:15px;min-width:86px;text-align:right}.pg.ok b{color:#ffd98a}.pg .no{color:#aab0d8}
+.rw>.pg{flex:none}
+.wtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#0a0714;padding:8px 12px;margin-bottom:10px}.slots{display:flex;gap:6px}.emp{border:2px dashed #3a3070;height:36px;padding:3px 12px;font-size:15px;color:#aab0d8}
+.wg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.wc{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#3a3280;border:3px solid #0a0714;padding:6px 10px;color:#f0eee8;cursor:pointer}.wc.lk{background:#1a1538;cursor:default}.wc b{font-size:17px}.wc small{font-size:15px;line-height:1.35;color:#c4c8e6;flex:1}.wc .pg b{font-size:15px;min-width:0}.wc .pg i{flex:1;width:auto}
+.det .px-panel,.M .px-panel{background:none;border:0;box-shadow:none;padding:0;margin:0}.px-chip{font-size:15px}.text-sm,.text-xs{font-size:15px;margin-top:4px}
+/* 圖鑑網頁：整頁會捲，標題和分頁黏在上面，關閉的座標跟大範本一樣；沒有動作列 */
+.stage.web{overflow-y:auto;overflow-x:hidden}
+.sh.W{position:relative;inset:auto;margin:12px auto 0;width:calc(100% - 24px);min-height:calc(100% - 30px);grid-template-rows:52px 48px auto;clip-path:none}
+.W .hd,.W .tb{position:sticky;background:#241d4d;z-index:3}.W .hd{top:16px;box-shadow:0 -4px 0 #0a0714,0 -30px 0 #0e0a1e}.W .tb{top:68px}
+.W .bd{overflow:visible;margin-bottom:12px}.W .hd{box-shadow:inset 2px 2px 0 #f0eee8,inset -2px 0 0 #f0eee8,inset 4px 4px 0 #6a5ab0,inset -4px 0 0 #6a5ab0,0 -4px 0 #0a0714,0 -30px 0 #0e0a1e!important}.W .tb{box-shadow:inset 2px 0 0 #f0eee8,inset -2px 0 0 #f0eee8,inset 4px 0 0 #6a5ab0,inset -4px 0 0 #6a5ab0}.web .sig{position:static;text-align:right;padding-right:14px}
+.p .rw{flex-wrap:wrap}.p .rw>.pg:not(.ok){flex:1 0 100%}.p .rw .pg i{flex:1}
+.p .sh.W{margin:6px auto 0;width:calc(100% - 12px);left:0;top:0;grid-template-rows:52px 46px auto}.p .W .hd{top:10px}.p .W .tb{top:62px}
+.q{margin-left:auto;width:300px;height:36px;background:#0a0714;border:3px solid #6a5ab0;color:#f0eee8;font:700 15px "Noto Sans TC","Microsoft JhengHei",sans-serif;padding:0 10px;min-width:0}.p .q{width:auto;flex:1}
 .rw.on{box-shadow:inset 0 0 0 3px #f0eee8}.rw>div{flex:1;min-width:0}.rw b{font-size:17px}.rw small{display:block;font-size:15px;color:#aab0d8}
 .rw .btn{width:88px;flex:none}.rw .r{font-weight:900;color:#ffd98a;white-space:nowrap}
 .txt{max-width:720px;margin:0 auto}
@@ -103,6 +119,11 @@ canvas,img{display:block;image-rendering:pixelated}
 .paper{position:relative;width:140px;background-size:96px 96px;color:#3a2814;border:3px solid #0a0714;text-align:center;font-size:15px;line-height:1.35;font-weight:900;padding:10px 0 6px}
 .paper canvas{margin:2px auto}.paper .pin{position:absolute;left:54px;top:-14px;width:27px}
 .paper.on{border-color:#f0eee8}
+/* 委託板：1366 三張一排、兩排剛好填滿木板（一區最多 5 張加首領 1 張）；圖在左字在右 */
+.d:not(.low) .L .papers{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(214px,1fr);gap:26px 12px;height:calc(100% - 54px)}
+.d:not(.low) .L .papers .paper{width:auto;display:grid;grid-template-columns:132px 1fr;grid-template-rows:1fr auto auto 1fr;align-items:center;font-size:18px;padding:12px 8px}
+.d:not(.low) .L .papers .paper canvas{grid-column:1;grid-row:1/5}.d:not(.low) .L .papers .paper>div{grid-column:2}.d:not(.low) .L .papers .paper>div:not(.nm){grid-row:1;align-self:end}.d:not(.low) .L .papers .nm{grid-row:2}.d:not(.low) .L .papers .tg{grid-column:2;grid-row:3;margin:8px 0 0}
+.d:not(.low) .L .papers .pin{left:calc(50% - 14px)}.d:not(.low) .L .papers .stp{left:52px;right:auto;top:20px;font-size:20px}
 .tg{display:block;margin:4px 8px 0;border:2px solid #3a2814}.tg.go{background:#d83a3a;color:#fff8ec}
 .stp{position:absolute;right:4px;top:62px;border:3px solid #a82a1a;color:#a82a1a;background:#e8d8b0;padding:0 6px;transform:rotate(-12deg)}
 .goal{background:#e8d8b0;color:#3a2814;border:3px solid #d83a3a;font-size:15px;font-weight:700;padding:1px 10px;margin-bottom:22px}
@@ -110,7 +131,7 @@ canvas,img{display:block;image-rendering:pixelated}
 .inp{display:block;width:100%;height:48px;background:#0a0714;border:3px solid #6a5ab0;color:#f0eee8;font:700 20px "Noto Sans TC","Microsoft JhengHei",sans-serif;padding:0 12px;margin-top:8px}
 
 /* 矮螢幕：五張紙單排成一排、地圖裁矮，不用捲就看得到會掉什麼 */
-.low .papers{gap:6px;flex-wrap:nowrap}.low .paper{width:112px;flex:none}.low .paper canvas{zoom:.6667}.low .paper .pin{left:40px}.low .stp{top:44px}.low .tg{margin:4px 4px 0}.low .wood{padding:18px 4px 6px}
+.low .papers{gap:6px;flex-wrap:nowrap;height:calc(100% - 54px)}.low .paper{width:112px;flex:none;display:flex;flex-direction:column;justify-content:space-evenly}.low .paper canvas{zoom:.6667}.low .paper .pin{left:40px}.low .stp{top:84px}.low .tg{margin:4px 4px 0}.low .wood{padding:18px 4px 6px}
 .low .map{height:124px;overflow:hidden}
 .low .L .det .cells{gap:8px}
 
@@ -140,8 +161,15 @@ import { iconImage } from '../../art/hd/icons-a.js';
 import { PX } from '../../art/px.js';
 import { chibiOf } from '../../art/card.js';
 import { normalizeNw } from '../../core/save/normalize.js';
+import { WORDS } from '../../core/progress/words.js';
+import { dexProgressText } from '../../core/progress/dex.js';
+import { dexInfoHtml } from '../../screens/dex-info.js';
+import { MONSTERS } from '../../data/monsters.js';
+import { STARTERS, LOCKED_WEAPONS } from '../../data/weapons.js';
+import { PROG, SAVE } from './ui-templates-progress.js';
 import { BIGMAP } from '../../data/bigmap.js';
 const q = new URLSearchParams(location.search);
+let ENTRY = '拚稱號';
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const icon = n => toCanvas(iconImage(n));
 const Q = { gray: '#9aa3ad', green: '#6aa84f', blue: '#3f9be0', purple: '#a06ad8', orange: '#e8701a', gold: '#ffe14d' };
@@ -171,7 +199,7 @@ function board(room) {
   const w = el('<div class="wood"><div class="goal">現在的任務：打贏 1 場，字打對 95% 以上</div><div class="papers"></div></div>');
   w.style.backgroundImage = `url(${PX.wood().toDataURL()})`;
   [['shroom', '討伐 跳跳菇', 4, 'Lv 19', '任務目標', 1], ['wolf', '討伐 炎牙狼', 5, 'Lv 22', '挑戰', 0, 1], ['shroom', '討伐 跳跳菇', 5, 'Lv 22', '剛好'], ['wolf', '討伐 炎牙狼', 3, 'Lv 16', '輕鬆', 0, 1], ['coo', '首領 咕咕鳥', 5, '還能打 2 次', '首領']].forEach(([m, n, s, lv, tag, on, done]) => {
-    const p = el(`<div class="paper ${on ? 'on' : ''}"><img class="pin" alt="" src="${PX.pin('#d83a3a').toDataURL()}"><div>${'★'.repeat(s)}${'☆'.repeat(5 - s)}</div><div>${n}<br>${lv}</div><span class="tg ${tag === '任務目標' ? 'go' : ''}">${tag}</span>${done ? '<span class="stp">已討伐</span>' : ''}</div>`);
+    const p = el(`<div class="paper ${on ? 'on' : ''}"><img class="pin" alt="" src="${PX.pin('#d83a3a').toDataURL()}"><div>${'★'.repeat(s)}${'☆'.repeat(5 - s)}</div><div class="nm">${n}<br>${lv}</div><span class="tg ${tag === '任務目標' ? 'go' : ''}">${tag}</span>${done ? '<span class="stp">已討伐</span>' : ''}</div>`);
     p.style.backgroundImage = `url(${PX.paper('#e8d8b0').toDataURL()})`; p.children[2].before(PX.ink('monster', m, 3)); w.lastElementChild.append(p);
   });
   const r = el('<div><div class="name">跳跳菇　Lv 19　★★★★</div><div class="pic nophone map"></div><div>迷霧森林・蘑菇林，要打：詞語</div><div style="color:#ffd98a">會灑孢子，題目的字會變得很小。</div><div style="margin-top:4px">會掉：</div><div style="display:flex;gap:10px;margin-top:4px;padding:4px"></div></div>');
@@ -179,13 +207,19 @@ function board(room) {
   [['m:shroom_cap', 'gray'], ['m:shroom_spore', 'green'], ['w:shroom_staff', 'orange'], ['g:shroom_cap', 'orange']].forEach(g => r.lastElementChild.append(cell(g)));
   return two(w, r);
 }
+const got = x => SAVE.words.includes(x.id);
+/* 打造和圖紙已經收掉，還沒拿到的人永遠拿不到，所以不列出來讓孩子白等 */
+const GONE = ['smith1', 'smith5', 'collector'], LIST = g => WORDS.filter(x => x.g === g && (got(x) || !GONE.includes(x.id)));
+const pct = x => { const p = PROG[x.id] && PROG[x.id](SAVE); return p ? Math.min(1, p[0] / p[1]) : 0; };
+const byNear = (a, b) => (got(b) - got(a)) || pct(b) - pct(a);
+const bar = x => { const p = PROG[x.id] && PROG[x.id](SAVE); if (got(x)) return '<div class="pg ok"><b>拿到了 ✓</b></div>'; return p ? `<div class="pg"><i><u style="width:${Math.floor(p[0] / p[1] * 100)}%"></u></i><b>${p[0]}／${p[1]}</b></div>` : `<div class="pg"><b class="no">${x.price ? '商店買' : '還沒拿到'}</b></div>`; };
 /* 每個畫面只交資料：標題、分頁、切換、按鈕的字、內容。分頁裡寫的會蓋過外層 */
 const SCREENS = {
   bag: { size: 'L', icon: 'bag', t: '背包', coin: 1, sec: ['改造型', '裝備手冊'], tabs: [
     { n: '裝備', main: '一鍵穿最強', hint: '點格子就能換上。裝備 80／100 件', body: () => { const c = cells(GEAR.concat([[], [], []]), 1); c.prepend(el('<div style="display:flex;margin:0 4px 6px"><div class="sw"><button aria-label="上一個排序">◀</button><em>排序</em><b>顏色</b><button aria-label="下一個排序">▶</button></div></div>')); return two(c, heroCard()); } },
     { n: '道具', main: '使用', hint: '回復藥：戰鬥中可以補血', body: () => rows([['potion', '回復藥', '戰鬥中用，補一些血', '<span class="r">×30</span>', 1], ['protectStone', '保護石', '之後開放', '<span class="r">×30</span>'], ['renameCard', '改名卡', '可以改一次名字', '<span class="r">×30</span>']]) },
     { n: '材料', hint: '材料要拿到鐵匠鋪用', body: () => two(matCells(), '<div class="name">咕咕羽毛</div><p>強化裝備會用到。打贏咕咕鳥會掉。</p>') },
-    { n: '圖鑑', hint: '打贏新魔物就會多一格', body: () => rows([['monster', '跳跳菇', '迷霧森林・打贏 12 次'], ['monster', '炎牙狼', '迷霧森林・打贏 8 次']]) },
+    { n: '圖鑑', sec: [], hint: '打倒 1 次、10 次、50 次，各開一層資料', body: () => dex() },
     { n: '信箱', dot: 1, main: '全部領取', hint: '有 2 封信還沒領', body: () => mails() }] },
   forge: { size: 'L', icon: 'forge', t: '鐵匠鋪', coin: 1, sec: ['裝備手冊'], tabs: [
     { n: '強化', main: '強化', hint: '一定會成功。要 120 字元', body: () => two(cells(GEAR, 9), withPic('g:frog_boots', 5, '<div class="name">泡泡靴　+9 → +10</div><div class="kv"><span>防禦</span><b>50 → 54 <i class="up">▲</i></b></div><div class="kv"><span>戰力</span><b>69 → 74 <i class="up">▲5</i></b></div><div class="kv"><span>濕潤蛙皮</span><b>要 3／有 99</b></div>')) },
@@ -207,22 +241,57 @@ const SCREENS = {
   rank: { size: 'L', icon: 'trophy', t: '榮譽碑', sw: [['範圍', '五年級']], sec: ['重新整理'], tabs: ['獵人等級', '戰力', '主線', '探索'].map((n, i) => ({ n, s: ['等級', '戰力', '主線', '探索'][i], hint: '打魔物、做任務，榜單會跟著變', body: () => rows([['medal', '小明（你）', '503 班', `<span class="r">${['Lv 25', '357', '第 4 章', '12 處'][i]}</span>`, 1], ['medalSilver', '小華', '501 班', `<span class="r">${['Lv 24', '340', '第 3 章', '11 處'][i]}</span>`], ['medalBronze', '小美', '502 班', `<span class="r">${['Lv 22', '310', '第 3 章', '9 處'][i]}</span>`]]) })) },
   academy: { size: 'L', icon: 'school', t: '教學大樓', say: '先看一遍，再自己做。做不好沒關係', main: '開始上課', hint: '選一堂課，再按「開始上課」', body: () => rows([['keyboard', '攻擊：打字', '看魔物頭上的字，把它打出來', '<span class="r">學會了 ✓</span>', 1], ['dodge', '閃避：換線', '地上的線變紅了，就換到另一條', '<span class="r">學會了 ✓</span>'], ['shield', '防禦：舉盾', '整排變藍色，用 Alt 舉盾擋住', '<span class="r">學會了 ✓</span>'], ['lock', '換裝備', '拿到新武器以後開放']]) },
   result: { size: 'M', icon: 'trophy', t: '討伐成功！', main: '回公會', hint: '拿到 2 件新裝備', body: () => { const d = el('<div class="scr"><div style="display:flex;gap:14px;flex-wrap:wrap"><div class="paper"></div><div style="flex:1;min-width:170px"><div class="kv"><span>用時</span><b>3:03</b></div><div class="kv"><span>字打對</span><b>96%</b></div><div class="kv"><span>最高連擊</span><b>21</b></div><div class="kv"><span>字元</span><b>+82</b></div><div class="kv"><span>獵人經驗</span><b>+50</b></div></div></div><div style="margin:12px 0 4px">掉到的東西</div><div style="display:flex;gap:12px;flex-wrap:wrap;padding:4px"></div></div>'); const p = d.querySelector('.paper'); p.style.backgroundImage = `url(${PX.paper('#e8d8b0').toDataURL()})`; p.append(PX.ink('monster', 'wolf', 3), '炎牙狼 ★★★'); [['w:shroom_staff', 'blue', 6], ['g:wolf_mail', 'green', 6], ['m:wolf_fur', 'green', 0, 0, 0, 2], ['m:wolf_fang', 'blue', 0, 0, 0, 2]].forEach(g => d.lastElementChild.append(cell(g))); return d; } },
+  words: { size: 'M', icon: 'medal', t: '自己拚稱號', main: '完成', sec: ['清空'], hint: '最多選 3 個，照你點的順序排', body: () => wordsA() },
+  achieve: { size: 'L', icon: 'medal', t: '成就', sw: [['顯示', '全部']], sec: ['拚稱號'], tabs: ['等級', '武器', '成就'].map((g, i) => ({ n: g, badge: `${WORDS.filter(x => x.g === g && got(x)).length}/${LIST(g).length}`, main: '戴上這個稱號', hint: `現在戴著「草原王勇者」，戴上會換成「${nearB(g)[0].w}」`, body: () => achieveB(g) })) },
+  wiki: { size: 'L', web: 1, icon: 'book', t: '冒險者圖鑑', st: '圖鑑', find: 1, sw: [['種類', '魔物']], tabs: [['新手指南', '指南'], ['裝備', '裝備'], ['魔物', '魔物'], ['物品', '物品'], ['稱號', '稱號'], ['村莊', '村莊']].map(([n, s], i) => ({ n, s, body: () => wiki(i) })) },
+  wikicard: { size: 'M', icon: 'book', t: '泡泡蛙', body: () => { const d = el(`<div class="scr"><div class="pic"></div>${dexInfoHtml('frog', 50)}</div>`); d.firstChild.append(PX.canvas('monster', 'frog', 4)); return d; } },
   ask: { size: 'S', icon: 'warning', t: '要撤退嗎？', main: '繼續打', danger: '撤退', hint: '', body: () => text('<p>打掉多少血、認真打了多久，就照比例拿獎勵。</p>') }
 };
-const NAMES = { bag: '背包', forge: '鐵匠鋪', shop: '商店', board: '委託板', quest: '任務', mail: '信箱', notice: '佈告欄', rank: '榮譽碑', academy: '教學大樓', result: '結算', ask: '確認提示' };
+const NAMES = { bag: '背包', forge: '鐵匠鋪', shop: '商店', board: '委託板', quest: '任務', mail: '信箱', notice: '佈告欄', rank: '榮譽碑', academy: '教學大樓', achieve: '成就 B', words: '成就 A：拚稱號', wiki: '圖鑑網頁', wikicard: '圖鑑網頁的卡片', result: '結算', ask: '確認提示' };
+/* 第一列是剛拿到的（示範選起來），後面照「快做到的」排前面 */
+function nearB(g) { const L = LIST(g).sort((a, b) => (got(a) - got(b)) || pct(b) - pct(a)), f = L.filter(got).pop(); return [f, ...L.filter(x => x !== f)]; }
+function wordsA() {
+  const d = el(`<div class="scr"><div class="wtop"><div class="name" style="font-size:24px">草原王勇者</div><div class="slots"><button class="btn sm">草原王 ✕</button><button class="btn sm">勇者 ✕</button><span class="emp">空格</span></div></div><div class="list"></div></div>`);
+  ['等級', '武器', '成就'].forEach(g => { const L = LIST(g).sort(byNear); d.lastChild.append(el(`<div><div class="gh">${g}　${L.filter(got).length}／${L.length}</div><div class="wg">${L.map(x => `<button class="wc ${got(x) ? '' : 'lk'}" ${got(x) ? '' : 'disabled'}><b>${x.w}</b><small>${x.how}</small>${bar(x)}</button>`).join('')}</div></div>`)); });
+  return d;
+}
+function achieveB(g) { return rows(nearB(g).map((x, i) => [got(x) ? (g === '武器' ? 'sword' : 'medal') : 'lock', x.w, x.how, bar(x), !i])); }
+let dexSel = 'm:coo';
+const sil = 'filter:brightness(0);opacity:.75';
+function dex() {
+  const d = el('<div class="scr"><div class="gh">魔物　3／4</div><div class="goods list" data-m></div><div class="gh" style="margin-top:12px">武器　4／9</div><div class="goods" data-w></div></div>');
+  const card = (key, art, n, s, lock) => { const c = el(`<button class="gd ${dexSel === key ? 'on' : ''}" data-dex="${key}"><div class="art" style="${lock ? sil : ''}"></div><b>${n}</b><span>${s}</span></button>`); c.firstChild.append(art); return c; };
+  Object.entries(MONSTERS).filter(([, m]) => !m.wip).forEach(([k, m]) => { const n = SAVE.dex[k] || 0; d.querySelector('[data-m]').append(card('m:' + k, PX.canvas('monster', k, 3), n ? m.name : '？？？', n ? `打倒 ${n} 次` : '還沒遇過', !n)); });
+  Object.entries(STARTERS).forEach(([k, w]) => d.querySelector('[data-w]').append(card('w:' + k, PX.canvas('weapon', k, 3), w.kind, `打贏 ${SAVE.wwin[k] || 0} 場`)));
+  LOCKED_WEAPONS.forEach(([k, n]) => d.querySelector('[data-w]').append(card('l:' + k, PX.canvas('weapon', k, 3), n, '之後開放', 1)));
+  return two(d, dexInfo());
+}
+function dexInfo() {
+  const [t, k] = dexSel.split(':'), n = SAVE.dex[k] || 0;
+  if (t === 'm' && !n) return el('<div><div class="name">？？？</div><p>還沒遇過這隻。到委託板接單，打贏牠就會知道名字。</p></div>');
+  const d = el(`<div><div class="pic nophone"></div>${t === 'm' ? dexInfoHtml(k, n) : t === 'l' ? `<div class="name">${LOCKED_WEAPONS.find(x => x[0] === k)[1]}</div><p>還在做，之後開放。</p>` : `<div class="name">${STARTERS[k].kind}</div><p>${STARTERS[k].desc}</p><div class="kv"><span>打贏</span><b>${SAVE.wwin[k] || 0} 場</b></div>${WORDS.filter(x => x.wk === k || x.g === '武器' && x.how.includes(STARTERS[k].kind)).map(x => `<div class="kv"><span>稱號「${x.w}」</span><b>${got(x) ? '拿到了 ✓' : `再贏 ${PROG[x.id] ? PROG[x.id](SAVE)[1] - PROG[x.id](SAVE)[0] : 1} 場`}</b></div>`).join('')}`}</div>`);
+  const a = PX.canvas(t === 'm' ? 'monster' : 'weapon', k, 4); if (t === 'l') a.style.cssText = sil; d.firstChild.append(a);
+  return d;
+}
+function wiki(i) {
+  if (i !== 2) return el('<div><p>這一頁跟「魔物」一樣：同樣的卡片、同樣的位置。</p></div>');
+  const d = el('<div><div class="goods list"></div></div>');
+  Object.entries(MONSTERS).forEach(([k, m]) => { const c = el(`<button class="gd"><div class="art" style="${m.wip ? sil : ''}"></div><b>${m.wip ? '？？？' : m.name}</b><span>${m.wip ? '還沒開放' : '看資料'}</span></button>`); c.firstChild.append(PX.canvas('monster', k, 3)); d.firstChild.append(c); });
+  return d;
+}
 function mails() { return rows([['mail', '字元補給', '老師・12/31　字元 ×100', sm('領取')], ['mail', '藥水', '老師・12/31　回復藥 ×3', sm('領取')]]); }
 const HERO = chibiOf(normalizeNw({ v: 1, savedAt: 5, look: { style: 1, hair: 2, skin: 1 }, starter: 'dagger' }));
 function heroCard() {
-  const d = el('<div><div style="display:flex;gap:14px;align-items:center"><div class="pic" style="margin:0"></div><div><div class="name">小明 <button class="btn xs">改名</button></div><div>還沒有稱號 <button class="btn xs">拚稱號</button></div><div style="font-size:26px;font-weight:900;color:#ffd98a">戰力 357</div></div></div><div class="cells" style="grid-template-columns:repeat(5,64px);gap:8px;margin-top:10px"></div><p style="margin-top:8px;color:#aab0d8;font-size:15px">身上穿的五件。滑過格子可以看裝備卡。</p></div>');
+  const d = el(`<div><div style="display:flex;gap:14px;align-items:center"><div class="pic" style="margin:0"></div><div><div class="name">小明 <button class="btn xs">改名</button></div><div>草原王勇者 <button class="btn xs">${ENTRY}</button></div><div style="font-size:26px;font-weight:900;color:#ffd98a">戰力 357</div></div></div><div class="cells" style="grid-template-columns:repeat(5,64px);gap:8px;margin-top:10px"></div><p style="margin-top:8px;color:#aab0d8;font-size:15px">身上穿的五件。滑過格子可以看裝備卡。</p></div>`);
   d.querySelector('.pic').append(PX.chibi(HERO, 'down', 0, 4)); [GEAR[11], GEAR[1], GEAR[7], GEAR[9], GEAR[3]].forEach(g => d.querySelector('.cells').append(cell(g))); return d;
 }
 
 /** 外殼：關閉鈕、動作列的位置只由 CSS 決定，這裡只決定「有沒有」和「寫什麼」 */
 function shell(id, tab = 0, o = {}) {
   const s = SCREENS[id], c = s.tabs ? { ...s, ...s.tabs[tab] } : s, sec = c.sec || [], phone = o.phone;
-  const e = el(`<div class="sh ${s.size}" role="dialog" aria-label="${s.t}"></div>`);
+  const e = el(`<div class="sh ${s.size} ${s.web ? 'W' : ''}" role="dialog" aria-label="${s.t}"></div>`);
   const off = o.off || c.off;
-  const hd = el(`<div class="hd"><span class="ic"></span><span class="t">${phone && s.st || s.t}</span>${s.coin ? `<span class="coin"><span></span>${phone ? '' : '字元 '}500,140</span>` : ''}<button class="btn sm" data-close>關閉${phone ? '' : ' Esc'}</button></div>`);
+  const hd = el(`<div class="hd"><span class="ic"></span><span class="t">${phone && s.st || s.t}</span>${s.coin ? `<span class="coin"><span></span>${phone ? '' : '字元 '}500,140</span>` : ''}${s.find ? `<input class="q" type="search" aria-label="搜尋" placeholder="${phone ? '搜尋' : '搜尋名字（例：咕咕）'}">` : ''}<button class="btn sm" data-close>關閉${phone ? '' : ' Esc'}</button></div>`);
   hd.firstChild.append(icon(s.icon)); if (s.coin) hd.querySelector('.coin span').append(icon('coin'));
   e.append(hd);
   const sws = s.sw ? `<div class="sws">${s.sw.map(([k, v]) => `<div class="sw"><button aria-label="上一個${k}">◀</button><em>${k}</em><b>${v}</b><button aria-label="下一個${k}">▶</button></div>`).join('')}</div>` : '';
@@ -231,6 +300,7 @@ function shell(id, tab = 0, o = {}) {
   const n = o.fill === 'few' ? text('<p>這裡現在沒有東西。</p>') : c.body(); n.classList.add('main'); bd.append(n);
   if (o.fill === 'many') { const x = n.querySelector('.cells,.list,.papers,.txt') || n; const k = [...x.children]; for (let i = 0; i < 8; i++) k.forEach(y => x.append(y.cloneNode(true))); }
   e.append(bd);
+  if (s.web) return e;
   const sh = phone ? sec.slice(0, 1) : sec, more = phone && (sec.length > 1);
   const ft = el(`<div class="ft ${sh.length > 1 ? 's2' : sh.length ? 's1' : ''} ${c.danger ? 'dg' : ''} ${o.toast ? 'toast' : ''}">${c.danger ? `<button class="btn bad" data-danger>${c.danger}</button>` : ''}<div class="say2">${o.toast ? '拿到新裝備了！' : c.hint || ''}</div>${more ? '<button class="btn" data-more aria-label="更多">⋯</button>' : ''}${sh.map((x, i) => `<button class="btn" data-sec="${i}" ${c.secOff ? 'disabled' : ''}>${x}</button>`).join('')}${c.main ? `<button class="btn gold" data-main ${off ? 'disabled' : ''}>${c.main}</button>` : ''}</div>`);
   e.append(ft);
@@ -239,10 +309,21 @@ function shell(id, tab = 0, o = {}) {
 const sizeOf = w => w < 700 ? 'p' : innerHeight < 700 ? 'd low' : 'd';
 
 if (q.get('frame')) {   /* 單一畫面，填滿視窗：量座標、存完整圖都用這個 */
-  const st = el(`<div class="stage ${sizeOf(innerWidth)}" style="position:fixed;inset:0"></div>`); let tab = +q.get('tab') || 0;
+  const st = el(`<div class="stage ${sizeOf(innerWidth)} ${SCREENS[q.get('frame')].web ? 'web' : ''}" style="position:fixed;inset:0"></div>`); let tab = +q.get('tab') || 0;
   const draw = () => { st.replaceChildren(shell(q.get('frame'), tab, { phone: innerWidth < 700, fill: q.get('fill'), off: q.get('off'), toast: q.get('toast') }), el('<div class="sig">made by 資訊老師黃博胤</div>')); };
-  st.onclick = e => { const t = e.target.closest('[data-tab]'); if (t) { tab = +t.dataset.tab; draw(); } };
+  st.onclick = e => { const t = e.target.closest('[data-tab]'); if (t) { tab = +t.dataset.tab; draw(); } const x = e.target.closest('[data-dex]'); if (x) { dexSel = x.dataset.dex; draw(); } };
+  if (q.get('dex')) dexSel = q.get('dex');
   document.body.append(st); draw(); window.TABS = (SCREENS[q.get('frame')].tabs || [0]).length;
+} else if (q.get('sheet') === 'dex') {   /* 給老師比的：用 1093 的真實大小，字才不會縮小 */
+  const st = (id, tab, w = 1093) => { const s = el(`<div class="stage d low" style="width:${w}px;height:614px;flex:none"></div>`); s.append(shell(id, tab), el('<div class="sig">made by 資訊老師黃博胤</div>')); return s; };
+  const d = el(`<div style="width:2250px;padding:20px;font-size:20px"><h1 style="font-size:38px">圖鑑和成就：給老師看的樣稿</h1><p>還沒改遊戲。數字是示範的假學生。成就的條件用遊戲現在的 81 個稱號，沒有新增。</p>
+  <div style="display:grid;grid-template-columns:1093px 1093px;gap:16px 20px;margin-top:10px"><div data-a><h2>成就 A：放在「自己拚稱號」裡，加上進度條</h2></div><div data-b><h2>成就 B：自己一個畫面（推薦）</h2></div><div data-c><h2>背包裡的圖鑑</h2></div><div data-d><h2>成就從哪裡進去：都在背包的名字旁邊</h2></div></div></div>`);
+  document.body.append(d); const put = (k, n) => d.querySelector(`[data-${k}]`).append(n);
+  put('a', st('words', 0)); put('b', st('achieve', 2)); put('c', st('bag', 3));
+  const e = el('<div><div style="display:flex;gap:20px"></div><div style="background:#E3F3FD;border:3px solid #2a2358;padding:14px 18px;margin-top:16px;line-height:1.7"></div></div>');
+  [['拚稱號', 'A：按「拚稱號」'], ['成就', 'B：同一個位置，改成「成就」']].forEach(([n, l]) => { ENTRY = n; const h = heroCard(), b = el(`<div style="width:536px"><b>${l}</b><div class="stage d" style="height:210px;padding:14px;border:3px solid #0a0714"></div></div>`); h.lastElementChild.remove(); h.querySelectorAll('.btn.xs')[1].style.outline = '4px solid #d83a3a'; b.lastElementChild.append(h); e.firstChild.append(b); });
+  e.lastChild.innerHTML = `<b>A 的好處</b>：不用多一個畫面，做起來最快。<b>缺點</b>：成就還是藏在拚稱號裡，畫面小，78 個要捲很久。<br><b>B 的好處</b>：快做到的排最前面，孩子看得到還差幾次；分三頁，也能只看還沒拿到的。<b>缺點</b>：多做一個畫面。想把 2～3 個稱號拚在一起，按「拚稱號」就到 A。<br><b>有 ${WORDS.filter(x => !PROG[x.id]).length} 個算不出幾分之幾</b>，只寫「還沒拿到」或「商店買」，不編數字。<br><b>沒列出來的 ${GONE.length} 個</b>：見習鐵匠、鐵匠、收藏家。打造和圖紙已經收掉，還沒拿到的人拿不到了。`;
+  put('d', e); d.append(el('<p style="text-align:right;margin-top:10px">made by 資訊老師黃博胤</p>'));
 } else if (q.get('sheet')) {
   const C = { hd: '#6a5ab0', tb: '#3f9be0', bd: '#141030', ft: '#4a2f16', x: '#d83a3a', m: '#e8b64c', s: '#3a3280', d: '#241d4d' };
   const box = (x, y, w, h, c, t, fg = '#f0eee8') => `<div style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${c};color:${fg}">${t}</div>`;
@@ -253,8 +334,8 @@ if (q.get('frame')) {   /* 單一畫面，填滿視窗：量座標、存完整�
   <h2>套進真的畫面：關閉的左邊都對到紅線，金色按鈕的左邊都對到金線</h2><p>中間的內容縮短了，只看上下兩排。完整畫面在 templates 資料夾，也可以打開網頁樣稿切換。木板紙單、裝備格的像素點、像素圖示老師還沒選，這裡先照推薦畫。</p><div id="big" style="position:relative"></div><h2>中和小：一樣是右上關閉、右下主要</h2><div id="small" style="display:flex;gap:16px;background:#0e0a1e;padding:12px;margin:0 -12px;height:430px;position:relative"></div><p style="text-align:right;font-size:15px;margin-top:8px">made by 資訊老師黃博胤</p></div>`);
   document.body.append(d);
   Object.keys(SCREENS).forEach(id => {
-    const s = SCREENS[id];
-    if (s.size === 'L') { const b = el(`<div class="slab"><div class="lab"><b>${NAMES[id]}</b></div><div class="cutbox" style="height:286px"><div class="stage d" style="height:286px"></div></div></div>`); const x = shell(id); x.style.inset = '4px 12px 4px'; b.querySelector('.stage').append(x); d.querySelector('#big').append(b); }
+    const s = SCREENS[id]; if (['words', 'wikicard'].includes(id)) return;
+    if (s.size === 'L') { const b = el(`<div class="slab"><div class="lab"><b>${NAMES[id]}</b></div><div class="cutbox" style="height:224px"><div class="stage d" style="height:224px"></div></div></div>`); const x = shell(id, s.web ? 2 : 0); if (s.web) x.style.cssText = 'margin:4px 12px;min-height:0;height:218px;grid-template-rows:52px 48px minmax(0,1fr)'; else x.style.inset = '4px 12px 4px'; b.querySelector('.stage').append(x); d.querySelector('#big').append(b); }
     else { const x = shell(id); x.style.cssText = `position:relative;left:0;top:0;height:${s.size === 'M' ? 400 : 300}px`; const st = el(`<div class="stage d" style="width:${s.size === 'M' ? 760 : 520}px;height:400px;flex:none"></div>`); st.append(x); d.querySelector('#small').append(st); }
   });
   const g = d.querySelector('#big');
