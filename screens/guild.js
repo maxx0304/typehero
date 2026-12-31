@@ -11,7 +11,7 @@ import { PX } from '../art/px.js';
 import { twDay } from '../core/util/time.js';
 import { MONSTERS } from '../data/monsters.js';
 import { ELITE } from '../data/side.js'; import { diffBar, diffBind, diffUnlocked } from './guild-diff.js';
-import { newStarLocked } from '../core/progress/zones.js';
+import { dailyLocked } from '../core/progress/reach.js';
 import { startBattle } from './battle.js';
 import { flowOf } from '../core/combat/monsters.js'; import { battleDiff } from '../core/board/room-diff.js'; import { cleanRoom } from '../core/board/others.js';
 import * as P from '../svc/paths.js';
@@ -166,7 +166,7 @@ export function installGuild(X) {
     return Number.isFinite(+t) && +t > 0 ? (+t - X.now()) / 1000 : null;
   }
   function launch(q) {
-    if (q.wait || newStarLocked(X.nw, q.rk, q.star, twDay(X.now()))) { toast(`今天的 ${NW_V2.starsPerDay} 顆新星都開完了，明天再來挑戰吧！`, 3000); return; }   // 已經在房間裡才發現（跨過午夜、雙分頁）也擋住
+    if (q.wait || dailyLocked(X.nw, q.rk, q.star, twDay(X.now()))) { toast(`今天的 ${NW_V2.starsPerDay} 顆新星都開完了，明天再來挑戰吧！`, 3000); return; }   // 已經在房間裡才發現（跨過午夜、雙分頁）也擋住
     let elite = q.eliteCfg || null; if (q.elite && !q.guest) {
       const c = eliteCard(X.nw);
       if (!c || c.id !== q.id) { toast('這隻菁英已經走了，下次再挑戰！', 3000); closeRoom(); viewBoard(); return; }

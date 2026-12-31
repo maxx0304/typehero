@@ -46,6 +46,26 @@ const rewarded = r => r.exp > 0 && r.coins > 0 && r.drops > 0 && r.dex === 1;
     }
     errs.push(...p.errs); await p.close();
   }
+  /* 案例 1b／1c：今天的新星用完了。打不到的房間照樣進得了戰鬥；打得到的下一星仍然擋 */
+  for (const [star, rk, mk, allowed] of [[3, 'forest', 'wolf', true], [4, 'grass', 'coo', false]]) {
+    const p = await openGame(b, { out: OUT, nw: { zone: { grass: 3, forest: 0 }, boards: {}, board: null }, seed: {
+      [ROOM]: { host: '同學甲', cls: CLASS, mk, rk, star, lv: 6, state: 'open', n: 2, members: [HOST], diff: 'normal', t: Date.now() },
+      [ROOM + '/members/' + HOST]: member(0)
+    } });
+    await p.evaluate(async () => { const T = await import('./core/util/time.js'); window.__NWG.nw.day = { d: T.twDay(Date.now()), n: 2, work: 0, st: 2, ws: 0 }; });
+    await p.click('.vb[data-bld="board"]'); await p.click('.nwbd-tab[data-tab="rooms"]'); await p.waitForTimeout(1200);
+    await p.$eval('[data-join]', e => e.click()); await p.waitForTimeout(1500);
+    if (!allowed) { ok(!(await p.$('[data-slots]')), '新星用完、打得到的下一星：擋下'); errs.push(...p.errs); await p.close(); continue; }
+    ok(!!(await p.$('[data-slots]')), '新星用完、打不到的房間：加得進去');
+    await put(p, ROOM, { state: 'fighting', go: Date.now() + 1500, t: Date.now() });
+    await p.waitForTimeout(4500);
+    await put(p, ROOM + '/members/' + HOST, member(999999));
+    const got = await p.waitForSelector('#nw-result', { timeout: 15000 }).then(() => true, () => false);
+    ok(got, '新星用完、打不到的房間：真的打得到結算');
+    const z = await p.evaluate(() => Object.assign({ st: window.__NWG.nw.day.st }, window.__NWG.nw.zone));
+    ok(!z.forest && z.st === 2, '沒寫 zone.forest、新星次數不變 → ' + JSON.stringify(z));
+    errs.push(...p.errs); await p.close();
+  }
   /* 案例 2：草原 ★3 打草原 ★5 */
   {
     const p = await open({ zone: { grass: 3, forest: 0 } });
