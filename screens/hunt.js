@@ -56,7 +56,7 @@ export function installHunt(X) {
       sum.prevBest = EL ? undefined : prevBest;
       const evr = X.EV.onRun(res, prevBest, res.t0, X.now());
       sum.boost = evr.boost; sum.evGifts = evr.gifts;
-      if (sum.win && !EL && !res.party && !(res.secs >= prevBest)) X.nw.fastMk[fk] = Math.round(res.secs * 10) / 10;
+      if (sum.win && !EL && reach && !res.party && !(res.secs >= prevBest)) X.nw.fastMk[fk] = Math.round(res.secs * 10) / 10;
       if (sum.win) {
         s.wins++;
         X.nw.wwin[weaponBase(curWeapon(X.nw))] = (X.nw.wwin[weaponBase(curWeapon(X.nw))] || 0) + 1;

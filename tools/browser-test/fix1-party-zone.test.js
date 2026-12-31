@@ -97,6 +97,16 @@ const rewarded = r => r.exp > 0 && r.coins > 0 && r.drops > 0 && r.dex === 1;
     ok(r.grass === 4 && !r.st && !r.newStar && rewarded(r), '重打舊星：星級不變、獎勵照拿 → ' + JSON.stringify(r));
     errs.push(...p.errs); await p.close();
   }
+  /* 案例 6：打不到的星不寫 fastMk（任務 2-2／3-2 看它）；打得到的照舊寫 */
+  {
+    const p = await open({ zone: { grass: 5, forest: 0 }, fastMk: {} });
+    const fm = () => p.evaluate(() => Object.assign({}, window.__NWG.nw.fastMk));
+    await hunt(p, { rk: 'forest', mk: 'wolf', star: 5, party: 0 });
+    ok(!('wolf:5' in await fm()), '森林沒打過就打贏 ★5：不寫 fastMk → ' + JSON.stringify(await fm()));
+    await hunt(p, { rk: 'forest', mk: 'wolf', star: 1, party: 0 });
+    ok((await fm())['wolf:1'] === 90 && !('wolf:5' in await fm()), '打得到的森林 ★1：照舊寫 fastMk → ' + JSON.stringify(await fm()));
+    errs.push(...p.errs); await p.close();
+  }
   ok(errs.length === 0, '無 console error ' + errs.slice(0, 2).join('|'));
   await b.close();
   console.log('FAIL ' + fails); process.exit(fails ? 1 : 0);
