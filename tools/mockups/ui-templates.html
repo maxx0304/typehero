@@ -131,7 +131,7 @@ canvas,img{display:block;image-rendering:pixelated}
 .inp{display:block;width:100%;height:48px;background:#0a0714;border:3px solid #6a5ab0;color:#f0eee8;font:700 20px "Noto Sans TC","Microsoft JhengHei",sans-serif;padding:0 12px;margin-top:8px}
 
 /* 矮螢幕：五張紙單排成一排、地圖裁矮，不用捲就看得到會掉什麼 */
-.low .papers{gap:6px;flex-wrap:nowrap;height:calc(100% - 54px)}.low .paper{width:112px;flex:none;display:flex;flex-direction:column;justify-content:space-evenly}.low .paper canvas{zoom:.6667}.low .paper .pin{left:40px}.low .stp{top:84px}.low .tg{margin:4px 4px 0}.low .wood{padding:18px 4px 6px}
+.low .papers{gap:5px;flex-wrap:nowrap;height:calc(100% - 54px)}.low .paper{flex:1 1 0;min-width:0;max-width:112px;display:flex;flex-direction:column;justify-content:space-evenly}.low .paper canvas{zoom:.6667}.low .paper .pin{left:40px}.low .stp{top:84px}.low .tg{margin:4px 4px 0}.low .wood{padding:18px 4px 6px}
 .low .map{height:124px;overflow:hidden}
 .low .L .det .cells{gap:8px}
 
@@ -164,6 +164,8 @@ import { normalizeNw } from '../../core/save/normalize.js';
 import { WORDS } from '../../core/progress/words.js';
 import { dexProgressText } from '../../core/progress/dex.js';
 import { dexInfoHtml } from '../../screens/dex-info.js';
+import { dropList } from '../../core/gear/drop-list.js';
+import { REGIONS } from '../../data/regions.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { STARTERS, LOCKED_WEAPONS } from '../../data/weapons.js';
 import { PROG, SAVE } from './ui-templates-progress.js';
@@ -219,7 +221,7 @@ const SCREENS = {
     { n: '裝備', main: '一鍵穿最強', hint: '點格子就能換上。裝備 80／100 件', body: () => { const c = cells(GEAR.concat([[], [], []]), 1); c.prepend(el('<div style="display:flex;margin:0 4px 6px"><div class="sw"><button aria-label="上一個排序">◀</button><em>排序</em><b>顏色</b><button aria-label="下一個排序">▶</button></div></div>')); return two(c, heroCard()); } },
     { n: '道具', main: '使用', hint: '回復藥：戰鬥中可以補血', body: () => rows([['potion', '回復藥', '戰鬥中用，補一些血', '<span class="r">×30</span>', 1], ['protectStone', '保護石', '之後開放', '<span class="r">×30</span>'], ['renameCard', '改名卡', '可以改一次名字', '<span class="r">×30</span>']]) },
     { n: '材料', hint: '材料要拿到鐵匠鋪用', body: () => two(matCells(), '<div class="name">咕咕羽毛</div><p>強化裝備會用到。打贏咕咕鳥會掉。</p>') },
-    { n: '圖鑑', sec: [], hint: '打倒 1 次、10 次、50 次，各開一層資料', body: () => dex() },
+    { n: '圖鑑', sec: [], get hint() { return dexSel[0] === 'm' ? '打倒 1 次、10 次、50 次，各開一層資料' : '用這把武器打贏，可以拿到稱號'; }, body: () => dex() },
     { n: '信箱', dot: 1, main: '全部領取', hint: '有 2 封信還沒領', body: () => mails() }] },
   forge: { size: 'L', icon: 'forge', t: '鐵匠鋪', coin: 1, sec: ['裝備手冊'], tabs: [
     { n: '強化', main: '強化', hint: '一定會成功。要 120 字元', body: () => two(cells(GEAR, 9), withPic('g:frog_boots', 5, '<div class="name">泡泡靴　+9 → +10</div><div class="kv"><span>防禦</span><b>50 → 54 <i class="up">▲</i></b></div><div class="kv"><span>戰力</span><b>69 → 74 <i class="up">▲5</i></b></div><div class="kv"><span>濕潤蛙皮</span><b>要 3／有 99</b></div>')) },
@@ -243,8 +245,8 @@ const SCREENS = {
   result: { size: 'M', icon: 'trophy', t: '討伐成功！', main: '回公會', hint: '拿到 2 件新裝備', body: () => { const d = el('<div class="scr"><div style="display:flex;gap:14px;flex-wrap:wrap"><div class="paper"></div><div style="flex:1;min-width:170px"><div class="kv"><span>用時</span><b>3:03</b></div><div class="kv"><span>字打對</span><b>96%</b></div><div class="kv"><span>最高連擊</span><b>21</b></div><div class="kv"><span>字元</span><b>+82</b></div><div class="kv"><span>獵人經驗</span><b>+50</b></div></div></div><div style="margin:12px 0 4px">掉到的東西</div><div style="display:flex;gap:12px;flex-wrap:wrap;padding:4px"></div></div>'); const p = d.querySelector('.paper'); p.style.backgroundImage = `url(${PX.paper('#e8d8b0').toDataURL()})`; p.append(PX.ink('monster', 'wolf', 3), '炎牙狼 ★★★'); [['w:shroom_staff', 'blue', 6], ['g:wolf_mail', 'green', 6], ['m:wolf_fur', 'green', 0, 0, 0, 2], ['m:wolf_fang', 'blue', 0, 0, 0, 2]].forEach(g => d.lastElementChild.append(cell(g))); return d; } },
   words: { size: 'M', icon: 'medal', t: '自己拚稱號', main: '完成', sec: ['清空'], hint: '最多選 3 個，照你點的順序排', body: () => wordsA() },
   achieve: { size: 'L', icon: 'medal', t: '成就', sw: [['顯示', '全部']], sec: ['拚稱號'], tabs: ['等級', '武器', '成就'].map((g, i) => ({ n: g, badge: `${WORDS.filter(x => x.g === g && got(x)).length}/${LIST(g).length}`, main: '戴上這個稱號', hint: `現在戴著「草原王勇者」，戴上會換成「${nearB(g)[0].w}」`, body: () => achieveB(g) })) },
-  wiki: { size: 'L', web: 1, icon: 'book', t: '冒險者圖鑑', st: '圖鑑', find: 1, sw: [['種類', '魔物']], tabs: [['新手指南', '指南'], ['裝備', '裝備'], ['魔物', '魔物'], ['物品', '物品'], ['稱號', '稱號'], ['村莊', '村莊']].map(([n, s], i) => ({ n, s, body: () => wiki(i) })) },
-  wikicard: { size: 'M', icon: 'book', t: '泡泡蛙', body: () => { const d = el(`<div class="scr"><div class="pic"></div>${dexInfoHtml('frog', 50)}</div>`); d.firstChild.append(PX.canvas('monster', 'frog', 4)); return d; } },
+  wiki: { size: 'L', web: 1, icon: 'book', t: '冒險者圖鑑', st: '圖鑑', find: 1, tabs: [['新手指南', '指南'], ['裝備', '裝備'], ['魔物', '魔物'], ['物品', '物品'], ['稱號', '稱號'], ['村莊', '村莊']].map(([n, s], i) => ({ n, s, sw: [0, [['種類', '武器']], [['種類', '魔物']], [['種類', '材料']]][i], body: () => wiki(i) })) },
+  wikicard: { size: 'M', icon: 'book', t: '泡泡蛙', body: () => { const D = dropList('frog'), d = el(`<div class="scr"><div class="pic"></div>${[['招式', '重壓：整排藍色，按 Alt 舉盾<br>單線攻擊：換到沒紅色的線'], ['出沒', Object.values(REGIONS).filter(r => !r.wip && (r.mons || []).includes('frog')).map(r => r.name).join('、')], ['掉落材料', D.mats.map(m => m.name).join('、')], ['掉落裝備', D.gear.map(g => g.name).join('、')], ['uid', 'mon:frog <button class="btn xs">複製</button>']].map(([k, v]) => `<div class="kv"><span style="flex:none;width:84px">${k}</span><b style="flex:1;font-weight:700">${v}</b></div>`).join('')}</div>`); d.firstChild.append(PX.canvas('monster', 'frog', 4)); return d; } },
   ask: { size: 'S', icon: 'warning', t: '要撤退嗎？', main: '繼續打', danger: '撤退', hint: '', body: () => text('<p>打掉多少血、認真打了多久，就照比例拿獎勵。</p>') }
 };
 const NAMES = { bag: '背包', forge: '鐵匠鋪', shop: '商店', board: '委託板', quest: '任務', mail: '信箱', notice: '佈告欄', rank: '榮譽碑', academy: '教學大樓', achieve: '成就 B', words: '成就 A：拚稱號', wiki: '圖鑑網頁', wikicard: '圖鑑網頁的卡片', result: '結算', ask: '確認提示' };
@@ -259,24 +261,25 @@ function achieveB(g) { return rows(nearB(g).map((x, i) => [got(x) ? (g === '武�
 let dexSel = 'm:coo';
 const sil = 'filter:brightness(0);opacity:.75';
 function dex() {
-  const d = el('<div class="scr"><div class="gh">魔物　3／4</div><div class="goods list" data-m></div><div class="gh" style="margin-top:12px">武器　4／9</div><div class="goods" data-w></div></div>');
+  const d = el('<div class="scr"><div class="gh">魔物　3／4</div><div class="goods list" data-m></div><div class="gh" style="margin-top:12px">武器　4／4</div><div class="goods" data-w></div></div>');
   const card = (key, art, n, s, lock) => { const c = el(`<button class="gd ${dexSel === key ? 'on' : ''}" data-dex="${key}"><div class="art" style="${lock ? sil : ''}"></div><b>${n}</b><span>${s}</span></button>`); c.firstChild.append(art); return c; };
   Object.entries(MONSTERS).filter(([, m]) => !m.wip).forEach(([k, m]) => { const n = SAVE.dex[k] || 0; d.querySelector('[data-m]').append(card('m:' + k, PX.canvas('monster', k, 3), n ? m.name : '？？？', n ? `打倒 ${n} 次` : '還沒遇過', !n)); });
   Object.entries(STARTERS).forEach(([k, w]) => d.querySelector('[data-w]').append(card('w:' + k, PX.canvas('weapon', k, 3), w.kind, `打贏 ${SAVE.wwin[k] || 0} 場`)));
-  LOCKED_WEAPONS.forEach(([k, n]) => d.querySelector('[data-w]').append(card('l:' + k, PX.canvas('weapon', k, 3), n, '之後開放', 1)));
+  d.append(el('<div class="gh" style="margin-top:12px">之後開放</div>'), el('<div class="goods" data-l></div>'));
+  LOCKED_WEAPONS.forEach(([k, n]) => d.querySelector('[data-l]').append(card('l:' + k, PX.canvas('weapon', k, 3), n, '還在做', 1)));
   return two(d, dexInfo());
 }
 function dexInfo() {
   const [t, k] = dexSel.split(':'), n = SAVE.dex[k] || 0;
   if (t === 'm' && !n) return el('<div><div class="name">？？？</div><p>還沒遇過這隻。到委託板接單，打贏牠就會知道名字。</p></div>');
-  const d = el(`<div><div class="pic nophone"></div>${t === 'm' ? dexInfoHtml(k, n) : t === 'l' ? `<div class="name">${LOCKED_WEAPONS.find(x => x[0] === k)[1]}</div><p>還在做，之後開放。</p>` : `<div class="name">${STARTERS[k].kind}</div><p>${STARTERS[k].desc}</p><div class="kv"><span>打贏</span><b>${SAVE.wwin[k] || 0} 場</b></div>${WORDS.filter(x => x.wk === k || x.g === '武器' && x.how.includes(STARTERS[k].kind)).map(x => `<div class="kv"><span>稱號「${x.w}」</span><b>${got(x) ? '拿到了 ✓' : `再贏 ${PROG[x.id] ? PROG[x.id](SAVE)[1] - PROG[x.id](SAVE)[0] : 1} 場`}</b></div>`).join('')}`}</div>`);
+  const d = el(`<div><div class="pic nophone"></div>${t === 'm' ? dexInfoHtml(k, n) : t === 'l' ? `<div class="name">${LOCKED_WEAPONS.find(x => x[0] === k)[1]}</div><p>還在做，之後開放。</p>` : `<div class="name">${STARTERS[k].kind}</div><p>${STARTERS[k].desc}</p><div class="kv"><span>打贏</span><b>${SAVE.wwin[k] || 0} 場</b></div>${WORDS.filter(x => x.wk === k || x.g === '武器' && x.how.includes(STARTERS[k].kind)).map(x => `<div class="kv"><span>稱號「${x.w}」</span><b>${got(x) ? '拿到了 ✓' : PROG[x.id] ? `再贏 ${PROG[x.id](SAVE)[1] - PROG[x.id](SAVE)[0]} 場` : x.how}</b></div>`).join('')}`}</div>`);
   const a = PX.canvas(t === 'm' ? 'monster' : 'weapon', k, 4); if (t === 'l') a.style.cssText = sil; d.firstChild.append(a);
   return d;
 }
 function wiki(i) {
   if (i !== 2) return el('<div><p>這一頁跟「魔物」一樣：同樣的卡片、同樣的位置。</p></div>');
   const d = el('<div><div class="goods list"></div></div>');
-  Object.entries(MONSTERS).forEach(([k, m]) => { const c = el(`<button class="gd"><div class="art" style="${m.wip ? sil : ''}"></div><b>${m.wip ? '？？？' : m.name}</b><span>${m.wip ? '還沒開放' : '看資料'}</span></button>`); c.firstChild.append(PX.canvas('monster', k, 3)); d.firstChild.append(c); });
+  Object.entries(MONSTERS).forEach(([k, m]) => { const c = el(`<button class="gd"><div class="art" style="${m.wip ? sil : ''}"></div><b>${m.wip ? '？？？' : m.name}</b><span>${m.wip ? '還沒開放' : 'mon:' + k}</span></button>`); c.firstChild.append(PX.canvas('monster', k, 3)); d.firstChild.append(c); });
   return d;
 }
 function mails() { return rows([['mail', '字元補給', '老師・12/31　字元 ×100', sm('領取')], ['mail', '藥水', '老師・12/31　回復藥 ×3', sm('領取')]]); }
@@ -294,11 +297,11 @@ function shell(id, tab = 0, o = {}) {
   const hd = el(`<div class="hd"><span class="ic"></span><span class="t">${phone && s.st || s.t}</span>${s.coin ? `<span class="coin"><span></span>${phone ? '' : '字元 '}500,140</span>` : ''}${s.find ? `<input class="q" type="search" aria-label="搜尋" placeholder="${phone ? '搜尋' : '搜尋名字（例：咕咕）'}">` : ''}<button class="btn sm" data-close>關閉${phone ? '' : ' Esc'}</button></div>`);
   hd.firstChild.append(icon(s.icon)); if (s.coin) hd.querySelector('.coin span').append(icon('coin'));
   e.append(hd);
-  const sws = s.sw ? `<div class="sws">${s.sw.map(([k, v]) => `<div class="sw"><button aria-label="上一個${k}">◀</button><em>${k}</em><b>${v}</b><button aria-label="下一個${k}">▶</button></div>`).join('')}</div>` : '';
+  const sws = c.sw ? `<div class="sws">${c.sw.map(([k, v]) => `<div class="sw"><button aria-label="上一個${k}">◀</button><em>${k}</em><b>${v}</b><button aria-label="下一個${k}">▶</button></div>`).join('')}</div>` : '';
   if (s.size === 'L') e.append(el(`<div class="tb">${s.tabs ? s.tabs.map((t, i) => `<button class="tab" role="tab" data-tab="${i}" aria-selected="${i === tab}">${phone && t.s || t.n}${t.badge ? `<i>${t.badge}</i>` : ''}${t.dot ? '<span class="dot"></span>' : ''}</button>`).join('') : `<span class="say">${s.say || ''}</span>`}${phone ? '' : sws}</div>`));
   const bd = el('<div class="bd"></div>'); if (phone && sws) bd.append(el(sws));
   const n = o.fill === 'few' ? text('<p>這裡現在沒有東西。</p>') : c.body(); n.classList.add('main'); bd.append(n);
-  if (o.fill === 'many') { const x = n.querySelector('.cells,.list,.papers,.txt') || n; const k = [...x.children]; for (let i = 0; i < 8; i++) k.forEach(y => x.append(y.cloneNode(true))); }
+  if (o.fill === 'many') { const x = n.querySelector('.cells,.list,.papers,.txt') || n; const k = x.matches('.papers') ? [x.children[1]] : [...x.children]; for (let i = 0; i < (x.matches('.papers') ? 1 : 8); i++) k.forEach(y => x.append(y.cloneNode(true))); }
   e.append(bd);
   if (s.web) return e;
   const sh = phone ? sec.slice(0, 1) : sec, more = phone && (sec.length > 1);
