@@ -8,6 +8,8 @@ const down = v => `round(down,${v},1px)`;
 export const FRAME_CSS = `
 .nwf{position:fixed;inset:0;z-index:80;background:rgba(9,8,18,.92);color:var(--ui-ink);font-size:var(--ui-f4);font-weight:600;line-height:1.5}
 .nwf:focus{outline:0}
+/* 中、小是疊在別的視窗上的（信箱、背包、佈告欄最高 98）；大範本是一整頁，維持 80 */
+.nwf-pop{z-index:99}
 .nwf-box{position:absolute;display:grid;grid-template-columns:minmax(0,1fr);box-sizing:border-box;background:var(--ui-bg);border:4px solid var(--ui-edge);box-shadow:inset 0 0 0 2px var(--ui-ink),inset 0 0 0 4px var(--ui-frame);clip-path:${step(4)}}
 .nwf-L{inset:12px 12px 18px;max-width:1440px;margin:0 auto;grid-template-rows:52px 48px minmax(0,1fr) 60px}
 .nwf-M,.nwf-S{grid-template-rows:52px minmax(0,1fr) 60px}
@@ -42,6 +44,7 @@ export const FRAME_CSS = `
 .nwf-sw em{font-style:normal;color:var(--ui-mute);padding:0 8px;font-weight:700}.nwf-sw b{min-width:84px;text-align:center}
 .nwf-sw button{flex:none;width:36px;height:36px;padding:0;border:0;box-shadow:inset 0 -3px 0 var(--ui-btn-lo),inset 0 2px 0 var(--ui-frame)}
 .nwf-body{grid-area:3/1;position:relative;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;margin:0 12px;padding:12px;box-sizing:border-box;background:var(--ui-in);border:3px solid var(--ui-edge);box-shadow:inset 0 0 0 2px var(--ui-line)}
+.nwf-body:focus-visible{outline:3px solid var(--ui-gold);outline-offset:-6px}
 .nwf-ft{grid-area:4/1;position:relative;min-width:0}
 .nwf-M .nwf-body,.nwf-S .nwf-body{grid-area:2/1}.nwf-M .nwf-ft,.nwf-S .nwf-ft{grid-area:3/1}.nwf-M .nwf-sws,.nwf-S .nwf-sws{grid-area:2/1;align-self:start;justify-self:stretch;justify-content:flex-end;padding:8px 24px 0}
 .nwf-M .has-sw,.nwf-S .has-sw{padding-top:52px}
@@ -86,6 +89,24 @@ export const FRAME_CSS = `
 /* 提示條原本貼在畫面最下面，會蓋住右下的按鈕、擋住點擊：外殼開著時抬到動作列上面 */
 body:has(>.nwf) #toast{bottom:86px;pointer-events:none}
 @media (max-width:699px){body:has(>.nwf) #toast{bottom:118px}}
+/* 中、小的動作列不在畫面底部，提示條的位置另外算；外殼跟提示條同是 99 而且排在後面，要抬高才看得到 */
+body:has(>.nwf-pop) #toast{z-index:100}
+body:has(>.nwf>.nwf-M) #toast{bottom:calc(50% - min(560px,100% - 36px)/2 + 72px)}
+@media (min-width:700px) and (min-height:760px){body:has(>.nwf>.nwf-M) #toast{bottom:18px}}
+body:has(>.nwf>.nwf-S) #toast{bottom:18px}
+@media (max-height:479px){body:has(>.nwf>.nwf-S) #toast{bottom:calc(50% - min(300px,100% - 36px)/2 + 72px)}}
+@media (max-width:699px){body:has(>.nwf>.nwf-M) #toast{bottom:118px}}
+/* 收到禮物：圖在左、字在右；圖的晃動跟著下面的減少動態效果一起停 */
+.nwf-gift{display:flex;align-items:center;gap:16px;min-height:100%}
+.nwf-gift>div:last-child{min-width:0}
+.nwf-gift b{display:block;font-size:var(--ui-f3);color:var(--ui-gold-tx);line-height:1.4}
+.nwf-gift p{margin:6px 0 0}
+.nwf-pic{flex:none;animation:nwfPop .5s ease-out}
+.nwf-pic [data-ico]{position:relative;display:flex;align-items:center;justify-content:center;min-width:90px;min-height:90px;animation:nwfBob 1.4s ease-in-out infinite}
+.nwf-pic .bxi{aspect-ratio:68/60}
+@keyframes nwfPop{0%{transform:scale(.4) rotate(-8deg)}60%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes nwfBob{50%{transform:translateY(-6px)}}
+.nwf-intro{margin:0;line-height:1.6}
 @media (prefers-reduced-motion:reduce){.nwf,.nwf *{transition:none!important;animation:none!important}}
 `;
 

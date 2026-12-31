@@ -1,5 +1,5 @@
 /* 第一次進各建築與功能的白話導覽視窗（INTROS 文字表＋introOnce）。看過就記在 nw.intro，不再跳。 */
-import { lootOn } from '../core/gear/formula.js'; import { FORGE_INTRO_LOOT } from '../data/intro-loot.js'; import { monIntros } from './intro-mon.js';
+import { openFrame } from './frame.js'; import { lootOn } from '../core/gear/formula.js'; import { FORGE_INTRO_LOOT } from '../data/intro-loot.js'; import { monIntros } from './intro-mon.js';
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installIntro(X) {
 
@@ -31,23 +31,17 @@ export function installIntro(X) {
       const pages = INTROS[key];
       if (!pages || X.nw.intro[key] || window.__NW_NOINTRO__ || (key === 'battle' && X.nw.hunts > 0)) { if (X.nw && !X.nw.intro[key] && (!pages || key === 'battle')) X.nw.intro[key] = 1; return res(); }   // 戰鬥提示只給真的第一次的人：打過場次的老手直接記看過，不吵他
       let i = 0;
-      const sheet = document.createElement('div');
-      sheet.id = 'nw-intro'; sheet.className = 'nw-sheet fixed inset-0 grid place-items-center p-3'; sheet.style.zIndex = 99; sheet.style.background = 'rgba(9,8,18,.88)';
-      const draw = () => {
-        const p = pages[i];
-        sheet.innerHTML = `<div class="px-panel nw-small text-center">
-          <div style="font-size:48px;line-height:1.1">${p.icon}</div>
-          <div class="px-title mt-2" style="font-size:1.5em">${p.title}</div>
-          <p class="px-text mt-3" style="font-size:1.05em;line-height:1.6;text-align:left">${p.text}</p>
-          <div class="flex items-center justify-between mt-4"><span class="px-text text-sm" style="color:#aab0d8">${pages.length > 1 ? `${i + 1} / ${pages.length}` : ''}</span>
-            <span>${i + 1 < pages.length ? '<button class="px-btn" data-skip style="padding:8px 14px;margin-right:8px">跳過</button>' : ''}<button class="px-btn gold" data-next style="padding:8px 26px">${i + 1 < pages.length ? '下一頁 ▶' : '知道了 ✓'}</button></span></div></div>`;
-      };
-      sheet.addEventListener('click', e => {
-        if (e.target.closest('[data-skip]')) i = pages.length;   // 跳過＝看完了，照樣記起來不再跳
-        else if (!e.target.closest('[data-next]')) return; else if (++i < pages.length) { draw(); return; }
-        X.nw.intro[key] = 1; X.saveNw(); sheet.remove(); res();
+      const last = () => i + 1 >= pages.length;
+      /* 頁碼當分類：換頁用 show() 才會捲回最上面。「關閉」＝跳過＝看完了，照樣記起來不再跳 */
+      const win = openFrame({
+        id: 'nw-intro', size: 'S', keep: true, outside: false,
+        icon: () => pages[i].icon, title: () => pages[i].title,
+        body: () => `<p class="nwf-intro">${pages[i].text}</p>`,
+        main: () => ({ text: last() ? '知道了' : '下一頁', hook: 'next', do: () => { if (last()) win.close(); else win.show(String(++i)); } }),
+        secondary: () => (i ? [{ text: '上一頁', do: () => win.show(String(--i)) }] : []),
+        hint: () => (pages.length > 1 ? `${i + 1}/${pages.length}` : ''),
+        onClose: () => { X.nw.intro[key] = 1; X.saveNw(); res(); }
       });
-      draw(); document.body.appendChild(sheet);
     });
   }
 

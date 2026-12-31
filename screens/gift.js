@@ -1,5 +1,5 @@
 /* 收到禮物的彈窗、搶先體驗禮物、序號兌換視窗。序號只存雜湊，領取紀錄一人一份（mg_gift_used）。 */
-import { boxIconHtml } from './box-icon.js'; import { darkDots } from '../art/card.js';
+import { openFrame } from './frame.js'; import { boxIconHtml } from './box-icon.js'; import { darkDots } from '../art/card.js';
 import { PX } from '../art/px.js';
 import { sha256Hex, cleanCode } from '../nw-access.js';
 import * as P from '../svc/paths.js'; import { playBox } from './box-roll.js'; import { hold } from '../svc/hold.js'; import { claimCode } from '../svc/gift-claim.js';
@@ -10,19 +10,17 @@ export function installGift(X) {
   function showGift(g) {
     if (g.box) return playBox(g.box);   // 結果早就抽好存好；轉輪只是演出，結果卡取代一般的禮物卡
     return new Promise(done => {
-      const sheet = document.createElement('div');
-      sheet.id = 'nw-gift'; sheet.className = 'nw-sheet fixed inset-0 z-[97] grid place-items-center p-3'; sheet.style.zIndex = 97; sheet.style.background = 'rgba(9,8,18,.92)';
-      sheet.innerHTML = `<style>@keyframes giftPop{0%{transform:scale(.4) rotate(-8deg)}60%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}@keyframes giftBob{50%{transform:translateY(-6px)}}</style>
-        <div class="px-panel nw-small text-center" style="animation:giftPop .5s ease-out">
-          <div class="px-title" style="font-size:1.5em">🎁 收到禮物！</div>
-          <div data-ico style="position:relative;display:inline-block;margin:14px auto 6px;min-width:90px;min-height:90px;animation:giftBob 1.4s ease-in-out infinite">${g.dark ? darkDots() : ''}</div>
-          <div class="px-title" style="font-size:1.3em;color:#ffd98a">${escHtml(g.title)}</div>
-          <p class="px-text mt-2" style="font-size:.95em">${escHtml(g.note || '')}</p>
-          <div class="mt-4"><button class="px-btn gold" style="padding:8px 30px" data-ok>收下</button></div></div>`;
-      const ico = sheet.querySelector('[data-ico]');
-      if (g.weapon) ico.prepend(PX.canvas('weapon', g.weapon, 4, false)); else if (g.gear) ico.prepend(PX.canvas('gear', g.gear, 5, false)); else if (g.giftbox) ico.insertAdjacentHTML('afterbegin', boxIconHtml('orange', 136, 'gift')); else if (g.itemPx) ico.prepend(PX.canvas('item', g.itemPx, 4, false)); else ico.insertAdjacentHTML('afterbegin', `<span style="font-size:60px;line-height:90px">${g.icon || '🎁'}</span>`);
-      sheet.addEventListener('click', e => { if (e.target.closest('[data-ok]')) { sheet.remove(); done(); } });
-      document.body.appendChild(sheet);
+      const icon = ico => {
+        if (g.weapon) ico.prepend(PX.canvas('weapon', g.weapon, 4, false)); else if (g.gear) ico.prepend(PX.canvas('gear', g.gear, 5, false)); else if (g.giftbox) ico.insertAdjacentHTML('afterbegin', boxIconHtml('orange', 136, 'gift')); else if (g.itemPx) ico.prepend(PX.canvas('item', g.itemPx, 4, false)); else ico.insertAdjacentHTML('afterbegin', `<span style="font-size:60px;line-height:90px">${escHtml(g.icon || '🎁')}</span>`);
+      };
+      /* keep：獎勵會連著跳好幾個，疊著一個一個收；done 只放 onClose，怎麼關都算收下、只算一次 */
+      const win = openFrame({
+        id: 'nw-gift', size: 'S', icon: '🎁', title: '收到禮物！', keep: true, outside: false,
+        body: () => `<div class="nwf-gift"><div class="nwf-pic"><div data-ico>${g.dark ? darkDots() : ''}</div></div><div><b>${escHtml(g.title)}</b><p>${escHtml(g.note || '')}</p></div></div>`,
+        onDraw: el => icon(el.querySelector('[data-ico]')),
+        main: () => ({ text: '收下', hook: 'ok', do: () => win.close() }),
+        onClose: () => done()
+      });
     });
   }
 

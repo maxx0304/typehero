@@ -64,10 +64,10 @@
       "自己寫的標題列": 2
     },
     "screens/gift.js": {
-      "nw-small": 2,
-      "px-btn gold": 2,
+      "nw-small": 1,
+      "px-btn gold": 1,
       "data-close": 2,
-      "自己寫的標題列": 3
+      "自己寫的標題列": 1
     },
     "screens/guild-diff-art.js": {
       "px-btn gold": 4
@@ -90,11 +90,6 @@
     },
     "screens/hud.js": {
       "px-btn gold": 2
-    },
-    "screens/intro.js": {
-      "nw-small": 1,
-      "px-btn gold": 1,
-      "自己寫的標題列": 1
     },
     "screens/layout-css.js": {
       "nw-big": 2,
