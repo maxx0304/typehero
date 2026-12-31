@@ -104,7 +104,7 @@ export function installParty(X) {
         <div class="flex-1" style="min-width:260px">
           <div data-room-diff></div><div class="label mb-2">隊伍（<span data-cnt>1</span>/${MAX} 人）</div>
           <div class="grid gap-2" data-slots style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
-          <p class="text-sm mt-3 px-text" data-hint></p>${q.elite || !noReachNote(X.nw, q.rk, q.star) ? '' : `<p class="px-text" data-noreach style="color:#ffd98a">${noReachNote(X.nw, q.rk, q.star)}</p>`}
+          <p class="text-sm mt-3 px-text" data-hint></p>${q.elite ? '<p class="px-text" data-elite-note style="color:#ffd98a">打贏菁英不會打開新的星；要開下一星，請打委託單。</p>' : !noReachNote(X.nw, q.rk, q.star) ? '' : `<p class="px-text" data-noreach style="color:#ffd98a">${noReachNote(X.nw, q.rk, q.star)}</p>`}
           <div class="flex gap-2 flex-wrap mt-2" data-emotes>${EMOTES.map((t, i) => `<button class="px-btn" data-emo="${i}">${t}</button>`).join('')}</div>
           ${host ? '<div class="flex gap-2 flex-wrap items-center mt-3" data-room-lock></div><div class="flex gap-2 flex-wrap items-center mt-3" data-recruit-box></div>' : ''}
           <div class="mt-4 flex gap-3 flex-wrap">${host ? '<button class="px-btn gold" style="padding:12px 28px;font-size:1.15em" data-pstart>⚔ 開始討伐</button>' : ''}

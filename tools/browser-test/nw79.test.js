@@ -35,6 +35,24 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const gift = await p.textContent('#nw-gift'), bp = await p.evaluate(() => window.__NWG.nw.bp.length);
   ok(gift.includes('菁英獎勵') && !gift.includes('圖紙') && bp === 0, `S9：補發菁英不給圖紙（bp=${bp}）`);
   ok(p.errs.length === 0, '無 console error ' + p.errs.slice(0, 2).join('|'));
+  /* 組隊房間的菁英說明：房主與隊員都有，一般房間沒有 */
+  const NOTE = '打贏菁英不會打開新的星；要開下一星，請打委託單。', noteOf = q => q.evaluate(() => (document.querySelector('[data-elite-note]') || {}).textContent || '');
+  const host = await openGame(b, { out: OUT, viewport: { width: 1366, height: 768 } });
+  await host.click('.vb[data-bld="board"]'); await host.click('[data-elite]'); await host.waitForSelector('#nw-elite-ask'); await host.keyboard.press('Enter');
+  await host.waitForSelector('[data-slots]', { timeout: 8000 }); await host.waitForTimeout(800);
+  ok(await noteOf(host) === NOTE, '房主：菁英房間寫著不算開新的星');
+  await host.screenshot({ path: OUT + '/nw79-elite-room.png' }); errs.push(...host.errs); await host.close();
+  const ROOM = 'mg_rooms/五年級3班_9號', HOST = '五年級3班_9號';
+  for (const elite of [true, false]) {
+    const g = await openGame(b, { out: OUT, seed: {
+      [ROOM]: Object.assign({ host: '同學甲', cls: '五年級3班', mk: 'wolf', rk: 'forest', star: 3, lv: 16, state: 'open', n: 2, members: [HOST], diff: 'normal', t: Date.now() }, elite ? { elite: { s: 3 } } : {}),
+      [ROOM + '/members/' + HOST]: { name: '同學甲', cls: '五年級3班', chibi: { style: 1, hair: 2, skin: 1 }, wk: 'dagger', ready: true, dmg: 0, j: 1, t: Date.now() } } });
+    await g.click('.vb[data-bld="board"]'); await g.click('.nwbd-tab[data-tab="rooms"]'); await g.waitForTimeout(1200);
+    await g.$eval('[data-join]', e => e.click()); await g.waitForSelector('[data-slots]', { timeout: 8000 });
+    ok(await noteOf(g) === (elite ? NOTE : ''), elite ? '隊員：菁英房間寫著不算開新的星' : '一般房間沒有菁英說明');
+    errs.push(...g.errs); await g.close();
+  }
+  ok(errs.length === 0, '房間無 console error ' + errs.slice(0, 2).join('|'));
   await b.close();
   console.log('FAIL ' + fails); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
