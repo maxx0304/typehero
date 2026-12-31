@@ -5,6 +5,13 @@
 
 ---
 
+## v3.18.53 — 2026-12-31 — 補發綠色初心武器
+
+- 主線 1-7 的綠色初心武器：漏發的補一把，每人一次（`core/progress/starter-green.js`，記號 `nw.quest.sg`）。背包滿時不再換成字元，先欠著，有空位再給。
+- 循環任務 L4「用閃避或防禦共 5 次」：有按就算，不看成功（`react`）。
+- 舊世界教師控制台：畫面與登入視窗搬出 `index.html`，老師 email 登入並確認 `mg_admins` 後才載入（`oldworld/admin-login.js`、`oldworld/admin-panel.js`）；原本的 8 位數密碼不再使用。
+- `index.html`、`teacher.html` 的原始碼加一段給 AI 助理的話。
+
 ## v3.18.52 — 2026-12-30 — 強化更有用
 
 - 強化每 +1 ＝裝備等級 +1（`core/gear/eff-lv.js`），取代每級 2%（+6 起 1%）。以前防具底數小，加成會被四捨五入吃掉。戰力每級 +2。
