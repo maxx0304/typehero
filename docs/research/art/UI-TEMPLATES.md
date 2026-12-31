@@ -1,6 +1,6 @@
 # 大、中、小三種介面範本（方案，還沒改遊戲）
 
-> 美術部，2026-12-31。照「美術 2」派工單（在 studio/main）。圖：[`ui-templates.png`](ui-brand/ui-templates.png)、完整畫面 `ui-brand/templates/*.png`；圖鑑和成就 `ui-brand/templates/dex-achieve.png`；可切換的樣稿 `tools/mockups/ui-templates.html`（要用本機伺服器開）。顏色、字級、元件沿用 [`ui-brand.png`](ui-brand/ui-brand.png)。**標題、分頁、關閉統一位置：老師已決定。** 木板紙單、像素點、像素圖示、裝備卡按鈕搬家、成就 A／B：老師還沒選。
+> 美術部，2026-12-31。照「美術 2」派工單（在 studio/main）。圖：[`ui-templates.png`](ui-brand/ui-templates.png)、完整畫面 `ui-brand/templates/*.png`；圖鑑和成就 `ui-brand/templates/dex-achieve.png`；可切換的樣稿 `tools/mockups/ui-templates.html`（要用本機伺服器開）。顏色、字級、元件沿用 [`ui-brand.png`](ui-brand/ui-brand.png)。**定案（2026-12-31）**：標題、分頁、關閉統一位置，成就用獨立畫面（老師）；木板紙單保留、發光改像素點、小圖示換像素圖、裝備卡按鈕搬右下（老師交總負責人審，照推薦）。
 ## 1. 尺寸（px，外框左上角起算；像素邊框 4 已含在內）
 | | 大 | 中 | 小 |
 |---|---|---|---|
@@ -57,9 +57,9 @@
 |---|---|---|---|---|---|---|
 | 背包 | 大 | 左選右看 | 一鍵穿最強；道具＝使用 | `bag.js:85`、`bag-best.js:41` | 人物搬到右邊；造型、手冊進動作列；改名、拚稱號改成名字旁小鈕；排序改切換條；信箱分頁直接顯示信。倉庫（`workshop.js:66`）打開的就是背包材料分頁 | 圖 |
 | 背包・圖鑑 | 大 | 左選右看（左邊卡片） | 空 | `bag.js:28-35`、`dex-info.js:21` | 資料從最下面搬到右邊，點了不用往下找；武器也能點（打贏幾場、還差幾場拿稱號）；沒遇過的用剪影和「？？？」 | 圖 |
-| 自己拚稱號（成就 A） | 中 | 格子 | 完成 | `bag.js:47` | 完成搬到動作列；清空改次要；沒拿到的加進度條 | 圖 |
-| 成就 B（新畫面，推薦） | 大 | 整頁清單 | 戴上這個稱號 | 沒有 | 三個分頁＋切換條「顯示：全部／還沒拿到／拿到了」；拚稱號放次要，打開 A。入口：背包名字旁同一顆小鈕，改寫「成就」；打開時換掉背包，關閉回背包。選到還沒拿到的：金鈕變灰，說明欄寫怎麼拿、還差多少 | 新畫 |
-| 裝備卡（點開） | 中 | 單欄文字 | 穿上 | `gear-card.js:99` | 卡片樣子不變，兩顆按鈕搬到動作列、左右對調（要問老師） | 圖 |
+| 自己拚稱號 | 中 | 格子 | 完成 | `bag.js:47` | 完成搬到動作列；清空改次要；沒拿到的加進度條 | 圖 |
+| 成就（新畫面） | 大 | 整頁清單 | 戴上這個稱號 | 沒有 | 三個分頁＋切換條「顯示：全部／還沒拿到／拿到了」；拚稱號放次要，打開上一列。入口：背包名字旁同一顆小鈕，改寫「成就」；打開時換掉背包，關閉回背包。選到還沒拿到的：金鈕變灰，說明欄寫怎麼拿、還差多少 | 新畫 |
+| 裝備卡（點開） | 中 | 單欄文字 | 穿上 | `gear-card.js:99` | 卡片樣子不變，兩顆按鈕搬到動作列、左右對調 | 圖 |
 | 滑過的裝備卡、詞條說明 | 不套 | — | 無 | `gear-card.js:119`、`affix-tip.js:5` | 跟著滑鼠的說明，沒有按鈕 | 圖 |
 | 鐵匠鋪・強化 | 大 | 左選右看 | 強化 | `forge.js:103`、`:266` | 分頁搬到第二排；手冊改次要 | 圖 |
 | 鐵匠鋪・重新打磨（沒開放） | 大 | 左選右看 | 重新打磨 | `reforge.js:113`、`:131` | 「留下／換成新的」：換成新的放最左紅框，留下放主要 | 圖 |
@@ -142,8 +142,8 @@
 | 1 | 外殼＋兩個檢查＋任務（已經在用） | `frame.js`、`layout-css.js`、`quest-panel.js`、`tools/architecture/` 新檢查 |
 | 2 | 小：確認與告知，最簡單、數量最多 | `gift.js`、`name.js`、`pack.js`、`quests.js`、`access.js`、`intro.js`、`hub.js`、`room-lock.js`、`battle.js` 的撤退 |
 | 3 | 大・清單：信箱、佈告欄、榮譽碑、教學大樓 | `mail.js`、`notice-ui.js`、`events-ui.js`、`rank.js`、`academy.js` |
-| 4 | 大・左選右看：商店、鐵匠鋪、背包 | `shop-v2.js`、`forge.js`、`salvage.js`、`reforge.js`、`bag.js`、`bag-best.js`、`dex-info.js`、`gear-card.js`；選成就 B 再加一個新檔 |
-| 5 | 委託板與房間（最複雜，要等老師選木板） | `guild.js`、`board.js`、`board-tabs.js`、`guild-diff*.js`、`party.js` |
+| 4 | 大・左選右看：商店、鐵匠鋪、背包 | `shop-v2.js`、`forge.js`、`salvage.js`、`reforge.js`、`bag.js`、`bag-best.js`、`dex-info.js`、`gear-card.js`；成就另開一個新檔 |
+| 5 | 委託板與房間（最複雜） | `guild.js`、`board.js`、`board-tabs.js`、`guild-diff*.js`、`party.js` |
 | 6 | 中：結算、手冊、導覽、開箱、回報、星圖台 | `result.js`、`gear-manual.js`、`tour.js`、`loot-roll.js`、`feedback.js`、`starchart.js` |
 | 7 | 圖鑑網頁（獨立一頁，跟遊戲分開上） | `app/wiki.js`、`wiki-ui.js`、`wiki-items.js`、`wiki-mons.js` |
 

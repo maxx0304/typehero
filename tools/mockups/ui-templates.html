@@ -171,7 +171,7 @@ import { STARTERS, LOCKED_WEAPONS } from '../../data/weapons.js';
 import { PROG, SAVE } from './ui-templates-progress.js';
 import { BIGMAP } from '../../data/bigmap.js';
 const q = new URLSearchParams(location.search);
-let ENTRY = '拚稱號';
+let ENTRY = '成就';
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const icon = n => toCanvas(iconImage(n));
 const Q = { gray: '#9aa3ad', green: '#6aa84f', blue: '#3f9be0', purple: '#a06ad8', orange: '#e8701a', gold: '#ffe14d' };
@@ -249,7 +249,7 @@ const SCREENS = {
   wikicard: { size: 'M', icon: 'book', t: '泡泡蛙', body: () => { const D = dropList('frog'), d = el(`<div class="scr"><div class="pic"></div>${[['招式', '重壓：整排藍色，按 Alt 舉盾<br>單線攻擊：換到沒紅色的線'], ['出沒', Object.values(REGIONS).filter(r => !r.wip && (r.mons || []).includes('frog')).map(r => r.name).join('、')], ['掉落材料', D.mats.map(m => m.name).join('、')], ['掉落裝備', D.gear.map(g => g.name).join('、')], ['uid', 'mon:frog <button class="btn xs">複製</button>']].map(([k, v]) => `<div class="kv"><span style="flex:none;width:84px">${k}</span><b style="flex:1;font-weight:700">${v}</b></div>`).join('')}</div>`); d.firstChild.append(PX.canvas('monster', 'frog', 4)); return d; } },
   ask: { size: 'S', icon: 'warning', t: '要撤退嗎？', main: '繼續打', danger: '撤退', hint: '', body: () => text('<p>打掉多少血、認真打了多久，就照比例拿獎勵。</p>') }
 };
-const NAMES = { bag: '背包', forge: '鐵匠鋪', shop: '商店', board: '委託板', quest: '任務', mail: '信箱', notice: '佈告欄', rank: '榮譽碑', academy: '教學大樓', achieve: '成就 B', words: '成就 A：拚稱號', wiki: '圖鑑網頁', wikicard: '圖鑑網頁的卡片', result: '結算', ask: '確認提示' };
+const NAMES = { bag: '背包', forge: '鐵匠鋪', shop: '商店', board: '委託板', quest: '任務', mail: '信箱', notice: '佈告欄', rank: '榮譽碑', academy: '教學大樓', achieve: '成就', words: '自己拚稱號', wiki: '圖鑑網頁', wikicard: '圖鑑網頁的卡片', result: '結算', ask: '確認提示' };
 /* 第一列是剛拿到的（示範選起來），後面照「快做到的」排前面 */
 function nearB(g) { const L = LIST(g).sort((a, b) => (got(a) - got(b)) || pct(b) - pct(a)), f = L.filter(got).pop(); return [f, ...L.filter(x => x !== f)]; }
 function wordsA() {
@@ -320,12 +320,11 @@ if (q.get('frame')) {   /* 單一畫面，填滿視窗：量座標、存完整�
 } else if (q.get('sheet') === 'dex') {   /* 給老師比的：用 1093 的真實大小，字才不會縮小 */
   const st = (id, tab, w = 1093) => { const s = el(`<div class="stage d low" style="width:${w}px;height:614px;flex:none"></div>`); s.append(shell(id, tab), el('<div class="sig">made by 資訊老師黃博胤</div>')); return s; };
   const d = el(`<div style="width:2250px;padding:20px;font-size:20px"><h1 style="font-size:38px">圖鑑和成就：給老師看的樣稿</h1><p>還沒改遊戲。數字是示範的假學生。成就的條件用遊戲現在的 81 個稱號，沒有新增。</p>
-  <div style="display:grid;grid-template-columns:1093px 1093px;gap:16px 20px;margin-top:10px"><div data-a><h2>成就 A：放在「自己拚稱號」裡，加上進度條</h2></div><div data-b><h2>成就 B：自己一個畫面（推薦）</h2></div><div data-c><h2>背包裡的圖鑑</h2></div><div data-d><h2>成就從哪裡進去：都在背包的名字旁邊</h2></div></div></div>`);
+  <div style="display:grid;grid-template-columns:1093px 1093px;gap:16px 20px;margin-top:10px"><div data-c><h2>背包裡的圖鑑</h2></div><div data-b><h2>成就：自己一個畫面</h2></div><div data-d><h2>成就從哪裡進去：背包的名字旁邊</h2></div><div data-e><h2>說明</h2></div></div></div>`);
   document.body.append(d); const put = (k, n) => d.querySelector(`[data-${k}]`).append(n);
-  put('a', st('words', 0)); put('b', st('achieve', 2)); put('c', st('bag', 3));
-  const e = el('<div><div style="display:flex;gap:20px"></div><div style="background:#E3F3FD;border:3px solid #2a2358;padding:14px 18px;margin-top:16px;line-height:1.7"></div></div>');
-  [['拚稱號', 'A：按「拚稱號」'], ['成就', 'B：同一個位置，改成「成就」']].forEach(([n, l]) => { ENTRY = n; const h = heroCard(), b = el(`<div style="width:536px"><b>${l}</b><div class="stage d" style="height:210px;padding:14px;border:3px solid #0a0714"></div></div>`); h.lastElementChild.remove(); h.querySelectorAll('.btn.xs')[1].style.outline = '4px solid #d83a3a'; b.lastElementChild.append(h); e.firstChild.append(b); });
-  e.lastChild.innerHTML = `<b>A 的好處</b>：不用多一個畫面，做起來最快。<b>缺點</b>：成就還是藏在拚稱號裡，畫面小，78 個要捲很久。<br><b>B 的好處</b>：快做到的排最前面，孩子看得到還差幾次；分三頁，也能只看還沒拿到的。<b>缺點</b>：多做一個畫面。想把 2～3 個稱號拚在一起，按「拚稱號」就到 A。<br><b>有 ${WORDS.filter(x => !PROG[x.id]).length} 個算不出幾分之幾</b>，只寫「還沒拿到」或「商店買」，不編數字。<br><b>沒列出來的 ${GONE.length} 個</b>：見習鐵匠、鐵匠、收藏家。打造和圖紙已經收掉，還沒拿到的人拿不到了。`;
+  put('c', st('bag', 3)); put('b', st('achieve', 2));
+  ENTRY = '成就'; const e = el('<div class="stage d" style="height:210px;padding:14px;border:3px solid #0a0714"></div>'), h = heroCard(); h.lastElementChild.remove(); h.querySelectorAll('.btn.xs')[1].style.outline = '4px solid #d83a3a'; e.append(h);
+  put('e', el(`<div style="background:#E3F3FD;border:3px solid #2a2358;padding:14px 18px;line-height:1.7">快做到的排最前面，孩子看得到還差幾次。分三頁，也能只看還沒拿到的。<br>想把 2～3 個稱號拚在一起，按「拚稱號」。<br><b>有 ${WORDS.filter(x => !PROG[x.id]).length} 個算不出幾分之幾</b>，只寫「還沒拿到」或「商店買」，不編數字。<br><b>沒列出來的 ${GONE.length} 個</b>：見習鐵匠、鐵匠、收藏家。打造和圖紙已經收掉，還沒拿到的人拿不到了。</div>`));
   put('d', e); d.append(el('<p style="text-align:right;margin-top:10px">made by 資訊老師黃博胤</p>'));
 } else if (q.get('sheet')) {
   const C = { hd: '#6a5ab0', tb: '#3f9be0', bd: '#141030', ft: '#4a2f16', x: '#d83a3a', m: '#e8b64c', s: '#3a3280', d: '#241d4d' };
@@ -334,7 +333,7 @@ if (q.get('frame')) {   /* 單一畫面，填滿視窗：量座標、存完整�
   const d = el(`<div class="sheet"><h1>打字勇者　大、中、小三種範本</h1><p>每個畫面只能選一種。按鈕的位置寫死在範本裡，換畫面、換分頁都不會動。這是樣稿，還沒改遊戲。</p>
   <div class="trio"><div><b>大：村子裡的建築、背包、任務</b>${bp(600, 320, 1)}</div><div><b>中：結算、手冊、開箱</b>${bp(390, 288, 0)}</div><div><b>小：問一下、告訴你一件事</b>${bp(286, 200, 0)}<p style="width:286px;font-size:16px;margin-top:8px">小的只有一顆次要，或一顆「拿不回來」。</p></div></div>
   <div class="key"><span><i style="background:${C.m}"></i>金色：一個畫面最多一顆，永遠在右下角</span><span><i style="background:${C.x}"></i>關閉：永遠在右上角</span><span>不能按時變灰，留在原位</span><span>沒有主要動作時，右下角空著</span></div>
-  <h2>套進真的畫面：關閉的左邊都對到紅線，金色按鈕的左邊都對到金線</h2><p>中間的內容縮短了，只看上下兩排。完整畫面在 templates 資料夾，也可以打開網頁樣稿切換。木板紙單、裝備格的像素點、像素圖示老師還沒選，這裡先照推薦畫。</p><div id="big" style="position:relative"></div><h2>中和小：一樣是右上關閉、右下主要</h2><div id="small" style="display:flex;gap:16px;background:#0e0a1e;padding:12px;margin:0 -12px;height:430px;position:relative"></div><p style="text-align:right;font-size:15px;margin-top:8px">made by 資訊老師黃博胤</p></div>`);
+  <h2>套進真的畫面：關閉的左邊都對到紅線，金色按鈕的左邊都對到金線</h2><p>中間的內容縮短了，只看上下兩排。完整畫面在 templates 資料夾，也可以打開網頁樣稿切換。</p><div id="big" style="position:relative"></div><h2>中和小：一樣是右上關閉、右下主要</h2><div id="small" style="display:flex;gap:16px;background:#0e0a1e;padding:12px;margin:0 -12px;height:430px;position:relative"></div><p style="text-align:right;font-size:15px;margin-top:8px">made by 資訊老師黃博胤</p></div>`);
   document.body.append(d);
   Object.keys(SCREENS).forEach(id => {
     const s = SCREENS[id]; if (['words', 'wikicard'].includes(id)) return;
