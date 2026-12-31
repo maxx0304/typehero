@@ -56,8 +56,8 @@ canvas{display:block;image-rendering:pixelated}
 .tab{display:flex;align-items:center;justify-content:center;min-width:92px;height:40px;padding:0 16px;font-size:17px;font-weight:900;background:#3a3280;color:#aab0d8;
  border:3px solid #0a0714;border-bottom:0;margin-bottom:5px;clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% 100%,0 100%)}
 
-.sub{color:#aab0d8}.sub.on{background:#141030;color:#ffd98a;box-shadow:inset 0 4px 0 #e8b64c}
 .tab.on{background:#141030;color:#ffd98a;height:49px;margin-bottom:0;padding-bottom:4px;box-shadow:inset 0 4px 0 #e8b64c,inset 2px 0 0 #3a3070,inset -2px 0 0 #3a3070}
+.swi{display:inline-flex;align-items:center;height:36px;background:#141030;border:3px solid #0a0714;font-size:15px;white-space:nowrap;color:#aab0d8}.swi b{color:#f0eee8;padding-right:8px}.swi i{font-style:normal;background:#3a3280;color:#f0eee8;width:26px;height:30px;display:grid;place-items:center;margin-right:6px}.swi i:last-child{margin:0}
 .dot{position:absolute;right:-5px;top:-5px;min-width:12px;height:12px;background:#d83a3a;border:2px solid #0a0714;color:#f0eee8;font-size:15px;font-weight:900;text-align:center;z-index:2}
 .dot.n{height:22px;min-width:22px;line-height:18px;top:-10px;right:-10px;padding:0 3px}
 
@@ -175,16 +175,14 @@ td,th{border:2px solid #2a2358;padding:2px 8px;text-align:left;vertical-align:mi
  <section class="lav" style="flex:1"><h2>提示</h2>
   <div class="game">
    <div class="bar" style="border-bottom:3px solid #3a3070;padding-bottom:6px"><span class="t">背包</span><span class="coin">字元 500,140</span><span class="btn sm">關閉 Esc</span></div>
-   <div style="display:flex;justify-content:center;gap:10px;margin:8px 0">
-    <span class="toast" style="--c:#e8b64c"><i></i>拿到新裝備了！</span><span class="toast" style="--c:#d83a3a"><i></i>背包快滿了</span><span class="toast" style="--c:#6a5ab0"><i></i>已經存好了</span></div>
-   <div class="flex" style="align-items:center;justify-content:center;gap:28px">
-    <span class="btn sm">按鈕不會被蓋住</span>
+   <div class="flex" style="align-items:center;justify-content:center;gap:28px;margin-top:14px">
     <span class="tw"><span class="btn sm">任務</span><span class="dot"></span></span>
     <span class="tw"><span class="btn sm">信箱</span><span class="dot n">2</span></span>
     <b style="font-size:17px;color:#aab0d8">施工中</b><b style="font-size:17px;color:#ffd98a">Lv 8 開放</b>
    </div>
+   <div style="display:flex;align-items:center;gap:10px;border-top:3px solid #3a3070;margin-top:10px;padding-top:8px"><span class="toast" style="--c:#e8b64c"><i></i>拿到新裝備了！</span><span class="toast" style="--c:#d83a3a"><i></i>背包快滿了</span><span class="btn gold" style="margin-left:auto;width:160px">按鈕不會動</span></div>
   </div>
-  <p class="note">提示放在標題列下面正中間；紅點固定在右上角，不蓋住名字。</p>
+  <p class="note">提示放在最下面那排的左邊，暫時換掉說明字，所以蓋不到按鈕和分頁；紅點固定在右上角，不蓋住名字。</p>
  </section>
 </div>
 
@@ -235,9 +233,9 @@ td,th{border:2px solid #2a2358;padding:2px 8px;text-align:left;vertical-align:mi
  </div>
 </section>
 
-<section class="peach"><h2>要老師決定的 4 件事</h2>
+<section class="peach"><h2>老師已決定 1 件，還要決定 3 件</h2>
 
- <div class="ask" style="border:0;margin:0;padding:0"><h3>1. 標題、分頁、關閉鍵放同一個位置</h3><p><b>推薦：統一。</b>現在三個畫面三種放法，榮譽碑的關閉鍵還掉到下面。</p>
+ <div class="ask" style="border:0;margin:0;padding:0"><h3>已決定要做：標題、分頁、關閉鍵放同一個位置</h3><p>老師 12/31 決定統一。完整的大中小範本看 ui-templates.png。現在三個畫面三種放法，榮譽碑的關閉鍵還掉到下面。</p>
   <div class="pair">
    <div class="side"><span class="tag">現在</span>
     <div class="cut shot"><img src="../../docs/research/art/ui-brand/before-forge-l.png" alt="鐵匠鋪左邊"><span class="brk">中間省略</span><img src="../../docs/research/art/ui-brand/before-forge-r.png" alt="鐵匠鋪右邊"></div>
@@ -247,7 +245,7 @@ td,th{border:2px solid #2a2358;padding:2px 8px;text-align:left;vertical-align:mi
    <div class="side new"><span class="tag">建議</span><div id="after1"></div></div>
   </div></div>
 
- <div class="ask"><h3>2. 委託板保留木頭和紙，但分頁、按鈕換成同一套</h3><p><b>推薦：這樣做。</b>最上面跟第 1 項用同一種標題列，木板上不再重複寫標題。</p>
+ <div class="ask"><h3>1. 委託板保留木頭和紙，但分頁、按鈕換成同一套</h3><p><b>推薦：這樣做。</b>地區和難度改成「切換條」，不會亮；整個畫面只剩一組分頁。首領也變成一張紙單。</p>
   <div class="pair">
    <div class="side"><span class="tag">現在</span>
     <div class="cut shot"><img src="../../docs/research/art/ui-brand/before-board-bar.png" alt="難度和地區按鈕"></div>
@@ -256,26 +254,23 @@ td,th{border:2px solid #2a2358;padding:2px 8px;text-align:left;vertical-align:mi
    <div class="side new"><span class="tag">建議</span>
     <div class="mini" style="margin-bottom:8px;padding:0">
      <div class="bar" style="padding:8px 8px 0"><span data-ic="quest"></span><span class="t">冒險者公會・委託板</span><span class="btn sm" style="margin-left:auto">關閉 Esc</span></div>
-     <div class="tabs"><span class="tab on">一般</span><span class="tab">困難</span><span style="width:16px"></span><span class="tab">新芽草原</span><span class="tab on">迷霧森林</span></div>
-     <div class="inner" style="padding:6px 12px;font-size:15px;color:#aab0d8">左邊兩格選難度，右邊兩格選地區</div>
+     <div class="tabs" style="margin-bottom:0;padding-right:4px"><span class="tab on" style="min-width:84px">委託單</span><span class="tab" style="min-width:84px">房間 0</span><span style="margin-left:auto;display:flex;gap:6px;align-self:center"><span class="swi"><i>◀</i>地區　<b>迷霧森林</b><i>▶</i></span><span class="swi"><i>◀</i>難度　<b>一般</b><i>▶</i></span></span></div>
     </div>
     <div class="wood" id="wood">
           <div class="task">現在的任務：打贏 1 場，字打對 95% 以上　困難挑戰 0 / 7</div>
-     <div class="bar" style="margin-top:8px"><span class="btn sm">刷新（今天免費 2 次）</span><span class="chip">還剩 3 張</span><span class="chip">活動中</span></div>
-     <div class="tabs"><span class="tab on">委託單</span><span class="tab">房間 0</span></div>
-     <div class="inner bar" style="padding:8px 12px"><b style="font-size:17px">暴風咕咕鳥　迷霧森林 ★5</b><span class="btn gold" style="margin-left:auto">挑戰</span></div>
      <div id="papers"></div>
     </div>
+    <div class="bar" style="padding:10px 10px 4px"><span style="font-size:15px;color:#f0eee8">你的戰力 357。今天免費刷新還有 2 次</span><span class="btn" style="margin-left:auto">刷新</span><span class="btn gold" style="width:160px">狩獵</span></div>
    </div>
   </div></div>
 
- <div class="ask"><h3>3. 發光改成像素點（裝備格和 +N 數字）</h3><p><b>推薦：改。</b>+N 發光是老師 12/21 選的，所以要問。</p>
+ <div class="ask"><h3>2. 發光改成像素點（裝備格和 +N 數字）</h3><p><b>推薦：改。</b>+N 發光是老師 12/21 選的，所以要問。</p>
   <div class="pair">
    <div class="side"><span class="tag">現在</span><div class="cut"><img src="../../docs/research/art/ui-brand/before-bag.png" alt="背包格子"></div></div>
    <div class="side new"><span class="tag">建議</span><div id="after3" style="display:grid;grid-template-columns:repeat(8,64px);gap:12px;justify-content:center;padding-top:6px"></div><div class="cap" style="margin-top:14px">同一批裝備圖、同樣的品質和強化數字，只換框和數字的畫法</div></div>
   </div></div>
 
- <div class="ask"><h3>4. 小圖示從表情符號換成像素圖</h3><p><b>推薦：小圖示例外先換，主角和魔物不換。</b>這輪原本說新美術不接進遊戲，圖示要不要例外？</p>
+ <div class="ask"><h3>3. 小圖示從表情符號換成像素圖</h3><p><b>推薦：小圖示例外先換，主角和魔物不換。</b>這輪原本說新美術不接進遊戲，圖示要不要例外？</p>
   <div class="pair">
    <div class="side"><span class="tag">現在</span><div class="cut"><img src="../../docs/research/art/ui-brand/before-village.png" alt="村莊上方按鈕"></div></div>
    <div class="side new"><span class="tag">建議</span><div class="vbar" id="after4"></div></div>
@@ -388,10 +383,11 @@ $('floor1').append(toCanvas(pxHero(LOOK_M), 2), toCanvas(pxHero(LOOK_F), 2), toC
 for (let i = 0; i < 8; i++) $('grid').append(cell());
 
 /* 對照 1：同一套標題列 */
-[['forge', '鐵匠鋪', ['強化', '分解', '裝備手冊'], '左邊選裝備，右邊看強化結果'], ['done', '榮譽碑・五年級', ['班級', '年級', '全校'], ['獵人等級', '戰力', '主線', '探索'].map((x, j) => `<span class="btn sm sub ${j ? '' : 'on'}">${x}</span>`).join('')], ['shop', '商店', ['材料', '道具', '稱號'], '左邊選東西，右邊看價錢']]
+[['forge', '鐵匠鋪', ['強化', '分解'], '左邊選裝備，右邊看強化結果'], ['done', '榮譽碑', ['獵人等級', '戰力', '主線', '探索'], '<span class="swi"><i>◀</i>範圍　<b>五年級</b><i>▶</i></span>一次只亮一個分頁，要看哪個範圍用切換條'], ['shop', '商店', ['材料', '道具', '稱號'], '左邊選東西，右邊看價錢']]
   .forEach(([ic, t, tabs, body], i) => {
-    const p = el(`<div class="panel mini"><div class="bar"><span></span><span class="t">${t}</span><span class="coin"><span></span>字元 500,140</span><span class="btn sm">關閉 Esc</span></div><div class="tabs">${tabs.map((x, j) => `<span class="tab ${j === (i === 1 ? 1 : 0) ? 'on' : ''}">${x}</span>`).join('')}</div><div class="inner">${body}</div></div>`);
+    const p = el(`<div class="panel mini"><div class="bar"><span></span><span class="t">${t}</span><span class="coin"><span></span>字元 500,140</span><span class="btn sm">關閉 Esc</span></div><div class="tabs">${tabs.map((x, j) => `<span class="tab ${j === 0 ? 'on' : ''}">${x}</span>`).join('')}</div><div class="inner">${body}</div></div>`);
     p.querySelector('.bar span').append(icon(ic === 'done' ? 'trophy' : ic)); p.querySelector('.coin span').append(icon('coin'));
+    if (i === 1) p.querySelector('.coin').replaceChildren();
     $('after1').append(p);
   });
 
@@ -411,8 +407,8 @@ OLD.forEach(([, , line], row) => line.split(' ').forEach(t => {
 
 /* 對照 2：木紋、紙、圖釘、魔物墨線都是遊戲委託板現在的畫法 */
 $('wood').style.backgroundImage = `url(${PX.wood().toDataURL()})`;
-[['shroom', '跳跳菇', 4], ['wolf', '炎牙狼', 5], ['shroom', '跳跳菇', 5], ['wolf', '炎牙狼', 3]].forEach(([mk, name, star]) => {
-  const p = el(`<div class="paper"><img class="pin" alt="" src="${PX.pin('#d83a3a').toDataURL()}"><div>${'★'.repeat(star)}${'☆'.repeat(5 - star)}</div><div>討伐 ${name}</div></div>`);
+[['shroom', '跳跳菇', 4], ['wolf', '炎牙狼', 5], ['shroom', '跳跳菇', 5], ['coo', '首領', 5]].forEach(([mk, name, star]) => {
+  const p = el(`<div class="paper"><img class="pin" alt="" src="${PX.pin('#d83a3a').toDataURL()}"><div>${'★'.repeat(star)}${'☆'.repeat(5 - star)}</div><div>${name === '首領' ? '首領 咕咕鳥' : '討伐 ' + name}</div></div>`);
   p.style.backgroundImage = `url(${PX.paper('#e8d8b0').toDataURL()})`;
   p.lastElementChild.before(PX.ink('monster', mk, 3));
   $('papers').append(p);
