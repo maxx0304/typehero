@@ -31,7 +31,7 @@ export function withDeletes(cur, prev, del) {
   let out = cur;
   const own = () => { if (out === cur) out = { ...cur }; return out; };
   for (const k of Object.keys(prev)) {
-    if (!has(cur, k)) own()[k] = del();
+    if (!has(cur, k)) { if (k !== 'stash') own()[k] = del(); }   // 信箱收件匣只會變成 []，不見了＝這份存檔沒看過它，刪了就是把裝備丟掉
     else if (prev[k] !== 1 && isMap(cur[k])) {
       const sub = withDeletes(cur[k], prev[k], del);
       if (sub !== cur[k]) own()[k] = sub;
@@ -51,7 +51,7 @@ export function deletedPaths(cur, prev, base = '') {
   const out = [];
   if (!isMap(cur) || !prev || prev === 1) return out;
   for (const k of Object.keys(prev)) {
-    if (!has(cur, k)) out.push(base + k);
+    if (!has(cur, k)) { if (k !== 'stash') out.push(base + k); }
     else if (prev[k] !== 1 && isMap(cur[k])) out.push(...deletedPaths(cur[k], prev[k], base + k + '.'));
   }
   return out;

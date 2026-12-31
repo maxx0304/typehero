@@ -112,12 +112,12 @@ export function addLoot(nw, drop, now = Date.now(), rnd = Math.random, toStash =
  * @param {any} res  結算的結果（rk／mk／star／elite）
  * @param {() => number} [rnd]
  * @param {{ id?: string }} [diff]
- * @returns {{ k: string, c: string, lv: number, r: number, full: boolean, n: number, sent?: boolean, broke?: any[] }[]}  n：放完這件背包幾件；sent＝收到信箱了；broke＝信箱太滿、自動分解掉的
+ * @returns {{ k: string, c: string, lv: number, r: number, full: boolean, n: number, sent?: boolean, id?: string, broke?: any[] }[]}  n：放完這件背包幾件；sent＝收到信箱了；broke＝信箱太滿、自動分解掉的
  */
 export function lootAfterWin(nw, res, rnd = Math.random, diff = /** @type {{ id?: string }} */ ({})) {
   const lo = rollLoot(nw, res, rnd, diff); nw.lootPity = lo.pity;
-  return lo.drops.map(drop => {
+  const out = lo.drops.map(drop => {
     const full = (nw.gear || []).length >= GEAR_MAX, it = addLoot(nw, drop, undefined, rnd, true), broke = full ? stashTrim(nw) : [];
-    return { ...drop, full, n: (nw.gear || []).length, ...(full ? { sent: !broke.some(b => b.id === it.id), broke } : {}) };
-  });
+    return { ...drop, full, n: (nw.gear || []).length, ...(full ? { id: it.id, sent: true, broke } : {}) };
+  }); const gone = new Set(out.flatMap(d => d.broke || []).map(b => b.id)); out.forEach(d => { if (d.sent && gone.has(d.id)) d.sent = false; }); return out;   // 同一場後面的整理可能拆掉前面收的
 }

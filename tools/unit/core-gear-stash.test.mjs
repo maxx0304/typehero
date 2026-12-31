@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeNw, defaultNw } from '../../core/save/normalize.js';
 import { lootAfterWin, addLoot } from '../../core/gear/loot.js';
-import { STASH_MAX, stashTake, stashPut, stashTrim, cleanStash } from '../../core/gear/stash.js';
+import { STASH_MAX, stashTake, stashPut, stashTrim, cleanStash, brokeNote } from '../../core/gear/stash.js';
 import { giveQuestGear } from '../../core/progress/quest-gear.js';
 import { GEAR_MAX } from '../../data/gear.js';
 import { seededRng } from '../../core/gear/affix-roll.js';
@@ -64,4 +64,19 @@ test('stashPut／stashTrim／cleanStash：沒超過上限不分解；老師送�
   const full = fresh(); full.stash = [g, ...[...Array(STASH_MAX)].map((_, i) => ({ ...g, id: 'q' + i, k: 'coo_hat', c: 'orange' }))];
   assert.equal(stashTrim(full)[0].k, 'coo_hat');
   assert.deepEqual(cleanStash('壞掉', []), []);
+});
+test('一場掉 3 件、信箱 49 件都比較好：被同場整理拆掉的不能算「送到信箱」', () => {
+  let seen = 0;
+  for (let i = 0; i < 3000 && seen < 40; i++) {
+    const n = fill(fresh()); n.stash = [...Array(STASH_MAX - 1)].map((_, j) => ({ id: 's' + j, k: 'coo_hat', c: 'gold', p: 10, t: 1, lv: 10, r: 99, af: [] }));
+    const d = win(n, 'm' + i); if (d.length !== 3) continue;
+    seen++;
+    const kept = n.stash.filter(g => !/^s\d/.test(g.id));
+    assert.equal(d.filter(x => x.sent).length, kept.length, 'm' + i); assert.equal(n.stash.length, STASH_MAX);
+    for (const x of d.filter(y => y.sent)) assert.ok(kept.some(g => g.k === x.k && g.c === x.c && g.r === x.r), 'm' + i);
+  }
+  assert.ok(seen > 5);
+});
+test('brokeNote：講得出拆了哪件、拿到多少；沒拆回空字串', () => {
+  assert.equal(brokeNote([]), ''); assert.match(brokeNote([{ k: 'coo_hat', c: 'gray', coins: 15 }]), /自動分解了：.+（灰）。拿到 15 字元/);
 });

@@ -13,7 +13,7 @@ export function createSync(storage) {
   const put = (k, v) => { try { storage.setItem(k, v); } catch (e) { /* 存不了就照舊版的比法 */ } };
   const recKey = id => LS.nwSave(id) + '_base', tabKey = id => LS.nwSave(id) + '_tab';
 
-  /** @returns {{ b?: number, s?: number[], l?: number }|null} */
+  /** @returns {{ b?: number, s?: number[], l?: number, n?: number }|null} */
   const rec = id => { try { return JSON.parse(get(recKey(id)) || 'null'); } catch (e) { return null; } };
   const patch = (id, p) => put(recKey(id), JSON.stringify(Object.assign({ s: [] }, rec(id), p)));
   /** 雲端現在這份是不是「本機以它為底」的（自己確定過或自己送的） */
@@ -23,6 +23,8 @@ export function createSync(storage) {
 
   return {
     claim: id => put(tabKey(id), tab),
+    /** 本機的信箱收件匣沒看過雲端那份（save-stash.js）；v 有給＝改，沒給＝查 */
+    blind: (id, v) => { if (v === undefined) return !!(rec(id) || {}).n; if (v || (rec(id) || {}).n) patch(id, { n: v ? 1 : 0 }); return v; },
     owns: id => { const v = get(tabKey(id)); return !v || v === tab; },
     tabKey, mine, dirty,
     /** 本機有改過（還沒確定送到） */
