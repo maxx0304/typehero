@@ -2,10 +2,11 @@
 
 > **在別的雲端（只讀得到 GitHub）接手的 Claude，先讀 [HANDOFF-CLOUD.md](HANDOFF-CLOUD.md)，提示詞在 [PROMPT-CLOUD.md](PROMPT-CLOUD.md)。**
 
-## 現況（每次收工覆寫這一節；2026-12-30，v3.18.52）
+## 現況（每次收工覆寫這一節；2026-12-31，v3.18.54）
 
 > 細節看 `CHANGELOG.md`。下面各節是當時的紀錄，狀態以這節為準。
 
+- **v3.18.54 上線**（老師 2026-12-31）：菁英加碼文字、森林開了的提示、圖鑑不再叫人打造（維修部 M2～M4，品管部驗過）。
 - **v3.18.53 上線**（老師 2026-12-31）：補發綠色初心武器（`core/progress/starter-green.js`）、循環任務 L4 有按就算、舊世界教師控制台登入後才載入（不再用 8 位數密碼）、原始碼給 AI 助理的話。待查：有人回報打完 ★5 菁英但森林沒開，還沒找到原因（自己板上的菁英星數不會超過打贏過的星；隊友打菁英算一般場），等座號與細節。
 - **v3.18.52 上線**（老師 2026-12-30）：強化每 +1 ＝裝備等級 +1、拿掉傷害上限、武器新舊兩張表併成一張；護腳防禦比重 1→2。**下一版要刪的舊名稱**（現在留著是給舊快取，R6）：`data/gear.js` 的 `GEAR_TB`／`GEAR_CAP`、`data/enhance.js` 的 `PER_HI`／`ENH_PER_HI`、`data/loot-balance.js` 的 `GEAR_CAP_LOOT*`、`core/gear/formula.js` 的 `enhMul`／`ENH_PER`。
 - **v3.18.50 上線**（老師 2026-12-30）：打贏至少掉 1 件（最多 3）、綠藍提高、詞條照魔物有傾向、紫橙隱性保底放寬、背包 60→100。數字在 `data/loot-drop.js`、`data/loot-pity.js`。`qa` 驗收過。要看：多的裝備全拆時字元約多 700～1,900／學期（估算），商店價格可能要調；鐵匠鋪強化預覽與圖鑑的舊表數字 v3.18.51 修好（`core/gear/value-span.js`、`nw76`），護腳同版拿掉「紅線早」、改顯示防禦。
@@ -20,7 +21,7 @@
 - **分支**：`muse/batch-4`（PR #9）的內容已全在 main，PR 還開著，可以關。
 - **下一步候選**：字元的用途與商店改版 → 詞條重新打磨 → 星圖台（理由與未定的價格見 `ECONOMY.md` §4.5）。點子池在 `IDEAS-FUTURE.md`。
 - **困難說明 ×1.5、預告「詞條重鑄」兩條待修都已修好**（2026-12-31 核對程式：`screens/guild-diff-help.js`、`data/preview-soon.js`）。
-- **分工改制（老師 2026-12-31）**：三層、五個部門，見 `development/DEPARTMENTS.md`；這一輪做介面統一，規格 `SPEC-UI-UNIFY.md`，整合分支 `studio/main`（只在本機，沒推）。
+- **分工改制（老師 2026-12-31）**：三層、五個部門，見 `development/DEPARTMENTS.md`；這一輪做介面統一，規格 `SPEC-UI-UNIFY.md`，整合分支 `studio/main`（只在本機；v3.18.54 從這裡推上 `main`）。
 - **缺檔**：`SPEC-SINKS-SHOP`、`SPEC-DROP-POOL`、`RESOURCE-MAP` 被 `ECONOMY.md` 引用，但 GitHub 上沒有檔案也沒有對應分支，要請老師從自己的電腦找。
 - **沒確認**：pcclass 入口頁的 `TYPEHERO_UPDATES` 有沒有跟上（這次沒有權限看）。
 - 文件：`CLAUDE.md`、`AI-CONTEXT.md`、`WORKFLOW.md` 在 `3fc806d` 變成新舊兩份接在一起，已各合成一份；數值規則以「用公式算、沒叫就不模擬」為準。
