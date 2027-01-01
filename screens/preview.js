@@ -169,8 +169,7 @@ export function initNwPreview(C) {
         <button class="nwp-mini" data-vp="-1">◀</button><button class="nwp-mini" data-vp="1">▶</button>
         ${S.admin ? '<button id="nw-clearcat" class="nwp-mini" style="color:#a02818">刪除這一類全部提名</button><button id="nw-clear" class="nwp-mini" style="color:#a02818">清空所有投票</button>' : ''}
         <button id="nw-admin" class="nwp-mini dim">${S.admin ? '結束管理' : '老師管理'}</button>
-      </div>
-      <div id="nw-admin-box" class="nwp-adm ${S.adminBox ? '' : 'hidden'}"><input id="nw-admin-pw" type="password" placeholder="教師密碼"><button id="nw-admin-ok">確定</button></div>`;
+      </div>`;
   }
 
   function paintWho() {
@@ -348,7 +347,7 @@ export function initNwPreview(C) {
   function close() {
     show('nw-modal', false);
     if (S.unsub) { S.unsub(); S.unsub = null; }
-    S.admin = false; S.adminBox = false;
+    S.admin = false;
   }
 
   $('btn-nw').addEventListener('click', open);
@@ -367,15 +366,14 @@ export function initNwPreview(C) {
     if (e.target.closest('#nw-sort')) { S.sort = S.sort === 'votes' ? 'new' : 'votes'; setTxt('nw-sort', `排序：${S.sort === 'votes' ? '票數' : '最新'}`); paintList(); return; }
     if (e.target.closest('#nw-admin')) {
       if (S.admin) { S.admin = false; render(); return; }
-      S.adminBox = true; show('nw-admin-box', true); $('nw-admin-pw').focus(); return;
+      adminOn(); return;
     }
     if (e.target.closest('#nw-clearcat')) { clearCat(); return; }
     if (e.target.closest('#nw-clear')) { clearVotes(); return; }
-    if (e.target.closest('#nw-admin-ok')) adminOk();
   });
-  async function adminOk() {
-    if (!(await C.adminPwOk($('nw-admin-pw').value))) { toast('密碼錯誤'); return; }
-    $('nw-admin-pw').value = ''; S.adminBox = false; show('nw-admin-box', false);
+  /* 直接用老師的 email 登入（跟寫入用同一個帳號）：以前多一道畫面密碼，過了還是要登入才寫得進去 */
+  async function adminOn() {
+    try { await adminDbOf(); } catch (e) { adminFail(e, 'nw-admin'); return; }
     S.admin = true; render();
   }
   $('nw-modal').addEventListener('change', e => { const m = e.target.closest('.nw-mv'); if (m && m.value) moveNom(m.dataset.id, m.value); });
@@ -383,7 +381,6 @@ export function initNwPreview(C) {
     if (e.isComposing) return;
     const t = e.target;
     if (e.key === 'Enter' && t.classList.contains('nw-in')) nominate(t.dataset.cat);
-    else if (e.key === 'Enter' && t.id === 'nw-admin-pw') adminOk();
     else if (!/INPUT|TEXTAREA/.test(t.tagName)) {
       if (e.key === 'ArrowRight') go(S.i + 1); else if (e.key === 'ArrowLeft') go(S.i - 1); else if (e.key === 'Escape') close();
     }

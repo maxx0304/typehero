@@ -1,7 +1,7 @@
 /* 舊世界與新世界的接合處：新世界預告／提名投票、以及交給 newworld.js 的合約物件（C）。 */
 import { initNewWorld } from '../newworld.js';
 import { ensureAdmin } from '../oldworld/admin.js';
-import { db, auth } from '../oldworld/fb.js'; import { adminPwOk } from '../oldworld/admin-pw.js';
+import { db, auth } from '../oldworld/fb.js';
 import { readLocalHist, writeLocalHist } from '../oldworld/hist.js'; import { gotoLobby } from '../oldworld/lobby.js';
 import { paintWho, myBestLevel, setNwTitle } from '../oldworld/profile.js';
 import { questionUnits, judge, canon, splitZhuyin, IS_PUNCT } from '../oldworld/questions.js';
@@ -24,7 +24,7 @@ export function initNw() {
   btn.addEventListener('pointerenter', () => load().catch(() => {}), { once: true }); btn.addEventListener('focus', () => load().catch(() => {}), { once: true });
   btn.addEventListener('click', async () => {
     btn.classList.remove('lg-hot'); btn.querySelector('.lg-newbadge')?.remove(); if (started) return; started = true;
-    try { (await load()).initNwPreview({ $, show, toast, escHtml, setTxt, db: S.ACCT ? S.ACCT.lobbyDb() : db, fb, withTimeout, adminDb: ensureAdmin, online: () => S.ONLINE, who: nwWho, adminPw: '', adminPwOk }).open(); }
+    try { (await load()).initNwPreview({ $, show, toast, escHtml, setTxt, db: S.ACCT ? S.ACCT.lobbyDb() : db, fb, withTimeout, adminDb: ensureAdmin, online: () => S.ONLINE, who: nwWho }).open(); }
     catch (e) { started = false; toast('預告現在打不開，等一下再試一次！', 3200); }
   });
 }
