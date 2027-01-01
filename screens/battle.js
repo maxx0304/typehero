@@ -2,6 +2,7 @@
    畫面與周邊拆在同目錄：battle-css.js（樣式與骨架）、battle-questions.js（出題）、
    battle-draw.js（畫布）、battle-ui.js（HUD）、battle-party.js（組隊）、battle-fx.js（回饋與音效）。
    為什麼拆：這一檔有行數上限（baseline 只准下降），規則留在這裡、畫面搬出去，行為不變。 */
+import { noPaste } from './no-paste.js';
 import { BAL, FLOWS } from '../data/balance.js';
 import { MONSTERS, STATUS } from '../data/monsters.js';
 import { GIFT_WEAPONS } from '../data/weapons.js';
@@ -486,13 +487,11 @@ export function startBattle(env, cfg, done) {
   };
   const laneKeyUp = e => { laneRelease(held, e); if (e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault(); };
   addEventListener('keydown', laneKey); addEventListener('keyup', laneKeyUp);
-  const blockPaste = e => { e.preventDefault(); S.flags.paste++; toast('這裡不能貼上喔，要自己打！'); };
   inp.addEventListener('input', onInput);
   inp.addEventListener('keydown', onKey);
   inp.addEventListener('compositionstart', () => { S.composing = true; S.committed = inp.value; });
   inp.addEventListener('compositionend', () => { S.composing = false; onInput(); });
-  inp.addEventListener('paste', blockPaste);
-  inp.addEventListener('drop', blockPaste);
+  noPaste(inp, () => { S.flags.paste++; });
   root.addEventListener('click', e => { if (!S.me.down && e.target.id !== 'nwb-quit' && e.target.id !== 'nwb-snd') inp.focus(); }); $q('nwb-snd').addEventListener('click', () => { snd = !snd; setSoundOn(env.ME && env.ME.docId, snd); paintSnd(); playFeedback('perfect', snd); inp.focus(); });
   const quit = battleQuit({ button: $q('nwb-quit'), root, inp, v2: V2, isOver: () => S.over, isDown: () => S.me.down, retreat: () => finish('retreat') });
 

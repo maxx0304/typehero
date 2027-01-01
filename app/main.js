@@ -1,4 +1,5 @@
 /* 舊世界啟動點：綁定畫面事件，然後 boot()。 */ import { isSandbox } from '../config/sandbox.js';   // 放第一個：測試版帳號要在別的模組碰 localStorage 前換成記憶體版
+import { noPaste } from '../screens/no-paste.js';
 import { registerCache } from '../svc/cache.js'; import * as FLAGS from '../config/flags.js';   // 整包 import：舊快取的 flags.js 沒有 ACCOUNT_ON 只是 undefined，不會整頁掛掉
 import { doLogin, scheduleHistoryLookup, gotoLogin, onLoginEvent } from '../oldworld/auth.js';
 import { onInput, submitAttack, skipQuestion } from '../oldworld/battle.js';
@@ -62,10 +63,8 @@ export function wireEvents() {
   $('pt-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); submitPunct(); }
   });
-  /* 這個練習就是要親手打出標點：貼上、拖放都擋掉（beforeinput 連右鍵選單的貼上也攔得到） */
-  const ptNoPaste = e => { e.preventDefault(); toast('要自己打喔，不可以用貼上的！'); };
-  ['paste', 'drop'].forEach(t => $('pt-input').addEventListener(t, ptNoPaste));
-  $('pt-input').addEventListener('beforeinput', e => { if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop' || e.inputType === 'insertFromYank') ptNoPaste(e); });
+  /* 這個練習就是要親手打出標點 */
+  noPaste($('pt-input'));
   ['copy', 'cut', 'dragstart'].forEach(t => $('ptm-text').addEventListener(t, e => e.preventDefault()));
 
   /* 天賦 */
@@ -100,7 +99,7 @@ export function wireEvents() {
 
   const inp = $('type-input');
   inp.addEventListener('input', onInput);
-  inp.addEventListener('paste', e => { e.preventDefault(); toast('要自己打喔，不可以用貼上的！'); });
+  noPaste(inp);
   /* 組字中的 Enter 是「確定選字」、Esc 是「取消組字」，都是輸入法要用的，
      這裡不能搶走，不然學生會變成打到一半就送出攻擊。 */
   inp.addEventListener('compositionstart', () => {
