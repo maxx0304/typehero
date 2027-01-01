@@ -161,7 +161,9 @@ const weekUsed = (nw, now) => (twWeek(now) > nw.loop.wk ? 0 : nw.loop.wn);
  * @returns {{ n: number, paid: boolean, mat: string, coins: number }|null} 這場完成的循環任務
  */
 export function afterHardLoop(nw, res, win, elite, now, seed) {
-  if (!hardLoopOn() || !res.valid || elite || (+res.live || 0) / Math.max(+res.secs || 0, 60) < LOOP.uMin) return null;
+  /* 贏了就算，打多快都一樣；至少自己打對 1 個字，擋掉組隊裡整場掛機的人。輸的場次仍要有在打字才算擋閃次數 */
+  if (!hardLoopOn() || !res.valid || elite) return null;
+  if (win ? !(+res.cor >= 1) : (+res.live || 0) / Math.max(+res.secs || 0, 60) < LOOP.uMin) return null;
   if (res.diff === 'hard') {
     const h = nw.hard || (nw.hard = cleanHard({}));
     h.d = Math.min(999, h.d + (+res.dodgeOk || 0) + (+res.defOk || 0));

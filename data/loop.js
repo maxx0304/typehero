@@ -15,5 +15,5 @@ export const HARD_ROWS = [
 ];
 /* 第 3 種魔物任務用位元記打贏過哪幾隻；順序不能改（存檔的 hard.k 靠它） */
 export const HARD_MONS = ['coo', 'frog', 'shroom', 'wolf'];
-/* 循環任務：每週前 perWeek 條給灰色材料 ×1＋字元 coins；每 hardEvery 條出 1 條困難；uMin＝有在打字的比例（同支線的有效場） */
+/* 循環任務：每週前 perWeek 條給灰色材料 ×1＋字元 coins；每 hardEvery 條出 1 條困難；uMin＝輸的場次要有在打字的比例，擋閃次數才算（贏的不看） */
 export const LOOP = { perWeek: 3, coins: 10, hardEvery: 3, acc: 0.95, blocks: 5, uMin: 0.6 };
