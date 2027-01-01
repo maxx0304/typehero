@@ -1,5 +1,5 @@
 /* 鐵匠鋪、商店、倉庫的入口：把存檔與同步函式包成 forge.js／shop.js 要的 ctx，並處理「做完／買完後」的任務與稱號檢查。 */
-import { MAT_INFO } from '../data/mats.js'; import { lootOn } from '../core/gear/formula.js';
+import { MAT_INFO } from '../data/mats.js'; import { lootOn } from '../core/gear/formula.js'; import { gearPower } from '../core/gear/forge.js'; import { powerNumHtml } from './power-ui.js';
 import { PX } from '../art/px.js';
 import { checkWords } from '../core/progress/words.js';
 import { openShop } from './shop.js';
@@ -32,7 +32,7 @@ export function installWorkshop(X) {
   function afterGear() {
     const qs = X.checkQuests(), ws = checkWords(X.nw);
     if (qs.length || ws.length) X.saveNw();
-    X.sideEv('');
+    X.sideEv(''); const pw = document.querySelector('[data-my-power]'); if (pw) pw.innerHTML = '你的戰力 ' + powerNumHtml(gearPower(X.nw), 24);   // 在委託板上開背包換裝備：板子不會重畫，只改這個數字
     const parts = [];
     if (qs.length) parts.push(`任務完成：${qs[0].t}　獎勵：${qs[0].rewardText}`);
     if (ws.length) parts.push(`新的稱號詞條：${ws.join('、')}`);

@@ -13,7 +13,7 @@ import { MONSTERS } from '../data/monsters.js';
 import { ELITE } from '../data/side.js'; import { diffBar, diffBind, diffUnlocked } from './guild-diff.js';
 import { dailyLocked } from '../core/progress/reach.js';
 import { startBattle } from './battle.js';
-import { flowOf } from '../core/combat/monsters.js'; import { battleDiff } from '../core/board/room-diff.js'; import { cleanRoom } from '../core/board/others.js';
+import { flowOf } from '../core/combat/monsters.js'; import { battleDiff } from '../core/board/room-diff.js'; import { shownLv } from '../core/combat/shown-lv.js'; import { cleanRoom } from '../core/board/others.js';
 import * as P from '../svc/paths.js';
 import { loadRecords } from './board-rec.js'; import { hardHelp } from './guild-diff-help.js'; import { markLoopCards } from '../core/progress/hard-loop.js';
 
@@ -85,7 +85,7 @@ export function installGuild(X) {
   function viewBoard(noSync) {
     if (!boardRotOn()) {
       X.setView('board', `${X.topbar('📜 冒險者公會', 'hub')}${diffBar(difficultyOn(), diffSel, diffUnlocked(X.nw))}<div id="board"></div>`, el => { diffBind(el, d => { diffSel = d; viewBoard(true); }, X.nw, () => X.saveNw());
-        X.village = mountBoard(el.querySelector('#board'), { PX, NW: X.nw, today: twDay(X.now()), classLeft, goal: goalOf(X.nw), selected: boardSel, loadRooms, joinNote: () => (X.partyNote ? X.partyNote() : ''), loadRecords: () => loadRecords(C, ME), onSelect: id => { boardSel = id; }, onHunt: q => openRoom(q), onJoin: X.partyOn && X.partyOn() ? r => X.joinRoom(r) : null, onQuick: r => X.quickJoin(r), ...eliteEnv() });
+        X.village = mountBoard(el.querySelector('#board'), { PX, NW: X.nw, today: twDay(X.now()), diff: battleDiff('', difficultyOn(), diffUnlocked(X.nw), diffSel), classLeft, goal: goalOf(X.nw), selected: boardSel, loadRooms, joinNote: () => (X.partyNote ? X.partyNote() : ''), loadRecords: () => loadRecords(C, ME), onSelect: id => { boardSel = id; }, onHunt: q => openRoom(q), onJoin: X.partyOn && X.partyOn() ? r => X.joinRoom(r) : null, onQuick: r => X.quickJoin(r), ...eliteEnv() });
       });
       return;
     }
@@ -99,7 +99,7 @@ export function installGuild(X) {
     const keyOf = id => (bv.cards.find(c => c.id === id) || {}).key;
     X.setView('board', `${X.topbar('📜 冒險者公會', 'hub')}${diffBar(difficultyOn(), diffSel, diffUnlocked(X.nw))}${regionTabsHtml(open, rk, goalOf(X.nw), bv.cards, escHtml)}<div id="board"></div>`, el => { diffBind(el, d => { diffSel = d; viewBoard(true); }, X.nw, () => X.saveNw());
       bindRegionTabs(el, rk, r => { boardRk = r; boardSel = null; viewBoard(true); });
-      X.village = mountBoard(el.querySelector('#board'), { PX, NW: X.nw, today: twDay(X.now()), classLeft, goal: goalOf(X.nw), selected: boardSel, loadRooms, joinNote: () => (X.partyNote ? X.partyNote() : ''), loadRecords: () => loadRecords(C, ME), onSelect: id => { boardSel = id; }, onHunt: q => openRoom(q), onJoin: X.partyOn && X.partyOn() ? r => X.joinRoom(r) : null, onQuick: r => X.quickJoin(r), ...eliteEnv(),
+      X.village = mountBoard(el.querySelector('#board'), { PX, NW: X.nw, today: twDay(X.now()), diff: battleDiff('', difficultyOn(), diffUnlocked(X.nw), diffSel), classLeft, goal: goalOf(X.nw), selected: boardSel, loadRooms, joinNote: () => (X.partyNote ? X.partyNote() : ''), loadRecords: () => loadRecords(C, ME), onSelect: id => { boardSel = id; }, onHunt: q => openRoom(q), onJoin: X.partyOn && X.partyOn() ? r => X.joinRoom(r) : null, onQuick: r => X.quickJoin(r), ...eliteEnv(),
         region: rk, openRegions: open, onRegion: r => { boardRk = r; boardSel = null; viewBoard(true); }, cards: markLoopCards(X.nw, bv.cards, bv.goals, diffSel), locks: bv.locks, notes: bv.notes, cleared: bv.cleared, evAny: evs.any, changed,
         left: bv.left,
         swapInfo: () => { const st = regionSwapState(X.nw, rk, X.now(), evs.list, T); return Object.assign({ coins: X.nw.coins }, st); },
@@ -140,7 +140,7 @@ export function installGuild(X) {
             <div style="color:#9a2a1a;font-weight:900">${'★'.repeat(q.star)}<span style="color:#b8a888">${'☆'.repeat(5 - q.star)}</span></div>
             <div class="px-img" data-ink style="display:inline-block;margin:4px 0"></div>
             <div style="font-weight:900;font-size:1.15em">${q.elite ? '👑 ' + escHtml(eliteName(q.mk)) : '討伐 ' + m.name}</div>
-            <div style="font-size:.85em">Lv ${q.lv}・${r.name}</div>
+            <div style="font-size:.85em">Lv ${shownLv(q, q.diff)}・${r.name}</div>
           </div>
           <div class="flex-1" style="min-width:min(260px,100%)">
             <div class="label mb-2">隊伍（最多 4 人）</div>

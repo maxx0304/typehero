@@ -1,10 +1,10 @@
 /* 委託板主畫面 mountBoard：區域分頁、委託卡、房間分頁的組裝。地圖與分頁細節拆在 board-map／board-tabs，這裡只負責掛載與事件接線。 */ import { MONSTERS, ELEM, STATUS } from '../data/monsters.js';
 import { REGIONS } from '../data/regions.js'; import { gearPower } from '../core/gear/forge.js'; import { powerNumHtml } from './power-ui.js';
 import { COLOR_HEX, COLOR_NAME } from '../data/mats.js';
-import { BIGMAP } from '../data/bigmap.js';
+import { BIGMAP } from '../data/bigmap.js'; import { VILLAGE } from '../data/village.js';
 import { BOARD } from '../data/board.js'; import { NW_V2 } from '../core/util/flags.js';
 import { boardQuests } from '../core/board/quests.js';
-import { fillRecords } from './board-rec.js'; import { drawRegionFrame, pickFromEvent } from './board-map.js'; import { dropList } from '../core/gear/drop-list.js'; import { dropIcons, dropItems } from './drop-icons.js'; import { lootOn } from '../core/gear/formula.js';
+import { fillRecords } from './board-rec.js'; import { shownLv } from '../core/combat/shown-lv.js'; import { drawRegionFrame, pickFromEvent } from './board-map.js'; import { dropList } from '../core/gear/drop-list.js'; import { dropIcons, dropItems } from './drop-icons.js'; import { lootOn } from '../core/gear/formula.js';
 import { monSp, statusOf } from '../core/combat/monsters.js'; import { esc } from '../core/util/esc.js';
 
 const CSS = `
@@ -74,7 +74,7 @@ const CSS = `
 `;
 
 
-const BLD_NAME = { academy: '教學大樓', forge: '鐵匠鋪' };
+const BLD_NAME = Object.fromEntries(VILLAGE.buildings.concat(VILLAGE.hiddenBuildings).map(b => [b.id, b.name]));
 const ROLE = {
   easy: ['🍃', '輕鬆', '比較簡單，放心打、拿材料'],
   mid: ['🎯', '剛好', '跟你打過的差不多'],
@@ -164,7 +164,7 @@ export function mountBoard(host, env) {
         const rb = rot ? `<div class="qs-role ${q.role}" title="${env.cleared && q.role === 'hard' ? '還沒打贏過的強敵，打贏看看！' : ROLE[q.role][2]}">${ROLE[q.role][0]} ${ROLE[q.role][1]}</div>` : '';
         b.innerHTML = `${rb}<div class="qs-stars">${'★'.repeat(q.star)}<i>${'☆'.repeat(5 - q.star)}</i></div>
           <canvas class="qs-pic" width="120" height="96"></canvas>
-          <div class="qs-name">討伐 ${m.name}</div><div class="qs-meta">Lv ${q.lv}・${REGIONS[q.rk].name}</div>${q.done ? '<div class="qs-stamp">已討伐</div>' : ''}${q.wait ? '<div class="qs-stamp" style="top:56px;color:#5a4128;border-color:#5a4128">明天再來</div>' : ''}`;
+          <div class="qs-name">討伐 ${m.name}</div><div class="qs-meta">Lv ${shownLv(q, env.diff)}・${REGIONS[q.rk].name}</div>${q.done ? '<div class="qs-stamp">已討伐</div>' : ''}${q.wait ? '<div class="qs-stamp" style="top:56px;color:#5a4128;border-color:#5a4128">明天再來</div>' : ''}`;
         const c = b.querySelector('canvas'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(ink(q.mk, 3), 0, 0);
         c.style.cssText = 'display:block;margin:4px auto 2px;width:120px;height:96px;image-rendering:pixelated';
       }
@@ -240,7 +240,7 @@ export function mountBoard(host, env) {
     updateSwap();
     if (!q || q.locked) { info.innerHTML = '<span style="color:#aab0d8">選一張委託單，這裡會顯示魔物住在哪裡。</span>'; go.disabled = true; return; }
     const m = MONSTERS[q.mk], sp = spotOf(q), hits = [...new Set(m.attacks.map(a => statusOf(a, q.rk)).filter(Boolean).map(k => STATUS[k]))];
-    info.innerHTML = `<div class="px-title" style="font-size:1.2em">${m.name} ${ELEM[m.elem]} <span style="font-size:.8em;color:#aab0d8">Lv ${q.lv}・${'★'.repeat(q.star)}</span></div>
+    info.innerHTML = `<div class="px-title" style="font-size:1.2em">${m.name} ${ELEM[m.elem]} <span style="font-size:.8em;color:#aab0d8">Lv ${shownLv(q, env.diff)}・${'★'.repeat(q.star)}</span></div>
       <div>📍 ${REGIONS[q.rk].name}・${sp ? sp[2] : ''}　打：<b>${m.ask === 'zhuyin' ? '注音' : '詞語'}</b></div>
       <div>${m.lean}　打中你會：${hits.length ? hits.join('、') : '沒有特別的'}</div>
       <div style="color:#ffd98a">${monSp(q.mk, q.rk)}</div>

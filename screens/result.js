@@ -28,7 +28,7 @@ export function installResult(X) {
         <div class="flex gap-4 flex-wrap items-start">
           <div class="px-panel in text-center" style="background:#e8d8b0!important;color:#3a2814;min-width:150px;position:relative">
             <div class="px-img" data-ink style="display:inline-block"></div>
-            <div style="font-weight:900">${m.name}</div><div style="font-size:.85em">Lv ${sum.lv}・${'★'.repeat(sum.star)}</div>
+            <div style="font-weight:900">${m.name}</div><div style="font-size:.85em">Lv ${res.ht && res.lvR || sum.lv}・${'★'.repeat(sum.star)}</div>
             ${win ? '<div style="position:absolute;right:6px;top:36px;transform:rotate(-16deg);border:3px solid #a82a1a;color:#a82a1a;padding:0 6px;font-weight:900;opacity:.85">討伐完成</div>' : ''}
           </div>
           <div class="flex-1 grid gap-2" style="min-width:220px;grid-template-columns:1fr 1fr">

@@ -4,7 +4,7 @@ import { syncUnlocks } from '../core/progress/unlocks.js';
 import { applyQuestReward, sideEvent, greenChoices, moveGreen } from '../core/progress/side.js';
 import { sideOn } from '../core/util/flags.js';
 import { MAT_INFO } from '../data/mats.js';
-import { installQuestPanel } from './quest-panel.js'; import { settleHardLoop } from '../core/progress/hard-loop.js'; import { healFuture } from '../core/save/heal-future.js'; import { settleStarterGreen } from '../core/progress/starter-green.js';
+import { installQuestPanel } from './quest-panel.js'; import { scanMain } from '../core/progress/quest-scan.js'; import { settleHardLoop } from '../core/progress/hard-loop.js'; import { healFuture } from '../core/save/heal-future.js'; import { settleStarterGreen } from '../core/progress/starter-green.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
 export function installQuests(X) {
@@ -24,15 +24,9 @@ export function installQuests(X) {
       X.pendingGreen.push(...r.green);
       if ((first && NEW_MAIN.has(q.id)) || (q.side4 && !hSeen)) pendingCatch.push(q); else got.push(q);
     };
-    /* early：計數類任務（1-3）排在要等級的解鎖任務後面，下面的 break 會讓它永遠輪不到；先單獨檢查，達標就給 */
+    /* early：計數類任務（1-3）排在要等級的解鎖任務後面，走訪停在擋路任務會讓它永遠輪不到；先單獨檢查，達標就給 */
     for (const q of MAIN_QUESTS) if (q.early && q.test && !X.nw.quest.done.includes(q.id) && !(q.hold && q.hold(X.nw)) && q.test(X.nw)) award(q);
-    for (const q of MAIN_QUESTS) {
-      if (X.nw.quest.done.includes(q.id)) continue;
-      if (!q.test || (q.hold && q.hold(X.nw))) continue;   // 沒有 test＝新舊快取混用（資料列比判斷函式新），跳過，不能讓人進不了村
-      unl += syncUnlocks(X.nw).length;
-      if (!q.test(X.nw)) { if (q.soft) continue; break; }
-      award(q);
-    }
+    scanMain(X.nw, MAIN_QUESTS, () => { unl += syncUnlocks(X.nw).length; }, award);
     unl += syncUnlocks(X.nw).length;
     if (first) X.nw.questV = 1; got.sort((a, b) => !!a.side4 - !!b.side4); const t = X.trustedNow ? X.trustedNow() : 0;   // 結算的提示先講原本的主線
     const sg = settleStarterGreen(X.nw), broke = stashTrim(X.nw); if (broke.length) setTimeout(() => X.showGift({ icon: '🎒', title: '信箱滿了', note: brokeNote(broke) }), 600); if (sg === 'full' && sgTold !== X.ME.docId) { sgTold = X.ME.docId; setTimeout(() => toast('背包滿了！到鐵匠鋪分解幾件裝備，就能拿到你的綠色初心武器', 4200), 1200); } else if (sg === 'given') setTimeout(() => toast('🎁 主線獎勵：綠色的初心武器放進背包了！', 3800), 1200); if ([sg === 'given' || sg === 'has', healFuture(X.nw, t), settleHardLoop(X.nw, MAIN_QUESTS, X.ME.docId, t)].some(Boolean) || got.length || unl || first || pendingCatch.length || broke.length) X.saveNw();
