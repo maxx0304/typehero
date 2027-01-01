@@ -2,11 +2,12 @@
 
 > **在別的雲端（只讀得到 GitHub）接手的 Claude，先讀 [HANDOFF-CLOUD.md](HANDOFF-CLOUD.md)，提示詞在 [PROMPT-CLOUD.md](PROMPT-CLOUD.md)。**
 
-## 現況（每次收工覆寫這一節；2027-01-01，v3.18.55）
+## 現況（每次收工覆寫這一節；2027-01-01，v3.18.56）
 
 > 細節看 `CHANGELOG.md`。下面各節是當時的紀錄，狀態以這節為準。
 
-- **v3.18.55 上線**（老師 2027-01-01）：背包滿收信箱（`nw.stash`，上限 50）、任務畫面換共用外殼 `openFrame`、教師頁「通知已修好」。待補：信箱兩個很窄的漏洞（見 `CHANGELOG.md`）。下一步：程式部做 `SPEC-CLEANUP-1.md`（組隊不跳關、三個稱號改條件、清舊說明）；美術部做介面第 2 批（`docs/research/art/UI-TEMPLATES.md`）。
+- **v3.18.56 上線**（老師 2027-01-01）：組隊不跳關（`core/progress/reach.js`）、三個稱號改條件、清舊說明、菁英房間說明、介面第 2 批小視窗。`SPEC-CLEANUP-1.md` 已做完。下一步：介面第 3 批（`docs/research/art/UI-TEMPLATES.md`），順便修第 2 批留下的小問題（見 `CHANGELOG.md`）。
+- **v3.18.55 上線**（老師 2027-01-01）：背包滿收信箱（`nw.stash`，上限 50）、任務畫面換共用外殼 `openFrame`、教師頁「通知已修好」。待補：信箱兩個很窄的漏洞（見 `CHANGELOG.md`）。
 - **v3.18.54 上線**（老師 2026-12-31）：菁英加碼文字、森林開了的提示、圖鑑不再叫人打造（維修部 M2～M4，品管部驗過）。
 - **v3.18.53 上線**（老師 2026-12-31）：補發綠色初心武器（`core/progress/starter-green.js`）、循環任務 L4 有按就算、舊世界教師控制台登入後才載入（不再用 8 位數密碼）、原始碼給 AI 助理的話。待查：有人回報打完 ★5 菁英但森林沒開，還沒找到原因（自己板上的菁英星數不會超過打贏過的星；隊友打菁英算一般場），等座號與細節。
 - **v3.18.52 上線**（老師 2026-12-30）：強化每 +1 ＝裝備等級 +1、拿掉傷害上限、武器新舊兩張表併成一張；護腳防禦比重 1→2。**下一版要刪的舊名稱**（現在留著是給舊快取，R6）：`data/gear.js` 的 `GEAR_TB`／`GEAR_CAP`、`data/enhance.js` 的 `PER_HI`／`ENH_PER_HI`、`data/loot-balance.js` 的 `GEAR_CAP_LOOT*`、`core/gear/formula.js` 的 `enhMul`／`ENH_PER`。
