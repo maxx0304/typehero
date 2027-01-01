@@ -1,7 +1,7 @@
 /* 委託板主畫面 mountBoard：區域分頁、委託卡、房間分頁的組裝。地圖與分頁細節拆在 board-map／board-tabs，這裡只負責掛載與事件接線。 */ import { MONSTERS, ELEM, STATUS } from '../data/monsters.js';
 import { REGIONS } from '../data/regions.js'; import { gearPower } from '../core/gear/forge.js'; import { powerNumHtml } from './power-ui.js';
 import { COLOR_HEX, COLOR_NAME } from '../data/mats.js';
-import { BIGMAP } from '../data/bigmap.js';
+import { BIGMAP } from '../data/bigmap.js'; import { VILLAGE } from '../data/village.js';
 import { BOARD } from '../data/board.js'; import { NW_V2 } from '../core/util/flags.js';
 import { boardQuests } from '../core/board/quests.js';
 import { fillRecords } from './board-rec.js'; import { shownLv } from '../core/combat/shown-lv.js'; import { drawRegionFrame, pickFromEvent } from './board-map.js'; import { dropList } from '../core/gear/drop-list.js'; import { dropIcons, dropItems } from './drop-icons.js'; import { lootOn } from '../core/gear/formula.js';
@@ -74,7 +74,7 @@ const CSS = `
 `;
 
 
-const BLD_NAME = { academy: '教學大樓', forge: '鐵匠鋪' };
+const BLD_NAME = Object.fromEntries(VILLAGE.buildings.concat(VILLAGE.hiddenBuildings).map(b => [b.id, b.name]));
 const ROLE = {
   easy: ['🍃', '輕鬆', '比較簡單，放心打、拿材料'],
   mid: ['🎯', '剛好', '跟你打過的差不多'],
