@@ -67,6 +67,12 @@ const seed = Object.fromEntries([['mg_admins/T1', { ok: true }], flag('q1'), fla
   await D.click('[data-zone="dup"]'); await D.click('[data-fixed="d2"]'); await waitModal(D); await clickModal(D, 'ok'); await D.waitForTimeout(300); await clickModal(D, 'ok'); await D.waitForTimeout(800);
   ok(await dMails() === 'mg_mail/bug_d1,mg_mail/bugfix_d2', '再按「通知已修好」：這則剛好一封');
   await D.click('[data-zone="pending"]'); await D.click('[data-confirm="d3"]'); await waitModal(D); ok(await D.$eval('[data-nomail]', e => e.disabled), '有獎勵時不能勾');
+  ok(await D.inputValue('[data-reply]') === '收到你的回報，確認是 bug，已經發獎勵了。', '有獎勵：預設回覆說發了獎勵');
+  await clickModal(D, 'no'); await D.waitForTimeout(300);
+  /* 超過獎勵上限：只寄感謝，預設回覆不能說發了獎勵 */
+  await D.evaluate(id => { window.__FS['mg_bugboard/' + id] = { reports: Array.from({ length: 30 }, (_, i) => ({ id: 'old' + i, st: 'approved', sev: 1, reply: '', t: 1 })) }; }, ID5);
+  await D.click('[data-confirm="d3"]'); await waitModal(D);
+  ok(await D.inputValue('[data-reply]') === '收到你的回報，確認是 bug，謝謝你！' && !await D.$eval('[data-nomail]', e => e.disabled), '沒有獎勵：預設回覆不提獎勵');
   ok(!D.errs.length, '沒有 JS 錯誤 ' + D.errs.join('|'));
   ok(!T.errs.length, '沒有 JS 錯誤 ' + T.errs.join('|'));
   await b.close(); console.log(fails ? fails + ' 項失敗' : '全部通過'); process.exit(fails ? 1 : 0);

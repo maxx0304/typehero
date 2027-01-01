@@ -93,7 +93,7 @@ export default async function mount(el, ctx) {
   const replyLine = r => r ? `\n老師說：${r}` : '';
   /* 信裡先引用他回報的內容：學生才知道老師講的是哪一則（信 200 字上限，引用最多 44 字） */
   const quoteLine = f => { const t = bugText(f); return `你回報的：${clipS(t.did, 20)}／${clipS(t.what, 20)}\n`; };
-  const DEFAULT_REPLY = '收到你的回報，確認是 bug，已經發獎勵了。';
+  const defaultReply = coins => '收到你的回報，確認是 bug，' + (coins ? '已經發獎勵了。' : '謝謝你！');   /* 超過獎勵上限只寄感謝，預設回覆不能說發了獎勵 */
 
   /* commit* 只負責寫（flag＋bugboard＋信，同一個 batch），不跳視窗、不重畫：
      單則審核（視窗按確認之後）與「全部採用建議」都呼叫它們。已經算過的回報在這裡「用剛讀到的最新資料」判斷，重按不會重複加分 */
@@ -151,7 +151,7 @@ export default async function mount(el, ctx) {
       html: `${preNote(pre)}<div class="kv"><b>做了什麼</b><span>${nl(bugText(f).did)}</span><b>錯誤狀況</b><span>${nl(bugText(f).what)}</span></div>
         ${already ? '<div class="note bad">這則已經確認過、分數算過了。按確認只會補寫回報狀態，分數和信都不會動。</div>' : ''}
         <div style="margin-top:8px"><b>嚴重度</b><div class="row" data-sev>${[1, 2, 3].map(v => `<label class="chk"><input type="radio" name="sev" value="${v}" ${v === clampSev(already ? already.sev : pre ? pre.sev : 1) ? 'checked' : ''}> ${SEV_NAME[v]}（${v} 分）</label>`).join('')}</div></div>
-        <div style="margin-top:8px"><b>回覆（可以不寫）</b><input class="inp" data-reply maxlength="60" style="width:100%" value="${esc(pre ? pre.reply || '' : DEFAULT_REPLY)}" placeholder="一句話，例如：謝謝你，這個問題我修好了">
+        <div style="margin-top:8px"><b>回覆（可以不寫）</b><input class="inp" data-reply maxlength="60" style="width:100%" value="${esc(pre ? pre.reply || '' : defaultReply(coins))}" placeholder="一句話，例如：謝謝你，這個問題我修好了">
           <div class="warn" data-replywarn style="font-size:.9em">回覆所有同學都可能看到，不要寫名字。（另外會寄一封信給他本人，信裡會引用他寫的內容。）</div></div>
         <div class="note" data-mailinfo>${already ? '' : coins ? `會寄信：照他的進度隨機給材料、通用材料、字元（不發武器；小抽 1 種、中 2 種、大 3 種，照你選的嚴重度；這位學生的第 ${before + 1} 個，前 ${BUG_REWARD_MAX} 個有獎勵）` : `會寄感謝信，沒有字元（這位學生已經有 ${before} 個被確認，超過 ${BUG_REWARD_MAX} 個只寄感謝）`}</div>${noMailBox(coins || !!already)}` });
     if (r !== 'ok') return;
