@@ -12,6 +12,12 @@ const SPEC = {
   1093: { c: [686, 169, 104, 36], m: [630, 403, 160, 44], s: [488, 403, 130, 44] },
   390: { c: [284, 264, 84, 36], m: [208, 538, 160, 44], s: [76, 538, 124, 44] }
 };
+/* 新手說明用中尺寸：舊版 1366 寬不用捲就看得完，不能比它差 */
+const MID = {
+  1366: { c: [943, 116, 104, 36], m: [887, 610, 160, 44], s: [745, 610, 130, 44] },
+  1093: { c: [806, 39, 104, 36], m: [750, 533, 160, 44], s: [608, 533, 130, 44] },
+  390: { c: [290, 18, 84, 36], m: [214, 772, 160, 44], s: [82, 772, 124, 44] }
+};
 const SIZES = [[1366, 768], [1093, 614], [390, 844]];
 const KEYS = ['hub', 'academy', 'board', 'board2', 'bag', 'title', 'book', 'mail', 'notice', 'forge', 'rank', 'storage', 'shop', 'gift', 'battle'];
 
@@ -90,9 +96,10 @@ const GIFTS = { 武器: { weapon: 'testblade', dark: true, title: '測試者之�
         await reset(p); await p.evaluate(([k, l]) => window.__intro(k, l), [key, loot]);
         for (let page = 0; page < 6 && await count(p, '#nw-intro'); page++) {
           const tag = `[${w} 說明 ${key}${loot ? '' : '舊'} ${page + 1}]`, m = await measure(p, 'nw-intro'), pages = Number((/^\d+\/(\d+)/.exec(m.say) || [])[1] || 1), over = m.sh > m.ch + 1;
-          await at(p, '#nw-intro [data-frame-close]', S.c, `${tag} 關閉`); await at(p, '#nw-intro [data-next]', S.m, `${tag} 主要`); await at(p, '#nw-intro [data-fsec="0"]', page ? S.s : null, `${tag} 上一頁`);
+          await at(p, '#nw-intro [data-frame-close]', MID[w].c, `${tag} 關閉`); await at(p, '#nw-intro [data-next]', MID[w].m, `${tag} 主要`); await at(p, '#nw-intro [data-fsec="0"]', page ? MID[w].s : null, `${tag} 上一頁`);
           await audit(p, 'nw-intro', tag);
           console.log(`MEASURE ${w} ${key}${loot ? '' : '舊'}-${page + 1} ${m.sh}/${m.ch}${over ? ' 要捲' : ''}`);
+          if (w !== 390) ok(m.sh <= m.ch, `${tag} 不用捲就看完 ${m.sh}/${m.ch}`);
           ok((m.tab === '0') === over && m.say === [pages > 1 ? `${page + 1}/${pages}` : '', over ? '往下捲還有' : ''].filter(Boolean).join('　'), `${tag} 說明欄「${m.say}」、捲動區${over ? '可聚焦' : '不用聚焦'}`);
           if (key === 'hub' || (over && page === 0)) await p.screenshot({ path: `${OUT}/small-intro-${key}-${page + 1}-${w}.png` });
           if (page + 1 >= pages) break;
@@ -132,7 +139,7 @@ const GIFTS = { 武器: { weapon: 'testblade', dark: true, title: '測試者之�
     /* 4. 雙擊 */
     await p.evaluate(() => window.__intro('hub', true)); await p.waitForTimeout(500); await dbl(p, '#nw-intro [data-next]');
     ok((await p.textContent('#nw-intro [data-fhint]')) === '2/3', '雙擊「下一頁」不會跳過一頁');
-    await p.waitForTimeout(500); await p.click('#nw-intro [data-next]'); ok((await p.textContent('#nw-intro [data-fhint]')) === '3/3　往下捲還有', '停一下再按：照常換頁');
+    await p.waitForTimeout(500); await p.click('#nw-intro [data-next]'); ok((await p.textContent('#nw-intro [data-fhint]')) === '3/3', '停一下再按：照常換頁');
     await reset(p); await p.evaluate(() => { window.__gift({}, 'a').then(() => window.__gift({}, 'b')); }); await p.waitForTimeout(500); await dbl(p, '#nw-gift [data-ok]');
     ok(await done(p) === 'a' && await count(p, '#nw-gift') === 1, '連跳的兩個禮物：雙擊只收第一個');
     await reset(p); await p.evaluate(() => { window.__gift({}, 'a'); window.__gift({}, 'b'); }); await p.waitForTimeout(600);

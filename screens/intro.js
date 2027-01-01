@@ -34,7 +34,7 @@ export function installIntro(X) {
       const last = () => i + 1 >= pages.length;
       /* 頁碼當分類：換頁用 show() 才會捲回最上面。「關閉」＝跳過＝看完了，照樣記起來不再跳 */
       const win = openFrame({
-        id: 'nw-intro', size: 'S', keep: true, outside: false,
+        id: 'nw-intro', size: 'M', keep: true, outside: false,
         icon: () => pages[i].icon, title: () => pages[i].title,
         body: () => `<p class="nwf-intro">${pages[i].text}</p>`,
         main: () => ({ text: last() ? '知道了' : '下一頁', hook: 'next', do: () => { if (last()) win.close(); else win.show(String(++i)); } }),

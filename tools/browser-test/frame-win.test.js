@@ -65,6 +65,7 @@ const look = async (p, w, id, name, size = 'S') => {
   await at(p, `#${id} [data-frame-close]`, S.c, `${tag} 關閉`); await at(p, `#${id} [data-fmain]`, S.m, `${tag} 主要`);
   await audit(p, id, tag);
   console.log(`MEASURE ${w} ${name} ${m.sh}/${m.ch}${m.sh > m.ch + 1 ? ' 要捲' : ''}`);
+  if (size === 'M') ok(w === 390 ? m.sh <= m.ch || m.say.includes('往下捲還有') : m.sh <= m.ch, `${tag} ${w === 390 ? '不用捲，或有寫「往下捲還有」' : '不用捲就看完'} ${m.sh}/${m.ch}`);
   await p.screenshot({ path: `${OUT}/win-${name}-${w}.png` });
 };
 /* 錯誤訊息整行要落在捲動區看得到的範圍裡，而且沒被捲過 */
@@ -181,7 +182,7 @@ async function quests(p, w) {
   const m0 = JSON.stringify((await nwOf(p)).mats);
   await dbl(p, '#nw-qcatch [data-x]'); await p.waitForTimeout(500);
   ok(await count(p, '#nw-qcatch') === 0 && await count(p, '#nw-pickgreen') === 1 && JSON.stringify((await nwOf(p)).mats) === m0, `[${w}] 雙擊「任務已做到」：選材料窗還在、材料沒換`);
-  await look(p, w, 'nw-pickgreen', '選綠色材料');
+  await look(p, w, 'nw-pickgreen', '選綠色材料', 'M');
   const auto = await p.$eval('#nw-pickgreen [data-pick][aria-pressed="true"]', e => e.dataset.pick);
   const other = await p.$$eval('#nw-pickgreen [data-pick]', (l, a) => l.map(e => e.dataset.pick).filter(x => x !== a).pop(), auto);
   const before = (await nwOf(p)).mats;
@@ -210,8 +211,8 @@ async function firstTime(b, w, h) {
   await p.keyboard.press('Escape'); await p.mouse.click(5, 5); await press(p, '#nw-namenote [data-frame-close]');
   ok(await count(p, '#nw-namenote') === 1 && (await p.textContent('#nw-namenote [data-fhint]')).includes('請按「知道了」'), `[${w} 你的名字] 鎖住：Esc、點外面、關閉都關不掉`);
   await p.click('#nw-namenote [data-ok]');
-  await look(p, w, 'nw-pack', '新手禮包');
-  ok(await count(p, '#nw-pack .nwf-two>div') === 5, `[${w} 禮包] 5 樣東西`);
+  await look(p, w, 'nw-pack', '新手禮包', 'M');
+  ok(await count(p, '#nw-pack .nwf-rows>div') === 5, `[${w} 禮包] 5 樣東西`);
   await p.mouse.click(5, 5); ok(await count(p, '#nw-pack') === 1, `[${w} 禮包] 點外面不關`);
   const n0 = await nwOf(p); await tabInside(p, 'nw-pack', `[${w} 禮包]`);
   await p.keyboard.press('Escape'); await gone(p, 'nw-pack', `[${w} 禮包 Esc＝知道了]`);

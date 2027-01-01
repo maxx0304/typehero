@@ -106,7 +106,7 @@ body:has(>.nwf>.nwf-S) #toast{bottom:18px}
 .nwf-pic .bxi{aspect-ratio:68/60}
 @keyframes nwfPop{0%{transform:scale(.4) rotate(-8deg)}60%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes nwfBob{50%{transform:translateY(-6px)}}
-.nwf-intro{margin:0;line-height:1.6}
+.nwf-intro{margin:0;font-size:var(--ui-f3);line-height:1.6}
 /* 小視窗、兌換券的內容零件 */
 .nwf-note{margin:0 0 8px;font-size:var(--ui-f5);color:var(--ui-mute)}
 .nwf-note b{color:var(--ui-ink)}
@@ -121,9 +121,7 @@ body:has(>.nwf>.nwf-S) #toast{bottom:18px}
 .nwf-art{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}
 .nwf-art canvas{display:block;image-rendering:pixelated}
 .nwf-mid{text-align:center}.nwf-mid p{margin:8px 0 0}
-.nwf-two{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-bottom:8px}
-.nwf-two>div{padding:2px 8px;font-size:var(--ui-f5);line-height:1.35;background:var(--ui-bg);border:2px solid var(--ui-line)}
-.nwf-rows{display:grid;gap:6px}
+.nwf-rows{display:grid;gap:6px}.nwf-rows+.nwf-note{margin-top:12px}
 .nwf-rows>div{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;background:var(--ui-bg);border:2px solid var(--ui-line)}
 .nwf-rows small{font-size:var(--ui-f5);color:var(--ui-gold-tx);text-align:right}
 .nwf-opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}

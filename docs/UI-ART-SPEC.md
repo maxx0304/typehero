@@ -180,6 +180,7 @@ openFrame({ id: 'nw-x', icon: '📬', title: '信箱', size: 'L', tabs: () => [{
 ```
   另有 `short`、`say`、`switches`、`coin`、`secondary`、`danger`、`lockClose`（回一句話＝關不掉）、`onClick`、`onClose`、`blockEsc`。內容區裡可選的卡片加 `data-qpick`，重畫後焦點找得回來。
 - **小視窗用的參數**（收到禮物、新手說明在用）：`still`（有輸入框：按了不重畫、打字不傳到村莊）、`onDraw(el)`（每次畫完放像素圖）、`outside:false`（點外面不關）、`focus:'main'` 或選擇器、`keep:true`（同 id 疊兩層）、`restore:true`（焦點一律還回去）、按鈕的 `hook:'ok'`（多一個 `data-ok`）；`title`、`icon`、`short` 可以是函式。中、小疊在舊視窗上（z 99），大維持 80；小視窗放不下時內容可用鍵盤捲，說明欄空著就寫「往下捲還有」。剛換畫面 0.4 秒內的雙擊第二下不算。量測與行為檢查：`tools/browser-test/frame-small.test.js`、`frame-win.test.js`。
+- **小放不下就用中**：說明、清單、可選卡片在 1366×768、1093×614 要不捲動就看完，小（520×300）裝不下就用中，不刪字、不縮字。同一組說明每一頁用同一個尺寸。現在用中的：新手說明、新手禮包、選綠色材料、兌換券。
 - **小視窗的排法**：關閉＝取消／先不要／等一下（不另外放次要鈕）。拿不回來的事反過來放：金色是安全的那個（例：撤退窗的「留下來」），紅框才真的做（`screens/battle-quit.js`）。內容零件（輸入框、錯誤訊息、圖左字右、兩欄清單、可選卡片）用 `frame-css.js` 的 `nwf-*`。
 - **檢查一**（`npm run check` 內含）：`node tools/architecture/frame-check.mjs`，畫面自己排版的地方只准變少；變少後跑 `--update` 收緊。
 - **檢查二**：`TH_BASE=… node tools/browser-test/frame.test.js <截圖夾>`，量座標、重疊、溢出、Esc、Tab。

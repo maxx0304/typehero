@@ -39,9 +39,9 @@ export function installPack(X) {
       if (!still()) return; labels.push(`🏅 稱號「${wordById('hunter').w}」`);
       await new Promise(res => {
         const win = openFrame({
-          id: 'nw-pack', size: 'S', icon: '🎁', title: '新手禮包', outside: false,
+          id: 'nw-pack', size: 'M', icon: '🎁', title: '新手禮包', outside: false,
           body: () => `<p class="nwf-note">歡迎來到新世界！新手禮包已經放進你的背包了，每個獵人只有一份：</p>
-            <div class="nwf-two">${labels.map(l => `<div>${escHtml(l)}</div>`).join('')}</div>
+            <div class="nwf-rows">${labels.map(l => `<div>${escHtml(l)}</div>`).join('')}</div>
             <p class="nwf-note">材料可以留著，到鐵匠鋪強化裝備。「武器兌換券」到背包的「道具」頁，點「兌換」選一把新武器。</p>`,
           main: () => ({ text: '知道了', hook: 'ok', do: () => win.close() }),
           onClose: () => res()

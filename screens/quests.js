@@ -68,7 +68,7 @@ export function installQuests(X) {
       const opt = o => `<button type="button" class="nwf-opt" data-pick="${o.id}" data-qpick="${o.id}" aria-pressed="${o.id === pick}"><b>${escHtml(MAT_INFO[o.id][0])}</b><small>有 ${X.nw.mats[o.id] || 0}</small></button>`;
       /* 先點卡片換選擇，按「就選這個」才真的換；關掉＝留著已經先放的那個 */
       const win = openFrame({
-        id: 'nw-pickgreen', size: 'S', icon: '🟩', title: '選一個綠色材料',
+        id: 'nw-pickgreen', size: 'M', icon: '🟩', title: '選一個綠色材料',
         body: () => `<p class="nwf-note">任務獎勵：想要哪一種？不選也可以，已經先幫你放了一個（<b>${escHtml(MAT_INFO[auto] ? MAT_INFO[auto][0] : '')}</b>）。</p><div class="nwf-opts">${opts.map(opt).join('')}</div>`,
         main: () => ({ text: '就選這個', hook: 'x', do: () => { if (pick !== auto) { moveGreen(X.nw, auto, pick); X.saveNw(); toast(`拿到 ${MAT_INFO[pick][0]} ×1`, 2400); } win.close(); } }),
         onClick: e => { const c = /** @type {any} */ (e.target).closest('[data-pick]'); if (c) { pick = c.dataset.pick; win.redraw(); } },
