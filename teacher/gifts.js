@@ -43,7 +43,7 @@ const GIFT_FN = {
   mat: { pick: pickMats, big: it => it.n > 50 },
   bp: { pick: pickBps },
   gear: { pick: () => Object.entries({ ...GEAR_DEFS, ...LOOT_GEAR }).filter(([, d]) => !d.wip).map(([k, d]) => ({ value: k, label: d.name, group: (GEAR_SLOTS.find(s => s[0] === d.slot) || ['', '其他'])[1] })) },
-  gearbox: { pick: () => BOX_COLORS.map(c => ({ value: c, label: `${BOX_NAME[c]}隨機裝備箱` })) },
+  gearbox: { pick: () => BOX_COLORS.map(c => ({ value: c, label: `${BOX_NAME[c]}隨機裝備箱` })), get note() { return GIFT_KINDS.find(k => k.type === 'gearbox').note.replace('（等級照顏色）', `（等級照顏色：${BOX_COLORS.map(c => `${BOX_NAME[c].replace(/色$/, '')} Lv${gearShowLv({ lv: LV_BY_COLOR[c] })}`).join('、')}）`); } },
   word: { pick: () => WORDS.map(w => ({ value: w.id, label: w.w, group: w.g, hint: w.how })) },
   hr: { big: it => it.n > 15 },
   zone: { pick: () => regionsOpen().map(([k, r]) => ({ value: k, label: `${r.icon} ${r.name}` })), big: it => it.n >= 5 },
