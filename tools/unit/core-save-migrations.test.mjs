@@ -12,8 +12,8 @@ test('清單順序固定：gear → unl → pos → quest（unl 要看整理過�
   assert.equal(MIGRATIONS.find(m => m.id === 'quest').run, null, 'quest 要彈視窗，留給控制器');
 });
 
-test('schemaLevel：預設存檔 0；逐步做完遞增；順序是連續的（跳著做完不算）', () => {
-  assert.equal(schemaLevel(defaultNw()), 0);
+test('schemaLevel：預設存檔 1（新帳號沒有東西要搬）；逐步做完遞增；順序是連續的（跳著做完不算）', () => {
+  assert.equal(schemaLevel(defaultNw()), 1);
   assert.equal(schemaLevel(null), 0);
   assert.equal(schemaLevel({ gearV: 1 }), 1);
   assert.equal(schemaLevel({ gearV: 1, unlV: 1 }), 2);
@@ -50,7 +50,7 @@ const LEGACY = [
 test('runMigrations：舊存檔跑完 gear／unl／pos，結果跟 normalizeNw 相同', () => {
   for (const raw of LEGACY) {
     const want = normalizeNw(raw);
-    const base = Object.assign(defaultNw(), structuredClone(raw), { unl: {} });   // 模擬「只做了欄位補齊」
+    const base = Object.assign(defaultNw(), structuredClone(raw), { unl: {}, gearV: 0 });   // 模擬「只做了欄位補齊」
     const ran = runMigrations(base, raw);
     assert.ok(ran.includes('gear') && ran.includes('unl'), JSON.stringify(raw));
     for (const k of ['gear', 'eq', 'gearV', 'equip', 'gw', 'unl', 'unlV', 'pos', 'posV', 'forge', 'bpDry']) assert.deepEqual(base[k], want[k], `${k}：${JSON.stringify(raw)}`);
