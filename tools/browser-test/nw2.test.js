@@ -68,10 +68,8 @@ async function playUntil(p, pred, max = 80) {
     await goHunt(p, 'grass', 'coo', 1);
     ok(await p.isVisible('#nwb-root') && (await p.textContent('#nwb-mname')).includes('咕咕鳥'), '進入戰鬥畫面');
     await p.screenshot({ path: OUT + '/nw2-battle.png' });
-    await answer(p);   // 先答掉第一題，下一題的出題時間才抓得準（開打到測試看見畫面之間可能已經超過 0.4 秒）
+    /* 原本這裡驗「不到 0.4 秒送出不算」：那條規則在 fix-speedlock 拿掉了，所以不再驗 */
     const full0 = await hpPct(p, 'nwb-mhp');
-    await p.fill('#nwb-in', await qText(p)); await p.press('#nwb-in', 'Enter'); await p.waitForTimeout(100);
-    ok(await hpPct(p, 'nwb-mhp') === full0, '不到 0.4 秒就送出：這題無效');
     await p.waitForTimeout(500);
     await answer(p);
     ok(await hpPct(p, 'nwb-mhp') < full0, '答對一題，魔物掉血');

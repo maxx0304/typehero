@@ -34,7 +34,7 @@ const finish = async (p, o) => {
 
   const r = await openGame(b, { out: OUT });
   const early = await finish(r, { zone: { grass: 2, forest: 0 }, day: 1, res: { star: 3 } });
-  ok(!/迷霧森林開了/.test(early) && /今天的 2 顆新星都開完了/.test(early), 'M3 沒開新區域時照原本的話');
+  ok(!/迷霧森林開了/.test(early) && /今天的新星開完了/.test(early), 'M3 沒開新區域時照原本的話');
   await b.close();
   console.log('FAIL ' + fails); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -3,7 +3,7 @@
    每個人只寫自己的 mg_rooms/{房號}/members/{docId}，房主才改房間文件的 n／state，所以不用交易也不會互蓋。
    人數上限 4 是「軟上限」：同時按加入可能多進來，進來後按加入時間排序，排在 4 名以外的自己退出。
    這一版只到等待室；多人同步的戰鬥（每 3 秒寫傷害）是下一塊，開打時先各自單人出發。 */
-import { stageOpen, NW_V2 } from '../core/util/flags.js'; import { hold } from '../svc/hold.js';
+import { stageOpen } from '../core/util/flags.js'; import { hold } from '../svc/hold.js';
 import { lvOk } from '../core/progress/unlocks.js';
 import { dailyLocked, noReachNote } from '../core/progress/reach.js';
 import { twDay } from '../core/util/time.js';
@@ -67,7 +67,7 @@ export function installParty(X) {
       const d = snap.exists() ? cleanRoom(snap.data()) : null;
       if (!d || d.state !== 'open') return no('這間房間已經開打或關掉了。', 2600, true);
       if (gradeOf(d.cls) !== gradeOf(ME.className)) return no('只能加入同年級的房間。', 2600);
-      if (dailyLocked(X.nw, d.rk, d.star, twDay(X.now()))) return no(`今天的 ${NW_V2.starsPerDay} 顆新星都開完了，明天再來挑戰吧！`, 3000); if (roomTooHard(X.nw, d)) return no(LOCKED_MSG, 3200);
+      if (dailyLocked(X.nw, d.rk, d.star, twDay(X.now()))) return no(`今天的新星開完了，明天再來挑戰吧！`, 3000); if (roomTooHard(X.nw, d)) return no(LOCKED_MSG, 3200);
       if (!powerOk(gearPower(X.nw), d.lv || 1)) return no(`戰力還不夠（要 ${Math.ceil(recPower(d.lv || 1) / 2)} 以上），先去鐵匠鋪強化吧！`, 3000);
       if ((d.n || 1) >= MAX) return no('房間滿了，換一間吧！', 2400, true);
       const lk = lockOf(X, d); if (lk && pin !== lk) { const p = quiet ? '' : await askPin(X, d.host, !!pin); return p && still() ? joinRoom(r, false, p) : false; }

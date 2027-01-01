@@ -24,7 +24,7 @@ export function zoneOpen(nw, rk) {
 export const starOpen = (nw, rk, star) => star <= 1 || (nw.zone[rk] || 0) >= star - 1;
 
 /* V2：一天最多開 1 個新星級（§2.6）。「新星級」＝比這個區域最高紀錄更高的那一星；已經打贏過的星級隨時可以重打。
-   d＝今天（twDay）。今天已經開過了，新的那一星就寫「明天再來」 */
+   d＝今天（twDay）。今天已經開過了，新的那一星就寫「明天再來」；freeStars 以內的星（草原 ★1～3）例外 */
 /**
  * @param {NwSave} nw
  * @param {string} rk
@@ -33,4 +33,4 @@ export const starOpen = (nw, rk, star) => star <= 1 || (nw.zone[rk] || 0) >= sta
  * @param {boolean} [on]
  * @returns {boolean}
  */
-export const newStarLocked = (nw, rk, star, d, on = v2On()) => !!on && d != null && star > (nw.zone[rk] || 0) && !!nw.day && !isNewer(d, nw.day.d) && (nw.day.st || 0) >= NW_V2.starsPerDay;
+export const newStarLocked = (nw, rk, star, d, on = v2On()) => !!on && d != null && star > (nw.zone[rk] || 0) && !!nw.day && !isNewer(d, nw.day.d) && (nw.day.st || 0) >= NW_V2.starsPerDay && star > (((NW_V2.freeStars || {})[rk]) || 0);

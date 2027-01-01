@@ -67,7 +67,7 @@ export const NW_V2_PARAMS = {
   afkWin: 40,        // 防掛機：最近 40 秒內打對過 1 個字才算「有在打字」（最慢 p5 每字約 31 秒）
   flowCap: 1,        // 一場的流派傷害 ≤ 打字傷害（反擊與藤蔓的能量來自打字，§3.4）
   escFlow: 0.5,      // 輸／逃走算 f 時，流派打掉的血只算一半
-  starsPerDay: 2,    // v2.3（v2.2 是 1）：一天最多開 2 個新星級（打贏過的星級可以一直重打；SPEC-BALANCE-V2 §2.6）
+  starsPerDay: 2, freeStars: { grass: 3 },   // 一天最多開 2 個新星級（打贏過的可以一直重打；SPEC-BALANCE-V2 §2.6）。freeStars＝這幾星不受限（照樣計數），讓新同學第一天走得到主線 1-4（老師 2027-01-02）
 };
 
 /* 流派（SPEC-BALANCE-V2 §3，tools/nw-sim/rules-v2.mjs 同名同值）：rho＝魔物最大血量的百分比（再乘攻擊力倍率 g）、typeMul＝打字傷害折扣、
