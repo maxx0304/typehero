@@ -19,7 +19,7 @@ import { NW_V2, v2On, stageOpen, hardTempoOn, hardComboOn } from '../core/util/f
 import { starFx } from '../core/progress/starchart.js';
 import { difficultyOf } from '../data/difficulty.js'; import { partyHooks } from './battle-party.js'; import { submitFeedback, soundOn, setSoundOn, playFeedback } from './battle-fx.js';
 import { BATTLE_CSS, battleHtml } from './battle-css.js'; import { createQuestionPicker } from './battle-questions.js';
-import { createBattleDraw, LANE_C } from './battle-draw.js'; import { createBattleUi } from './battle-ui.js';
+import { battleQuit } from './battle-quit.js'; import { createBattleDraw, LANE_C } from './battle-draw.js'; import { createBattleUi } from './battle-ui.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -495,12 +495,12 @@ export function startBattle(env, cfg, done) {
   inp.addEventListener('paste', blockPaste);
   inp.addEventListener('drop', blockPaste);
   root.addEventListener('click', e => { if (!S.me.down && e.target.id !== 'nwb-quit' && e.target.id !== 'nwb-snd') inp.focus(); }); $q('nwb-snd').addEventListener('click', () => { snd = !snd; setSoundOn(env.ME && env.ME.docId, snd); paintSnd(); playFeedback('perfect', snd); inp.focus(); });
-  $q('nwb-quit').addEventListener('click', () => { if (confirm(V2 ? '要撤退嗎？打掉多少血、認真打了多久，就照比例拿獎勵。' : '要撤退嗎？現在撤退只能拿到一半的獎勵。')) finish('retreat'); });
+  const quit = battleQuit({ button: $q('nwb-quit'), root, inp, v2: V2, isOver: () => S.over, isDown: () => S.me.down, retreat: () => finish('retreat') });
 
   function finish(result) {
     if (S.over) return;
     S.over = true; if (P) P.final(result); S.volley = null; S.hits = []; cancelAnimationFrame(raf);
-    removeEventListener('keydown', laneKey); removeEventListener('keyup', laneKeyUp);
+    removeEventListener('keydown', laneKey); removeEventListener('keyup', laneKeyUp); quit.close();
     const tEnd = nowS(), secs = Math.min(CAP, tEnd - S.T0);
     inp.disabled = true;
     const win = result === 'win';

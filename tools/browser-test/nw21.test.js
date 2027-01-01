@@ -124,7 +124,7 @@ const fails0 = p => p.evaluate(() => window.__NWG.nw.stat.fails);
     await goHunt(p, 'grass', 'coo', 1);
     await answer(p, 3);
     const c0 = await coins(p);
-    await p.click('#nwb-quit'); await p.waitForSelector('#nw-result', { timeout: 8000 }); await p.waitForTimeout(800);
+    await p.click('#nwb-quit'); await p.click('#nwb-ask [data-retreat]'); await p.waitForSelector('#nw-result', { timeout: 8000 }); await p.waitForTimeout(800);
     const r = (await runsOf(p))[0], live = r.secs - r.idle, ratio = U(live, r.secs, r.frac), dc = (await coins(p)) - c0;
     ok(r.res === 'retreat' && Math.abs(dc - Math.round(D.huntCoins(1, true) * ratio)) <= 1 && ratio < 0.5, `撤退：照 0.3u＋0.7·f·min(1,2u) ＝ ${(ratio * 100).toFixed(1)}%（字元 +${dc}／滿額 ${D.huntCoins(1, true)}），不是固定一半（才打幾秒就撤退，u 很小）`);
     await p.close();
@@ -143,7 +143,7 @@ const fails0 = p => p.evaluate(() => window.__NWG.nw.stat.fails);
     let t = 0;
     for (let i = 0; i < 4; i++) { t = await typeSlow(p, 20, t); await p.fill('#nwb-in', await qText(p)); await p.waitForTimeout(480); await p.press('#nwb-in', 'Enter'); await p.waitForTimeout(80); }
     t += 5; await jump(p, t); await p.waitForTimeout(100);
-    await p.click('#nwb-quit'); await p.waitForSelector('#nw-result', { timeout: 8000 }); await p.waitForTimeout(700);
+    await p.click('#nwb-quit'); await p.click('#nwb-ask [data-retreat]'); await p.waitForSelector('#nw-result', { timeout: 8000 }); await p.waitForTimeout(700);
     const r = (await runsOf(p))[0];
     ok(r.res === 'retreat' && r.idle <= 6 && r.secs > 100, `p10 的速度（每字約 20 秒）打 ${Math.round(r.secs)} 秒：idle＝${r.idle}（逐字判斷，沒被當成掛機）`);
     await p.close();

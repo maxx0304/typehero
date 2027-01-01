@@ -94,7 +94,7 @@ const chip = p => p.textContent('[data-act="bagq"]');
     const t = await p.textContent('#nw-locked');
     ok(t.includes('Lv 3') && t.includes('你現在 Lv 1') && t.includes('再拿 55 點經驗') && !!(await p.$('#nw-locked .px-bar')) && !(await p.$('#nw-forge')), '點 🔒 鐵匠鋪：面板寫 Lv 3、你現在 Lv 1、再拿 55 點、有經驗條，沒有進鐵匠鋪');
     await p.screenshot({ path: '/tmp/unlock-locked-desktop.png' });
-    await p.click('#nw-locked [data-close]'); await p.waitForTimeout(200);
+    await p.click('#nw-locked [data-frame-close]'); await p.waitForTimeout(200);
     ok(!(await p.$('#nw-locked')), '［好］關掉面板');
     await p.click('.vb[data-bld="shop"]'); await p.waitForSelector('#nw-locked');
     ok((await p.textContent('#nw-locked')).includes('Lv 4'), '商店 🔒 Lv 4');
@@ -159,10 +159,10 @@ const chip = p => p.textContent('[data-act="bagq"]');
     await toHub(p);
     await p.waitForSelector('#nw-unlock', { timeout: 6000 });
     const ut = await p.textContent('#nw-unlock');
-    ok(ut.includes('鐵匠鋪開張了！') && ut.includes('用打到的材料做裝備，穿上就變強！') && !!(await p.$('#nw-unlock canvas')) && !!(await p.$('#nw-unlock .px-title.px-cursor')), '回村跳慶祝窗：標題、一句話、像素畫、閃爍標題');
+    ok(ut.includes('鐵匠鋪開張了！') && ut.includes('用打到的材料強化裝備，穿上就更強！') && !!(await p.$('#nw-unlock canvas')) && !!(await p.$('#nw-unlock .nwf-t')), '回村跳慶祝窗：標題、一句話、像素畫、閃爍標題');
     await p.screenshot({ path: '/tmp/unlock-celebrate.png' });
     ok((await nwOf(p, 'unl')).forge === 1, '看完之前 unl.forge＝1（還沒慶祝）');
-    await p.click('#nw-unlock [data-later]'); await p.waitForTimeout(500);
+    await p.click('#nw-unlock [data-frame-close]'); await p.waitForTimeout(500);
     ok(!(await p.$('#nw-unlock')) && (await nwOf(p, 'unl')).forge === 2, '［等一下］：窗關了，unl.forge＝2');
     await p.waitForTimeout(1300);
     ok(await p.evaluate(() => window.__FS['mg_scores/五年級3班_5號'].nw.unl.forge === 2), '雲端存檔也是 unl.forge＝2（重整不會再跳）');
@@ -199,7 +199,7 @@ const chip = p => p.textContent('[data-act="bagq"]');
     const q = await open(b, { nw: Object.assign({}, base, { hr: 4, hrExp: 0 }) });
     await q.waitForSelector('#nw-unlock', { timeout: 6000 });
     ok((await q.textContent('#nw-unlock')).includes('商店開張了') && (await q.textContent('#nw-unlock')).includes('用字元買材料'), 'Lv4（升級那一刻 unl 還沒記）：回村跳「商店開張了」');
-    await q.click('#nw-unlock [data-later]'); await q.waitForTimeout(400);
+    await q.click('#nw-unlock [data-frame-close]'); await q.waitForTimeout(400);
     ok((await tagOf(q, 'shop')).locked === '', 'Lv4：商店不鎖');
     await q.click('.vb[data-bld="shop"]'); await q.waitForSelector('#nw-shop', { timeout: 4000 }).catch(() => {});
     ok(!!(await q.$('#nw-shop')), 'Lv4：進得了商店');
@@ -263,7 +263,7 @@ const chip = p => p.textContent('[data-act="bagq"]');
     if (await q.$('#nw-mail')) { await q.evaluate(() => { const c = document.querySelector('#nw-mail [data-mail-close], #nw-mail [data-close]'); if (c) c.click(); }); await q.waitForTimeout(400); }
     if (await q.$('#nw-unlock')) { await q.keyboard.press('Escape'); await q.waitForTimeout(500); }
     await toBoard(q); await toHub(q); await q.waitForTimeout(400);
-    if (await q.$('#nw-unlock')) { await q.click('#nw-unlock [data-later]'); await q.waitForTimeout(400); }
+    if (await q.$('#nw-unlock')) { await q.click('#nw-unlock [data-frame-close]'); await q.waitForTimeout(400); }
     const tags = [await tagOf(q, 'storage'), await tagOf(q, 'forge'), await tagOf(q, 'shop'), await tagOf(q, 'rank')];
     ok(tags.slice(0, 3).every(t => t.locked === '' && !t.text.includes('施工中')) && tags[3].text.includes('施工中'), `'*'：三棟開了、榮譽碑仍施工中（${tags.map(t => t.text).join('｜')}）`);
     await q.close();
@@ -288,14 +288,14 @@ const chip = p => p.textContent('[data-act="bagq"]');
     const p = await open(b, { vp });
     ok(await noOverflow(p), '手機寬：村莊不橫向捲出');
     await p.click('.vb[data-bld="forge"]'); await p.waitForSelector('#nw-locked');
-    ok(await noOverflow(p) && await inView(p, '#nw-locked [data-tobd]') && await inView(p, '#nw-locked [data-close]'), '手機寬：🔒 面板不橫向捲出，兩顆按鈕看得到');
+    ok(await noOverflow(p) && await inView(p, '#nw-locked [data-tobd]') && await inView(p, '#nw-locked [data-frame-close]'), '手機寬：🔒 面板不橫向捲出，兩顆按鈕看得到');
     await p.screenshot({ path: '/tmp/unlock-locked-390.png' });
     await p.close();
     const q = await open(b, { vp, nw: { hr: 2, hrExp: 34, quest: { done: ['1-0', '1-0a', '1-1'] }, dex: { frog: 1 } } });
     await q.evaluate(r => { window.__NWG.afterHunt(r); }, fakeRes()); await q.waitForSelector('[data-unlock-line]');
     ok(await noOverflow(q), '手機寬：結算不橫向捲出');
     await q.click('[data-close]'); await q.waitForTimeout(400); await toHub(q); await q.waitForSelector('#nw-unlock');
-    ok(await noOverflow(q) && await inView(q, '#nw-unlock [data-go]') && await inView(q, '#nw-unlock [data-later]'), '手機寬：慶祝窗不橫向捲出，按鈕看得到');
+    ok(await noOverflow(q) && await inView(q, '#nw-unlock [data-go]') && await inView(q, '#nw-unlock [data-frame-close]'), '手機寬：慶祝窗不橫向捲出，按鈕看得到');
     await q.screenshot({ path: '/tmp/unlock-celebrate-390.png' });
     await q.close();
   }

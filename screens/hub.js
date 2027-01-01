@@ -3,7 +3,7 @@ import { chibiOf } from '../art/card.js'; import { hold } from '../svc/hold.js';
 import { doorTile, buildingLocked, buildingOpen, lvBuildings } from '../core/progress/unlocks.js';
 import { boardRotOn, lvGateOn } from '../core/util/flags.js';
 import { checkWords } from '../core/progress/words.js';
-import { hrNeed, expTotal } from '../core/progress/hr.js';
+import { openFrame } from './frame.js'; import { hrNeed, expTotal } from '../core/progress/hr.js';
 import { hudHtml } from './hud.js';
 import { goalOf } from '../core/progress/quests.js';
 import { questStripHtml } from './quest-panel.js';
@@ -69,31 +69,19 @@ export function installHub(X) {
     if (document.getElementById('nw-locked')) return;
     const need = Math.max(0, expTotal(b.lv) - expTotal(X.nw.hr, X.nw.hrExp)), lvNeed = hrNeed(b.lv - 1);
     const pct = Math.max(0, Math.min(100, (expTotal(X.nw.hr, X.nw.hrExp) - expTotal(b.lv - 1)) / lvNeed * 100));
-    const sheet = document.createElement('div');
-    sheet.id = 'nw-locked'; sheet.className = 'nw-sheet fixed inset-0 z-[80] grid place-items-center p-4';
-    sheet.style.background = 'rgba(9,8,18,.88)';
-    sheet.innerHTML = `<div class="px-panel w-full max-w-md text-center" style="max-width:min(28rem,100%)">
-      <div class="px-img mx-auto mb-3" data-bld style="display:inline-block;background:#0e0b16;padding:8px;border:3px solid #0a0714"></div>
-      <div class="text-2xl px-title">${BLD_ICON[b.id] || '🔒'} ${b.name}</div>
-      <div class="text-sm mb-3 px-text" style="color:#ffd98a">🔒 Lv ${b.lv} 才開張</div>
-      <p class="text-base px-text" data-lockmsg style="line-height:1.6">${b.name}要獵人等級 ${b.lv} 才開張。你現在 Lv ${X.nw.hr}，再拿 <b style="color:#ffd98a">${need}</b> 點經驗就好！</p>
-      <div class="px-bar xp mt-2"><i data-lockbar style="width:${pct}%"></i></div>
-      <div class="text-xs mono mt-1" style="color:#aab0d8">經驗 ${Math.max(0, Math.min(lvNeed, expTotal(X.nw.hr, X.nw.hrExp) - expTotal(b.lv - 1)))}／${lvNeed}</div>
-      <div class="flex gap-3 justify-center flex-wrap mt-4"><button class="px-btn gold" data-tobd>去委託板</button><button class="px-btn" data-close>好</button></div></div>`;
-    const close = () => { sheet.remove(); removeEventListener('keydown', kd); };
-    const kd = e => { if (e.key === 'Escape') close(); };
-    sheet.addEventListener('click', e => {
-      if (e.target.closest('[data-tobd]')) { close(); X.viewBoard(); return; }
-      if (e.target === sheet || e.target.closest('[data-close]')) close();
+    const have = Math.max(0, Math.min(lvNeed, expTotal(X.nw.hr, X.nw.hrExp) - expTotal(b.lv - 1)));
+    const win = openFrame({
+      id: 'nw-locked', size: 'S', icon: BLD_ICON[b.id] || '🔒', title: b.name, focus: 'main',
+      body: () => `<div class="nwf-side"><div class="nwf-art" data-bld></div><div><div class="nwf-sub">🔒 Lv ${b.lv} 才開張</div>
+        <p data-lockmsg>${b.name}要獵人等級 ${b.lv} 才開張。你現在 Lv ${X.nw.hr}，再拿 <b style="color:#ffd98a">${need}</b> 點經驗就好！</p>
+        <div class="px-bar xp"><i data-lockbar style="width:${pct}%"></i></div><div class="nwf-note">經驗 ${have}／${lvNeed}</div></div></div>`,
+      onDraw: el => el.querySelector('[data-bld]').replaceChildren(PX.building(b.kind, 2)),
+      main: () => ({ text: '去委託板', hook: 'tobd', do: () => { win.close(); X.viewBoard(); } })
     });
-    addEventListener('keydown', kd);
-    document.body.appendChild(sheet);
-    sheet.querySelector('[data-bld]').replaceChildren(PX.building(b.kind, 4));
-    const bt = sheet.querySelector('[data-tobd]'); if (bt) bt.focus();
   }
 
   /* 解鎖慶祝（SPEC-UNLOCK-ROUTE D）：回到村莊時跳一次，看完把 unl 記成 2。不跟教學、領信、導覽同時出現 */
-  const UNL_LINE = { forge: '用打到的材料做裝備，穿上就變強！', storage: '你打到的材料和圖紙都放在這裡。', shop: '用字元買材料。一天能買的數量有限喔。' };
+  const UNL_LINE = { forge: '用打到的材料強化裝備，穿上就更強！', storage: '你打到的材料都放在這裡。', shop: '用字元買材料。一天能買的數量有限喔。' };
   const UNL_FIRST = ['forge', 'shop', 'storage'];
   const pendingUnl = () => lvBuildings().filter(b => X.nw.unl && X.nw.unl[b.id] === 1 && buildingOpen(X.nw, b)).sort((a, b) => a.lv - b.lv);
   const overlayUp = () => !!document.querySelector('#nw-intro, #nw-gift, #nw-tour, #nw-unlock, #nw-locked, #nw-mail, #nw-bag, #nw-acad, #nw-fb, #nw-title, .nw-sheet');
@@ -103,46 +91,34 @@ export function installHub(X) {
     const list = pendingUnl();
     if (!list.length || X.view !== 'hub' || overlayUp()) return;
     const one = list.length === 1 ? list[0] : null;
-    const sheet = document.createElement('div');
-    sheet.id = 'nw-unlock'; sheet.className = 'nw-sheet fixed inset-0 grid place-items-center p-3'; sheet.style.zIndex = 99; sheet.style.background = 'rgba(9,8,18,.88)';
-    sheet.innerHTML = `<div class="px-panel text-center" style="max-width:min(460px,100%);width:100%;padding:20px">
-      <div data-arts style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div>
-      <div class="px-title px-cursor mt-2" style="font-size:1.5em">🎉 ${one ? `${one.name}開張了！` : '新的地方開張了！'}</div>
-      <div class="px-text mt-3" style="font-size:1.05em;line-height:1.6;text-align:left">${list.map(b => `<p style="margin:4px 0">${one ? '' : `<b style="color:#ffd98a">🔓 ${b.name}</b>：`}${escHtml(UNL_LINE[b.id] || b.text)}</p>`).join('')}</div>
-      <div class="flex gap-3 justify-center flex-wrap mt-4"><button class="px-btn gold" data-go style="padding:8px 26px">現在就去</button><button class="px-btn" data-later style="padding:8px 26px">等一下</button></div></div>`;
-    const arts = sheet.querySelector('[data-arts]');
-    list.forEach(b => { const c = PX.building(b.kind, list.length > 1 ? 3 : 4); c.style.maxWidth = '100%'; arts.appendChild(c); });
     const target = (UNL_FIRST.map(id => list.find(b => b.id === id)).find(Boolean) || list[0]).id;
-    const finish = go => {
-      removeEventListener('keydown', kd); sheet.remove();
+    let go = false;
+    const finish = () => {
       list.forEach(b => { X.nw.unl[b.id] = 2; });
       if (go) guideNew = target;
       X.saveNw();
       if (X.view === 'hub') viewHub();
     };
-    const kd = e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false); };
-    sheet.addEventListener('click', e => { if (e.target.closest('[data-go]')) finish(true); else if (e.target.closest('[data-later]')) finish(false); });
-    addEventListener('keydown', kd);
-    document.body.appendChild(sheet);
-    sheet.querySelector('[data-go]').focus();
+    /* 「等一下」＝關閉（Esc 同）。finish 只放 onClose，怎麼關都只跑一次 */
+    const win = openFrame({
+      id: 'nw-unlock', size: 'S', icon: '🎉', title: one ? `${one.name}開張了！` : '新的地方開張了！', outside: false, focus: 'main',
+      body: () => `<div class="nwf-side"><div class="nwf-art" data-arts></div><div>${list.map(b => `<p>${one ? '' : `<b style="color:#ffd98a">🔓 ${b.name}</b>：`}${escHtml(UNL_LINE[b.id] || b.text)}</p>`).join('')}</div></div>`,
+      onDraw: el => el.querySelector('[data-arts]').replaceChildren(...list.map(b => PX.building(b.kind, list.length > 1 ? 1 : 2))),
+      main: () => ({ text: '現在就去', hook: 'go', do: () => { go = true; win.close(); } }),
+      onClose: finish
+    });
   }
 
   function openWip(b) {
     const matN = Object.values(X.nw.mats).reduce((a, c) => a + c, 0);
     const extra = (b.id === 'forge' || b.id === 'storage')
-      ? `<p class="text-sm mt-2" style="color:#ffd98a">你已經存了 ${matN} 個材料、${X.nw.bp.length} 張圖紙，開張那天就能用！</p>` : '';
-    const sheet = document.createElement('div');
-    sheet.className = 'nw-sheet fixed inset-0 z-[80] grid place-items-center p-4';
-    sheet.style.background = 'rgba(9,8,18,.88)';
-    sheet.innerHTML = `<div class="px-panel w-full max-w-md text-center">
-      <div class="px-img mx-auto mb-3" data-bld style="display:inline-block;background:#0e0b16;padding:8px;border:3px solid #0a0714"></div>
-      <div class="text-2xl px-title">${b.name}</div>
-      <div class="text-sm mb-3 px-text" style="color:#aab0b8">🔗 施工中</div>
-      <p class="text-base px-text">${b.text}</p>${extra}
-      <button class="px-btn gold mt-4" data-close>知道了</button></div>`;
-    sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-close]')) sheet.remove(); });
-    document.body.appendChild(sheet);
-    sheet.querySelector('[data-bld]').replaceChildren(PX.building(b.kind, 4, true));
+      ? `<p class="nwf-sub">你已經存了 ${matN} 個材料，開張那天就能用！</p>` : '';
+    const win = openFrame({
+      id: 'nw-wip', size: 'S', icon: '🔗', title: b.name,
+      body: () => `<div class="nwf-side"><div class="nwf-art" data-bld></div><div><div class="nwf-sub">🔗 施工中</div><p>${b.text}</p>${extra}</div></div>`,
+      onDraw: el => el.querySelector('[data-bld]').replaceChildren(PX.building(b.kind, 2, true)),
+      main: () => ({ text: '知道了', hook: 'ok', do: () => win.close() })
+    });
   }
 
   const guideBuilding = () => (guideNew && !X.nw.intro[guideNew] ? guideNew : (goalOf(X.nw) ? goalOf(X.nw).building : null));

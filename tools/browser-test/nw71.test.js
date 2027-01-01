@@ -19,7 +19,7 @@ async function login(p, seat) {
 }
 /* 回營地、換座號、再進村 */
 async function toSeat(p, seat) {
-  await p.evaluate(() => { document.querySelectorAll('.nw-sheet').forEach(x => x.querySelector('[data-close],[data-shop-close],[data-forge-close]')?.click()); document.querySelectorAll('#nw-voucher, #nw-bag, #nw-mail').forEach(x => x.remove()); window.__NWG.leave(); });
+  await p.evaluate(() => { document.querySelectorAll('.nw-sheet').forEach(x => x.querySelector('[data-close],[data-frame-close],[data-shop-close],[data-forge-close]')?.click()); document.querySelectorAll('#nw-voucher, #nw-bag, #nw-mail').forEach(x => x.remove()); window.__NWG.leave(); });
   await wait(200); await p.click('#btn-relogin'); await wait(200); await login(p, seat);
   if (!(await p.isVisible('#nw-root'))) await p.click('#nw-door');
   await wait(2500);
