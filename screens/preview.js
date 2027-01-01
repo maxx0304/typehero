@@ -1,6 +1,6 @@
 /* 新世界預告頁 initNwPreview：還沒開放的建築與區域預覽、許願池投票。只讀資料表顯示，不寫存檔。 */ import { PX } from '../art/px.js'; import { lootOn } from '../core/gear/formula.js';
 import { VILLAGE } from '../data/village.js';
-import * as P from '../svc/paths.js';
+import * as P from '../svc/paths.js'; import { teacherState } from '../core/account/rules.js';
 import { WEAPONS, REGIONS, MONSTERS } from '../data/preview-regions.js'; import { newsPage, soonPage, soonPages, previewMarkSeen, tagHtml, mountUpgrade } from './preview-news.js';
 import { emo } from '../art/preview-art.js'; import { injectPreviewCss, mountScene, flipIn } from '../art/preview-css.js'; import { cleanVote } from '../core/board/others.js';
 
@@ -371,9 +371,16 @@ export function initNwPreview(C) {
     if (e.target.closest('#nw-clearcat')) { clearCat(); return; }
     if (e.target.closest('#nw-clear')) { clearVotes(); return; }
   });
+  /* 記住的登入不經過登入小視窗，所以這裡一律再查一次；不是老師就登出，才有辦法換老師帳號登入 */
+  async function isTeacher(adb) {
+    const st = await teacherState(() => C.withTimeout(C.fb.get(adb, P.adminDoc(C.adminUid())), 6000, 'nw-admin-check'));
+    if (st === 'no') { await C.adminSignOut(); toast('這個帳號不是老師'); }
+    else if (st === 'unknown') toast('查不到老師身分，可能沒連上網路。等一下再試一次');
+    return st === 'ok';
+  }
   /* 直接用老師的 email 登入（跟寫入用同一個帳號）：以前多一道畫面密碼，過了還是要登入才寫得進去 */
   async function adminOn() {
-    try { await adminDbOf(); } catch (e) { adminFail(e, 'nw-admin'); return; }
+    try { const adb = await adminDbOf(); if (!(await isTeacher(adb))) return; } catch (e) { adminFail(e, 'nw-admin'); return; }
     S.admin = true; render();
   }
   $('nw-modal').addEventListener('change', e => { const m = e.target.closest('.nw-mv'); if (m && m.value) moveNom(m.dataset.id, m.value); });
