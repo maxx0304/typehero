@@ -176,12 +176,12 @@ async function answer(p, n = 1) { for (let i = 0; i < n; i++) { await p.fill('#n
 
   /* ── v2.3 §2.6：一天最多開 2 個新星級（v2.2 是 1 個） ── */
   {
-    const nw0 = { zone: { grass: 1, forest: 0 }, dex: {} }, dd = (d, st) => ({ ...nw0, day: { d, n: 1, work: 0, st, ws: 0 } });
-    ok(D.NW_V2.starsPerDay === 2 && D.newStarLocked(dd(7, 2), 'grass', 2, 7, true) === true && D.newStarLocked(dd(7, 1), 'grass', 2, 7, true) === false && D.newStarLocked(dd(7, 2), 'grass', 1, 7, true) === false && D.newStarLocked(dd(6, 2), 'grass', 2, 7, true) === false
-      && D.newStarLocked(dd(7, 2), 'grass', 2, 7, false) === false, '純函式：今天開過 2 個新星級 → 新的那一星鎖住；只開過 1 個、已經打贏過的星級、換天、旗標關都不鎖');
+    const nw0 = { zone: { grass: 3, forest: 0 }, dex: {} }, dd = (d, st) => ({ ...nw0, day: { d, n: 1, work: 0, st, ws: 0 } });
+    ok(D.NW_V2.starsPerDay === 2 && D.newStarLocked(dd(7, 2), 'grass', 4, 7, true) === true && D.newStarLocked(dd(7, 1), 'grass', 4, 7, true) === false && D.newStarLocked(dd(7, 2), 'grass', 3, 7, true) === false && D.newStarLocked(dd(6, 2), 'grass', 4, 7, true) === false
+      && D.newStarLocked(dd(7, 2), 'grass', 4, 7, false) === false, '純函式：今天開過 2 個新星級 → 新的那一星鎖住；只開過 1 個、已經打贏過的星級、換天、旗標關都不鎖');
     ok(D.dayStep(null, 7, { live: 1, newStar: true }).day.st === 1 && D.dayStep({ d: 7, n: 1, work: 0, st: 1, ws: 0 }, 8, { live: 1 }).day.st === 0, 'dayStep：開新星級記 st，隔天歸零');
     const bq = D.boardQuests(dd(7, 2), 7, true).filter(q => !q.locked);
-    ok(bq.filter(q => q.star === 2).every(q => q.wait) && bq.filter(q => q.star === 1).every(q => !q.wait) && D.boardQuests(dd(7, 2), undefined, true).every(q => !q.wait), '委託單：新的一星 wait、已過的 ★1 不 wait；沒給今天就不鎖');
+    ok(bq.filter(q => q.star === 4).every(q => q.wait) && bq.filter(q => q.star <= 3).every(q => !q.wait) && D.boardQuests(dd(7, 2), undefined, true).every(q => !q.wait), '委託單：新的 ★4 wait、草原 ★1～3 不 wait；沒給今天就不鎖');
     const p = await open(b, { v2: true, nw: { zone: { grass: 1, forest: 0 } } });
     const s1 = await hunt(p, fakeRes({ over: { star: 1, mk: 'coo', secs: 200, live: 100 } }));
     ok(s1.newStar === false && (await p.evaluate(() => window.__NWG.nw.day.st)) === 0, '重打已經贏過的 ★1：不算開新星級');
@@ -197,7 +197,7 @@ async function answer(p, n = 1) { for (let i = 0; i < n; i++) { await p.fill('#n
     const dis4 = await p.$eval('[data-go]', e => e.disabled), info4 = await p.textContent('#nwbd-info');
     await p.click('.qs[data-q="grass:coo:3"]');
     const dis3 = await p.$eval('[data-go]', e => e.disabled);
-    ok(t4.includes('明天再來') && !t3.includes('明天再來') && dis4 === true && dis3 === false && info4.includes('今天的 2 顆新星都開完了'), `委託板：★4 寫「明天再來」、狩獵鈕灰掉（${dis4}）；重打 ★3 照常（${dis3}）`);
+    ok(t4.includes('明天再來') && !t3.includes('明天再來') && dis4 === true && dis3 === false && info4.includes('今天的新星開完了'), `委託板：★4 寫「明天再來」、狩獵鈕灰掉（${dis4}）；重打 ★3 照常（${dis3}）`);
     await p.evaluate(() => { window.__NWG.nw.day.d -= 1; });
     const s5 = await hunt(p, fakeRes({ over: { star: 4, mk: 'coo', secs: 200, live: 100 } }));
     ok(s5.newStar === true && (await p.evaluate(() => window.__NWG.nw.day.st)) === 1, '隔天：又可以開新的一星');

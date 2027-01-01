@@ -137,12 +137,12 @@ const chip = p => p.textContent('[data-act="bagq"]');
     await q.close();
     const q2 = await open(b, { nw: { hr: 1, hrExp: 0, zone: { grass: 2 }, dex: { frog: 1, coo: 1 }, quest: { done: ['1-0', '1-0a', '1-1', '1-2'] }, day: { d: TODAY, n: 2, work: 0, ws: 0, st: 2 } } });
     const t2 = await chip(q2);
-    ok(t2.includes('再打倒 2 隻新芽草原 ★2 的魔物'), `今天 ★3 不能開 → 退回打贏過的最高星：「${t2.trim()}」`);
+    ok(t2.includes('再打倒 2 隻新芽草原 ★3 的魔物'), `草原 ★3 不受每天新星限制，照樣借 1-4：「${t2.trim()}」`);
     await toBoard(q2);
-    ok((await cardsOf(q2)).some(c => /:2$/.test(c.id) && c.tag.includes('往任務前進')), '委託板上的 ★2 標「📌 往任務前進」');
+    ok((await cardsOf(q2)).some(c => /:3$/.test(c.id) && c.tag.includes('任務目標')), '委託板上的 ★3 標「📌 任務目標」');
     await q2.close();
     const r = await open(b, { nw: { hr: 1, hrExp: 0, zone: { grass: 2 }, dex: { frog: 1, coo: 1 }, unl: { forge: 2 }, unlV: 1, quest: { done: ['1-0', '1-0a', '1-1', '1-2', '1-1u', '1-5'] }, day: { d: TODAY, n: 2, work: 0, ws: 0, st: 2 } } });
-    ok((await chip(r)).includes('再打倒 3 隻新芽草原 ★2 的魔物'), `商店（差 105、每場 32）：一次最多 3 隻：「${(await chip(r)).trim()}」`);
+    ok((await chip(r)).includes('再打倒 3 隻新芽草原 ★3 的魔物'), `商店（差 105、每場 32）：一次最多 3 隻：「${(await chip(r)).trim()}」`);
     await r.close();
   }
 

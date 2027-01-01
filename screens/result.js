@@ -4,7 +4,7 @@ import { COLOR_HEX } from '../data/mats.js'; import { lootSlot } from './result-
 import { hrNeed } from '../core/progress/hr.js';
 import { HR_MAX } from '../data/balance.js';
 import { PX } from '../art/px.js';
-import { NW_V2, stageOpen } from '../core/util/flags.js';
+import { stageOpen } from '../core/util/flags.js'; import { newStarLocked } from '../core/progress/zones.js'; import { twDay } from '../core/util/time.js';
 import { forgeHint } from '../core/gear/forge.js'; import { resultLoopHtml } from './hard-loop-ui.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
@@ -46,7 +46,7 @@ export function installResult(X) {
         ${res.valid ? `<div class="label mt-4 mb-2">獲得</div>
           <div class="flex gap-2 flex-wrap">${drops}${rare}${lootSlot(sum, slot)}</div>
           ${(sum.bonus || []).map(x => `<div class="px-panel in px-text mt-2" data-bonus="${x.kind}" style="color:#ffd98a">${x.kind === 'fast' ? `⚡ 比標準時間快 ${sum.fastBy} 秒！多拿 ` : x.kind === 'elite' ? '👑 打倒菁英多拿 ' : '🔨 認真打字滿 10 分鐘！多拿 '}<span style="color:${COLOR_HEX[x.color]}">■</span> ${x.name} ×${x.n}</div>`).join('')}
-          ${sum.noReach ? `<p class="px-text mt-2" data-noreach style="color:#ffd98a">${sum.noReach}</p>` : ''}${sum.v2 && sum.newStar ? `<p class="px-text mt-2" data-newstar style="color:#ffd98a">${X.nw.day && X.nw.day.st >= NW_V2.starsPerDay ? (res.rk === 'grass' && res.star === 5 ? '迷霧森林開了！今天的新星用完了，森林的單子明天就能打。' : `今天的 ${NW_V2.starsPerDay} 顆新星都開完了，明天再挑戰下一星！打贏過的星級隨時可以重打。`) : ''}</p>` : ''}
+          ${sum.noReach ? `<p class="px-text mt-2" data-noreach style="color:#ffd98a">${sum.noReach}</p>` : ''}${sum.v2 && sum.newStar ? `<p class="px-text mt-2" data-newstar style="color:#ffd98a">${newStarLocked(X.nw, res.rk === 'grass' && res.star === 5 ? 'forest' : res.rk, res.rk === 'grass' && res.star === 5 ? 1 : res.star + 1, twDay(X.now())) ? (res.rk === 'grass' && res.star === 5 ? '迷霧森林開了！今天的新星用完了，森林的單子明天就能打。' : `今天的新星開完了，明天再挑戰下一星！打贏過的星級隨時可以重打。`) : ''}</p>` : ''}
           ${sum.v2 && sum.full === false ? `<p class="text-sm mt-2" data-daily style="color:#aab0d8">今天已經打了 ${sum.dayN - 1} 場，材料先變一半（字元和經驗照拿）。明天再拿滿！</p>` : ''}
           <div class="flex gap-5 mt-3 px-text" style="font-size:1.1em"><span>🪙 字元 +<b data-n="${sum.coins}">0</b></span><span>⭐ 獵人經驗 +<b data-n="${sum.exp}">0</b></span></div>
           <div class="flex items-center gap-2 mt-2"><b class="px-text" style="color:#ffd98a">獵人 Lv ${X.nw.hr}</b><div class="px-bar xp flex-1"><i data-hr style="width:${p0}%"></i></div></div>

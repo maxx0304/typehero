@@ -46,8 +46,8 @@ test('菁英、每週任務、重新打磨、衝裝、新星級：往回撥不�
   nw.forge.rd = d; nw.forge.rn = 2; nw.forge.hd = d; nw.forge.hn = 3;
   assert.deepEqual([usedToday(nw, NOW - DAY), hiUsed(nw, NOW - DAY), usedToday(nw, NOW + DAY), hiUsed(nw, NOW + DAY)], [2, 3, 0, 0]);
   const locked = { zone: { grass: 1 }, day: { d, st: 9 } };
-  assert.equal(newStarLocked(locked, 'grass', 2, d - 1, true), true);
-  assert.equal(newStarLocked(locked, 'grass', 2, d + 1, true), false);
+  assert.equal(newStarLocked(locked, 'forest', 1, d - 1, true), true);
+  assert.equal(newStarLocked(locked, 'forest', 1, d + 1, true), false);
 });
 
 test('紀錄停在未來：對過時改成今天並算領滿，隔天恢復；沒對過時什麼都不動；正常存檔不動', () => {

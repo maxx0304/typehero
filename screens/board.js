@@ -2,7 +2,7 @@
 import { REGIONS } from '../data/regions.js'; import { gearPower } from '../core/gear/forge.js'; import { powerNumHtml } from './power-ui.js';
 import { COLOR_HEX, COLOR_NAME } from '../data/mats.js';
 import { BIGMAP } from '../data/bigmap.js'; import { VILLAGE } from '../data/village.js';
-import { BOARD } from '../data/board.js'; import { NW_V2 } from '../core/util/flags.js';
+import { BOARD } from '../data/board.js';
 import { boardQuests } from '../core/board/quests.js';
 import { fillRecords } from './board-rec.js'; import { shownLv } from '../core/combat/shown-lv.js'; import { drawRegionFrame, pickFromEvent } from './board-map.js'; import { dropList } from '../core/gear/drop-list.js'; import { dropIcons, dropItems } from './drop-icons.js'; import { lootOn } from '../core/gear/formula.js';
 import { monSp, statusOf } from '../core/combat/monsters.js'; import { esc } from '../core/util/esc.js';
@@ -250,7 +250,7 @@ export function mountBoard(host, env) {
     /* 這節剩不到 3 分鐘：只提醒，不擋（SPEC-BALANCE-V2 §6.3）。沒有下課時間的資料就不顯示 */
     const left = env.classLeft ? env.classLeft() : null;
     host.querySelector('#nwbd-bell').style.display = left != null && left < 180 && left > -600 ? 'block' : 'none';
-    if (q.wait) info.innerHTML += '<div style="color:#ffd98a;margin-top:4px">今天的 ' + NW_V2.starsPerDay + ' 顆新星都開完了，明天再來挑戰這一星！打贏過的星級隨時可以重打。</div>';
+    if (q.wait) info.innerHTML += '<div style="color:#ffd98a;margin-top:4px">今天的新星開完了，明天再來挑戰這一星！打贏過的星級隨時可以重打。</div>';
   }
 
   const view = { cx: BIGMAP.w / 2, cy: BIGMAP.h / 2, z: 1 };
