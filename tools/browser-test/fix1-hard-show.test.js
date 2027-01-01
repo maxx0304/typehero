@@ -21,7 +21,7 @@ const power = p => p.textContent('[data-my-power]').then(t => +t.replace(/\D/g, 
 
     const pw0 = await power(p);
     await p.keyboard.press('b'); await p.waitForSelector('[data-best-btn="apply"].gold', { timeout: 5000 });
-    await p.click('[data-best-btn="apply"]'); await p.waitForTimeout(500);
+    await p.click('[data-best-btn="apply"]'); await p.waitForTimeout(900);   // 超過 bag-best 的連點保護 700ms
     const pw1 = await power(p);
     ok(pw1 > pw0, `一鍵穿最強：板上戰力 ${pw0} → ${pw1}`);
     await p.click('[data-best-btn="undo"]'); await p.waitForTimeout(500);
@@ -33,6 +33,15 @@ const power = p => p.textContent('[data-my-power]').then(t => +t.replace(/\D/g, 
     await p.click('[data-go]'); await p.waitForSelector('[data-room-lv], [data-act="startroom"]', { timeout: 8000 });
     const room = await p.textContent('#nw-root');
     ok(room.includes('Lv ' + info) || (await p.textContent('[data-room-lv]').catch(() => '')) === String(info), '房間寫 Lv ' + info);
+    /* 隊友進房：戰鬥變組隊（沒有 +10），房間要改回基準 */
+    const roomLv = () => p.textContent('[data-room-lv]');
+    if (await p.$('[data-room-lv]')) {
+      ok(+await roomLv() === info, '只有房主：困難 +10');
+      const { ID, CLASS } = require('./fixtures/full-open.js');
+      await p.evaluate(async a => { const m = await import('https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js'); await m.setDoc(m.doc({ db: null }, 'mg_rooms/' + a.ID + '/members/' + a.CLASS + '_8號'), { name: '同學乙', cls: a.CLASS, chibi: { style: 1, hair: 2, skin: 1 }, wk: 'dagger', j: Date.now(), t: Date.now() }, { merge: true }); }, { ID, CLASS });
+      await p.waitForTimeout(1500);
+      ok(+await roomLv() === info - 10, '兩個人：回到基準 Lv ' + await roomLv());
+    } else ok(false, '沒有進到組隊等待室');
     /* 結算：直接餵一場困難勝場（戰鬥裡的 Lv 是 lvR） */
     await p.evaluate(() => window.__NWG.afterHunt({ result: 'win', rk: 'forest', mk: 'wolf', star: 5, diff: 'hard', ht: 1, lvR: 32, secs: 90, live: 90, accuracy: .95, answered: 20, dodgeOk: 0, dodgeAll: 0, defOk: 0, defAll: 0, maxCombo: 5, flags: {}, tier: 'B', weapon: 'dagger', valid: true, lvAcc: true, t0: Date.now() }));
     await p.waitForSelector('#nw-result', { timeout: 10000 });
@@ -43,8 +52,7 @@ const power = p => p.textContent('[data-my-power]').then(t => +t.replace(/\D/g, 
     /* 主線停在 2-5（到商店買一次材料）時，委託板任務列要寫得出「商店」 */
     const { MAIN_QUEST_ROWS } = await import('../../data/quests.js');
     const i = MAIN_QUEST_ROWS.findIndex(q => q.id === '2-5');
-    const p = await openGame(b, { out: OUT, nw: { boards: {}, board: null, quest: { done: MAIN_QUEST_ROWS.slice(0, i).map(q => q.id) }, shop: { n: 0 } } });
-    await p.evaluate(() => { window.__BOARD_ROT__ = true; });
+    const p = await openGame(b, { out: OUT, flags: { __BOARD_ROT__: true }, nw: { boards: {}, board: null, quest: { done: MAIN_QUEST_ROWS.slice(0, i).map(q => q.id) }, shop: { n: 0 } } });
     await p.click('.vb[data-bld="board"]'); await p.waitForTimeout(800);
     const t = await p.textContent('.nwbd-goal').catch(() => '');
     ok(t.includes('去村莊的「商店」'), '任務列寫商店 → ' + t);

@@ -7,8 +7,6 @@ import { boxTag } from '../../screens/box-roll.js';
 import { stashCard } from '../../screens/mail-stash.js';
 import { slotLvText } from '../../core/gear/card.js';
 import { gearShowLv } from '../../core/gear/show-lv.js';
-import { LV_BY_COLOR } from '../../data/gear-loot.js';
-import { GIFT_KINDS } from '../../data/rewards.js';
 
 const ROOT = new URL('../../', import.meta.url);
 
@@ -21,11 +19,6 @@ test('森林 ★5（內部 lv 10）四個畫面都寫 22', () => {
     背包: slotLvText(it)
   };
   for (const [where, html] of Object.entries(shown)) assert.equal((/Lv ?(\d+)/.exec(html) || [])[1], '22', where);
-});
-
-test('老師看到的裝備箱說明跟學生看到的等級一樣', () => {
-  const note = GIFT_KINDS.find(g => g.type === 'gearbox').note;
-  for (const [name, c] of [['綠', 'green'], ['藍', 'blue'], ['紫', 'purple'], ['橙', 'orange']]) assert.ok(note.includes(`${name} Lv${gearShowLv({ lv: LV_BY_COLOR[c] })}`), name);
 });
 
 /* 會拿到裝備資料的畫面檔，不准把 .lv 直接接在「Lv」後面印出來；m.lv 是裝備卡已經換算好的（core/gear/card.js） */

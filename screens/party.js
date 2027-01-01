@@ -174,7 +174,7 @@ export function installParty(X) {
     /* 房主負責把人數寫回房間文件，列表上才看得到幾個人 */
     if (S.host && !S.go && S.members.length !== n0) C.withTimeout(C.fb.set(C.db, P.roomDoc(S.id), { n: S.members.length, t: Date.now() }, { merge: true }), 4000, 'nw-room-n').catch(() => {});
   }
-  /* 困難 +10 只有一個人打才算（shown-lv.js）：人數或難度變了都要重寫 */ const paintLv = el => { const b = el.querySelector('[data-room-lv]'); if (!b || !S) return; const lv = shownLv(S.q, S.q.diff, !!S.q.guest || (S.n || 0) > 1); b.textContent = lv; el.querySelector('[data-room-rec]').textContent = recPower(lv || 1); }; function paint(el) {
+  /* 困難 +10 只有一個人打才算（shown-lv.js）：人數或難度變了都要重寫 */ const paintLv = el => { const b = el.querySelector('[data-room-lv]'); if (!b || !S) return; const lv = shownLv(S.q, S.q.diff, !!S.q.guest || S.members.length > 1); b.textContent = lv; el.querySelector('[data-room-rec]').textContent = recPower(lv || 1); }; function paint(el) {
     const slots = el.querySelector('[data-slots]'); if (!slots || !S) return; paintLv(el);
     slots.replaceChildren();
     for (let i = 0; i < MAX; i++) {
