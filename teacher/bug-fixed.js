@@ -11,6 +11,10 @@ const clipS = (s, n) => [...String(s || '')].slice(0, n).join('');
 export const fixedButton = f => (f.status === 'approved' || f.status === 'dup') && f.docId
   ? (f.fixedAt ? `<button class="px-btn sm" data-fixed="${esc(f.id)}" disabled>✓ 已寄「修好了」</button>` : `<button class="px-btn sm gold" data-fixed="${esc(f.id)}">通知已修好</button>`) : '';
 
+/* 確認／標重複時的「不另外寄」：老師想把好幾件事併成一封「通知已修好」時用。預設不勾（照舊寄）；有獎勵的信不能省，省掉獎勵就沒發 */
+export const noMailBox = locked => `<label class="chk" style="display:block;margin-top:8px"><input type="checkbox" data-nomail ${locked ? 'disabled' : ''}> 不另外寄感謝信（之後按「通知已修好」寄一封就好；回覆他在「我的回報」看得到）</label>`;
+export const noMailOf = box => !!$('[data-nomail]:checked', box);
+
 /** @returns {Promise<boolean>} 畫面要不要重讀 */
 export async function sendFixed(f, quote, who) {
   const id = 'bugfix_' + f.id, path = P.mail(id), room = 200 - [...quote].length;

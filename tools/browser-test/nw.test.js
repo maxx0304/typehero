@@ -151,14 +151,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // 7. 老師隱藏
   await p.click('.nwp-cat[data-cat="region"]'); await p.waitForTimeout(100);
   ok((await p.$$('.nw-hide')).length === 0, '一般學生看不到隱藏按鈕');
-  await p.click('#nw-admin'); await p.fill('#nw-admin-pw', 'wrong'); await p.click('#nw-admin-ok');
-  ok((await p.$$('.nw-hide')).length === 0, '密碼錯誤不能管理');
-  await p.fill('#nw-admin-pw', 'teacher'); await p.click('#nw-admin-ok'); await p.waitForTimeout(200);
+  ok(!(await p.$('#nw-admin-pw')), '沒有另外的密碼框');
+  await p.click('#nw-admin'); await p.waitForTimeout(200);
   await p.click('#nw-list-region .nw-hide'); await p.waitForTimeout(300);
   ok((await p.evaluate(() => window.__FS['mg_config/nw_vote'].hidden.length)) === 1, '老師隱藏寫進 hidden');
   await p.click('#nw-admin'); await p.waitForTimeout(200);
   ok(!(await p.textContent('#nw-list-region')).includes('糖果王國'), '隱藏後學生看不到');
-  await p.click('#nw-admin'); await p.fill('#nw-admin-pw', 'teacher'); await p.click('#nw-admin-ok');
+  await p.click('#nw-admin');
   await p.click('#nw-list-region .nw-hide'); await p.waitForTimeout(300);
   ok((await p.evaluate(() => window.__FS['mg_config/nw_vote'].hidden.length)) === 0, '恢復後 hidden 清空');
 
@@ -182,7 +181,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('.nwp-cat[data-cat="monster"]'); await p.waitForTimeout(100);
   await p.evaluate(() => { const d = window.__FS['mg_config/nw_vote']; d.noms.push({ id: 'misfiled', cat: 'monster', text: '雙人 PK 等同學上線時可以玩', cls: '五年級9班', seat: '11', name: '同學', t: 5000 }); });
   await p.click('#nw-close'); await p.click('#btn-nw'); await goPage('vote'); await p.waitForTimeout(300);
-  await p.click('#nw-admin'); await p.fill('#nw-admin-pw', 'teacher'); await p.click('#nw-admin-ok'); await p.waitForTimeout(200);
+  await p.click('#nw-admin'); await p.waitForTimeout(200);
   await p.evaluate(() => { const sel = [...document.querySelectorAll('#nw-list-monster .nw-mv')].find(x => x.dataset.id === 'misfiled'); if (sel) { sel.value = 'other'; sel.dispatchEvent(new Event('change', { bubbles: true })); } });
   await p.waitForTimeout(300);
   doc = await p.evaluate(() => window.__FS['mg_config/nw_vote']);

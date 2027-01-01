@@ -23,7 +23,6 @@ export const BAL = {
   downMax: 3,
   angryAt: 0.5,
   angryTaken: 1.2,
-  minShow: 0.4,
   wrongRatio: 0.5,
   wrongHit: 10,
   quickMul: 0.6,

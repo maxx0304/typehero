@@ -16,7 +16,7 @@ const open = (on = true, extra = {}) => { globalThis.location = { hostname: 'loc
 const T0 = Date.UTC(2026, 11, 28, 2), WEEK = 7 * 86400000;
 const CH3 = MAIN_QUESTS.filter(q => q.ch <= 3).map(q => q.id);
 const save = (patch = {}) => normalizeNw(Object.assign({ v: 1, savedAt: 1, starter: 'dagger', hr: 20, quest: { done: CH3.slice() }, zone: { grass: 5, forest: 3 }, dex: { coo: 9, wolf: 5, frog: 3 }, questV: 1, unlV: 1 }, patch));
-const res = (o = {}) => Object.assign({ valid: true, win: true, rk: 'grass', mk: 'coo', star: 3, diff: 'normal', live: 100, secs: 100, accuracy: 0.9, dodgeOk: 0, defOk: 0 }, o);
+const res = (o = {}) => Object.assign({ valid: true, win: true, rk: 'grass', mk: 'coo', star: 3, diff: 'normal', live: 100, secs: 100, cor: 30, accuracy: 0.9, dodgeOk: 0, defOk: 0 }, o);
 const run = (nw, o = {}, now = T0, seed = '甲', elite = false) => { const r = res(o); return HL.afterHardLoop(nw, r, r.win, elite, now, seed); };
 /** 跟畫面的 checkQuests 一樣：把 h 列達成的記成完成（只回新完成的） */
 const settleH = nw => MAIN_QUESTS.filter(q => q.side4 && !nw.quest.done.includes(q.id) && !q.hold(nw) && q.test(nw)).map(q => (nw.quest.done.push(q.id), q.id));
@@ -91,7 +91,7 @@ test('計數：只算有效的困難場；輸了也算擋閃；菁英、掛機�
   const nw = save();
   run(nw, { diff: 'hard', win: false, dodgeOk: 5, defOk: 3 });
   assert.deepEqual([nw.hard.d, nw.hard.k, nw.hard.sg], [8, 0, 0]);
-  run(nw, { diff: 'hard', dodgeOk: 5, live: 30, secs: 100 });
+  run(nw, { diff: 'hard', win: false, dodgeOk: 5, live: 30, secs: 100 });
   run(nw, { diff: 'hard', dodgeOk: 5, valid: false });
   run(nw, { diff: 'hard', dodgeOk: 5 }, T0, '甲', true);
   run(nw, { diff: 'normal', dodgeOk: 5 });
@@ -302,4 +302,17 @@ test('兩區輪流打、有困難題、有活動：每區最多一格變動，�
     for (const [k, s] of Object.entries(slots)) { if (s.id !== old[k].id) moved[rk].add(k); if (old[k].id.includes(':frog:')) assert.equal(s.id, old[k].id, '活動單不動'); }
   }
   assert.ok(moved.grass.size <= 1 && moved.forest.size <= 1, JSON.stringify([...moved.grass, '|', ...moved.forest]));
+});
+
+test('贏了不看打多快；自己一個字都沒打對不算；輸的照舊要有在打字', () => {
+  open();
+  const nw = save(); HL.settleHardLoop(nw, MAIN_QUESTS, '甲'); nw.loop.cur = 'L3:::';
+  const fast = { secs: 10, live: 10, accuracy: 1 };
+  assert.equal(run(nw, { ...fast, cor: 0 }), null);
+  assert.equal(run(nw, { ...fast, cor: 1 }).n, 1);
+  assert.equal(run(nw, { diff: 'hard', win: false, secs: 10, live: 10, dodgeOk: 3 }), null);
+  assert.equal(nw.hard.d, 0);
+  run(nw, { ...fast, diff: 'hard', cor: 1, dodgeOk: 2, rk: 'grass', mk: 'coo' });
+  assert.equal(nw.hard.d, 2);
+  assert.ok(nw.hard.k > 0);
 });
