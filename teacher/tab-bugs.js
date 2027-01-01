@@ -17,7 +17,7 @@ import { loadScores, loadBoard, loadFlags, invalidate } from './data.js';
 import { clsShort, toMs, bugCmp, bugCoins, bugRewardItems, bugRewardText, MAT_INFO, BUG_REWARD_MAX } from './nw.js';
 import { boardCalc, approvedCount, bugText, putReport, dropReport, publicBoard, SEV_NAME, clampSev, planBulk } from './bug-calc.js';
 import { mountBugExport, loadSugg, saveSugg, dropSugg, clearSugg, VERDICT_NAME } from './export-bugs.js';
-import { MAIL_BUG_TITLE, MAIL_AWARD_TITLE } from './migrate.js'; import { fixedButton, sendFixed } from './bug-fixed.js';
+import { MAIL_BUG_TITLE, MAIL_AWARD_TITLE } from './migrate.js'; import { fixedButton, sendFixed, noMailBox, noMailOf } from './bug-fixed.js';
 import { idParts } from './ids.js';
 import { $, esc, fmtT, log, ask, modal, toast, errText, previewMail, matchStudent, helpBox } from './util.js';
 
@@ -97,33 +97,33 @@ export default async function mount(el, ctx) {
 
   /* commit* 只負責寫（flag＋bugboard＋信，同一個 batch），不跳視窗、不重畫：
      單則審核（視窗按確認之後）與「全部採用建議」都呼叫它們。已經算過的回報在這裡「用剛讀到的最新資料」判斷，重按不會重複加分 */
-  const commitConfirm = async (f, sevIn, replyIn) => {
+  const commitConfirm = async (f, sevIn, replyIn, noMail) => {
     const cur = await freshBoard(f.docId), rs0 = Array.isArray(cur.reports) ? cur.reports : [], notes = (await freshPriv(f.docId)).notes;
     const already = rs0.find(r => r && r.id === f.id && r.st === 'approved');
     const before = approvedCount(rs0.filter(r => r.id !== f.id)), coins = before < BUG_REWARD_MAX;
     /* 已經算過的回報（兩個分頁同時按、畫面沒更新）：只補寫 flag 的狀態，分數、信都不動 */
     const sev = already ? clampSev(already.sev) : clampSev(sevIn), reply = already ? String(already.reply || '') : replyIn;
-    const b = fb.batch(db), items = coins ? bugRewardItems((sOf(f.docId) || {}).nw, sev) : [], txt = bugRewardText(items, k => (MAT_INFO[k] || [k])[0]);
-    flagWrite(b, f, { status: 'approved', sev, reply, dupOf: deleteField() });
+    const b = fb.batch(db), items = coins ? bugRewardItems((sOf(f.docId) || {}).nw, sev) : [], txt = bugRewardText(items, k => (MAT_INFO[k] || [k])[0]), skip = !!noMail && !already && !items.length;
+    flagWrite(b, f, { status: 'approved', sev, reply, dupOf: deleteField(), ...(skip && { noMail: true }) });
     if (!already) {
       b.set(P.bugboard(f.docId), boardPatch(f.docId, f, cur, putReport(rs0, { id: f.id, st: 'approved', sev, reply, t: f.t || 0 }), null, notes), { merge: true });
-      if (!(await mailExists('bug_' + f.id))) b.set(P.mail('bug_' + f.id), mailDoc(f, MAIL_BUG_TITLE,
+      if (!skip && !(await mailExists('bug_' + f.id))) b.set(P.mail('bug_' + f.id), mailDoc(f, MAIL_BUG_TITLE,
         quoteLine(f) + (coins ? `老師確認了，幫了大忙！照你的進度，送你 ${txt}。` : '老師確認了，幫了大忙，謝謝你！') + replyLine(reply),
         items));
     }
-    await log('確認回報', f.id, `${flagWho(f)}：嚴重度${SEV_NAME[sev]}${already ? '（補寫，沒有重複加分）' : coins ? `，寄 ${txt}` : '，只寄感謝'}`, b);
+    await log('確認回報', f.id, `${flagWho(f)}：嚴重度${SEV_NAME[sev]}${already ? '（補寫，沒有重複加分）' : coins ? `，寄 ${txt}` : skip ? '，不另外寄信' : '，只寄感謝'}`, b);
     await b.commit();
     dropSugg(f.id); sugg = loadSugg();
-    return { already: !!already, sev };
+    return { already: !!already, sev, skip };
   };
-  const commitDup = async (f, dupOf) => {
+  const commitDup = async (f, dupOf, noMail) => {
     const cur = await freshBoard(f.docId), rs0 = Array.isArray(cur.reports) ? cur.reports : [], notes = (await freshPriv(f.docId)).notes;
     const entry = { id: f.id, st: 'dup', sev: 0, reply: '', t: f.t || 0 };
     const b = fb.batch(db);
-    flagWrite(b, f, { status: 'dup', dupOf, sev: deleteField() });
+    flagWrite(b, f, { status: 'dup', dupOf, sev: deleteField(), ...(noMail && { noMail: true }) });
     b.set(P.bugboard(f.docId), boardPatch(f.docId, f, cur, putReport(rs0, entry), null, notes), { merge: true });
-    if (!(await mailExists('bug_' + f.id))) b.set(P.mail('bug_' + f.id), mailDoc(f, MAIL_BUG_TITLE, quoteLine(f) + '老師已經收到其他同學的回報了，謝謝你也告訴老師！', []));
-    await log('回報標成重複', f.id, `${flagWho(f)}：跟 ${dupOf} 一樣，不加分，寄感謝信`, b);
+    if (!noMail && !(await mailExists('bug_' + f.id))) b.set(P.mail('bug_' + f.id), mailDoc(f, MAIL_BUG_TITLE, quoteLine(f) + '老師已經收到其他同學的回報了，謝謝你也告訴老師！', []));
+    await log('回報標成重複', f.id, `${flagWho(f)}：跟 ${dupOf} 一樣，不加分，${noMail ? '不另外寄信' : '寄感謝信'}`, b);
     await b.commit();
     dropSugg(f.id); sugg = loadSugg();
   };
@@ -153,10 +153,10 @@ export default async function mount(el, ctx) {
         <div style="margin-top:8px"><b>嚴重度</b><div class="row" data-sev>${[1, 2, 3].map(v => `<label class="chk"><input type="radio" name="sev" value="${v}" ${v === clampSev(already ? already.sev : pre ? pre.sev : 1) ? 'checked' : ''}> ${SEV_NAME[v]}（${v} 分）</label>`).join('')}</div></div>
         <div style="margin-top:8px"><b>回覆（可以不寫）</b><input class="inp" data-reply maxlength="60" style="width:100%" value="${esc(pre ? pre.reply || '' : DEFAULT_REPLY)}" placeholder="一句話，例如：謝謝你，這個問題我修好了">
           <div class="warn" data-replywarn style="font-size:.9em">回覆所有同學都可能看到，不要寫名字。（另外會寄一封信給他本人，信裡會引用他寫的內容。）</div></div>
-        <div class="note" data-mailinfo>${already ? '' : coins ? `會寄信：照他的進度隨機給材料、通用材料、字元（不發武器；小抽 1 種、中 2 種、大 3 種，照你選的嚴重度；這位學生的第 ${before + 1} 個，前 ${BUG_REWARD_MAX} 個有獎勵）` : `會寄感謝信，沒有字元（這位學生已經有 ${before} 個被確認，超過 ${BUG_REWARD_MAX} 個只寄感謝）`}</div>` });
+        <div class="note" data-mailinfo>${already ? '' : coins ? `會寄信：照他的進度隨機給材料、通用材料、字元（不發武器；小抽 1 種、中 2 種、大 3 種，照你選的嚴重度；這位學生的第 ${before + 1} 個，前 ${BUG_REWARD_MAX} 個有獎勵）` : `會寄感謝信，沒有字元（這位學生已經有 ${before} 個被確認，超過 ${BUG_REWARD_MAX} 個只寄感謝）`}</div>${noMailBox(coins || !!already)}` });
     if (r !== 'ok') return;
-    const res = await commitConfirm(f, $('input[name="sev"]:checked', box).value, $('[data-reply]', box).value.trim());
-    await refresh(); paintAll(); toast(res.already ? '已補寫（沒有重複加分）' : `已確認，加 ${res.sev} 分，獎勵信寄出了`);
+    const res = await commitConfirm(f, $('input[name="sev"]:checked', box).value, $('[data-reply]', box).value.trim(), noMailOf(box));
+    await refresh(); paintAll(); toast(res.already ? '已補寫（沒有重複加分）' : `已確認，加 ${res.sev} 分，${res.skip ? '沒有另外寄信' : '獎勵信寄出了'}`);
   });
 
   const doDup = guard(async (id, pre) => {
@@ -167,10 +167,10 @@ export default async function mount(el, ctx) {
     const r = await modal({ title: `標成重複（${flagWho(f)}）`, sticky: true, buttons: [{ id: 'no', label: '取消' }, { id: 'ok', label: '標成重複', cls: 'gold' }], onOpen: b => { box = b; },
       html: `${preNote(pre)}<div class="kv"><b>這則</b><span>${esc(clipS(bugText(f).did, 40))}／${esc(clipS(bugText(f).what, 40))}</span></div>
         <div style="margin-top:8px"><b>跟哪一則一樣？</b><select class="inp" data-dupof style="width:100%">${others.map(o => `<option value="${esc(o.id)}" ${pre && pre.dupOf === o.id ? 'selected' : ''}>${zoneOf(o) === 'approved' ? '✓ ' : ''}${esc(flagWho(o))}：${esc(clipS(bugText(o).did, 24))}</option>`).join('')}</select></div>
-        <div class="note">不加分，但會寄一封<b>感謝信</b>（沒有字元）。第一個回報的人才算分。</div>` });
+        <div class="note">不加分，但會寄一封<b>感謝信</b>（沒有字元）。第一個回報的人才算分。</div>${noMailBox()}` });
     if (r !== 'ok') return;
-    await commitDup(f, $('[data-dupof]', box).value);
-    await refresh(); paintAll(); toast('已標成重複，寄了感謝信');
+    const skip = noMailOf(box); await commitDup(f, $('[data-dupof]', box).value, skip);
+    await refresh(); paintAll(); toast(skip ? '已標成重複，沒有另外寄信' : '已標成重複，寄了感謝信');
   });
 
   const doReject = guard(async (id, pre) => {

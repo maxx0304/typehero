@@ -56,6 +56,18 @@ const seed = Object.fromEntries([['mg_admins/T1', { ok: true }], flag('q1'), fla
   await T.evaluate(() => { window.__FS['mg_mail/bugfix_q3'] = { aud: ['id:x'], body: '舊的', t: 1 }; });
   await T.click('[data-zone="dup"]'); await T.click('[data-fixed="q3"]'); await T.waitForTimeout(1500);
   ok((await FS(T, 'mg_mail/bugfix_q3')).body === '舊的' && (await mails()).length === 2 && await T.$eval('[data-fixed="q3"]', e => e.disabled && /已寄/.test(e.textContent)), '信已經在（卡片還沒記號）：不覆蓋、不重寄、按鈕變已寄');
+  /* 不另外寄：預設照舊寄；勾了不寄；之後按「通知已修好」信箱剛好一封。有獎勵時不能勾 */
+  const D = await teacher(b, Object.fromEntries([['mg_admins/T1', { ok: true }], flag('q1'), flag('d1', { status: 'pending' }), flag('d2', { status: 'pending' }), flag('d3', { status: 'pending' }),
+    ['mg_scores/' + ID5, { className: C3, seat: 5, name: '小明', nwCls: C3, nw: {} }]]));
+  const dMails = () => D.evaluate(() => Object.keys(window.__FS).filter(k => k.startsWith('mg_mail/')).sort().join());
+  const dup = async (id, skip) => { await D.click('[data-zone="pending"]'); await D.click(`[data-dup="${id}"]`); await waitModal(D); if (skip) await D.check('[data-nomail]'); else ok(!await D.isChecked('[data-nomail]'), '重複：預設不勾'); await clickModal(D, 'ok'); await D.waitForTimeout(900); };
+  await tab(D, 'bugs');
+  await dup('d1', false); ok(await dMails() === 'mg_mail/bug_d1', '預設照舊寄感謝信');
+  await dup('d2', true); ok(await dMails() === 'mg_mail/bug_d1' && (await FS(D, 'mg_nw_flags/d2')).noMail === true && (await FS(D, 'mg_nw_flags/d2')).status === 'dup', '勾「不另外寄」：有標記、沒有信');
+  await D.click('[data-zone="dup"]'); await D.click('[data-fixed="d2"]'); await waitModal(D); await clickModal(D, 'ok'); await D.waitForTimeout(300); await clickModal(D, 'ok'); await D.waitForTimeout(800);
+  ok(await dMails() === 'mg_mail/bug_d1,mg_mail/bugfix_d2', '再按「通知已修好」：這則剛好一封');
+  await D.click('[data-zone="pending"]'); await D.click('[data-confirm="d3"]'); await waitModal(D); ok(await D.$eval('[data-nomail]', e => e.disabled), '有獎勵時不能勾');
+  ok(!D.errs.length, '沒有 JS 錯誤 ' + D.errs.join('|'));
   ok(!T.errs.length, '沒有 JS 錯誤 ' + T.errs.join('|'));
   await b.close(); console.log(fails ? fails + ' 項失敗' : '全部通過'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
