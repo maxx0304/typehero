@@ -13,7 +13,7 @@ import { fixPos, legacyUnlock } from './normalize.js';
    順序＝依賴順序：unl 要看整理過的 gear（legacyUnlock 排除初心武器），所以 gear 在前。 */
 /** @type {Migration[]} */
 export const MIGRATIONS = [
-  /* gearV 0→1：equip／gw／starter 搬成 gear／eq（只搬一次；搬過之後雲端比較新的裝備不會被洗掉） */
+  /* gearV 0→1：equip／gw／starter 搬成 gear／eq（gear 裡已經有裝備的只整理不重搬；只搬一次；搬過之後雲端比較新的裝備不會被洗掉） */
   { id: 'gear', done: o => o.gearV === 1, run: (o, d = o) => cleanGear(o, d) },
   /* unlV 0→1：用過或等級夠的建築直接解開、不慶祝 */
   { id: 'unl', done: o => !!o.unlV, run: o => { o.unl = o.unl || {}; if (!o.unlV) { legacyUnlock(o); o.unlV = 1; } } },

@@ -1,4 +1,4 @@
-import { GEAR_COLORS, GEAR_MAX_P, GEAR_SLOTS } from '../../data/gear.js'; import { GEAR_KEEP_MAX } from '../../data/loot-balance.js'; import { cleanStash } from './stash.js';
+import { GEAR_SLOTS } from '../../data/gear.js'; import { fillOwned, okGear } from './rescue.js'; import { GEAR_KEEP_MAX } from '../../data/loot-balance.js'; import { cleanStash } from './stash.js';
 import { GIFT_WEAPONS, STARTERS } from '../../data/weapons.js';
 import { equippedItem, gearDef, gearItem } from './items.js';
 import { gearFields } from './fields.js';
@@ -14,12 +14,12 @@ import { gearFields } from './fields.js';
  * @returns {void}
  */
 export function cleanGear(o, d) {
-  const emptyEq = () => ({ weapon: null, helm: null, armor: null, gloves: null, boots: null });
+  const emptyEq = () => ({ weapon: null, helm: null, armor: null, gloves: null, boots: null }); const old = d.gearV !== 1;   // 不是 1 但已經有裝備＝不是舊格式（rescue.js）
   o.forge = Object.assign({ made: 0, ups: 0, top: 0, gift: 0 }, (d.forge && typeof d.forge === 'object' && !Array.isArray(d.forge)) ? d.forge : {});
   o.bpDry = (d.bpDry && typeof d.bpDry === 'object' && !Array.isArray(d.bpDry)) ? d.bpDry : {};
   { const lp = (d.lootPity && typeof d.lootPity === 'object') ? d.lootPity : {}, c = x => { const v = Math.floor(+x); return Number.isFinite(v) && v >= 0 ? Math.min(v, 9999) : 0; }; o.lootPity = { purple: c(lp.purple), orange: c(lp.orange) }; }   // 隱性保底計數（loot.js）；舊存檔沒有＝0
   const starterItem = () => (STARTERS[o.starter] ? { id: 'g0', k: 'w_' + o.starter, c: 'gray', p: 0, t: 0, s: 1 } : null);
-  if (d.gearV !== 1) {
+  if (old && !(Array.isArray(d.gear) && d.gear.some(okGear))) {
     o.gear = []; o.eq = emptyEq();
     const s = starterItem(); if (s) { o.gear.push(s); o.eq.weapon = s.id; }
     for (const k of o.gw) {
@@ -29,14 +29,14 @@ export function cleanGear(o, d) {
     }
     o.gearV = 1;
   } else {
-    o.gear = Array.isArray(d.gear) ? d.gear.filter(g => g && typeof g.id === 'string' && gearDef(g.k) && GEAR_COLORS.includes(g.c) && Number.isInteger(g.p) && g.p >= 0 && g.p <= GEAR_MAX_P).slice(0, GEAR_KEEP_MAX) : null;
+    o.gear = Array.isArray(d.gear) ? d.gear.filter(okGear).slice(0, GEAR_KEEP_MAX) : null;
     if (!o.gear) {
       console.warn('裝備資料不見了：只放一把初心武器，老師可以用信件補發');
       const s = starterItem(); o.gear = s ? [s] : [];
-    }
+    } if (old) { fillOwned(o, starterItem()); o.gearV = 1; }
     o.eq = Object.assign(emptyEq(), (d.eq && typeof d.eq === 'object') ? d.eq : {});
     for (const [slot] of GEAR_SLOTS) { const it = gearItem(o, o.eq[slot]), df = it && gearDef(it.k); if (!df || df.slot !== slot) o.eq[slot] = null; }
-    if (!o.eq.weapon) { const s = o.gear.find(g => gearDef(g.k).slot === 'weapon' && g.s) || o.gear.find(g => gearDef(g.k).slot === 'weapon'); if (s) o.eq.weapon = s.id; }
+    if (!o.eq.weapon) { const s = (old && o.gear.find(g => g.k === o.equip)) || o.gear.find(g => gearDef(g.k).slot === 'weapon' && g.s) || o.gear.find(g => gearDef(g.k).slot === 'weapon'); if (s) o.eq.weapon = s.id; }
   }
   if (d.stash !== undefined) /** @type {any} */ (o).stash = cleanStash(d.stash, o.gear); o.gear = o.gear.map(gearFields);   // 兩條路（搬舊檔、整理新檔）都走這裡，新建的初心武器與老師送的武器也補上 lv／r
   syncLegacy(o);
