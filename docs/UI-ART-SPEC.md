@@ -152,7 +152,7 @@
 
 ### 兩種框（老師 2026-12-16）
 - **大面板 `.nw-big`**：建築與功能畫面（鐵匠鋪、商店、背包／倉庫、信箱、佈告欄、榮譽碑）一律同一個大小，跟介面範本「大」一樣：離視窗邊 12px、最寬 1440px、內容在框裡捲。
-- **小提示框 `.nw-small`**：確認、說明、領獎、改名、建築介紹這類跳出來問一下的，寬度一律 520px、最高到視窗高。
+- **小提示框 `.nw-small`**：確認、說明、領獎、改名、建築介紹這類跳出來問一下的，寬度一律 520px、最高到視窗高。**新的確認、說明、領獎、輸入視窗一律用下面的外殼（`openFrame` 的小），不要再套 `.nw-small`**。
 - 兩個 class 在 `screens/layout-css.js`。新畫面先決定是哪一種，套 class，再往裡面放內容；**不要在畫面裡自己寫 `max-width`**。
 
 ### 介面範本（大、中、小）
@@ -179,7 +179,8 @@ openFrame({ id: 'nw-x', icon: '📬', title: '信箱', size: 'L', tabs: () => [{
   body: k => html, main: k => ({ text: '全部領取', on: n > 0, why: '沒有可以領的', do: claim }), hint: k => '領過的信會留 7 天' });
 ```
   另有 `short`、`say`、`switches`、`coin`、`secondary`、`danger`、`lockClose`（回一句話＝關不掉）、`onClick`、`onClose`、`blockEsc`。內容區裡可選的卡片加 `data-qpick`，重畫後焦點找得回來。
-- **小視窗用的參數**（收到禮物、新手說明在用）：`still`（有輸入框：按了不重畫、打字不傳到村莊）、`onDraw(el)`（每次畫完放像素圖）、`outside:false`（點外面不關）、`focus:'main'` 或選擇器、`keep:true`（同 id 疊兩層）、`restore:true`（焦點一律還回去）、按鈕的 `hook:'ok'`（多一個 `data-ok`）；`title`、`icon`、`short` 可以是函式。中、小疊在舊視窗上（z 99），大維持 80；小視窗放不下時內容可用鍵盤捲，說明欄空著就寫「往下捲還有」。剛換畫面 0.4 秒內的雙擊第二下不算。量測與行為檢查：`tools/browser-test/frame-small.test.js`。
+- **小視窗用的參數**（收到禮物、新手說明在用）：`still`（有輸入框：按了不重畫、打字不傳到村莊）、`onDraw(el)`（每次畫完放像素圖）、`outside:false`（點外面不關）、`focus:'main'` 或選擇器、`keep:true`（同 id 疊兩層）、`restore:true`（焦點一律還回去）、按鈕的 `hook:'ok'`（多一個 `data-ok`）；`title`、`icon`、`short` 可以是函式。中、小疊在舊視窗上（z 99），大維持 80；小視窗放不下時內容可用鍵盤捲，說明欄空著就寫「往下捲還有」。剛換畫面 0.4 秒內的雙擊第二下不算。量測與行為檢查：`tools/browser-test/frame-small.test.js`、`frame-win.test.js`。
+- **小視窗的排法**：關閉＝取消／先不要／等一下（不另外放次要鈕）。拿不回來的事反過來放：金色是安全的那個（例：撤退窗的「留下來」），紅框才真的做（`screens/battle-quit.js`）。內容零件（輸入框、錯誤訊息、圖左字右、兩欄清單、可選卡片）用 `frame-css.js` 的 `nwf-*`。
 - **檢查一**（`npm run check` 內含）：`node tools/architecture/frame-check.mjs`，畫面自己排版的地方只准變少；變少後跑 `--update` 收緊。
 - **檢查二**：`TH_BASE=… node tools/browser-test/frame.test.js <截圖夾>`，量座標、重疊、溢出、Esc、Tab。
 

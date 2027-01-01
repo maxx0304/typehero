@@ -6,12 +6,6 @@
       "data-close": 2,
       "自己寫的標題列": 2
     },
-    "screens/access.js": {
-      "nw-small": 1,
-      "px-btn gold": 2,
-      "data-close": 2,
-      "自己寫的標題列": 1
-    },
     "screens/account.js": {
       "px-btn gold": 3,
       "自己寫的標題列": 1
@@ -27,9 +21,6 @@
       "nw-small": 1,
       "px-btn gold": 2,
       "自己寫的標題列": 3
-    },
-    "screens/battle.js": {
-      "confirm(": 1
     },
     "screens/board-tabs.js": {
       "px-btn gold": 1
@@ -63,12 +54,6 @@
       "px-btn gold": 1,
       "自己寫的標題列": 2
     },
-    "screens/gift.js": {
-      "nw-small": 1,
-      "px-btn gold": 1,
-      "data-close": 2,
-      "自己寫的標題列": 1
-    },
     "screens/guild-diff-art.js": {
       "px-btn gold": 4
     },
@@ -82,11 +67,6 @@
     },
     "screens/hard-loop-ui.js": {
       "px-btn gold": 1
-    },
-    "screens/hub.js": {
-      "px-btn gold": 3,
-      "data-close": 4,
-      "自己寫的標題列": 3
     },
     "screens/hud.js": {
       "px-btn gold": 2
@@ -116,22 +96,12 @@
       "data-close": 2,
       "自己寫的標題列": 1
     },
-    "screens/name.js": {
-      "nw-small": 2,
-      "px-btn gold": 2,
-      "自己寫的標題列": 2
-    },
     "screens/notice-ui.js": {
       "nw-big": 1,
       "nw-small": 1,
       "px-btn gold": 2,
       "data-close": 4,
       "自己寫的標題列": 2
-    },
-    "screens/pack.js": {
-      "nw-small": 2,
-      "px-btn gold": 2,
-      "自己寫的標題列": 3
     },
     "screens/party-diff.js": {
       "px-btn gold": 1
@@ -145,11 +115,6 @@
     "screens/quest-panel.js": {
       "px-btn gold": 1,
       "自己寫的標題列": 1
-    },
-    "screens/quests.js": {
-      "nw-small": 2,
-      "px-btn gold": 2,
-      "自己寫的標題列": 2
     },
     "screens/rank.js": {
       "nw-big": 1,
@@ -169,7 +134,7 @@
       "自己寫的標題列": 5
     },
     "screens/room-lock.js": {
-      "px-btn gold": 2
+      "px-btn gold": 1
     },
     "screens/salvage.js": {
       "px-btn gold": 1,

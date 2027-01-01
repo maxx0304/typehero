@@ -95,7 +95,8 @@ const visible = (p, s) => p.evaluate(s => { const e = document.querySelector(s);
     await redeem(p);
     const cs = await p.$$eval('#nw-voucher [data-v]', l => l.map(e => ({ k: e.dataset.v, dim: getComputedStyle(e).opacity })));
     ok(cs.length === 4 && cs.every(c => c.dim === '1') && cs.some(c => c.k === 'dagger'), '兌換視窗：4 種新手武器，沒有灰掉的');
-    ok(await p.$eval('#nw-voucher [data-ok]', e => e.disabled), '還沒選的時候「兌換」按不下去');
+    const before0 = JSON.stringify((await nwOf(p)).gear); await p.$eval('#nw-voucher [data-ok]', e => e.click()); await p.waitForTimeout(600);   // 外殼的灰色按鈕不用 disabled（要按得到才能講原因）
+    ok(await p.$eval('#nw-voucher [data-ok]', e => e.getAttribute('aria-disabled') === 'true') && !!(await p.$('#nw-voucher')) && (await nwOf(p)).items.weaponVoucher === 1 && JSON.stringify((await nwOf(p)).gear) === before0, '還沒選的時候「兌換」按不下去');
     await p.screenshot({ path: SCR + '/voucher.png' });
     await p.click('#nw-voucher [data-v="dagger"]'); await p.dblclick('#nw-voucher [data-ok]'); await p.waitForTimeout(1500);
     const n1 = await nwOf(p);

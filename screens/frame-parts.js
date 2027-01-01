@@ -69,7 +69,7 @@ export function paint(el, o, cat) {
  */
 export function route(e, f) {
   const t = e.target, hit = s => t.closest(s);
-  if (doubled(e) && hit('[data-fmain],[data-fsec],[data-fdanger],[data-frame-close]')) return;
+  if (doubled(e) && (t === f.el || hit('[data-fmain],[data-fsec],[data-fdanger],[data-frame-close]'))) return;
   if (t === f.el) { if (f.o.outside !== false) f.dismiss(); return; }
   if (hit('[data-frame-close]')) { f.dismiss(); return; }
   const tab = hit('[data-fcat]'); if (tab) { f.show(tab.dataset.fcat); return; }

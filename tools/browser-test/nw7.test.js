@@ -222,7 +222,7 @@ const mail = (aud, o = {}) => Object.assign({ aud, title: '信 ' + aud.join(',')
     ok((await p.textContent('#nw-bag [data-name-edit]')).includes('用 1 張改名卡'), '有改名卡：按鈕寫「用 1 張改名卡」');
     await p.click('#nw-bag [data-name-edit]'); await p.waitForSelector('#nw-rename');
     ok((await p.textContent('#nw-rename')).includes('會用掉 1 張改名卡') && (await p.textContent('#nw-rename')).includes('請填你想讓大家看到的名字'), '改名視窗：寫「會用掉 1 張改名卡」「請填你想讓大家看到的名字」');
-    await p.click('#nw-rename [data-cancel]'); await p.waitForTimeout(200);
+    await p.click('#nw-rename [data-frame-close]'); await p.waitForTimeout(200);
     ok((await nwLocal(p)).items.renameCard === 2, '取消：不扣卡');
     await p.click('#nw-bag [data-name-edit]'); await p.waitForSelector('#nw-rename');
     for (const [v, re] of [['', /請輸入/], ['12345', /全是數字/], ['！！！', /只有符號/], ['小明', /一樣/]]) {
@@ -268,8 +268,8 @@ const mail = (aud, o = {}) => Object.assign({ aud, title: '信 ' + aud.join(',')
   {
     const p = await open(b, { nickprompt: true, nw: { nameNote: 0, items: { renameCard: 1 } } });
     const t = await p.textContent('#nw-namenote');
-    ok(!!(await p.$('#nw-namenote .px-panel')) && t.includes('你的名字已經設定好了') && t.includes('小明') && t.includes('不能隨便改') && t.includes('改名卡'), '第一次進村（nameNote 沒設）：跳 px-panel 說明名字已設定好、要用改名卡才能換');
-    ok(!(await p.$('#nw-namenote [data-cancel]')) && !(await p.$('#nw-rename')) && !(await p.$('#nw-namenote [data-change]')), '只有「知道了」，沒有改名入口');
+    ok(!!(await p.$('#nw-namenote .nwf-box')) && t.includes('你的名字已經設定好了') && t.includes('小明') && t.includes('不能隨便改') && t.includes('改名卡'), '第一次進村（nameNote 沒設）：跳 px-panel 說明名字已設定好、要用改名卡才能換');
+    ok(!(await p.$('#nw-namenote [data-cancel], #nw-namenote [data-fsec]')) && !(await p.$('#nw-rename')) && !(await p.$('#nw-namenote [data-change]')), '只有「知道了」，沒有改名入口');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     ok(!!(await p.$('#nw-namenote')), 'Esc 關不掉（要按「知道了」）');
     await p.click('#nw-namenote [data-ok]'); await p.waitForTimeout(1000);

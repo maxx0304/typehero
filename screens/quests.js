@@ -1,5 +1,5 @@
 /* 任務：主線檢查（checkQuests）、支線事件入口（sideEv）、補算與自選綠材料的排隊視窗、任務面板在 quest-panel.js。 */
-import { stashTrim, brokeNote } from '../core/gear/stash.js'; import { MAIN_QUESTS } from '../core/progress/quests.js';
+import { openFrame } from './frame.js'; import { stashTrim, brokeNote } from '../core/gear/stash.js'; import { MAIN_QUESTS } from '../core/progress/quests.js';
 import { syncUnlocks } from '../core/progress/unlocks.js';
 import { applyQuestReward, sideEvent, greenChoices, moveGreen } from '../core/progress/side.js';
 import { sideOn } from '../core/util/flags.js';
@@ -53,33 +53,27 @@ export function installQuests(X) {
     if (document.getElementById('nw-qcatch') || document.getElementById('nw-pickgreen')) return;
     if (pendingCatch.length) {
       const list = pendingCatch; pendingCatch = [];
-      const sheet = document.createElement('div');
-      sheet.id = 'nw-qcatch'; sheet.className = 'nw-sheet fixed inset-0 z-[96] grid place-items-center p-3'; sheet.style.zIndex = 96; sheet.style.background = 'rgba(9,8,18,.92)';
-      sheet.innerHTML = `<div class="px-panel nw-small">
-        <div class="px-title" style="font-size:1.35em">📌 新的任務，你已經做到了！</div>
-        <p class="px-text mt-2">你之前就做到了這些，獎勵已經放進背包：</p>
-        <div class="grid gap-2 mt-2">${list.map(q => `<div class="px-panel in flex justify-between gap-2"><span>✅ ${escHtml(q.t)}</span><span class="text-sm" style="color:#ffd98a;text-align:right">${escHtml(q.rewardText)}</span></div>`).join('')}</div>
-        <div class="mt-4 text-center"><button class="px-btn gold" style="padding:8px 28px" data-x>知道了</button></div></div>`;
-      sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-x]')) { sheet.remove(); flushPending(); } });
-      document.body.appendChild(sheet);
+      const win = openFrame({
+        id: 'nw-qcatch', size: 'S', icon: '📌', title: '新的任務，你已經做到了！', short: '你已經做到了！',
+        body: () => `<p class="nwf-note">你之前就做到了這些，獎勵已經放進背包：</p><div class="nwf-rows">${list.map(q => `<div><span>✅ ${escHtml(q.t)}</span><small>${escHtml(q.rewardText)}</small></div>`).join('')}</div>`,
+        main: () => ({ text: '知道了', hook: 'x', do: () => win.close() }),
+        onClose: () => flushPending()
+      });
       return;
     }
     if (X.pendingGreen.length) {
       const auto = X.pendingGreen.shift(), opts = greenChoices(X.nw);
       if (!opts.length) return;
-      const sheet = document.createElement('div');
-      sheet.id = 'nw-pickgreen'; sheet.className = 'nw-sheet fixed inset-0 z-[96] grid place-items-center p-3'; sheet.style.zIndex = 96; sheet.style.background = 'rgba(9,8,18,.92)';
-      sheet.innerHTML = `<div class="px-panel nw-small">
-        <div class="px-title" style="font-size:1.35em">🟩 選一個綠色材料</div>
-        <p class="px-text mt-2">任務獎勵：想要哪一種？不選也可以，已經先幫你放了一個（<b>${escHtml(MAT_INFO[auto] ? MAT_INFO[auto][0] : '')}</b>）。</p>
-        <div class="grid gap-2 mt-3" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${opts.map(o => `<button class="px-btn ${o.id === auto ? 'gold' : ''}" data-pick="${o.id}">${escHtml(MAT_INFO[o.id][0])}<small>　有 ${X.nw.mats[o.id] || 0}</small></button>`).join('')}</div>
-        <div class="mt-3 text-center"><button class="px-btn" data-x>就這樣</button></div></div>`;
-      sheet.addEventListener('click', e => {
-        const b = e.target.closest('[data-pick]');
-        if (b) { moveGreen(X.nw, auto, b.dataset.pick); X.saveNw(); toast(`拿到 ${MAT_INFO[b.dataset.pick][0]} ×1`, 2400); }
-        if (b || e.target === sheet || e.target.closest('[data-x]')) { sheet.remove(); flushPending(); }
+      let pick = auto;
+      const opt = o => `<button type="button" class="nwf-opt" data-pick="${o.id}" data-qpick="${o.id}" aria-pressed="${o.id === pick}"><b>${escHtml(MAT_INFO[o.id][0])}</b><small>有 ${X.nw.mats[o.id] || 0}</small></button>`;
+      /* 先點卡片換選擇，按「就選這個」才真的換；關掉＝留著已經先放的那個 */
+      const win = openFrame({
+        id: 'nw-pickgreen', size: 'S', icon: '🟩', title: '選一個綠色材料',
+        body: () => `<p class="nwf-note">任務獎勵：想要哪一種？不選也可以，已經先幫你放了一個（<b>${escHtml(MAT_INFO[auto] ? MAT_INFO[auto][0] : '')}</b>）。</p><div class="nwf-opts">${opts.map(opt).join('')}</div>`,
+        main: () => ({ text: '就選這個', hook: 'x', do: () => { if (pick !== auto) { moveGreen(X.nw, auto, pick); X.saveNw(); toast(`拿到 ${MAT_INFO[pick][0]} ×1`, 2400); } win.close(); } }),
+        onClick: e => { const c = /** @type {any} */ (e.target).closest('[data-pick]'); if (c) { pick = c.dataset.pick; win.redraw(); } },
+        onClose: () => flushPending()
       });
-      document.body.appendChild(sheet);
     }
   }
 

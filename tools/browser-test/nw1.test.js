@@ -65,7 +65,7 @@ const seed = {
   await p.click('.vb[data-bld="forge"]'); await p.waitForTimeout(900);
   ok((await p.textContent('body')).includes('施工中') && !/施工中・第/.test(await p.textContent('body')), '走到施工中的建築門口：跳出預告卡，不寫第幾段');
   await p.screenshot({ path: OUT + '/nw1-wip.png' });
-  await p.click('[data-close]');
+  await p.click('#nw-wip [data-frame-close]');
 
   await p.click('[data-act="bagopen"]'); await p.waitForTimeout(300);
   ok(await p.isVisible('#nw-bag'), '背包打得開');

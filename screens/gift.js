@@ -36,23 +36,17 @@ export function installGift(X) {
   }
 
   const giftHash = async raw => sha256Hex('gift:' + cleanCode(raw));
-  function openGiftInput() {
-    X.introOnce('gift');
-    const sheet = document.createElement('div');
-    sheet.className = 'nw-sheet fixed inset-0 z-[90] grid place-items-center p-3'; sheet.style.zIndex = 90; sheet.style.background = 'rgba(9,8,18,.9)';
-    sheet.innerHTML = `<div class="px-panel nw-small">
-      <div class="px-title" style="font-size:1.4em">🎁 兌換序號</div>
-      <p class="px-text mt-1 text-sm">輸入老師給你的序號，就能領禮物。輸入的字會藏起來。</p>
-      <input data-code type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="輸入序號" class="w-full mt-3 p-3 px-panel in mono" style="color:#fff">
-      <div data-err class="text-sm mt-2" style="color:#e5705f;min-height:1.3em"></div>
-      <div class="flex gap-2 justify-end mt-2"><button class="px-btn" data-close>取消</button><button class="px-btn gold" data-ok style="padding:8px 22px">兌換</button></div></div>`;
-    const inp = sheet.querySelector('[data-code]'), err = sheet.querySelector('[data-err]');
-    let bad = 0, lockUntil = 0;
+  async function openGiftInput() {
+    const same = hold(X);
+    await X.introOnce('gift');   // 說明看完才開輸入窗，不然輸入框會藏在說明後面搶走打字
+    if (!same()) return;
+    let win = null, bad = 0, lockUntil = 0;
     const submit = async () => {
+      const inp = win.el.querySelector('[data-code]'), err = win.el.querySelector('[data-err]');
       if (Date.now() < lockUntil) { err.textContent = '錯太多次了，等一下再試試看'; return; }
       const raw = inp.value; if (!cleanCode(raw)) { err.textContent = '請先輸入序號'; return; }
       if (!C.online()) { err.textContent = '現在連不上網路'; return; }
-      const still = hold(X), who = ME.docId, gone = () => !still() && (sheet.remove(), true);   // 按下的是誰，就只算他的
+      const still = hold(X), who = ME.docId, gone = () => !still() && (win.close(), true);   // 按下的是誰，就只算他的
       const h = await giftHash(raw), key = h.slice(0, 16), done = () => { err.textContent = '這組序號你已經領過了'; };
       let entry = null;
       try { const s = await C.withTimeout(C.fb.get(C.db, P.giftCodesDoc()), 5000, 'gift'); entry = s.exists() ? ((s.data().codes || {})[h] || null) : null; } catch (e) { err.textContent = '讀取失敗，再試一次'; return; }
@@ -67,12 +61,15 @@ export function installGift(X) {
       if (got === 'had') { X.nw.gifts.push(key); X.saveNw(); return done(); }
       const g = X.applyReward(entry.reward);
       X.nw.gifts.push(key); X.saveNwNow();
-      sheet.remove(); await showGift(g); if (!still()) return; X.viewHub();
+      win.close(); await showGift(g); if (!still()) return; X.viewHub();
       if (entry.reward.type === 'weapon' && X.nw.gw.includes(entry.reward.key)) X.weaponTour();
     };
-    sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-close]')) sheet.remove(); else if (e.target.closest('[data-ok]')) submit(); });
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) submit(); });
-    document.body.appendChild(sheet); inp.focus();
+    win = openFrame({
+      id: 'nw-giftcode', size: 'S', icon: '🎁', title: '兌換序號', still: true, focus: '[data-code]',
+      body: () => '<p class="nwf-note">輸入老師給你的序號，就能領禮物。輸入的字會藏起來。</p><input data-code class="nwf-in" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="輸入序號"><div data-err class="nwf-err"></div>',
+      onDraw: el => el.querySelector('[data-code]').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) submit(); }),
+      main: () => ({ text: '兌換', hook: 'ok', do: submit })
+    });
   }
 
   Object.assign(X, { showGift, earlyGift, openGiftInput });

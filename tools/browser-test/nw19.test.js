@@ -120,7 +120,7 @@ const goHunt = async (p, region, mon, star) => {
     await q.keyboard.press('ControlLeft');                       // 出手前換到安全的線
     await q.waitForFunction(() => document.getElementById('nwb-cast').style.display === 'none', null, { timeout: 20000, polling: 50 });
     await q.waitForTimeout(300);
-    await q.click('#nwb-quit'); await q.waitForSelector('#nw-result', { timeout: 8000 }); await q.waitForTimeout(800);
+    await q.click('#nwb-quit'); await q.click('#nwb-ask [data-retreat]'); await q.waitForSelector('#nw-result', { timeout: 8000 }); await q.waitForTimeout(800);
     const r = await realRunsOf(q), v = r[0] && r[0].v;
     ok(r.length === 1 && v.res === 'retreat' && v.dodgeReal === 1 && v.guards === 0 && v.vines === 0, `真打：撤退寫一筆、真的躲開 1 次（${v && v.dodgeReal}）`);
     ok(v && v.react.length === 1 && v.react[0] >= 500 && v.react[0] <= 4000, `真打：react 記到預警後第一次按鍵（${v && v.react} 毫秒）`);

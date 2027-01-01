@@ -118,7 +118,7 @@ const BASE = { hr: 12, hrExp: 0, starter: 'dagger', hunts: 20, dex: { coo: 3, fr
     await p.waitForSelector('#nw-pickgreen', { timeout: 4000 }).catch(() => {});
     ok(await p.$('#nw-pickgreen') !== null, '3-4：自選綠材料視窗跳出來');
     const m0 = await p.evaluate(() => JSON.stringify(window.__NWG.nw.mats));
-    await p.click('#nw-pickgreen [data-pick]:last-child'); await p.waitForTimeout(300);
+    await p.click('#nw-pickgreen [data-pick]:last-child'); await p.click('#nw-pickgreen [data-x]'); await p.waitForTimeout(300);   // 先選再按「就選這個」
     const m1 = await p.evaluate(() => Object.values(window.__NWG.nw.mats).reduce((a, x) => a + x, 0));
     ok(await p.$('#nw-pickgreen') === null && m1 === Object.values(JSON.parse(m0)).reduce((a, x) => a + x, 0), '選一個：總數不變（先自動給、改選是換一個）');
     await p.click('[data-act="bagq"]'); await p.waitForSelector('#nw-quests [data-fbody]'); await p.waitForTimeout(300);

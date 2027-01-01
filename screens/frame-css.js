@@ -107,6 +107,33 @@ body:has(>.nwf>.nwf-S) #toast{bottom:18px}
 @keyframes nwfPop{0%{transform:scale(.4) rotate(-8deg)}60%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes nwfBob{50%{transform:translateY(-6px)}}
 .nwf-intro{margin:0;line-height:1.6}
+/* 小視窗、兌換券的內容零件 */
+.nwf-note{margin:0 0 8px;font-size:var(--ui-f5);color:var(--ui-mute)}
+.nwf-note b{color:var(--ui-ink)}
+.nwf-in{display:block;width:100%;box-sizing:border-box;height:44px;padding:0 10px;font-family:inherit;font-size:var(--ui-f3);font-weight:900;color:var(--ui-ink);background:var(--ui-bg);border:3px solid var(--ui-frame)}
+.nwf-in:focus{outline:3px solid var(--ui-gold);outline-offset:-3px}
+.nwf-pin{width:180px;margin:0 auto;text-align:center;letter-spacing:.3em;font-size:28px}.nwf-pin+.nwf-err{text-align:center}
+.nwf-err{margin:4px 0;min-height:1.5em;font-size:var(--ui-f5);color:var(--ui-red-tx)}
+.nwf-sub{font-size:var(--ui-f5);font-weight:900;color:var(--ui-gold-tx)}
+.nwf-side{display:flex;align-items:center;gap:14px}
+.nwf-side>div:last-child{flex:1;min-width:0}
+.nwf-side p{margin:4px 0}
+.nwf-art{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+.nwf-art canvas{display:block;image-rendering:pixelated}
+.nwf-mid{text-align:center}.nwf-mid p{margin:8px 0 0}
+.nwf-two{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-bottom:8px}
+.nwf-two>div{padding:2px 8px;font-size:var(--ui-f5);line-height:1.35;background:var(--ui-bg);border:2px solid var(--ui-line)}
+.nwf-rows{display:grid;gap:6px}
+.nwf-rows>div{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;background:var(--ui-bg);border:2px solid var(--ui-line)}
+.nwf-rows small{font-size:var(--ui-f5);color:var(--ui-gold-tx);text-align:right}
+.nwf-opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.nwf-opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:0;padding:6px;min-height:44px;font-family:inherit;font-size:var(--ui-f5);font-weight:700;line-height:1.35;color:var(--ui-ink);background:var(--ui-bg);border:3px solid var(--ui-edge);cursor:pointer}
+.nwf-opt[aria-pressed="true"]{border-color:var(--ui-gold);box-shadow:inset 0 0 0 2px var(--ui-gold)}
+.nwf-opt:focus-visible{outline:3px solid var(--ui-ink);outline-offset:-7px}
+.nwf-opt em{font-style:normal;color:var(--ui-gold-tx)}
+.nwf-opt small{font-size:var(--ui-f5);color:var(--ui-mute)}
+/* 任務「完成了」分頁的列不能點：跟支線的卡一樣是平的（layout-css 的預設有框） */
+.nwf .nwq-drow{border-color:transparent;box-shadow:none;cursor:default}
 @media (prefers-reduced-motion:reduce){.nwf,.nwf *{transition:none!important;animation:none!important}}
 `;
 

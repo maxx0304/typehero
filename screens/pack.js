@@ -1,5 +1,5 @@
 /* 新手禮包（每人一次）與武器兌換券視窗。 */
-import { normalizeNw } from '../core/save/normalize.js'; import { hold } from '../svc/hold.js';
+import { openFrame } from './frame.js'; import { normalizeNw } from '../core/save/normalize.js'; import { hold } from '../svc/hold.js';
 import { wordById, setTitleParts } from '../core/progress/words.js';
 import { ITEM_DEFS } from '../data/shop.js';
 import { STARTERS } from '../data/weapons.js';
@@ -38,16 +38,14 @@ export function installPack(X) {
       await X.saveNwNow();
       if (!still()) return; labels.push(`🏅 稱號「${wordById('hunter').w}」`);
       await new Promise(res => {
-        const ed = document.createElement('div');
-        ed.id = 'nw-pack'; ed.className = 'nw-sheet fixed inset-0 grid place-items-center p-4'; ed.style.zIndex = 93; ed.style.background = 'rgba(9,8,18,.9)';
-        ed.innerHTML = `<div class="px-panel nw-small">
-          <div class="px-title" style="font-size:1.4em">🎁 新手禮包</div>
-          <p class="text-sm mb-3" style="color:#aab0d8">歡迎來到新世界！新手禮包已經放進你的背包了，每個獵人只有一份：</p>
-          <div class="grid gap-2">${labels.map(l => `<div class="px-panel in" style="padding:8px 12px">${escHtml(l)}</div>`).join('')}</div>
-          <p class="text-xs mt-3" style="color:#aab0d8">材料可以留著，到鐵匠鋪強化裝備。「武器兌換券」到背包的「道具」頁，點「兌換」選一把新武器。</p>
-          <div class="flex justify-end mt-3"><button class="px-btn gold" data-ok>知道了</button></div></div>`;
-        ed.addEventListener('click', e => { if (e.target.closest('[data-ok]')) { ed.remove(); res(); } });
-        document.body.appendChild(ed);
+        const win = openFrame({
+          id: 'nw-pack', size: 'S', icon: '🎁', title: '新手禮包', outside: false,
+          body: () => `<p class="nwf-note">歡迎來到新世界！新手禮包已經放進你的背包了，每個獵人只有一份：</p>
+            <div class="nwf-two">${labels.map(l => `<div>${escHtml(l)}</div>`).join('')}</div>
+            <p class="nwf-note">材料可以留著，到鐵匠鋪強化裝備。「武器兌換券」到背包的「道具」頁，點「兌換」選一把新武器。</p>`,
+          main: () => ({ text: '知道了', hook: 'ok', do: () => win.close() }),
+          onClose: () => res()
+        });
       });
       if (X.view === 'hub') X.viewHub();
     } finally { packBusy = false; }
@@ -57,49 +55,39 @@ export function installPack(X) {
      裝備是一件一件的（giveGear），同一種可以有好幾把。扣券與發武器在同一次存檔。 */
   function openVoucher(done) {
     if ((X.nw.items.weaponVoucher || 0) < 1) return;
-    const old = document.getElementById('nw-voucher'); if (old) old.remove();
-    let pick = '';
-    const ed = document.createElement('div');
-    ed.id = 'nw-voucher'; ed.className = 'nw-sheet fixed inset-0 overflow-y-auto grid place-items-center p-4'; ed.style.zIndex = 98; ed.style.background = 'rgba(9,8,18,.92)';
-    const cards = Object.entries(STARTERS).map(([k, st]) => `<div class="px-panel in text-center" data-v="${k}" style="padding:8px;cursor:pointer"><div class="px-img" data-sprite="weapon:${k}:4"></div><div class="px-title" style="font-size:1.05em">${escHtml(st.name)}</div><div class="text-sm" style="color:#ffd98a">${escHtml(st.kind)}</div><div class="text-xs mt-1" style="color:#aab0d8">${escHtml(st.desc)}</div></div>`).join('');
-    ed.innerHTML = `<div class="px-panel nw-small">
-      <div class="px-title" style="font-size:1.4em">🎫 武器兌換券</div>
-      <p class="text-sm mb-3" style="color:#aab0d8">選 1 把新武器放進背包（已經有的那種也可以再選）。換進背包以後，要到「裝備背包」點一下才會穿上。</p>
-      <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">${cards}</div>
-      <div class="flex justify-end gap-2 mt-3"><button class="px-btn" data-no>先不要</button><button class="px-btn gold" data-ok disabled style="opacity:.5">兌換</button></div></div>`;
-    const okb = ed.querySelector('[data-ok]');
-    ed.addEventListener('click', async e => {
-      if (e.target === ed || e.target.closest('[data-no]')) { if (!voucherBusy) ed.remove(); return; }
-      const c = e.target.closest('[data-v]');
-      if (c && !voucherBusy) {
-        pick = c.dataset.v; okb.disabled = false; okb.style.opacity = 1;
-        ed.querySelectorAll('[data-v]').forEach(x => { x.style.outline = x.dataset.v === pick ? '3px solid #e8b64c' : 'none'; });
-        return;
-      }
-      if (!e.target.closest('[data-ok]') || !pick || voucherBusy) return;
-      voucherBusy = true; okb.disabled = true; const still = hold(X);
+    let pick = '', win = null;
+    const card = ([k, st]) => `<button type="button" class="nwf-opt" data-v="${k}" data-qpick="${k}" aria-pressed="${k === pick}"><span data-sprite="weapon:${k}:4"></span><b>${escHtml(st.name)}</b><em>${escHtml(st.kind)}</em><small>${escHtml(st.desc)}</small></button>`;
+    const redeem = async () => {
+      if (!pick || voucherBusy) return;
+      voucherBusy = true; const still = hold(X);
       try {
-        if ((X.nw.items.weaponVoucher || 0) < 1) { ed.remove(); return; }
-        if (X.nw.gear.length >= GEAR_MAX) { toast(`裝備滿了（最多 ${GEAR_MAX} 件），先整理再來兌換`, 3600); okb.disabled = false; return; }
+        if ((X.nw.items.weaponVoucher || 0) < 1) return win.close();
+        if (X.nw.gear.length >= GEAR_MAX) { toast(`裝備滿了（最多 ${GEAR_MAX} 件），先整理再來兌換`, 3600); return; }
         /* 別的分頁可能已經用掉這張券：以雲端的張數為準，沒有就不給 */
         try {
           const cw = await X.save.readCloud(5000, 'nw-voucher-read');
           const cn = cw && cw.items && cw.items.weaponVoucher;
           if (typeof cn === 'number' && cn < (X.nw.items.weaponVoucher || 0)) { X.nw.items.weaponVoucher = cn; X.saveNw(); }
-        } catch (er) { if (!still()) return ed.remove(); toast('現在連不上網路，等一下再來兌換', 3000); okb.disabled = false; return; }
-        if (!still()) return ed.remove(); if ((X.nw.items.weaponVoucher || 0) < 1) { toast('這張券已經用掉了', 3000); ed.remove(); return; }
+        } catch (er) { if (!still()) return win.close(); toast('現在連不上網路，等一下再來兌換', 3000); return; }
+        if (!still()) return win.close(); if ((X.nw.items.weaponVoucher || 0) < 1) { toast('這張券已經用掉了', 3000); win.close(); return; }
         X.nw.items.weaponVoucher -= 1;
         giveGear(X.nw, 'w_' + pick, 'gray', 0, X.now());
         syncLegacy(X.nw);
         const fx = X.afterGear();   // 跟打造、信箱拿到裝備同一條：任務、稱號詞條、支線一起算
         await X.saveNwNow();
-        ed.remove(); if (!still()) return;
+        win.close(); if (!still()) return;
         toast(`拿到「${STARTERS[pick].name}」了！到裝備背包點一下就能穿上${fx.note ? '　' + fx.note : ''}`, 4200);
         if (done) done();
-      } finally { voucherBusy = false; }
+      } finally { voucherBusy = false; if (win.el.isConnected) win.redraw(); }
+    };
+    win = openFrame({
+      id: 'nw-voucher', size: 'M', icon: '🎫', title: '武器兌換券',
+      body: () => `<p class="nwf-note">選 1 把新武器放進背包（已經有的那種也可以再選）。換進背包以後，要到「裝備背包」點一下才會穿上。</p><div class="nwf-opts">${Object.entries(STARTERS).map(card).join('')}</div>`,
+      onDraw: el => X.mountSprites(el),
+      main: () => ({ text: '兌換', hook: 'ok', on: !!pick && !voucherBusy, why: voucherBusy ? '兌換中…' : '先點一把武器', do: () => { redeem(); } }),
+      lockClose: () => (voucherBusy ? '兌換中…' : ''),
+      onClick: e => { const c = /** @type {any} */ (e.target).closest('[data-v]'); if (c && !voucherBusy) { pick = c.dataset.v; win.redraw(); } }
     });
-    document.body.appendChild(ed);
-    X.mountSprites(ed);
   }
 
   Object.assign(X, { starterPack, openVoucher });
