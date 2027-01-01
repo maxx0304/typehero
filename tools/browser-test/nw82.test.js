@@ -41,6 +41,17 @@ async function newPage(browser) {
       await v.click('#nw-admin'); ok(await v.waitForSelector('#admin-login-modal #al-email', { state: 'visible', timeout: 4000 }).then(() => true, () => false), '已登出：再按可以換老師帳號登入');
     }
   }
+  /* 斷線：讀 mg_admins 丟 unavailable（假 Firestore 用 `path in FS` 判斷有沒有，包一層就能讓它失敗） */
+  {
+    const v = await newPage(browser);
+    await v.addInitScript(() => { window.__NET_DOWN = true; window.__FS = new Proxy({ 'mg_admins/T1': { ok: true } }, { has: (o, k) => { if (window.__NET_DOWN && k === 'mg_admins/T1') throw Object.assign(new Error('offline (mock)'), { code: 'unavailable' }); return k in o; } }); window.__RULES = true; window.__ADMIN_PRESIGNED = { uid: 'T1', email: 'teacher@example.test' }; localStorage.clear(); window.confetti = () => {}; });
+    await v.goto(BASE + '/index.html'); await v.waitForTimeout(2000);
+    await v.click('#btn-nw'); await v.waitForTimeout(300); await v.click('#nwp-nav [data-g="vote"]'); await v.waitForTimeout(300);
+    await v.click('#nw-admin'); await v.waitForTimeout(600);
+    ok((await v.textContent('body')).includes('查不到老師身分') && !(await v.$('#nw-clear')), '斷線：有提示、不能管理');
+    await v.evaluate(() => { window.__NET_DOWN = false; }); await v.click('#nw-admin'); await v.waitForTimeout(600);
+    ok(!!(await v.$('#nw-clear')) && !(await v.$('#admin-login-modal')), '斷線沒有登出：恢復後再按直接進管理');
+  }
   ok(!errs.length, '沒有 JS 錯誤 ' + errs.join('|'));
   await browser.close(); console.log(fails ? fails + ' 項失敗' : '全部通過'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
