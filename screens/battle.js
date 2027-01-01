@@ -237,12 +237,11 @@ export function startBattle(env, cfg, done) {
       return;
     }
     const T = nowS();
-    if (T - S.qAt < BAL.minShow) { S.flags.fast++; inp.value = ''; paintProgress(); toast('太快了，這題不算！'); return; }
     const res = C.q.judge(S.units, val);
     advance(T); S.lastSubmitAt = T;   // 送出過一題（不管對不對）才算還在玩
     S.typed += res.total; S.correct += res.correct; S.answered++;
     /* 每題摘要（SPEC §2.5）：[字數, 按鍵數, 毫秒, 打對幾字]，最多 120 題；老師端用它重算「可疑」 */
-    if (S.qLog.length < SUS.qMax) S.qLog.push([[...S.q.t].length, S.qKeys, Math.round((T - S.qAt) * 1000), res.correct]);
+    if (S.qLog.length < SUS.qMax) S.qLog.push([[...S.q.t].length, S.qKeys, Math.max(1, Math.round((T - S.qAt) * 1000)), res.correct]);
     if (res.wrong >= S.units.length * BAL.wrongRatio) {
       S.flags.wrong++; S.combo = 0;
       hurt(BAL.wrongHit, null, '亂打被反擊！'); showFb({ kind: 'wrong', text: '打錯太多字了，魔物反擊！慢慢打、打對最重要', color: '#ff8a6a' }); playFeedback('wrong', snd);
