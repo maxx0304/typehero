@@ -104,3 +104,9 @@ export function afterFail(st, now) {
   return { n, until: n % 3 === 0 ? now + (n === 3 ? LOCK_FIRST : LOCK_NEXT) : 0 };
 }
 export const lockLeft = (st, now) => Math.max(0, ((st && st.until) || 0) - now);
+
+/* 已經登入過的帳號不一定是老師（記住的登入可能是別人的）。讀 mg_admins/{自己} 分三種：被規則擋＝不是老師；其他讀取失敗多半是斷線，不能當成不是老師。
+ * @param {() => Promise<{ exists: () => boolean }>} read  @returns {Promise<'ok'|'no'|'unknown'>} */
+export async function teacherState(read) {
+  try { return (await read()).exists() ? 'ok' : 'no'; } catch (e) { return e && /** @type {any} */ (e).code === 'permission-denied' ? 'no' : 'unknown'; }
+}

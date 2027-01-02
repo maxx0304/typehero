@@ -42,7 +42,7 @@ test('段 3q 開著：hard／loop 是壞資料時，整理、任務判定、打�
     try {
       const nw = normalizeNw({ ...structuredClone(base), ...patch });
       HL.settleHardLoop(nw, MAIN_QUESTS, '甲');
-      for (const diff of ['normal', 'hard']) HL.afterHardLoop(nw, { valid: true, win: true, rk: 'grass', mk: 'coo', star: 3, diff, live: 100, secs: 100, accuracy: 1, dodgeOk: 9, defOk: 9 }, true, false, Date.UTC(2026, 11, 28), '甲');
+      for (const diff of ['normal', 'hard']) HL.afterHardLoop(nw, { valid: true, win: true, rk: 'grass', mk: 'coo', star: 3, diff, live: 100, secs: 100, cor: 30, accuracy: 1, dodgeOk: 9, defOk: 9 }, true, false, Date.UTC(2026, 11, 28), '甲');
       HL.swapLoop(nw, '甲'); currentQuest(nw); MAIN_QUESTS.forEach(q => q.prog && q.prog(nw));
       const g = HL.extraGoalOf(nw);
       const s = `${HL.teacherQuestText(nw)}${HL.questTotal(nw, MAIN_QUESTS)}${g ? g.text + g.sub : ''}${HL.taskText(HL.loopTask(nw))}${HL.loopRewardText(nw, Date.UTC(2026, 11, 28))}`;

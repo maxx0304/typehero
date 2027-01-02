@@ -3,7 +3,7 @@
    每個人只寫自己的 mg_rooms/{房號}/members/{docId}，房主才改房間文件的 n／state，所以不用交易也不會互蓋。
    人數上限 4 是「軟上限」：同時按加入可能多進來，進來後按加入時間排序，排在 4 名以外的自己退出。
    這一版只到等待室；多人同步的戰鬥（每 3 秒寫傷害）是下一塊，開打時先各自單人出發。 */
-import { stageOpen, NW_V2 } from '../core/util/flags.js'; import { hold } from '../svc/hold.js';
+import { stageOpen } from '../core/util/flags.js'; import { hold } from '../svc/hold.js';
 import { lvOk } from '../core/progress/unlocks.js';
 import { dailyLocked, noReachNote } from '../core/progress/reach.js';
 import { twDay } from '../core/util/time.js';
@@ -11,7 +11,7 @@ import { VILLAGE } from '../data/village.js';
 import { REGIONS } from '../data/regions.js';
 import { MONSTERS } from '../data/monsters.js';
 import { eliteName } from '../core/combat/elite.js';
-import { recPower, powerOk } from '../core/combat/rec-power.js';
+import { recPower, powerOk } from '../core/combat/rec-power.js'; import { shownLv } from '../core/combat/shown-lv.js';
 import { gearPower } from '../core/gear/forge.js';
 import { curWeapon } from '../core/gear/weapons.js';
 import { EMOTES } from './battle-party.js'; import { bindRoomDiff, paintRoomDiff, syncRoomDiff, roomTooHard, LOCKED_MSG } from './party-diff.js'; import { roomDiff } from '../core/board/room-diff.js'; import { lockOf, askPin, mountRoomLock } from './room-lock.js';
@@ -67,7 +67,7 @@ export function installParty(X) {
       const d = snap.exists() ? cleanRoom(snap.data()) : null;
       if (!d || d.state !== 'open') return no('這間房間已經開打或關掉了。', 2600, true);
       if (gradeOf(d.cls) !== gradeOf(ME.className)) return no('只能加入同年級的房間。', 2600);
-      if (dailyLocked(X.nw, d.rk, d.star, twDay(X.now()))) return no(`今天的 ${NW_V2.starsPerDay} 顆新星都開完了，明天再來挑戰吧！`, 3000); if (roomTooHard(X.nw, d)) return no(LOCKED_MSG, 3200);
+      if (dailyLocked(X.nw, d.rk, d.star, twDay(X.now()))) return no(`今天的新星開完了，明天再來挑戰吧！`, 3000); if (roomTooHard(X.nw, d)) return no(LOCKED_MSG, 3200);
       if (!powerOk(gearPower(X.nw), d.lv || 1)) return no(`戰力還不夠（要 ${Math.ceil(recPower(d.lv || 1) / 2)} 以上），先去鐵匠鋪強化吧！`, 3000);
       if ((d.n || 1) >= MAX) return no('房間滿了，換一間吧！', 2400, true);
       const lk = lockOf(X, d); if (lk && pin !== lk) { const p = quiet ? '' : await askPin(X, d.host, !!pin); return p && still() ? joinRoom(r, false, p) : false; }
@@ -100,7 +100,7 @@ export function installParty(X) {
         <div class="px-panel in text-center" style="background:#e8d8b0!important;color:#3a2814;min-width:170px">
           <div style="color:#9a2a1a;font-weight:900">${'★'.repeat(q.star)}<span style="color:#b8a888">${'☆'.repeat(5 - q.star)}</span></div>
           <div class="px-img" data-ink style="display:inline-block;margin:4px 0"></div>
-          <div style="font-weight:900;font-size:1.15em">${q.elite ? '👑 ' + escHtml(eliteName(q.mk)) : '討伐 ' + m.name}</div><div style="font-size:.85em">Lv ${q.lv}・${r.name}</div><div data-room-power style="margin-top:6px;font-weight:900;border-top:2px dashed #b8a888;padding-top:4px">你 <b style="font-size:1.45em;color:#8a4a00">${gearPower(X.nw)}</b>／建議 <b>${recPower(q.lv || 1)}</b></div></div>
+          <div style="font-weight:900;font-size:1.15em">${q.elite ? '👑 ' + escHtml(eliteName(q.mk)) : '討伐 ' + m.name}</div><div style="font-size:.85em">Lv <span data-room-lv>${q.lv}</span>・${r.name}</div><div data-room-power style="margin-top:6px;font-weight:900;border-top:2px dashed #b8a888;padding-top:4px">你 <b style="font-size:1.45em;color:#8a4a00">${gearPower(X.nw)}</b>／建議 <b data-room-rec>${recPower(q.lv || 1)}</b></div></div>
         <div class="flex-1" style="min-width:260px">
           <div data-room-diff></div><div class="label mb-2">隊伍（<span data-cnt>1</span>/${MAX} 人）</div>
           <div class="grid gap-2" data-slots style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
@@ -111,7 +111,7 @@ export function installParty(X) {
             <button class="px-btn" data-act="leaveroom">離開房間</button></div>
         </div></div></div>`, el => {
       el.querySelector('[data-ink]').replaceChildren(q.elite ? PX.elite(q.mk, 4, 0, true) : PX.ink('monster', q.mk, 4));
-      const draw = () => paint(el); paintRoomDiff(X, el, q, host); if (host) bindRoomDiff(X, el, q, S.id);
+      const draw = () => paint(el); paintRoomDiff(X, el, q, host); if (host) { bindRoomDiff(X, el, q, S.id); el.querySelector('[data-room-diff]').addEventListener('click', () => paintLv(el)); } paintLv(el);
       el.querySelector('[data-emotes]').onclick = e => { const b = e.target.closest('[data-emo]'); if (b) emote(+b.dataset.emo); };
       if (host) mountRoomLock(X, el, q, S.id);   // 上鎖鈕；沒上鎖時由它掛徵召按鈕（screens/recruit.js）
       if (host) writeMine().catch(e => console.warn('房主登記失敗', e));
@@ -135,7 +135,7 @@ export function installParty(X) {
         const d = snap.exists() ? plain(snap.data()) : null;
         if (d && d.t !== S.roomSeen.t) S.roomSeen = { t: d.t, at: Date.now() };
         if (!d) { if (!S.host) { toast('房主離開了，房間關掉了。', 2800); X.closeRoom(); X.viewBoard(); } return; }
-        if (!S.host && !S.go && !syncRoomDiff(X, el, S.q, d)) { X.closeRoom(); X.viewBoard(); return; } if (d.state === 'fighting' && !S.go && S.id !== ME.docId) begin(+d.go || 0);
+        if (!S.host && !S.go && !syncRoomDiff(X, el, S.q, d)) { X.closeRoom(); X.viewBoard(); return; } if (d.state === 'fighting' && !S.go && S.id !== ME.docId) begin(+d.go || 0); paintLv(el);
       }, e => console.warn('房間監聽失敗', e));
       const sb = el.querySelector('[data-pstart]');
       if (sb) sb.onclick = () => { sb.disabled = true; const still = hold(X); C.withTimeout(C.fb.set(C.db, P.roomDoc(S.id), { state: 'fighting', go: X.now() + GO_MS, t: Date.now(), diff: q.diff || 'normal' }, { merge: true }), 4000, 'nw-room-go').then(() => still() && begin(X.now() + GO_MS)).catch(() => { sb.disabled = false; toast('出發失敗，再按一次。', 2200); }); };
@@ -174,8 +174,8 @@ export function installParty(X) {
     /* 房主負責把人數寫回房間文件，列表上才看得到幾個人 */
     if (S.host && !S.go && S.members.length !== n0) C.withTimeout(C.fb.set(C.db, P.roomDoc(S.id), { n: S.members.length, t: Date.now() }, { merge: true }), 4000, 'nw-room-n').catch(() => {});
   }
-  function paint(el) {
-    const slots = el.querySelector('[data-slots]'); if (!slots || !S) return;
+  /* 困難 +10 只有一個人打才算（shown-lv.js）：人數或難度變了都要重寫 */ const paintLv = el => { const b = el.querySelector('[data-room-lv]'); if (!b || !S) return; const lv = shownLv(S.q, S.q.diff, !!S.q.guest || S.members.length > 1); b.textContent = lv; el.querySelector('[data-room-rec]').textContent = recPower(lv || 1); }; function paint(el) {
+    const slots = el.querySelector('[data-slots]'); if (!slots || !S) return; paintLv(el);
     slots.replaceChildren();
     for (let i = 0; i < MAX; i++) {
       const mem = S.members[i], d = document.createElement('div');

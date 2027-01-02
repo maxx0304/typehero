@@ -33,7 +33,7 @@ export function planMigration(flags, board, mailIds, now) {
       score: sevSum + bonus, n: list.length, firstAt: list[list.length - 1].t || 0, reports }) });
     stats.students++; stats.score += sevSum;
     list.forEach((f, i) => {
-      if (f.claimed) return;                       // 學生已經領過了，不再寄
+      if (f.claimed || f.noMail) return;          // 領過了，或老師選了「不另外寄」，不再寄
       const mid = 'bug_' + f.id;
       if (mailIds.has(mid)) { stats.skipped++; return; }
       /* 規則跟舊的 claimBugs() 一樣：這位學生被確認的第 1～BUG_REWARD_MAX 個才有字元，之後只寄感謝 */

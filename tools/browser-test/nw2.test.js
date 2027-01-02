@@ -36,7 +36,7 @@ const goHunt = async (p, region, mon, star) => {
   await p.click('.vb[data-bld="board"]'); await p.waitForSelector('#nwbd-board');
   await p.click(`.qs[data-q="${region}:${mon}:${star || 1}"]`);
   await p.click('[data-go]'); await p.waitForSelector('[data-view="room"]');
-  await p.click('[data-act="startroom"]'); await p.waitForTimeout(80);
+  await p.click('[data-pstart], [data-act="startroom"]'); await p.waitForSelector('#nwb-root', { timeout: 20000 }); await p.waitForTimeout(80);   // 組隊段開了以後單人也是組隊房間：鈕是 data-pstart、倒數完才進戰鬥
 };
     const lane = p => p.$eval('#nwb-root', e => +e.dataset.lane);
 const hp = p => p.$eval('#nwb-hpt', e => +e.textContent.split('/')[0]);
@@ -68,9 +68,8 @@ async function playUntil(p, pred, max = 80) {
     await goHunt(p, 'grass', 'coo', 1);
     ok(await p.isVisible('#nwb-root') && (await p.textContent('#nwb-mname')).includes('咕咕鳥'), '進入戰鬥畫面');
     await p.screenshot({ path: OUT + '/nw2-battle.png' });
+    /* 原本這裡驗「不到 0.4 秒送出不算」：那條規則在 fix-speedlock 拿掉了，所以不再驗 */
     const full0 = await hpPct(p, 'nwb-mhp');
-    await p.fill('#nwb-in', await qText(p)); await p.press('#nwb-in', 'Enter'); await p.waitForTimeout(100);
-    ok(await hpPct(p, 'nwb-mhp') === full0, '不到 0.4 秒就送出：這題無效');
     await p.waitForTimeout(500);
     await answer(p);
     ok(await hpPct(p, 'nwb-mhp') < full0, '答對一題，魔物掉血');

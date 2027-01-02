@@ -1,7 +1,7 @@
 /* 信箱裡「背包滿了，先幫你收著」的那一格（nw.stash，core/gear/stash.js）。不是老師寄的信：不寫 nw.mail，下次再滿照樣會出現。 */
 import { GEAR_MAX } from '../data/gear.js';
 import { COLOR_HEX, COLOR_NAME } from '../data/mats.js';
-import { gearDef } from '../core/gear/items.js';
+import { gearDef } from '../core/gear/items.js'; import { gearShowLv } from '../core/gear/show-lv.js';
 import { stashTake } from '../core/gear/stash.js';
 import { syncLegacy } from '../core/gear/legacy.js';
 import { hold } from '../svc/hold.js';
@@ -16,7 +16,7 @@ export function stashCard(X) {
       <div class="flex-1"><b class="px-text" style="color:#ffd98a;font-size:1.05em">背包滿了，先幫你收著（${list.length} 件）</b>
         <div class="text-xs" style="color:#aab0d8">${free ? `背包還有 ${free} 格` : '背包沒有空位。到鐵匠鋪「分解」清出空位再來領'}</div></div>
       <button class="px-btn gold" data-stash ${free ? '' : 'disabled'}>領回背包</button></div>
-    <div class="flex gap-2 flex-wrap mt-1">${list.map(g => `<span class="px-chip" style="color:${COLOR_HEX[g.c]}">${gearDef(g.k).name}（${COLOR_NAME[g.c]}）Lv ${g.lv}${g.p ? ' +' + g.p : ''}</span>`).join('')}</div></div>`;
+    <div class="flex gap-2 flex-wrap mt-1">${list.map(g => `<span class="px-chip" style="color:${COLOR_HEX[g.c]}">${gearDef(g.k).name}（${COLOR_NAME[g.c]}）Lv ${gearShowLv(g)}${g.p ? ' +' + g.p : ''}</span>`).join('')}</div></div>`;
 }
 
 /** 領回背包：先換成雲端比較新的存檔（別台電腦可能領過、分解過），再搬、馬上存。回傳畫面要不要重畫

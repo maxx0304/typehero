@@ -4,7 +4,7 @@ import { COLOR_HEX } from '../data/mats.js'; import { lootSlot } from './result-
 import { hrNeed } from '../core/progress/hr.js';
 import { HR_MAX } from '../data/balance.js';
 import { PX } from '../art/px.js';
-import { NW_V2, stageOpen } from '../core/util/flags.js';
+import { stageOpen } from '../core/util/flags.js'; import { newStarLocked } from '../core/progress/zones.js'; import { twDay } from '../core/util/time.js';
 import { forgeHint } from '../core/gear/forge.js'; import { resultLoopHtml } from './hard-loop-ui.js';
 
 /** @param {import('../app/ctx.js').NwContext} X */
@@ -28,7 +28,7 @@ export function installResult(X) {
         <div class="flex gap-4 flex-wrap items-start">
           <div class="px-panel in text-center" style="background:#e8d8b0!important;color:#3a2814;min-width:150px;position:relative">
             <div class="px-img" data-ink style="display:inline-block"></div>
-            <div style="font-weight:900">${m.name}</div><div style="font-size:.85em">Lv ${sum.lv}・${'★'.repeat(sum.star)}</div>
+            <div style="font-weight:900">${m.name}</div><div style="font-size:.85em">Lv ${res.ht && res.lvR || sum.lv}・${'★'.repeat(sum.star)}</div>
             ${win ? '<div style="position:absolute;right:6px;top:36px;transform:rotate(-16deg);border:3px solid #a82a1a;color:#a82a1a;padding:0 6px;font-weight:900;opacity:.85">討伐完成</div>' : ''}
           </div>
           <div class="flex-1 grid gap-2" style="min-width:220px;grid-template-columns:1fr 1fr">
@@ -46,7 +46,7 @@ export function installResult(X) {
         ${res.valid ? `<div class="label mt-4 mb-2">獲得</div>
           <div class="flex gap-2 flex-wrap">${drops}${rare}${lootSlot(sum, slot)}</div>
           ${(sum.bonus || []).map(x => `<div class="px-panel in px-text mt-2" data-bonus="${x.kind}" style="color:#ffd98a">${x.kind === 'fast' ? `⚡ 比標準時間快 ${sum.fastBy} 秒！多拿 ` : x.kind === 'elite' ? '👑 打倒菁英多拿 ' : '🔨 認真打字滿 10 分鐘！多拿 '}<span style="color:${COLOR_HEX[x.color]}">■</span> ${x.name} ×${x.n}</div>`).join('')}
-          ${sum.noReach ? `<p class="px-text mt-2" data-noreach style="color:#ffd98a">${sum.noReach}</p>` : ''}${sum.v2 && sum.newStar ? `<p class="px-text mt-2" data-newstar style="color:#ffd98a">${X.nw.day && X.nw.day.st >= NW_V2.starsPerDay ? (res.rk === 'grass' && res.star === 5 ? '迷霧森林開了！今天的新星用完了，森林的單子明天就能打。' : `今天的 ${NW_V2.starsPerDay} 顆新星都開完了，明天再挑戰下一星！打贏過的星級隨時可以重打。`) : ''}</p>` : ''}
+          ${sum.noReach ? `<p class="px-text mt-2" data-noreach style="color:#ffd98a">${sum.noReach}</p>` : ''}${sum.v2 && sum.newStar ? `<p class="px-text mt-2" data-newstar style="color:#ffd98a">${newStarLocked(X.nw, res.rk === 'grass' && res.star === 5 ? 'forest' : res.rk, res.rk === 'grass' && res.star === 5 ? 1 : res.star + 1, twDay(X.now())) ? (res.rk === 'grass' && res.star === 5 ? '迷霧森林開了！今天的新星用完了，森林的單子明天就能打。' : `今天的新星開完了，明天再挑戰下一星！打贏過的星級隨時可以重打。`) : ''}</p>` : ''}
           ${sum.v2 && sum.full === false ? `<p class="text-sm mt-2" data-daily style="color:#aab0d8">今天已經打了 ${sum.dayN - 1} 場，材料先變一半（字元和經驗照拿）。明天再拿滿！</p>` : ''}
           <div class="flex gap-5 mt-3 px-text" style="font-size:1.1em"><span>🪙 字元 +<b data-n="${sum.coins}">0</b></span><span>⭐ 獵人經驗 +<b data-n="${sum.exp}">0</b></span></div>
           <div class="flex items-center gap-2 mt-2"><b class="px-text" style="color:#ffd98a">獵人 Lv ${X.nw.hr}</b><div class="px-bar xp flex-1"><i data-hr style="width:${p0}%"></i></div></div>
@@ -54,7 +54,7 @@ export function installResult(X) {
           ${(sum.unlocked || []).length ? `<div class="px-title mt-2 px-cursor" data-unlock-line style="font-size:1.2em;color:#8ec96b">🔓 ${sum.unlocked.map(escHtml).join('、')}開張了！</div>` : ''}
           ${(sum.words || []).length ? `<div class="px-title mt-2 px-cursor" style="font-size:1.1em">${PX.badge(3, 2)} 新的稱號詞條：${sum.words.map(escHtml).join('、')}！到背包點名字下面的稱號，自己拚拚看</div>` : ''}
           ${stageOpen('2b') ? (fh => `<p class="px-text mt-2" data-forge-hint style="color:#ffd98a;font-weight:900">⚒ 鐵匠鋪：${escHtml(fh ? fh.text : '材料和圖紙先存著，打造和強化都在鐵匠鋪')}</p>`)(forgeHint(X.nw)) : '<p class="text-xs mt-2" style="color:#aab0d8">材料和圖紙先幫你存著，鐵匠鋪開張就能用。</p>'}` : ''}
-        ${resultLoopHtml(X.nw, sum.loop, escHtml, res, sum.quests)}${res.team ? X.teamPanel(res) : ''}<div class="mt-5 text-right"><button class="px-btn gold" style="padding:10px 30px;font-size:1.1em" data-close>回公會</button></div>
+        ${resultLoopHtml(X.nw, sum.loop, escHtml)}${res.team ? X.teamPanel(res) : ''}<div class="mt-5 text-right"><button class="px-btn gold" style="padding:10px 30px;font-size:1.1em" data-close>回公會</button></div>
       </div></div>`;
     sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) { sheet.remove(); done(); } });
     document.body.appendChild(sheet);

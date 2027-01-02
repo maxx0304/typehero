@@ -3,6 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GIFT_TYPES, newItem, itemLabel, itemError, fixGear, giftType } from '../../teacher/gifts.js';
+import { gearShowLv } from '../../core/gear/show-lv.js';
+import { LV_BY_COLOR } from '../../data/gear-loot.js';
+import { GIFT_KINDS } from '../../data/rewards.js';
 
 test('每一種禮物的預覽都不是「新東西」', () => {
   for (const g of GIFT_TYPES) {
@@ -46,4 +49,10 @@ test('隨機裝備箱：四色都能選、預覽寫「綠／藍／紫／橙色�
   assert.equal(itemLabel({ type: 'gearbox', key: 'orange' }), '橙色隨機裝備箱');
   assert.equal(itemError({ type: 'gearbox', key: 'orange' }), '');
   assert.notEqual(itemError({ type: 'gearbox', key: 'gold' }), '');
+});
+
+test('老師看到的裝備箱說明等級跟學生看到的一樣（由 gearShowLv 算，不寫死）', () => {
+  const note = giftType('gearbox').note;
+  for (const [name, c] of [['綠', 'green'], ['藍', 'blue'], ['紫', 'purple'], ['橙', 'orange']]) assert.ok(note.includes(`${name} Lv${gearShowLv({ lv: LV_BY_COLOR[c] })}`), note);
+  assert.doesNotMatch(GIFT_KINDS.find(g => g.type === 'gearbox').note, /Lv\d/);
 });

@@ -52,6 +52,9 @@
   "flowCap": 1,
   "escFlow": 0.5,
   "starsPerDay": 2,
+  "freeStars": {
+   "grass": 3
+  },
   "on": true
  }
 }

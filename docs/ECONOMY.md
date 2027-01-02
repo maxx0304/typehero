@@ -70,6 +70,7 @@ flowchart LR
 | 經驗 | `round((20+3·魔物Lv)·ratio)`；輸／逃走用 ratio 打折 | `core/economy/rewards.js:65`（`huntExp`）、`screens/hunt.js:86` |
 | 字元 | `round((20+6·魔物Lv)·ratio)` | `core/economy/rewards.js:66`（`huntCoins`）、`screens/hunt.js:87` |
 | 一天前 4 場材料全額、第 5 場起 ×0.5（經驗字元不減） | `dayFull 4`、`dayHalf 0.5` | `data/balance.js`（`BAL`） |
+| 一天最多開 2 個新星級（草原 ★1～★3 不受限，照樣計數） | `starsPerDay 2`、`freeStars {grass:3}` | `data/balance.js`、`core/progress/zones.js` |
 | 輸／逃走獎勵比例 | `0.3u+0.7·f·min(1,2u)`，`uFloor 300 秒` | `data/balance.js`（`failBase`、`uFloor`） |
 | 勤勞（有在打字滿 10 分鐘 +1 綠材料，一天最多 2）、⚡快手（比標準秒快 +1 綠材料） | `workEvery 600`、`workMax 2`、`bonusMat 1` | `data/balance.js` |
 | 魔物材料（每種魔物各自灰／綠／藍） | 各魔物數量表：**未逐項查**（見 `data/monsters.js` `drops`；舉例見 RESOURCE-MAP §1.4） | `data/monsters.js`、`screens/hunt.js:91-95` |

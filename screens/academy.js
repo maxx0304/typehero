@@ -1,4 +1,4 @@
-/* 教學大樓：新手導覽 tour 與練習場 openAcademy。換線判定跟戰鬥共用 core/combat/lane-keys，避免教學教的跟實戰不一樣。 */ import { laneStep, laneRelease } from '../core/combat/lane-keys.js';
+/* 教學大樓：新手導覽 tour 與練習場 openAcademy。換線判定跟戰鬥共用 core/combat/lane-keys，避免教學教的跟實戰不一樣。 */ import { laneStep, laneRelease } from '../core/combat/lane-keys.js'; import { noPaste } from './no-paste.js';
 const LANE_C = [27, 80, 133];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -312,7 +312,7 @@ function makeScene(cv, PX, look, monKey, hostW) {
         host.innerHTML = `<div class="ac-word">${esc(word)}</div><div class="ac-zy">${esc(zy)}</div><input data-in type="text" autocomplete="off" placeholder="打字，按 Enter" class="w-full mt-2 p-3 px-panel in" style="color:#fff;font-size:1.6em;text-align:center">`;
         const inp = host.querySelector('[data-in]'); inp.focus();
         /* 戰鬥裡擋了貼上，練習這裡漏了：題目就顯示在上面，複製貼上就過關領獎勵 */
-        ['paste', 'drop'].forEach(t => inp.addEventListener(t, e => e.preventDefault()));
+        noPaste(inp);
         const onKey = e => {
           if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
           e.preventDefault();
